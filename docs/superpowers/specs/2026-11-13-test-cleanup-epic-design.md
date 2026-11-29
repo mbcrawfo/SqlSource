@@ -169,7 +169,7 @@ Counts are of findings.  The guard is **mutation** (the scope's run before and a
 | 77 | [repository-strengthen](2026-11-13-test-cleanup-phase-77-repository-strengthen-design.md) | `tests/SqlSource.Repository.Tests` |  |  | 1 |  |  | covers and run time | done; its finding left out, as `SettingsReferenceTests` has kept the list equal to the definitions since `79c1d994` |
 | 78 | [generator-package-mixed](2026-11-13-test-cleanup-phase-78-generator-package-mixed-design.md) | `tests/SqlSource.Tests/Package` | 2 |  | 1 |  |  | covers and run time | not started |
 | 79 | [generator-testharness-strengthen](2026-11-13-test-cleanup-phase-79-generator-testharness-strengthen-design.md) | `tests/SqlSource.Tests/TestHarness` |  |  | 1 |  |  | covers and run time | done |
-| 80 | [generator-testharness-loosen](2026-11-13-test-cleanup-phase-80-generator-testharness-loosen-design.md) | `tests/SqlSource.Tests/TestHarness` |  |  |  | 1 |  | covers and run time | not started |
+| 80 | [generator-testharness-loosen](2026-11-13-test-cleanup-phase-80-generator-testharness-loosen-design.md) | `tests/SqlSource.Tests/TestHarness` |  |  |  | 1 |  | covers and run time | done |
 | 81 | [postgres-deletes](2026-11-13-test-cleanup-phase-81-postgres-deletes-design.md) | `tests/DatabaseTests/Postgres` | 2 |  |  |  |  | covers and run time | not started |
 | 82 | [postgres-describer-deletes](2026-11-13-test-cleanup-phase-82-postgres-describer-deletes-design.md) | `tests/DatabaseTests/Postgres/Describer` | 2 |  |  |  |  | covers and run time | not started |
 | 83 | [postgres-endtoend-deletes](2026-11-13-test-cleanup-phase-83-postgres-endtoend-deletes-design.md) | `tests/DatabaseTests/Postgres/EndToEnd` | 4 |  |  |  |  | covers and run time | not started |

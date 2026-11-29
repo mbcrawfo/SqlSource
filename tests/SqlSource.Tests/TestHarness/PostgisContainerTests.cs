@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Shouldly;
 using SqlSource.DatabaseTests.TestHarness;
@@ -15,15 +16,18 @@ namespace SqlSource.Tests.TestHarness;
 // makes one build of the image wait for another's.
 public sealed class PostgisContainerTests : IDisposable
 {
+    // The upstream version of the package, without its Debian suffix, as a pattern.
+    private static readonly string PostgisVersion = Regex.Escape(PostgisContainer.Package.Split('+')[0]);
+
     private readonly string _lock = Path.Combine(Path.GetTempPath(), $"sqlsource-test-{Guid.NewGuid():N}.lock");
 
     public void Dispose() => File.Delete(_lock);
 
     [Theory]
-    [InlineData("postgres:18.6", @"^sqlsource-postgis:18\.6-3\.6\.4-[0-9a-f]{12}$")]
-    [InlineData("postgres:14.24", @"^sqlsource-postgis:14\.24-3\.6\.4-[0-9a-f]{12}$")]
-    public void ImageOf_PostgresImage_NamesItsTagPostgisVersionAndDockerfileHash(string postgres, string pattern) =>
-        PostgisContainer.ImageOf(postgres).ShouldMatch(pattern);
+    [InlineData("postgres:18.6", @"18\.6")]
+    [InlineData("postgres:14.24", @"14\.24")]
+    public void ImageOf_PostgresImage_NamesItsTagPostgisVersionAndDockerfileHash(string postgres, string tag) =>
+        PostgisContainer.ImageOf(postgres).ShouldMatch($"^sqlsource-postgis:{tag}-{PostgisVersion}-[0-9a-f]{{12}}$");
 
     [Fact]
     public void ImageOf_PostgresImage_EndsWithTheDockerfilesHash() =>
