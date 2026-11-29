@@ -26,10 +26,6 @@ public sealed class PostgresDatabases() : PostgresContainer(NpgsqlFactory.Instan
     // Why a test of old and new in RETURNING skips before PostgreSQL 18.
     public const string NoOldAndNewInReturning = "PostgreSQL before 18 has no old and new in RETURNING.";
 
-    // The databases that the end-to-end tests are described and run against, each built from its folder of
-    // tests/DatabaseTests/Postgres/EndToEnd/.
-    public static IReadOnlyList<string> EndToEndDatabases { get; } = [AppDatabase, BillingDatabase];
-
     // Of the database "realistic".
     public string RealisticConnectionString => ConnectionStringOf(RealisticDatabase);
 

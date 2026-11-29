@@ -165,12 +165,12 @@ Counts are of findings.  The guard is **mutation** (the scope's run before and a
 | 73 | [tool-bundles-loosen](2026-11-13-test-cleanup-phase-73-tool-bundles-loosen-design.md) | `tests/SqlSource.Tool.Tests/Bundles` |  |  |  | 1 |  | mutation: `tool-bundles` | done |
 | 74 | [tool-describing-mixed](2026-11-13-test-cleanup-phase-74-tool-describing-mixed-design.md) | `tests/SqlSource.Tool.Tests/Describing` | 1 | 2 |  | 2 |  | mutation: `tool-describing`; covers and run time for 1 | done |
 | 75 | [repository-deletes](2026-11-13-test-cleanup-phase-75-repository-deletes-design.md) | `tests/SqlSource.Repository.Tests` | 2 |  |  |  |  | covers and run time | done |
-| 76 | [generator-testharness-syncasync-deletes](2026-11-13-test-cleanup-phase-76-generator-testharness-syncasync-deletes-design.md) | `tests/SqlSource.Tests/TestHarness/SyncAsync` | 1 |  |  |  |  | covers and run time | not started |
-| 77 | [repository-strengthen](2026-11-13-test-cleanup-phase-77-repository-strengthen-design.md) | `tests/SqlSource.Repository.Tests` |  |  | 1 |  |  | covers and run time | not started |
-| 78 | [generator-package-mixed](2026-11-13-test-cleanup-phase-78-generator-package-mixed-design.md) | `tests/SqlSource.Tests/Package` | 2 |  | 1 |  |  | covers and run time | not started |
-| 79 | [generator-testharness-strengthen](2026-11-13-test-cleanup-phase-79-generator-testharness-strengthen-design.md) | `tests/SqlSource.Tests/TestHarness` |  |  | 1 |  |  | covers and run time | not started |
-| 80 | [generator-testharness-loosen](2026-11-13-test-cleanup-phase-80-generator-testharness-loosen-design.md) | `tests/SqlSource.Tests/TestHarness` |  |  |  | 1 |  | covers and run time | not started |
-| 81 | [postgres-deletes](2026-11-13-test-cleanup-phase-81-postgres-deletes-design.md) | `tests/DatabaseTests/Postgres` | 2 |  |  |  |  | covers and run time | not started |
+| 76 | [generator-testharness-syncasync-deletes](2026-11-13-test-cleanup-phase-76-generator-testharness-syncasync-deletes-design.md) | `tests/SqlSource.Tests/TestHarness/SyncAsync` | 1 |  |  |  |  | covers and run time | done |
+| 77 | [repository-strengthen](2026-11-13-test-cleanup-phase-77-repository-strengthen-design.md) | `tests/SqlSource.Repository.Tests` |  |  | 1 |  |  | covers and run time | done; its finding left out, as `SettingsReferenceTests` has kept the list equal to the definitions since `79c1d994` |
+| 78 | [generator-package-mixed](2026-11-13-test-cleanup-phase-78-generator-package-mixed-design.md) | `tests/SqlSource.Tests/Package` | 2 |  | 1 |  |  | covers and run time | done |
+| 79 | [generator-testharness-strengthen](2026-11-13-test-cleanup-phase-79-generator-testharness-strengthen-design.md) | `tests/SqlSource.Tests/TestHarness` |  |  | 1 |  |  | covers and run time | done |
+| 80 | [generator-testharness-loosen](2026-11-13-test-cleanup-phase-80-generator-testharness-loosen-design.md) | `tests/SqlSource.Tests/TestHarness` |  |  |  | 1 |  | covers and run time | done |
+| 81 | [postgres-deletes](2026-11-13-test-cleanup-phase-81-postgres-deletes-design.md) | `tests/DatabaseTests/Postgres` | 2 |  |  |  |  | covers and run time | done |
 | 82 | [postgres-describer-deletes](2026-11-13-test-cleanup-phase-82-postgres-describer-deletes-design.md) | `tests/DatabaseTests/Postgres/Describer` | 2 |  |  |  |  | covers and run time | not started |
 | 83 | [postgres-endtoend-deletes](2026-11-13-test-cleanup-phase-83-postgres-endtoend-deletes-design.md) | `tests/DatabaseTests/Postgres/EndToEnd` | 4 |  |  |  |  | covers and run time | not started |
 | 84 | [postgres-realistic-deletes](2026-11-13-test-cleanup-phase-84-postgres-realistic-deletes-design.md) | `tests/DatabaseTests/Postgres/Realistic` | 1 |  |  |  |  | covers and run time | not started |

@@ -9,8 +9,9 @@ using Xunit.Sdk;
 
 namespace SqlSource.DatabaseTests.Postgres;
 
-// The container itself: the image the variable names, the database of the fixtures with its schema applied, the
-// databases of the end-to-end tests seeded, and the skips by the server's major.
+// The container itself: the image the variable names, the database of the fixtures with its schema applied, the text
+// search configuration that the seed of the end-to-end database "app" gives all_types, and the skips by the server's
+// major.
 [Collection(UsesPostgres.Name)]
 public sealed class PostgresDatabasesTests(PostgresDatabases postgres)
 {
@@ -40,40 +41,6 @@ public sealed class PostgresDatabasesTests(PostgresDatabases postgres)
         postgres.Major.ShouldBe(
             int.Parse(EngineImage.TagOf(EngineImage.Postgres.Image).Split('.')[0], CultureInfo.InvariantCulture)
         );
-
-    [Fact]
-    public async Task InitializeAsync_EndToEndDatabases_AreSeeded()
-    {
-        PostgresDatabases.EndToEndDatabases.ShouldBe([
-            PostgresDatabases.AppDatabase,
-            PostgresDatabases.BillingDatabase,
-        ]);
-
-        (await CountAsync(PostgresDatabases.AppDatabase, "all_types")).ShouldBe(2);
-        (await CountAsync(PostgresDatabases.AppDatabase, "accounts")).ShouldBe(3);
-        (await CountAsync(PostgresDatabases.BillingDatabase, "billing.invoices")).ShouldBe(3);
-    }
-
-    [Fact]
-    public async Task InitializeAsync_AllTypes_HasAValueInEveryColumnOfRow1AndNullInEveryColumnButIdOfRow2()
-    {
-        await using var source = NpgsqlDataSource.Create(postgres.ConnectionStringOf(PostgresDatabases.AppDatabase));
-        await using var command = source.CreateCommand(
-            "SELECT id, (SELECT count(*) FROM jsonb_each(to_jsonb(t)) WHERE value = 'null'::jsonb), "
-                + "(SELECT count(*) FROM information_schema.columns "
-                + "WHERE table_schema = 'public' AND table_name = 'all_types') FROM all_types t ORDER BY id"
-        );
-
-        await using var reader = await command.ExecuteReaderAsync(TestContext.Current.CancellationToken);
-
-        (await reader.ReadAsync(TestContext.Current.CancellationToken)).ShouldBeTrue();
-        reader.GetInt32(0).ShouldBe(1);
-        reader.GetInt64(1).ShouldBe(0);
-        var columns = reader.GetInt64(2);
-        (await reader.ReadAsync(TestContext.Current.CancellationToken)).ShouldBeTrue();
-        reader.GetInt32(0).ShouldBe(2);
-        reader.GetInt64(1).ShouldBe(columns - 1);
-    }
 
     // The oid of the text search configuration "simple" is fixed in the catalog, where that of "english" is made by
     // initdb and differs between majors.
@@ -107,12 +74,5 @@ public sealed class PostgresDatabasesTests(PostgresDatabases postgres)
     {
         Should.NotThrow(() => postgres.SkipBelow(postgres.Major, "a reason"));
         _ = Should.Throw<SkipException>(() => postgres.SkipBelow(postgres.Major + 1, "a reason"));
-    }
-
-    private async Task<long> CountAsync(string database, string table)
-    {
-        await using var source = NpgsqlDataSource.Create(postgres.ConnectionStringOf(database));
-        await using var command = source.CreateCommand($"SELECT count(*) FROM {table}");
-        return (long)(await command.ExecuteScalarAsync(TestContext.Current.CancellationToken))!;
     }
 }
