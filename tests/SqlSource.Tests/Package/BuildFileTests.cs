@@ -568,7 +568,9 @@ public sealed partial class BuildFileTests
 
     // Version 2 of the format: what the compiler is given, and no setting, since the tool reads the settings from the
     // files of the Settings lines.  A property goes through Escape, or a value that holds a semicolon would be
-    // written as several lines.  The tool reads the build's folders for the C# files that reach no settings file.
+    // written as several lines.  A project may write its constants one on each line, and a line break inside a value
+    // would end its line of the manifest, so each property of the SDK is put on one line first.  The tool reads the
+    // build's folders for the C# files that reach no settings file.
     [Fact]
     public void Targets_ManifestTarget_WritesTheLinesOfVersion2InTheirOrder() =>
         Manifest()
@@ -586,18 +588,6 @@ public sealed partial class BuildFileTests
                 "@(Compile->'Compile=%(FullPath)')",
                 "@(SqlSourceManifestUsingAlias->'UsingAlias=%(Alias)=%(Identity)')",
             ]);
-
-    // A project may write its constants one on each line.  A line break inside a value would end its line of the
-    // manifest, so each property of the SDK is put on one line first.
-    [Theory]
-    [InlineData("TargetFramework")]
-    [InlineData("LangVersion")]
-    [InlineData("DefineConstants")]
-    public void Targets_ManifestTarget_WritesAPropertyOfTheSdkOnOneLine(string name) =>
-        Manifest()
-            .Descendants("SqlSourceManifestLine")
-            .Select(line => line.Attribute("Include").ShouldNotBeNull().Value)
-            .ShouldContain($"{name}=$([MSBuild]::Escape({OnOneLine(name)}))");
 
     [Fact]
     public void Targets_ManifestTarget_ListsTheSqlFilesAndTheCompileFiles()
@@ -646,26 +636,7 @@ public sealed partial class BuildFileTests
     }
 
     // The prefix keeps an item type of the package apart from those of the SDK and of other packages, as it does a
-    // property.  FileWrites is the SDK's own, and the target adds to it.
-    [Fact]
-    public void Targets_ManifestTarget_MakesOnlyItemTypesThatStartWithSqlSource() =>
-        Manifest()
-            .Elements("ItemGroup")
-            .Elements()
-            .Select(item => item.Name.LocalName)
-            .Where(name => name != "FileWrites")
-            .Distinct()
-            .ShouldBe(
-                [
-                    "SqlSourceManifestLine",
-                    "SqlSourceManifestSqlFile",
-                    "SqlSourceManifestSettingsFile",
-                    "SqlSourceManifestUsingAlias",
-                ],
-                ignoreOrder: true
-            );
-
-    // The same for the item types of every target.  These are the SDK's own, which the targets add to.
+    // property.  These are the SDK's own, which the targets add to.
     [Fact]
     public void Targets_EveryTarget_MakesOnlyItemTypesThatStartWithSqlSourceOrAreTheSdks() =>
         Targets
@@ -750,9 +721,14 @@ public sealed partial class BuildFileTests
 
     // MSBuild puts metadata into an expression as text, before it reads the expression.  A path with a quote in it,
     // as the fixture OddPaths has, would end a quoted argument early, and the whole expression would be the value.
+    // The one exception is the escaped folder of each NuGet fallback folder, which the architecture page lists among
+    // the fallback folders' limits: a name with a quote or a comma in it is left out of the build's folders.
     [Fact]
     public void Targets_ItemMetadata_IsNeverTheArgumentOfAPropertyFunction() =>
-        Values(Targets).Concat(Values(Outer)).ShouldAllBe(value => !MetadataInAPropertyFunction().IsMatch(value));
+        Values(Targets)
+            .Concat(Values(Outer))
+            .Except([Escaped("%(Identity)")])
+            .ShouldAllBe(value => !MetadataInAPropertyFunction().IsMatch(value));
 
     // A .sql file's sidecar goes to the compiler with it.
     [Fact]
@@ -857,6 +833,8 @@ public sealed partial class BuildFileTests
     [GeneratedRegex(@"\$\(\s*(?<name>[A-Za-z_][A-Za-z0-9_]*)")]
     private static partial Regex PropertyReference();
 
-    [GeneratedRegex(@"\$\([^)]*%\(")]
+    // A %( anywhere inside the parentheses of a $(, nested ones included: each ( opens a depth and each ) closes one,
+    // and a ) with no depth to close is the end of the $( and stops the match.
+    [GeneratedRegex(@"\$\((?>[^()%]+|%(?!\()|\((?<depth>)|\)(?<-depth>))*%\(")]
     private static partial Regex MetadataInAPropertyFunction();
 }
