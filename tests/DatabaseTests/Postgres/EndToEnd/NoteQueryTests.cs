@@ -1,5 +1,4 @@
 using System.Data;
-using System.Linq;
 using System.Threading.Tasks;
 using Shouldly;
 using SqlSource.DatabaseTests.Postgres.EndToEnd.Types;
@@ -15,6 +14,9 @@ namespace SqlSource.DatabaseTests.Postgres.EndToEnd;
 [Collection(UsesPostgres.Name)]
 public sealed class NoteQueryTests(PostgresDatabases postgres)
 {
+    // accounts.id and notes.account_id are AccountIds by the header's -- column: markers, notes.account_id nullable on
+    // the optional side of the join: each is read from the int that Npgsql gives, through FromDatabase, and carol's
+    // NULL is read as null, never given to it.
     [Fact]
     public async Task ListAccountNotes_AnAccountWithNoNote_HasNulls()
     {
@@ -44,28 +46,6 @@ public sealed class NoteQueryTests(PostgresDatabases postgres)
             ),
             new ListAccountNotesDto(new AccountId(3), "carol", null, null, null, null),
         ]);
-    }
-
-    // accounts.id and notes.account_id are AccountIds by the header's -- column: markers, notes.account_id nullable on
-    // the optional side of the join: each is read from the int that Npgsql gives, through FromDatabase, and carol's
-    // NULL is read as null, never given to it.
-    [Fact]
-    public async Task ListAccountNotes_EveryRow_ReadsTheIdsAsAccountIds()
-    {
-        var token = TestContext.Current.CancellationToken;
-        await using var source = EndToEndSources.App(postgres);
-        await using var connection = source.CreateConnection();
-
-        var notes = await connection.ListAccountNotes(cancellationToken: token);
-
-        notes
-            .Select(static note => (note.Id, note.AccountId))
-            .ShouldBe([
-                (new AccountId(1), new AccountId(1)),
-                (new AccountId(1), new AccountId(1)),
-                (new AccountId(2), new AccountId(2)),
-                (new AccountId(3), null),
-            ]);
     }
 
     // The count, a bigint, is read from the long that Npgsql gives, through NoteCount's FromDatabase, by the query's
