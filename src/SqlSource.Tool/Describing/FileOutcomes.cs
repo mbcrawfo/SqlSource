@@ -23,6 +23,10 @@ internal static class FileOutcomes
     /// it cannot read and a claim it cannot read, so a file can look as if it needs no entry only because of the
     /// error.
     /// </param>
+    /// <param name="overwriteNewer">
+    /// Whether <c>--overwrite-newer</c> was given.  Without it a sidecar with an entry of a higher revision is left
+    /// as it is, as one of a higher format is, and with it such a sidecar may be deleted.
+    /// </param>
     /// <param name="read">
     /// Reads the sidecar beside a <c>.sql</c> file, given the file's path.  A sidecar is deleted only when there is
     /// one and it is not of a higher format version: that is a newer tool's file, which is left as it is, and
@@ -32,10 +36,16 @@ internal static class FileOutcomes
     public static ImmutableArray<FileOutcome> Decide(
         ImmutableArray<FileWork> files,
         bool mayDelete,
+        bool overwriteNewer,
         Func<string, SidecarOnDisk> read
-    ) => [.. files.Select(file => Decide(file, mayDelete, read))];
+    ) => [.. files.Select(file => Decide(file, mayDelete, overwriteNewer, read))];
 
-    private static FileOutcome Decide(FileWork file, bool mayDelete, Func<string, SidecarOnDisk> read)
+    private static FileOutcome Decide(
+        FileWork file,
+        bool mayDelete,
+        bool overwriteNewer,
+        Func<string, SidecarOnDisk> read
+    )
     {
         var path = SidecarFormat.PathFor(file.File.Path);
         if (file.File.State != PlannedFileState.Ready)
@@ -57,7 +67,9 @@ internal static class FileOutcomes
                 };
             }
 
-            var deletes = stale is { Text: not null, NewerFormat: null };
+            // A newer tool's file is left, unless the run was told to write over it.
+            var deletes =
+                stale is { Text: not null } && (overwriteNewer || stale is { NewerFormat: null, NewerEntry: null });
             return Of(file, path, deletes ? FileAction.Delete : FileAction.None);
         }
 
@@ -90,15 +102,35 @@ internal static class FileOutcomes
 
         // Every query that needs an entry was described or has a current one.  An entry on the disk for a query
         // that is gone, or that needs none, is in no target, so writing drops it.
-        var target = new Sidecar(
-            SidecarFormat.Version,
-            PackageVersion.Prefix,
-            new EquatableArray<SidecarEntry>([
-                .. needing.Select(static query =>
-                    query.Entry ?? throw new InvalidOperationException($"'{query.Planned.Query.Name}' has no entry.")
-                ),
-            ])
-        );
+        var hasDescribed = needing.Exists(static query => query.State == QueryState.Described);
+        var entries = new EquatableArray<SidecarEntry>([
+            .. needing.Select(static query =>
+                query.Entry ?? throw new InvalidOperationException($"'{query.Planned.Query.Name}' has no entry.")
+            ),
+        ]);
+
+        // An update of the tool alone writes nothing: a file in which no entry was described again, and that holds
+        // the entries it needs and no other, is as it is, though the writer would give it another toolVersion or a
+        // key that its old version lacked.
+        if (
+            !hasDescribed
+            && file.OnDisk?.Sidecar is { } kept
+            && kept.Queries.Select(static entry => entry.Name)
+                .SequenceEqual(entries.Select(static entry => entry.Name), StringComparer.Ordinal)
+        )
+        {
+            return new FileOutcome(
+                file.File,
+                path,
+                FileAction.Unchanged,
+                kept,
+                SidecarWriter.Write(kept),
+                EquatableArray<HeldBackQuery>.Empty,
+                HasDescribed: false
+            );
+        }
+
+        var target = new Sidecar(SidecarFormat.Version, PackageVersion.Prefix, entries);
         var text = SidecarWriter.Write(target);
         return new FileOutcome(
             file.File,
@@ -107,7 +139,7 @@ internal static class FileOutcomes
             target,
             text,
             EquatableArray<HeldBackQuery>.Empty,
-            needing.Exists(static query => query.State == QueryState.Described)
+            hasDescribed
         );
     }
 

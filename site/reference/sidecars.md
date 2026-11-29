@@ -37,7 +37,7 @@ To keep the sidecars current, run the command of each case:
 | You add, change, rename or remove a query, the database type or the nullability of a `-- param:` marker (not its C# type after `->`), the names of a `-- variable:` marker, or a token's default | `dotnet sqlsource describe`, or a build that [runs the tool](online-build.md#running-in-the-build) |
 | The schema of the database changes | `dotnet sqlsource describe --force`: see [after a schema change](describing.md#after-a-schema-change) |
 | While you work on your queries, to describe each one as you save it | `dotnet sqlsource describe --watch`: see [describe on save](describing.md#describe-on-save) |
-| You update the tool | `dotnet sqlsource describe`, or a build that runs the tool, which describes every query again |
+| You update the tool | Nothing, unless the build warns [SQLSRC240](../diagnostics.md#sqlsrc240): then `dotnet sqlsource describe`, or a build that runs the tool, which describes the entries that warning names again |
 | On a build server, to catch a sidecar that someone forgot | `dotnet sqlsource describe --check`: see [check in CI](describing.md#check-in-ci) |
 
 The build tells you when a sidecar is out of date, or cannot be read:
@@ -76,7 +76,9 @@ This line in the `.gitattributes` file at the root of your repository marks the 
 2. Run `dotnet sqlsource describe`, or a build that [runs the tool](online-build.md#running-in-the-build).
 3. Commit what it writes.
 
-Each entry of a sidecar keeps the version of the tool that wrote it.  So the build warns of an entry that an older tool described, when this version describes its queries differently, [SQLSRC240](../diagnostics.md#sqlsrc240), and `describe` describes its query again.  If one branch updated the tool and the other changed a query or its logical database, git reports a conflict in the sidecar.
+An update alone writes nothing: `describe` leaves a sidecar as it is unless the new version describes its queries differently, which the build warns of with [SQLSRC240](../diagnostics.md#sqlsrc240), or a query of it changed.  Then it describes those entries again.  If one branch updated the tool and the other changed a query or its logical database, git reports a conflict in the sidecar.
+
+A tool does not write over what a newer tool wrote.  If a sidecar has an entry that a newer tool described, or a newer format, `describe` stops at it with [SQLSRC221](../diagnostics.md#sqlsrc221).  `describe --overwrite-newer` writes it with the tool you run, for going back to an older tool on purpose.
 
 **After a merge that brings together a schema change and work described against the older schema:**
 

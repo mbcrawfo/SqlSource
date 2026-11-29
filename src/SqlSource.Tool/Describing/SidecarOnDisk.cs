@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using SqlSource.Snapshot;
 using SqlSource.Snapshot.Reading;
 
@@ -32,6 +33,17 @@ internal sealed record SidecarOnDisk(
 {
     /// <summary>The format version of the file, when it is higher than the tool's.</summary>
     public int? NewerFormat => FormatVersion is { } version && version > SidecarFormat.Version ? version : null;
+
+    /// <summary>
+    /// The first entry whose revision is higher than this tool's for its engine: one that a newer tool described.
+    /// Null when there is none, or the entry's engine is one this tool does not know.
+    /// </summary>
+    public SidecarEntry? NewerEntry =>
+        Sidecar is { } sidecar
+            ? sidecar.Queries.FirstOrDefault(static entry =>
+                DescriberRevisions.Of(entry.Engine) is { } revision && entry.DescriberRevision > revision
+            )
+            : null;
 
     /// <summary>
     /// Reads the sidecar of a <c>.sql</c> file.  One that is absent, that the system will not open, that is

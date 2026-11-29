@@ -60,6 +60,17 @@ Then commit the sidecars that it changed.  If the change broke a query, the tool
 
 To describe again only the queries of one database, add `--database` and its name: `--database billing`.
 
+<a id="overwrite-newer"></a>
+
+## Going back to an older tool
+
+```console
+$ dotnet sqlsource describe --overwrite-newer
+billing (postgres): 16 described, 0 skipped, 0 failed
+```
+
+A tool stops at a sidecar that a newer tool wrote, with [SQLSRC221](../diagnostics.md#sqlsrc221), so that it does not undo that tool's work.  `describe --overwrite-newer` writes over it instead: it describes again every query of such a file that the run covers, and writes the file with this tool.  Use it only when you go back to an older tool on purpose.  A newer package then warns of the file until you describe it with the newer tool.  It combines with `--project`, `--database` and `.sql` paths as `--force` does.
+
 <a id="describe-on-save"></a>
 
 ## Describe on save

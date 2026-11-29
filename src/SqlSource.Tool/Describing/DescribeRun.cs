@@ -47,7 +47,7 @@ internal static class DescribeRun
         var (host, reporter, cancellationToken) = context;
         // 1 and 2: what is there, and what each query needs.
         var errors = new List<ToolDiagnostic>();
-        var files = RunDecisions.Decide(plan, options.Mode, errors);
+        var files = RunDecisions.Decide(plan, options.Mode, options.OverwriteNewer, errors);
         foreach (var error in errors)
         {
             reporter.Report(error);
@@ -89,7 +89,7 @@ internal static class DescribeRun
         // error: the plan drops a setting or a claim it could not read, and the file then looks as if it needs no
         // entry.  An offline run deletes nothing either, as a run that reported SQLSRC213 would not.
         var mayDelete = !options.HasFilter && reporter.Count == 0 && offline.IsEmpty;
-        var outcomes = FileOutcomes.Decide(files, mayDelete, SidecarOnDisk.Read);
+        var outcomes = FileOutcomes.Decide(files, mayDelete, options.OverwriteNewer, SidecarOnDisk.Read);
         if (options.Mode == RunMode.Check)
         {
             var checks = SidecarCheck.Compare(

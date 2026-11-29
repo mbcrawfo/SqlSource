@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using Shouldly;
@@ -33,8 +32,8 @@ public sealed class RunDecisionsTests : IDisposable
     public void Dispose() => _folder.Dispose();
 
     // The states of the file's queries, in the file's order.
-    private QueryState[] States(RunPlan plan, RunMode mode = RunMode.Describe) =>
-        [.. RunDecisions.Decide(plan, mode, _errors)[0].Queries.Select(query => query.State)];
+    private QueryState[] States(RunPlan plan, RunMode mode = RunMode.Describe, bool overwriteNewer = false) =>
+        [.. RunDecisions.Decide(plan, mode, overwriteNewer, _errors)[0].Queries.Select(query => query.State)];
 
     [Fact]
     public void Decide_NoSidecar_DescribesWhatNeedsAnEntry()
@@ -50,7 +49,7 @@ public sealed class RunDecisionsTests : IDisposable
         var plan = Plans.Of(_project);
         _ = SidecarFiles.WriteCurrent(plan.Files[0]);
 
-        var file = RunDecisions.Decide(plan, RunMode.Describe, _errors)[0];
+        var file = RunDecisions.Decide(plan, RunMode.Describe, false, _errors)[0];
 
         file.Queries.Select(query => query.State)
             .ShouldBe([QueryState.Skipped, QueryState.Skipped, QueryState.NotNeeded]);
@@ -211,7 +210,7 @@ public sealed class RunDecisionsTests : IDisposable
         var plan = Plans.Of(_project);
         File.WriteAllText(SidecarFormat.PathFor(plan.Files[0].Path), "<<<<<<< HEAD\n{");
 
-        var file = RunDecisions.Decide(plan, RunMode.Describe, _errors)[0];
+        var file = RunDecisions.Decide(plan, RunMode.Describe, false, _errors)[0];
 
         file.Queries.Select(query => query.State)
             .ShouldBe([QueryState.ToDescribe, QueryState.ToDescribe, QueryState.NotNeeded]);
@@ -225,7 +224,7 @@ public sealed class RunDecisionsTests : IDisposable
         var plan = Plans.Of(_project);
         _ = Directory.CreateDirectory(SidecarFormat.PathFor(plan.Files[0].Path));
 
-        var file = RunDecisions.Decide(plan, RunMode.Describe, _errors)[0];
+        var file = RunDecisions.Decide(plan, RunMode.Describe, false, _errors)[0];
 
         file.Queries[0].State.ShouldBe(QueryState.ToDescribe);
         file.OnDisk.ShouldNotBeNull().Text.ShouldBeNull();
@@ -252,11 +251,89 @@ public sealed class RunDecisionsTests : IDisposable
                     .ForFile(
                         ToolDiagnostics.SidecarOfNewerTool,
                         path,
-                        (SidecarFormat.Version + 1).ToString(CultureInfo.InvariantCulture),
-                        SidecarFormat.Version.ToString(CultureInfo.InvariantCulture)
+                        $"it has format {SidecarFormat.Version + 1}, and this tool writes format "
+                            + SidecarFormat.Version
                     )
-                    .WithLines(new ContinuationLine("help", "update the SqlSource.Tool package"))
+                    .WithLines(NewerHelp)
             );
+    }
+
+    private static readonly ContinuationLine[] NewerHelp =
+    [
+        new("help", "update the SqlSource.Tool package"),
+        new("help", "or run 'dotnet sqlsource describe --overwrite-newer' to write it with this tool"),
+    ];
+
+    private static string WriteWithANewerEntry(RunPlan plan)
+    {
+        var file = plan.Files[0];
+        return SidecarFiles.Write(
+            file,
+            [
+                SidecarFiles.EntryFor(file.Queries[0]) with
+                {
+                    DescriberRevision = DescriberRevisions.Postgres + 1,
+                    ToolVersion = "9.9.9",
+                },
+                SidecarFiles.EntryFor(file.Queries[1]),
+            ]
+        );
+    }
+
+    [Fact]
+    public void Decide_SidecarWithNewerEntry_Reports221AndFailsItsSelectedQueries()
+    {
+        var plan = Plans.Of(_project);
+        var path = WriteWithANewerEntry(plan);
+
+        States(plan).ShouldBe([QueryState.Failed, QueryState.Failed, QueryState.NotNeeded]);
+
+        _errors
+            .ShouldHaveSingleItem()
+            .ShouldBe(
+                ToolDiagnostic
+                    .ForFile(
+                        ToolDiagnostics.SidecarOfNewerTool,
+                        path,
+                        "the entry of 'GetUser' was described by sqlsource 9.9.9, which describes postgres queries "
+                            + "differently"
+                    )
+                    .WithLines(NewerHelp)
+            );
+    }
+
+    [Fact]
+    public void Decide_SidecarWithNewerEntry_WithOverwriteNewer_DescribesItAgain()
+    {
+        var plan = Plans.Of(_project);
+        _ = WriteWithANewerEntry(plan);
+
+        States(plan, overwriteNewer: true).ShouldBe([QueryState.ToDescribe, QueryState.Skipped, QueryState.NotNeeded]);
+
+        _errors.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Decide_NewerFormat_WithOverwriteNewer_ReportsNothing()
+    {
+        var plan = Plans.Of(_project);
+        _ = SidecarFiles.Write(plan.Files[0], [], formatVersion: SidecarFormat.Version + 1);
+
+        States(plan, overwriteNewer: true)
+            .ShouldBe([QueryState.ToDescribe, QueryState.ToDescribe, QueryState.NotNeeded]);
+
+        _errors.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Decide_SidecarWithNewerEntry_UnderCheck_ReportsNothing()
+    {
+        var plan = Plans.Of(_project);
+        _ = WriteWithANewerEntry(plan);
+
+        States(plan, RunMode.Check).ShouldBe([QueryState.ToDescribe, QueryState.ToDescribe, QueryState.NotNeeded]);
+
+        _errors.ShouldBeEmpty();
     }
 
     // "--check" writes nothing, so a sidecar of a newer tool is no error for it: it is a difference, and the queries
@@ -267,7 +344,7 @@ public sealed class RunDecisionsTests : IDisposable
         var plan = Plans.Of(_project);
         _ = SidecarFiles.Write(plan.Files[0], [], formatVersion: SidecarFormat.Version + 1);
 
-        var file = RunDecisions.Decide(plan, RunMode.Check, _errors)[0];
+        var file = RunDecisions.Decide(plan, RunMode.Check, false, _errors)[0];
 
         _errors.ShouldBeEmpty();
         file.Queries.Where(query => query.Planned.NeedsEntry)
@@ -281,7 +358,7 @@ public sealed class RunDecisionsTests : IDisposable
         var plan = Plans.Of(_project);
 
         var tokens = RunDecisions
-            .Decide(plan, RunMode.Force, _errors)
+            .Decide(plan, RunMode.Force, false, _errors)
             .Single(file => file.File.Path.EndsWith("Tokens.sql", StringComparison.Ordinal));
 
         tokens.Queries.ShouldHaveSingleItem().State.ShouldBe(QueryState.Failed);
@@ -296,7 +373,7 @@ public sealed class RunDecisionsTests : IDisposable
         plan.Files[0].State.ShouldBe(PlannedFileState.NotDescribable);
         _ = SidecarFiles.Write(plan.Files[0], [], formatVersion: SidecarFormat.Version + 1);
 
-        var file = RunDecisions.Decide(plan, RunMode.Describe, _errors)[0];
+        var file = RunDecisions.Decide(plan, RunMode.Describe, false, _errors)[0];
 
         file.Queries.Select(query => query.State)
             .ShouldBe([QueryState.Failed, QueryState.Failed, QueryState.NotNeeded]);
@@ -339,7 +416,7 @@ public sealed class RunDecisionsTests : IDisposable
         _ = SidecarFiles.Write(other, [], formatVersion: 2);
 
         var file = RunDecisions
-            .Decide(Plans.Of(OnlyBilling, _project), RunMode.Describe, _errors)
+            .Decide(Plans.Of(OnlyBilling, _project), RunMode.Describe, false, _errors)
             .Single(work => work.File.Path == other.Path);
 
         file.OnDisk.ShouldBeNull();

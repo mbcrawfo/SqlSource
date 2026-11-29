@@ -2875,11 +2875,18 @@ See: [Requirements](reference/cli.md#requirements)
 
 Reported by: the tool.
 
-A sidecar, the `.sql.json` file beside a `.sql` file, says which version of the format it has.  This one has a higher version than this tool writes, so a newer `sqlsource` wrote it.  This tool must not write it back down: the generator of that newer version would no longer read it.
+A sidecar, the `.sql.json` file beside a `.sql` file, was written by a newer `sqlsource` than this tool.  Either it has a higher format version than this tool writes, or one of its entries was described by a newer tool, which describes the queries of that database differently.  This tool must not write it back down: the generator of that newer version would no longer read it, or this tool would undo what the newer one wrote.
 
 ```console
-/work/App/Queries/Users.sql.json : error SQLSRC221: '/work/App/Queries/Users.sql.json' has format 2, and this tool writes format 1
+/work/App/Queries/Users.sql.json : error SQLSRC221: '/work/App/Queries/Users.sql.json' was written by a newer tool: it has format 2, and this tool writes format 1
     help: update the SqlSource.Tool package
+    help: or run 'dotnet sqlsource describe --overwrite-newer' to write it with this tool
+```
+
+```console
+/work/App/Queries/Users.sql.json : error SQLSRC221: '/work/App/Queries/Users.sql.json' was written by a newer tool: the entry of 'GetUser' was described by sqlsource 0.4.0, which describes postgres queries differently
+    help: update the SqlSource.Tool package
+    help: or run 'dotnet sqlsource describe --overwrite-newer' to write it with this tool
 ```
 
 The file is left as it is.  Every query of its `.sql` file that the run was asked to describe counts as failed.
@@ -2887,9 +2894,10 @@ The file is left as it is.  Every query of its `.sql` file that the run was aske
 **Fix:**
 
 1. Update the tool with `dotnet tool update SqlSource.Tool`, to the version of the SqlSource package that the project uses.
+2. Or, to go back to an older tool on purpose, run `dotnet sqlsource describe --overwrite-newer`.  It describes the queries of the file again and writes the file with this tool, and a newer package then warns of it ([SQLSRC240](#sqlsrc240) or [SQLSRC239](#sqlsrc239)) until you describe it with the newer tool.
 
 - **A sidecar of a lower format version is no error.**  Nor is one of another version of the tool, or one that cannot be read, a merge conflict for one.  The tool describes the queries of such a sidecar and writes it again.
-- **A run that can delete a sidecar does not delete one of a higher format version either**, when a file needs no entry any more.
+- **A run that can delete a sidecar does not delete one of a higher format version, or with an entry of a newer tool, either**, when a file needs no entry any more.  With `--overwrite-newer` it deletes it.
 
 See: [Sidecar files](reference/sidecars.md#sidecar-files)
 

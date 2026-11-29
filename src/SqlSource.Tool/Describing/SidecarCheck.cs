@@ -35,7 +35,7 @@ internal static class SidecarCheck
         "run 'dotnet sqlsource describe --force' and commit the sidecars"
     );
 
-    // The same help as SQLSRC221, which a run that writes gives for the same sidecar.
+    // The first help line of SQLSRC221, which a run that writes gives for the same sidecar.
     private static readonly ContinuationLine Update = new("help", "update the SqlSource.Tool package");
 
     // What differs, and the help that names the command which mends it: decided together.

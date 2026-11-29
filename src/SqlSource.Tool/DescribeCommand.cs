@@ -30,6 +30,8 @@ internal static class DescribeCommand
 
     private const string ForceOption = "--force";
 
+    internal const string OverwriteNewerOption = "--overwrite-newer";
+
     private const string CheckOption = "--check";
 
     internal const string ManifestOption = "--manifest";
@@ -92,6 +94,14 @@ internal static class DescribeCommand
             Arity = ArgumentArity.Zero,
         };
 
+        var overwriteNewer = new Option<bool>(OverwriteNewerOption)
+        {
+            Description =
+                "Write over a sidecar that a newer tool wrote, instead of stopping at it: one of a newer format, or "
+                + "with an entry that a newer tool described.  For going back to an older tool on purpose.",
+            Arity = ArgumentArity.Zero,
+        };
+
         var check = new Option<bool>(CheckOption)
         {
             Description =
@@ -144,6 +154,7 @@ internal static class DescribeCommand
             database,
             connection,
             force,
+            overwriteNewer,
             check,
             verbose,
             log,
@@ -441,6 +452,7 @@ internal static class DescribeCommand
         )
         {
             HasProject = SharedOptions.ValuesOf(usage, SharedOptions.Project).Length > 0,
+            OverwriteNewer = usage.Flags.Any(static flag => flag.Name == OverwriteNewerOption),
         };
 
     /// <summary>

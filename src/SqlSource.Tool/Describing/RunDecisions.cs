@@ -26,8 +26,20 @@ internal static class RunDecisions
     /// error, and the queries of its file are described as any other: the comparison reports the file as a
     /// difference.
     /// </param>
-    /// <param name="errors">Gains <c>SQLSRC221</c> for each sidecar of a newer tool, in a run that writes.</param>
-    public static ImmutableArray<FileWork> Decide(RunPlan plan, RunMode mode, ICollection<ToolDiagnostic> errors)
+    /// <param name="overwriteNewer">
+    /// Whether <c>--overwrite-newer</c> was given: a sidecar of a higher format, or with an entry of a higher
+    /// revision, is no error, and its queries are described as any other, so that the file is written by this tool.
+    /// </param>
+    /// <param name="errors">
+    /// Gains <c>SQLSRC221</c> for each sidecar of a newer tool, in a run that writes and has no
+    /// <paramref name="overwriteNewer" />.
+    /// </param>
+    public static ImmutableArray<FileWork> Decide(
+        RunPlan plan,
+        RunMode mode,
+        bool overwriteNewer,
+        ICollection<ToolDiagnostic> errors
+    )
     {
         var force = mode != RunMode.Describe;
         var check = mode == RunMode.Check;
@@ -39,22 +51,24 @@ internal static class RunDecisions
                 ready && file.Queries.Any(static query => query.NeedsEntry && query.IsSelected)
                     ? SidecarOnDisk.Read(file.Path)
                     : null;
-            if (!check && onDisk?.NewerFormat is { } newer)
+            var why = !check && !overwriteNewer && onDisk is not null ? WhyNewer(onDisk) : null;
+            if (why is not null)
             {
                 errors.Add(
                     ToolDiagnostic
-                        .ForFile(
-                            ToolDiagnostics.SidecarOfNewerTool,
-                            onDisk.Path,
-                            newer.ToString(CultureInfo.InvariantCulture),
-                            SidecarFormat.Version.ToString(CultureInfo.InvariantCulture)
+                        .ForFile(ToolDiagnostics.SidecarOfNewerTool, onDisk!.Path, why)
+                        .WithLines(
+                            new ContinuationLine("help", "update the SqlSource.Tool package"),
+                            new ContinuationLine(
+                                "help",
+                                "or run 'dotnet sqlsource describe --overwrite-newer' to write it with this tool"
+                            )
                         )
-                        .WithLines(new ContinuationLine("help", "update the SqlSource.Tool package"))
                 );
             }
 
-            // Only a run that writes must leave a newer tool's file alone.
-            var newerFails = !check && onDisk?.NewerFormat is not null;
+            // Only a run that writes must leave a newer tool's file alone, unless it was told to write over it.
+            var newerFails = why is not null;
             files.Add(
                 new FileWork(
                     file,
@@ -65,6 +79,21 @@ internal static class RunDecisions
         }
 
         return files.MoveToImmutable();
+    }
+
+    // What makes the sidecar a newer tool's, as SQLSRC221 says it; null when nothing does.
+    private static string? WhyNewer(SidecarOnDisk onDisk)
+    {
+        if (onDisk.NewerFormat is { } format)
+        {
+            return $"it has format {format.ToString(CultureInfo.InvariantCulture)}, and this tool writes format "
+                + SidecarFormat.Version.ToString(CultureInfo.InvariantCulture);
+        }
+
+        return onDisk.NewerEntry is { } entry
+            ? $"the entry of '{entry.Name}' was described by sqlsource {entry.ToolVersion}, which describes "
+                + $"{entry.Engine} queries differently"
+            : null;
     }
 
     /// <summary>
