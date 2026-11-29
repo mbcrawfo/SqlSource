@@ -6,6 +6,7 @@
   "queries": {
     "ListAccountActivitySince": {
       "hash": "c0d3bce2b530877d00d68b837d3272d5d86ed4da12ad06661c055871f36d6323",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "postgres",

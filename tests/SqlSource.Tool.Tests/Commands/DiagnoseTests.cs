@@ -430,9 +430,10 @@ public sealed class DiagnoseTests : IDisposable
             new CliResult(
                 1,
                 "",
-                $"{sidecar} : error SQLSRC221: '{sidecar}' has format {SidecarFormat.Version + 1}, and this tool "
-                    + $"writes format {SidecarFormat.Version}\n"
+                $"{sidecar} : error SQLSRC221: '{sidecar}' was written by a newer tool: it has format "
+                    + $"{SidecarFormat.Version + 1}, and this tool writes format {SidecarFormat.Version}\n"
                     + "    help: update the SqlSource.Tool package\n"
+                    + "    help: or run 'dotnet sqlsource describe --overwrite-newer' to write it with this tool\n"
                     + Expected.See("SQLSRC221")
             )
         );

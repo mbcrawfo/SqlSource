@@ -6,6 +6,7 @@
   "queries": {
     "InsertNodaOverrides": {
       "hash": "1b35dd2387f3ac2241e69cb82988210ba6f940ad8aab655094283946eb06ce2e",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -64,6 +65,7 @@
     },
     "GetNodaOverrides": {
       "hash": "1dd2b50afb8770ccaa7f989e83d0a7072b13fbff8375bfb6ccc8120ff717b83f",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",

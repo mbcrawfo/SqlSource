@@ -6,6 +6,7 @@
   "queries": {
     "InsertJsonColumns": {
       "hash": "8dca3ad69608972fe07d9d7c6322e577db9a0360151ca9a8462e66fd7037304b",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -52,6 +53,7 @@
     },
     "GetJsonColumns": {
       "hash": "33d481de495e9620933f9a68a69c79da0b3c2bf3f34e23bc76b4319e39e77405",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",

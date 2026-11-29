@@ -2,7 +2,6 @@ using System;
 using System.IO;
 using System.Text.Json.Nodes;
 using Shouldly;
-using SqlSource.Snapshot;
 using SqlSource.Testing.Generator;
 using SqlSource.Tool.Testing.Realistic;
 using Xunit;
@@ -135,20 +134,6 @@ public sealed class RealisticGenerationTests
         );
 
         run.Diagnostics.ShouldContain(diagnostic => diagnostic.Contains("SQLSRC268", StringComparison.Ordinal));
-    }
-
-    // A raise of VersionPrefix before the sidecars are described again: the generator gives SQLSRC240, a warning the
-    // build keeps, and the SQL is still the query's.
-    [Fact]
-    public void ConstantOf_SidecarOfAnotherToolVersion_IsStillTheSql()
-    {
-        var found = RealisticCorpus.Postgres.ReadNamed("table-statement");
-        var query = RealisticGeneration.QueryOf(found);
-        var sidecar = Sidecars.Of(query, SidecarFormat.Version, "99.0.0", RealisticModels.EntryOf(found));
-
-        var run = RealisticGeneration.RunAtModels(RealisticCorpus.Postgres, query, sidecar, []);
-
-        RealisticGeneration.ConstantOf(run, found, RealisticModels.EntryOf(found).Name).ShouldBe(TableStatementSql);
     }
 
     // A query.sql edited without describing it again, whose committed entry is stale: no SQL is given from it.

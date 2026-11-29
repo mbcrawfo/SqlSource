@@ -6,6 +6,7 @@
   "queries": {
     "WalkSubqueryKept": {
       "hash": "a6955b66a6ff8997725f70ff49672525f0fede34c935452b9a64820631240b3f",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

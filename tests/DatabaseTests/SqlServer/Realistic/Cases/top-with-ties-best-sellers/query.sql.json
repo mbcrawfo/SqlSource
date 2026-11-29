@@ -6,6 +6,7 @@
   "queries": {
     "ListBestSellers": {
       "hash": "5b20bf82f6839e0cbfa3b0ef1b88d3a4bd570327b9eb323e4e531559ce20792a",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "mssql",

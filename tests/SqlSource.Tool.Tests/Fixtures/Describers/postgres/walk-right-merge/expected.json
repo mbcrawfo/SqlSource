@@ -6,6 +6,7 @@
   "queries": {
     "WalkRight": {
       "hash": "84a2aa0e57c59294cb253511c4135ed085494edd76409caee36eec551d417720",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

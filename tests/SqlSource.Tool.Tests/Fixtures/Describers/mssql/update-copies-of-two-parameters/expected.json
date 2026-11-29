@@ -6,6 +6,7 @@
   "queries": {
     "RetireBetween": {
       "hash": "d7be93b9ec200fe2afade027cea9a7c038bb2f9db52da92208949cd02ccb168c",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "mssql",
       "engine": "mssql",

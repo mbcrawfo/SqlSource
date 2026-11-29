@@ -247,7 +247,7 @@ internal static class DiagnoseRun
         var reporter = context.Reporter;
         // Whatever its hash, as --force describes it.  A sidecar of a newer tool is SQLSRC221 here too.
         var errors = new List<ToolDiagnostic>();
-        var files = RunDecisions.Decide(target.Plan, RunMode.Force, errors);
+        var files = RunDecisions.Decide(target.Plan, RunMode.Force, overwriteNewer: false, errors);
         foreach (var error in errors)
         {
             reporter.Report(error);

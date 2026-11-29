@@ -6,6 +6,7 @@
   "queries": {
     "FindUserByEmailCast": {
       "hash": "391098448146b8c43744093f845ee3e1e4ae5e2824bbc579dd6cfc1e4fa507a5",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

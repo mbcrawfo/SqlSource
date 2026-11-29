@@ -6,6 +6,7 @@
   "queries": {
     "ListPriceHistory": {
       "hash": "355e77db64a7ada3662bcc74a333f7d4cecd80e7b2dbeaa0c304580b0a8c9508",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "mssql",

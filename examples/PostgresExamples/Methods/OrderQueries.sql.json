@@ -6,6 +6,7 @@
   "queries": {
     "ListOrdersOfUser": {
       "hash": "efbfd850a070ef88a36267c3407d8f65c89b70768b5bea1e48a3ea50f9f6c091",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "postgres",
       "engine": "postgres",
@@ -91,6 +92,7 @@
     },
     "FindOrder": {
       "hash": "1dd0615c00922d846a4a977268a1267116eb12c8a6ab9d20a06f0ea5f0e9dd94",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "postgres",
       "engine": "postgres",
@@ -195,6 +197,7 @@
     },
     "CountOrderLines": {
       "hash": "231a758248d737d3964b7d590a31762f0aa086adfe5845d5954664cb6b2283c4",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "postgres",
       "engine": "postgres",
@@ -238,6 +241,7 @@
     },
     "ListOrdersByStatuses": {
       "hash": "205ad04250704d98acbb106453afb796fd3a029331e12cdd856555ab3ef59d6c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "postgres",
       "engine": "postgres",

@@ -14,11 +14,11 @@ namespace SqlSource.Tool.Bundles;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Each entry is written by <c>SidecarWriter</c> as a sidecar of that one entry, with one format version and one tool
-/// version for both, the entry's own included, and the two are compared member by member: so a difference is one of
-/// the file, in its names, and a member the writer leaves out for one entry is missing.  Unlike
-/// <c>describe --check</c>, every other member is compared, the server's version and the provenance among them, since
-/// a replay must give the bundle's answer whole.
+/// Each entry is written by <c>SidecarWriter</c> as a sidecar of that one entry, with one format version, one tool
+/// version and one describer revision for both, the entry's own included, and the two are compared member by member:
+/// so a difference is one of the file, in its names, and a member the writer leaves out for one entry is missing.
+/// Unlike <c>describe --check</c>, every other member is compared, the server's version and the provenance among
+/// them, since a replay must give the bundle's answer whole.
 /// </para>
 /// <para>
 /// A difference is <c>&lt;path&gt;: &lt;expected JSON&gt; -&gt; &lt;replayed JSON&gt;</c>.  The path starts inside the
@@ -32,6 +32,9 @@ internal static class EntryDifferences
 
     // Any version: both entries, and the sidecar of each, are written with it.
     private const string ToolVersion = "replay";
+
+    // Any revision: a bundle made by a tool of an earlier one is replayed by this tool's.
+    private const int DescriberRevision = 1;
 
     private static readonly JsonSerializerOptions ValueOptions = new()
     {
@@ -58,7 +61,13 @@ internal static class EntryDifferences
             new Sidecar(
                 SidecarFormat.Version,
                 ToolVersion,
-                new EquatableArray<SidecarEntry>([entry with { ToolVersion = ToolVersion }])
+                new EquatableArray<SidecarEntry>([
+                    entry with
+                    {
+                        ToolVersion = ToolVersion,
+                        DescriberRevision = DescriberRevision,
+                    },
+                ])
             )
         );
         var queries =

@@ -135,9 +135,9 @@ public sealed class DescribeRunTests : IDisposable
         (await File.ReadAllTextAsync(Sidecar, TestContext.Current.CancellationToken)).ShouldBe(written);
     }
 
-    // An older tool wrote the file and each of its entries.
+    // An older describer wrote each entry of the file.
     [Fact]
-    public Task Run_SidecarOfAnotherToolVersion_IsWrittenAgainWithEveryQueryDescribed() =>
+    public Task Run_SidecarOfAnOlderRevision_IsWrittenAgainWithEveryQueryDescribed() =>
         ShouldBeWrittenAgainAsync(
             (_, sidecar) =>
                 SidecarWriter.Write(
@@ -145,15 +145,21 @@ public sealed class DescribeRunTests : IDisposable
                     {
                         ToolVersion = "0.0.1",
                         Queries = new EquatableArray<SidecarEntry>([
-                            .. sidecar.Queries.Select(entry => entry with { ToolVersion = "0.0.1" }),
+                            .. sidecar.Queries.Select(entry =>
+                                entry with
+                                {
+                                    ToolVersion = "0.0.1",
+                                    DescriberRevision = DescriberRevisions.Postgres - 1,
+                                }
+                            ),
                         ]),
                     }
                 )
         );
 
-    // What a git merge can leave: a file of this tool that holds one entry of an older one.
+    // What a git merge can leave: a file of this tool that holds one entry of an older describer.
     [Fact]
-    public async Task Run_OneEntryOfAnotherToolVersion_IsDescribedAloneAndTheFileWrittenAgain()
+    public async Task Run_OneEntryOfAnOlderRevision_IsDescribedAloneAndTheFileWrittenAgain()
     {
         _ = await _scene.DescribeAsync();
         var written = await File.ReadAllTextAsync(Sidecar, TestContext.Current.CancellationToken);
@@ -165,6 +171,7 @@ public sealed class DescribeRunTests : IDisposable
                 sidecar.Queries[1] with
                 {
                     ToolVersion = "0.0.1",
+                    DescriberRevision = DescriberRevisions.Postgres - 1,
                 },
             ]),
         };
@@ -176,22 +183,78 @@ public sealed class DescribeRunTests : IDisposable
         result.ShouldBe(new CliResult(0, "postgres (postgres): 1 described, 1 skipped, 0 failed\n", ""));
         _scene.Describer.Described.Select(request => request.Name).ShouldBe(["ListUsers"]);
         (await File.ReadAllTextAsync(Sidecar, TestContext.Current.CancellationToken)).ShouldBe(written);
-        SidecarFiles.Read(_users).Queries.ShouldAllBe(entry => entry.ToolVersion == PackageVersion.Prefix);
+        SidecarFiles
+            .Read(_users)
+            .Queries.ShouldAllBe(entry =>
+                entry.ToolVersion == PackageVersion.Prefix && entry.DescriberRevision == DescriberRevisions.Postgres
+            );
     }
 
     // The file's own version is that of its last write: its entries are current, and only the file is written.
     [Fact]
-    public async Task Run_SidecarOfAnotherToolVersionWithCurrentEntries_IsWrittenAgainWithNothingDescribed()
+    public async Task Run_SidecarOfAnotherToolVersionWithCurrentEntries_IsLeftAsItIsWithNothingDescribed()
     {
         _ = await _scene.DescribeAsync();
-        var written = await File.ReadAllTextAsync(Sidecar, TestContext.Current.CancellationToken);
         var older = SidecarWriter.Write(SidecarFiles.Read(_users) with { ToolVersion = "0.0.1" });
         await File.WriteAllTextAsync(Sidecar, older, TestContext.Current.CancellationToken);
 
         var result = await _scene.DescribeAsync();
 
         result.ShouldBe(new CliResult(0, "postgres (postgres): 0 described, 2 skipped, 0 failed\n", ""));
-        (await File.ReadAllTextAsync(Sidecar, TestContext.Current.CancellationToken)).ShouldBe(written);
+        (await File.ReadAllTextAsync(Sidecar, TestContext.Current.CancellationToken)).ShouldBe(older);
+    }
+
+    [Fact]
+    public async Task Run_SidecarWithANewerEntry_IsSqlsrc221UnlessOverwriteNewerAndThenIsDescribedAgain()
+    {
+        _ = await _scene.DescribeAsync();
+        var newer = SidecarWriter.Write(
+            SidecarFiles.Read(_users) with
+            {
+                Queries = new EquatableArray<SidecarEntry>([
+                    .. SidecarFiles.Read(_users).Queries.Select(entry => entry with { DescriberRevision = 99 }),
+                ]),
+            }
+        );
+        await File.WriteAllTextAsync(Sidecar, newer, TestContext.Current.CancellationToken);
+
+        var refused = await _scene.DescribeAsync();
+        refused.ExitCode.ShouldBe(1);
+        refused.Error.ShouldContain("SQLSRC221");
+        (await File.ReadAllTextAsync(Sidecar, TestContext.Current.CancellationToken)).ShouldBe(newer);
+
+        var written = await _scene.DescribeAsync("--overwrite-newer");
+
+        written.ShouldBe(new CliResult(0, "postgres (postgres): 2 described, 0 skipped, 0 failed\n", ""));
+        SidecarFiles.Read(_users).Queries.ShouldAllBe(entry => entry.DescriberRevision == DescriberRevisions.Postgres);
+    }
+
+    // --check writes nothing, so --overwrite-newer beside it is accepted and changes nothing, as --force does: the
+    // newer entry is no SQLSRC221, it is compared as any other, and the file stays as it was.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Run_CheckOfASidecarWithANewerEntry_ReportsTheDifferenceAndWritesNothing(bool overwriteNewer)
+    {
+        _ = await _scene.DescribeAsync();
+        var read = SidecarFiles.Read(_users);
+        var newer = SidecarWriter.Write(
+            read with
+            {
+                Queries = new EquatableArray<SidecarEntry>([
+                    .. read.Queries.Select(entry => entry with { DescriberRevision = 99, Hash = "0000" }),
+                ]),
+            }
+        );
+        await File.WriteAllTextAsync(Sidecar, newer, TestContext.Current.CancellationToken);
+
+        string[] arguments = overwriteNewer ? ["--check", "--overwrite-newer"] : ["--check"];
+        var result = await _scene.DescribeAsync(arguments);
+
+        result.ExitCode.ShouldBe(2);
+        result.Error.ShouldContain("SQLSRC219");
+        result.Error.ShouldNotContain("SQLSRC221");
+        (await File.ReadAllTextAsync(Sidecar, TestContext.Current.CancellationToken)).ShouldBe(newer);
     }
 
     [Fact]
@@ -215,8 +278,10 @@ public sealed class DescribeRunTests : IDisposable
             new CliResult(
                 1,
                 "postgres (postgres): 0 described, 0 skipped, 2 failed\n",
-                $"{Sidecar} : error SQLSRC221: '{Sidecar}' has format 2, and this tool writes format 1\n"
+                $"{Sidecar} : error SQLSRC221: '{Sidecar}' was written by a newer tool: it has format 2, and this "
+                    + "tool writes format 1\n"
                     + "    help: update the SqlSource.Tool package\n"
+                    + "    help: or run 'dotnet sqlsource describe --overwrite-newer' to write it with this tool\n"
                     + Expected.See("SQLSRC221")
                     + DescribeScene.RunAgain
             )

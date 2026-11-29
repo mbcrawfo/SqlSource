@@ -6,6 +6,7 @@
   "queries": {
     "ListAsArray": {
       "hash": "dfca24f2dade47b97fc93374d04d265783f04107fc7cc5595c870213a941502f",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -58,6 +59,7 @@
     },
     "ListAsIEnumerable": {
       "hash": "dfca24f2dade47b97fc93374d04d265783f04107fc7cc5595c870213a941502f",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -110,6 +112,7 @@
     },
     "ListAsIReadOnlyCollection": {
       "hash": "dfca24f2dade47b97fc93374d04d265783f04107fc7cc5595c870213a941502f",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -162,6 +165,7 @@
     },
     "ListAsIReadOnlyList": {
       "hash": "dfca24f2dade47b97fc93374d04d265783f04107fc7cc5595c870213a941502f",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -214,6 +218,7 @@
     },
     "ListAsICollection": {
       "hash": "dfca24f2dade47b97fc93374d04d265783f04107fc7cc5595c870213a941502f",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -266,6 +271,7 @@
     },
     "ListAsIList": {
       "hash": "dfca24f2dade47b97fc93374d04d265783f04107fc7cc5595c870213a941502f",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -318,6 +324,7 @@
     },
     "ListAsList": {
       "hash": "dfca24f2dade47b97fc93374d04d265783f04107fc7cc5595c870213a941502f",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -370,6 +377,7 @@
     },
     "ListAsImmutableArray": {
       "hash": "dfca24f2dade47b97fc93374d04d265783f04107fc7cc5595c870213a941502f",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -422,6 +430,7 @@
     },
     "ListAsImmutableList": {
       "hash": "dfca24f2dade47b97fc93374d04d265783f04107fc7cc5595c870213a941502f",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -474,6 +483,7 @@
     },
     "ListAsIImmutableList": {
       "hash": "dfca24f2dade47b97fc93374d04d265783f04107fc7cc5595c870213a941502f",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",

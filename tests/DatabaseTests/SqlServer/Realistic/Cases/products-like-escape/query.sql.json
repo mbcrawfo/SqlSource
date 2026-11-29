@@ -6,6 +6,7 @@
   "queries": {
     "SearchProducts": {
       "hash": "d7e6a312ad6f007d9a4d83afdfc1aa3da64a7e9f41753c286c6c261e9949a045",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "mssql",

@@ -6,6 +6,7 @@
   "queries": {
     "WalkLateral": {
       "hash": "437777ecdecb2a38bb8b7557abf33227dcc7f410f36160190b2fae26ee465097",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

@@ -21,7 +21,7 @@
       "const": 1
     },
     "toolVersion": {
-      "description": "The version of the tool that last wrote the file, as major.minor.patch with no prerelease suffix, so that a local build and a CI build of one version write the same file. Each entry has the version of the tool that wrote it. The generator warns when this version or an entry's differs from its own.",
+      "description": "The version of the tool that last wrote the file, as major.minor.patch with no prerelease suffix, so that a local build and a CI build of one version write the same file. Each entry has the version of the tool that wrote it. It is informational: it does not decide whether an entry is current.",
       "$ref": "#/$defs/toolVersion"
     },
     "queries": {
@@ -46,8 +46,13 @@
           "description": "SHA-256, in lower-case hex, of the UTF-8 bytes of: the engine's name; a line feed; the query's SQL without comments, each token written as {{name:default}}; a line feed; and a line for each parameter that a -- param: marker declares with a type or a nullability. It ties the entry to the query's text: an entry whose hash is not the query's is stale. Changing its input raises formatVersion.",
           "$ref": "#/$defs/hash"
         },
+        "describerRevision": {
+          "description": "The revision of the engine's describer that described the query. With hash and database it decides whether the entry is current: the tool describes the query again when the revision is not the one its describer for the engine has now. Each engine has its own revision, which starts at 1, the describer of sqlsource 0.2.1. An entry without the key reads as 1 when its toolVersion is 0.2.1 or later, and as 0 when it is earlier or is not a version, so an entry that 0.2.0 or an earlier tool wrote is not current.",
+          "type": "integer",
+          "minimum": 0
+        },
         "toolVersion": {
-          "description": "The version of the tool that described the query, written as the file's toolVersion is. It differs from the file's when a git merge brings in an entry that another version wrote, and with hash and database it decides whether the entry is current: the tool describes the query again when it is not the tool's own version, and the generator warns.",
+          "description": "The version of the tool that described the query, written as the file's toolVersion is. It differs from the file's when a git merge brings in an entry that another version wrote. It is informational: it does not decide whether the entry is current.",
           "$ref": "#/$defs/toolVersion"
         },
         "database": {

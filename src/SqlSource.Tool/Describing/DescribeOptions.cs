@@ -30,4 +30,10 @@ internal sealed record DescribeOptions(
     /// out needs, as <c>--database</c> leaves out a query of another database.
     /// </summary>
     public bool HasProject { get; init; }
+
+    /// <summary>
+    /// Whether the run has <c>--overwrite-newer</c>: it writes over a sidecar of a higher format, and describes again
+    /// an entry of a higher revision, where it would otherwise report <c>SQLSRC221</c>.
+    /// </summary>
+    public bool OverwriteNewer { get; init; }
 }

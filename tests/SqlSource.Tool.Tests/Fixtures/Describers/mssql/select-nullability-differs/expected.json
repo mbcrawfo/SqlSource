@@ -6,6 +6,7 @@
   "queries": {
     "OrdersOfEveryUser": {
       "hash": "35929cc030d9a03a770b8e1234405a4607d1befb5988be4a3e9ced07b27bc2e4",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "mssql",
       "engine": "mssql",

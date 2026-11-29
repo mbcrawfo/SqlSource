@@ -6,6 +6,7 @@
   "queries": {
     "WalkCteInlined": {
       "hash": "93b762da71f9ba6d42990e4ca245650ab735de850249152a30ab4b922dc640d4",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

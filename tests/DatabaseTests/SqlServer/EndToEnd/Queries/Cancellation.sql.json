@@ -6,6 +6,7 @@
   "queries": {
     "ListAccountIdsCancellingOnRead": {
       "hash": "59cc8ee4f653af5397751c8aaead1cf9df7d25d492cdc81cec9a4b48f0fcacf5",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",

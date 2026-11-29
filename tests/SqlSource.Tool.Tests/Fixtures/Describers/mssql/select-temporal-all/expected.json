@@ -6,6 +6,7 @@
   "queries": {
     "PriceHistory": {
       "hash": "e8e7608691ba55dae536a6eac41168314049c552a5ddcaaa9779896ae109301c",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "mssql",
       "engine": "mssql",

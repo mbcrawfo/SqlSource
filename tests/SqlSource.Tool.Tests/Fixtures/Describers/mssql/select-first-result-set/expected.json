@@ -6,6 +6,7 @@
   "queries": {
     "UsersThenOrders": {
       "hash": "37d5dab8de0fb662261d29b29c725751060d0744a7fc02bf92abd0c5efaf0a81",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "mssql",
       "engine": "mssql",

@@ -6,6 +6,7 @@
   "queries": {
     "ListUsersWithOrders": {
       "hash": "bbd9d1fa59f4f0ef8e4cf1571eac73b4c72c06e900502d7a30bb9f86cfdf4f2c",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

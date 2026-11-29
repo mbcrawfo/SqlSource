@@ -14,7 +14,7 @@ These seven are warnings:
 - [SQLSRC031](../diagnostics.md#sqlsrc031): a connection is marked for a logical database that no repository query uses.
 - [SQLSRC121](../diagnostics.md#sqlsrc121): a parameter of a SQL Server query is written in two spellings.
 - [SQLSRC129](../diagnostics.md#sqlsrc129): a `-- variable:` marker names a variable that its query does not write.
-- [SQLSRC240](../diagnostics.md#sqlsrc240): another version of the tool wrote a sidecar, or an entry of one.
+- [SQLSRC240](../diagnostics.md#sqlsrc240): an earlier version of the tool described an entry of a sidecar, and this version describes its queries differently.
 - [SQLSRC245](../diagnostics.md#sqlsrc245): an entry of a sidecar names no query that needs it.
 - [SQLSRC284](../diagnostics.md#sqlsrc284): a short name of a C# type that you chose finds a type of a package that the project does not reference itself.
 

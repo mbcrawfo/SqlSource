@@ -6,6 +6,7 @@
   "queries": {
     "WalkUnion": {
       "hash": "55c831cab836af8a410a9f1542dc93c2ed9554b0646aef01db77d00b32ffce61",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

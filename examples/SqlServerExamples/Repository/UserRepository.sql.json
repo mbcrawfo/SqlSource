@@ -6,6 +6,7 @@
   "queries": {
     "GetUser": {
       "hash": "b6f8da6e27311a7c9bb889bfbaa416da4223c986ff3d6e6a688f5c82b1395a74",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "mssql",
       "engine": "mssql",
@@ -94,6 +95,7 @@
     },
     "ListUserNames": {
       "hash": "d4032085466802f4711cbe26e32e72c265a35c9ed65e0274051dd6a6666992d5",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "mssql",
       "engine": "mssql",
@@ -146,6 +148,7 @@
     },
     "RenameUser": {
       "hash": "cea1f07b44f66d0a8c9049ab5c714c8abc61c6773fe005c4f45e4eaa8ebe9fd4",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "mssql",
       "engine": "mssql",
@@ -180,6 +183,7 @@
     },
     "FindUsers": {
       "hash": "d645a6bffa5317dbf77fa73d410f5622f6ad8f6f297449fc40f4d5035c9a6d3d",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "mssql",
       "engine": "mssql",
@@ -268,6 +272,7 @@
     },
     "ListUsersByIds": {
       "hash": "3ba0fec89bca361dca65b4a6cc739876b1844275a1b1efc89867fa708532238c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "mssql",
       "engine": "mssql",
@@ -333,6 +338,7 @@
     },
     "ListDisplayNames": {
       "hash": "5bf40f29dc7ec33c8beee76fd8838edca95ff2e98f32f1cc6251b1d8e36f3d77",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "mssql",
       "engine": "mssql",

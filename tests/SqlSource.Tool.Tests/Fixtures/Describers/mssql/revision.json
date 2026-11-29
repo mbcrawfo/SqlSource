@@ -1,0 +1,125 @@
+{
+  "revision": 1,
+  "cases": {
+    "create-schema": {
+      "fingerprint": "3f65558a2c7597de7ac6fb7be4ac0d6d288afe60cec625db4013708cc9f076fd",
+      "reason": "recorded at revision 1"
+    },
+    "delete-declared-only": {
+      "fingerprint": "6253f40085e70f411141368b2ff3ce88e73b6a55b23520fac77bddb486a3bf7d",
+      "reason": "recorded at revision 1"
+    },
+    "insert-declared": {
+      "fingerprint": "a54b5f0a0d7e178ff6724e58741f2040a11f8b66a91729daab7c2af19ab269e6",
+      "reason": "recorded at revision 1"
+    },
+    "insert-output": {
+      "fingerprint": "793814a14a0ccb6e9f77c891032727bf59cf306e0aea52b59915c4d2dd5e0647",
+      "reason": "recorded at revision 1"
+    },
+    "merge-output": {
+      "fingerprint": "2c120220f3b6500cc0343ebc4096d04f53ad19dd8550db191d4cbf90d1b3fc16",
+      "reason": "recorded at revision 1"
+    },
+    "select-aggregates": {
+      "fingerprint": "ba42d432ba1548d4e34178bef6cd352e0d564997b57c7a26fc935d5d55d3d7b2",
+      "reason": "recorded at revision 1"
+    },
+    "select-alias-and-clr": {
+      "fingerprint": "282f10e4229a559d34fa07b0cd6f4cd2dd7295a9f36dce2c4533da22bbc16761",
+      "reason": "recorded at revision 1"
+    },
+    "select-columns-differ": {
+      "fingerprint": "0d1c69c76b0f6427b1bc95e604225e84d44b4e9ee340c41107696284dcafd45e",
+      "reason": "recorded at revision 1"
+    },
+    "select-computed-not-null": {
+      "fingerprint": "2c6a217600f8fa916304bee8889d9d0178176efe155ab3ee8084d3bbb3c12e34",
+      "reason": "recorded at revision 1"
+    },
+    "select-computed-outer-join": {
+      "fingerprint": "9b49ad450380e305b8fd2b22aed63f5d51caef3449adf3b602786b60b4b6f4e0",
+      "reason": "recorded at revision 1"
+    },
+    "select-first-result-set": {
+      "fingerprint": "62780ddf7011703f082f0734be850504ef41e8402f05dc4edde76b213d32aaa1",
+      "reason": "recorded at revision 1"
+    },
+    "select-hidden-period": {
+      "fingerprint": "df36a51c278495a6bf890af2d4f37abb947208c3822c3d19d4397295ea84c71b",
+      "reason": "recorded at revision 1"
+    },
+    "select-left-join": {
+      "fingerprint": "ef6e8af5694d7aaa536b10ade6fee81daec471b41dc828bb63c71e28fa986e06",
+      "reason": "recorded at revision 1"
+    },
+    "select-names-differ": {
+      "fingerprint": "0a177f0373212189696f9f95d9c0d87b2e930a02e45f85daa98837d01dd73147",
+      "reason": "recorded at revision 1"
+    },
+    "select-nullability-differs": {
+      "fingerprint": "0d8b3b1d90dc603df77be83bc5c883b6dc555723ea464aadef303cd911bce9dd",
+      "reason": "recorded at revision 1"
+    },
+    "select-order-differs": {
+      "fingerprint": "ec3311822c47dd25169a90938a8250d285a1a02ff8d0370bc72ad1077d47588d",
+      "reason": "recorded at revision 1"
+    },
+    "select-other-database": {
+      "fingerprint": "36dbd17fd2885496b00962223060b04a7359eb96ffcf6f91126cb410e825caac",
+      "reason": "recorded at revision 1"
+    },
+    "select-proved-forms": {
+      "fingerprint": "75f82b20ad0a229e7f2a9328252be199a57d5fbd13b75a14aa9f3ce896538541",
+      "reason": "recorded at revision 1"
+    },
+    "select-several-tables": {
+      "fingerprint": "c038864f2c7ec36952e927975db30edfa9f915528678338fa6837408c71509a7",
+      "reason": "recorded at revision 1"
+    },
+    "select-table-function": {
+      "fingerprint": "05461335a1a983c2246fb99b3b2f1046044c1554aa6304f27c630fc30214cad8",
+      "reason": "recorded at revision 1"
+    },
+    "select-table-star": {
+      "fingerprint": "6110f36baa9329a612f9a161da9a1bc971a8869a784fa13ba762eb9106f5ecc4",
+      "reason": "recorded at revision 1"
+    },
+    "select-temporal-all": {
+      "fingerprint": "feee1af8b136ae8b66a472c7f79d38294b66643898d631fcf25f4f6286de1b16",
+      "reason": "recorded at revision 1"
+    },
+    "select-view-clr": {
+      "fingerprint": "b392d5177cb5631ac5e10388093cd74c08ce86aa57556f5354acc865ac57ea9f",
+      "reason": "recorded at revision 1"
+    },
+    "select-view-star": {
+      "fingerprint": "76e33c21cdaac60568727a3002eef9856a3e5bfe3d7499a9e3e0ace8d6f02a85",
+      "reason": "recorded at revision 1"
+    },
+    "update-copies-agree": {
+      "fingerprint": "7417883002f8b5159969befb161f3f39275a339250a0ea803f085c478a21f3cb",
+      "reason": "recorded at revision 1"
+    },
+    "update-copies-cut": {
+      "fingerprint": "15f8b2366ce14169e7c538dc3927a545626a7305ee782947213b0afb11829579",
+      "reason": "recorded at revision 1"
+    },
+    "update-copies-of-two-parameters": {
+      "fingerprint": "3bbdeb8c00d5bb1f66e88b6fc741ef0565aee6435bd79a34e80e349416a1dc79",
+      "reason": "recorded at revision 1"
+    },
+    "update-inferred": {
+      "fingerprint": "59da17ea0db624ae4969f405a81a1e187f6536fa0bd6ffeff48b46a436bc59ed",
+      "reason": "recorded at revision 1"
+    },
+    "update-optional-filter": {
+      "fingerprint": "c12123866a776f561012860f3598df37132ed4633aea3c1ed22a6a2ecf93fc1b",
+      "reason": "recorded at revision 1"
+    },
+    "update-wide-types": {
+      "fingerprint": "f64230e846c796d2ece0b3d903497ea8e6b4566de6e8a1cfaa61a6e556a14f33",
+      "reason": "recorded at revision 1"
+    }
+  }
+}

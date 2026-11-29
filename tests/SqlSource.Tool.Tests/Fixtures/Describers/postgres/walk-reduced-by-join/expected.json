@@ -6,6 +6,7 @@
   "queries": {
     "WalkReducedByJoin": {
       "hash": "62e05360b6f124650d2da16f2deaa61e61f61ef1f6f0997b829bf4c7a4c6fc25",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

@@ -6,6 +6,7 @@
   "queries": {
     "WalkQuotedAlias": {
       "hash": "68afabe7cb2f2916a6658d34f884f97491fa42631a95381a9d6ec4e3c45cfec8",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

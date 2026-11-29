@@ -6,6 +6,7 @@
   "queries": {
     "RetireCut": {
       "hash": "09bdc73af90a7a49a3811b323364b5baa717adeabbeef18ffe8d2a6e47db18d7",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "mssql",
       "engine": "mssql",

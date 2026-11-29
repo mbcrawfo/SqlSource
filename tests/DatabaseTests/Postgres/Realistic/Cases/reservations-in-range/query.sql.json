@@ -6,6 +6,7 @@
   "queries": {
     "ListReservationsOverlapping": {
       "hash": "09805358901a5f474f6c490a98f48f62ace6afe4316d340009c351e83b47b7ab",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "postgres",

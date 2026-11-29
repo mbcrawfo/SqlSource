@@ -186,6 +186,48 @@ public sealed class WatchTests : IAsyncDisposable
         (await _watch.StopAsync()).ExitCode.ShouldBe(0);
     }
 
+    // Writes the sidecar again with each entry as a newer tool's describer would have written it.
+    private async Task MakeNewerAsync()
+    {
+        var sidecar = SidecarFiles.Read(_users);
+        var newer = sidecar with
+        {
+            Queries = new EquatableArray<SidecarEntry>([
+                .. sidecar.Queries.Select(entry => entry with { DescriberRevision = DescriberRevisions.Postgres + 1 }),
+            ]),
+        };
+        await File.WriteAllTextAsync(
+            SidecarFormat.PathFor(_users),
+            SidecarWriter.Write(newer),
+            TestContext.Current.CancellationToken
+        );
+    }
+
+    // The option is the command line's, for every pass: the first and a later one.
+    [Fact]
+    public async Task Watch_OverwriteNewer_WritesOverANewerEntryInEveryPass()
+    {
+        _ = await _watch.Scene.DescribeAsync();
+        await MakeNewerAsync();
+
+        await _watch.StartAsync("--overwrite-newer");
+        SidecarFiles
+            .Read(_users)
+            .Queries.ShouldHaveSingleItem()
+            .DescriberRevision.ShouldBe(DescriberRevisions.Postgres);
+
+        await MakeNewerAsync();
+        await _watch.ChangeAsync(Changed(_users));
+
+        SidecarFiles
+            .Read(_users)
+            .Queries.ShouldHaveSingleItem()
+            .DescriberRevision.ShouldBe(DescriberRevisions.Postgres);
+        _watch.Errors.ShouldNotContain("SQLSRC221");
+        _watch.Output.ShouldNotContain("SQLSRC221");
+        (await _watch.StopAsync()).ExitCode.ShouldBe(0);
+    }
+
     [Fact]
     public async Task Watch_Filters_NarrowEveryPass()
     {

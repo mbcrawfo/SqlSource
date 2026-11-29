@@ -6,6 +6,7 @@
   "queries": {
     "GetCart": {
       "hash": "39c22ffb686214623ede532e00c90a6832b1e30de1fd1623580cfc418684b03e",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "mssql",

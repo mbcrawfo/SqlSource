@@ -6,6 +6,7 @@
   "queries": {
     "InsertSpatialOverrides": {
       "hash": "e033039baf771c12bec38437942e674b8aff5c18d02cc55061f2fa6cb2c47980",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -62,6 +63,7 @@
     },
     "GetSpatialOverrides": {
       "hash": "f570016279a5850e7ab575521d047af5b6d8738b315b7cf4880ac510ba8eae4f",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",

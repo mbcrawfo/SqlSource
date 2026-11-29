@@ -6,6 +6,7 @@
   "queries": {
     "ListActiveUsersWhole": {
       "hash": "f3571cf1fadc0fa64216557fe38ce7643d55dad4ce2a6720cbdf28ab25f0a968",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

@@ -35,7 +35,7 @@ internal static class SidecarCheck
         "run 'dotnet sqlsource describe --force' and commit the sidecars"
     );
 
-    // The same help as SQLSRC221, which a run that writes gives for the same sidecar.
+    // The first help line of SQLSRC221, which a run that writes gives for the same sidecar.
     private static readonly ContinuationLine Update = new("help", "update the SqlSource.Tool package");
 
     // What differs, and the help that names the command which mends it: decided together.
@@ -98,6 +98,9 @@ internal static class SidecarCheck
             return Of(outcome, [WholeSidecar(onDisk, selected[0], sql)]);
         }
 
+        // describe stops at such a sidecar unless --overwrite-newer is given, and --check names only the update, since
+        // that is the fix for a tool that is behind.
+        var newer = onDisk.NewerEntry is not null;
         var differences = new List<ToolDiagnostic>();
         foreach (var query in described)
         {
@@ -112,12 +115,12 @@ internal static class SidecarCheck
                             query.Planned.Query.Name,
                             found.Text
                         )
-                        .WithLines(found.Help)
+                        .WithLines(newer ? Update : found.Help)
                 );
             }
         }
 
-        differences.AddRange(EntriesWithoutAQuery(file, outcome, onDisk, sidecar, leavesQueriesOut));
+        differences.AddRange(EntriesWithoutAQuery(file, outcome, onDisk, sidecar, leavesQueriesOut, newer));
         return Of(outcome, differences);
     }
 
@@ -194,7 +197,8 @@ internal static class SidecarCheck
         FileOutcome outcome,
         SidecarOnDisk onDisk,
         Sidecar sidecar,
-        bool leavesQueriesOut
+        bool leavesQueriesOut,
+        bool newer
     )
     {
         SourceText? text = null;
@@ -222,7 +226,7 @@ internal static class SidecarCheck
                     entry.Name,
                     query is null ? "the query is not in the file" : "the query needs no entry"
                 )
-                .WithLines(Describe);
+                .WithLines(newer ? Update : Describe);
         }
     }
 

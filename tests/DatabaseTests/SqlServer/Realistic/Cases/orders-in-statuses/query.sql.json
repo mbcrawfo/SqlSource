@@ -6,6 +6,7 @@
   "queries": {
     "ListOrdersInStatuses": {
       "hash": "d5e56bb3407770a07c1d842317b223c549c330051fae288ea47019396ea37f7a",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "mssql",

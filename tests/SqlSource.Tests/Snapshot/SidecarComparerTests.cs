@@ -472,33 +472,6 @@ public sealed class SidecarComparerTests
         );
     }
 
-    [Theory]
-    [InlineData("h", "app", true)]
-    // Database names are compared ignoring case, and a hash is not.
-    [InlineData("h", "APP", true)]
-    [InlineData("H", "app", false)]
-    [InlineData("other", "app", false)]
-    [InlineData("h", "other", false)]
-    [InlineData("h", "", false)]
-    public void IsCurrentFor_HashAndDatabase_HoldsWhenBothAreTheEntrys(string hash, string database, bool expected) =>
-        Entry(hash: "h", database: "app", toolVersion: "1.2.3")
-            .IsCurrentFor(hash, database, "1.2.3")
-            .ShouldBe(expected);
-
-    [Fact]
-    public void IsCurrentFor_EntryWithoutADatabase_DoesNotHold() =>
-        Entry(hash: "h", database: null, toolVersion: "1.2.3").IsCurrentFor("h", "app", "1.2.3").ShouldBeFalse();
-
-    // A version is compared ordinally, whole: an older, a newer and a longer one are all another tool's.
-    [Theory]
-    [InlineData("1.2.2")]
-    [InlineData("1.2.4")]
-    [InlineData("1.2.3.0")]
-    [InlineData("1.2.3-dev")]
-    [InlineData("")]
-    public void IsCurrentFor_OtherToolVersion_IsFalse(string toolVersion) =>
-        Entry(hash: "h", database: "app", toolVersion: "1.2.3").IsCurrentFor("h", "app", toolVersion).ShouldBeFalse();
-
     private static SidecarEntry Sample() =>
         Entry(
             matchesTable: new SidecarTable("public", "users"),
