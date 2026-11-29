@@ -70,6 +70,7 @@ internal sealed class WatchSession
     private readonly ToolHost _host;
     private readonly Reporter _session;
     private readonly Action<LogValue> _counted;
+    private readonly bool _overwriteNewer;
 
     // The .env file that each pass reads, or null when the run reads none, which every set the session makes watches.
     private readonly string? _envFile;
@@ -105,7 +106,14 @@ internal sealed class WatchSession
     private bool _evaluationFailed = true;
     private int _pass;
 
-    private WatchSession(RunUnit unit, Usage usage, ToolHost host, Reporter session, Action<LogValue> counted)
+    private WatchSession(
+        RunUnit unit,
+        Usage usage,
+        ToolHost host,
+        Reporter session,
+        Action<LogValue> counted,
+        bool overwriteNewer
+    )
     {
         _unit = unit;
         _unitFolder = PlanSteps.UnitFolderOf(unit);
@@ -114,6 +122,7 @@ internal sealed class WatchSession
         _envFile = PlanSteps.EnvFileOf(usage, _unitFolder, host);
         _session = session;
         _counted = counted;
+        _overwriteNewer = overwriteNewer;
         _set = WatchSet.Of(unit.Path, _unitFolder, _envFile, FoundProjects.None);
     }
 
@@ -139,7 +148,14 @@ internal sealed class WatchSession
         Action<LogValue> counted
     )
     {
-        var watch = new WatchSession(unit, usage, context.Host, context.Reporter, counted);
+        var watch = new WatchSession(
+            unit,
+            usage,
+            context.Host,
+            context.Reporter,
+            counted,
+            DescribeCommand.OverwriteNewerOf(parsed)
+        );
         try
         {
             await watch.LoopAsync(DescribeCommand.ModeOf(parsed), context.CancellationToken);
@@ -195,7 +211,7 @@ internal sealed class WatchSession
 
             if (await PlanSteps.PlanFromAsync(_unit, _manifests, _others, _usage, context) is { } plan)
             {
-                await DescribeCommand.DescribePlanAsync(plan, _usage, _unit, mode, context, _counted);
+                await DescribeCommand.DescribePlanAsync(plan, _usage, _unit, mode, _overwriteNewer, context, _counted);
             }
         }
         catch (DescriberFaultException fault)

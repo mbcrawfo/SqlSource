@@ -6,6 +6,7 @@
   "queries": {
     "ListGrades": {
       "hash": "fd94bee6b0bb8f7a804bd306735a5f66a798dc7d2053e069face7ce0ee7650b7",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "user_clr",
       "engine": "mssql",
@@ -90,6 +91,7 @@
     },
     "FindByGrade": {
       "hash": "9390e76b038ac759378dd5c38ff0da2fbe37dd1a7a9007d5b76267b5405a3dd1",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "user_clr",
       "engine": "mssql",
@@ -141,6 +143,7 @@
     },
     "AddGrade": {
       "hash": "6003dea26cedd2f965686dc09a6e82884fd50f56d3bd65ed73e8de34d8d782d3",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "user_clr",
       "engine": "mssql",
@@ -197,6 +200,7 @@
     },
     "ListViewGrades": {
       "hash": "3c6b9832685cff6446ded11f6faf3ae2f66cbabcb408fb56e8268fa919546acc",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "user_clr",
       "engine": "mssql",

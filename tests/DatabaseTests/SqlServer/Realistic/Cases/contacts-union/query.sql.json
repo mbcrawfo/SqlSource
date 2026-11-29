@@ -6,6 +6,7 @@
   "queries": {
     "SearchContactNames": {
       "hash": "0cb9468caeb66182e70fe5d46177b611b7aa7180b299a5014718036a62bc8fc9",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "mssql",

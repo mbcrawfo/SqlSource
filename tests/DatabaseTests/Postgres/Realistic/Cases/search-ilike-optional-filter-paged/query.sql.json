@@ -6,6 +6,7 @@
   "queries": {
     "SearchAccounts": {
       "hash": "c8dcd92d02ea65493df8e06c7842dd2e90afd26617c7d58f84bb98d03bd8ad19",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "postgres",

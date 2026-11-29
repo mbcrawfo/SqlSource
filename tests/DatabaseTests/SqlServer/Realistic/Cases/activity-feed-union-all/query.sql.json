@@ -6,6 +6,7 @@
   "queries": {
     "GetCustomerActivity": {
       "hash": "2ec369bc7bd6868e910df96c7e04bdec0c37c70b449fcd11cf1db64cd5d6af09",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "mssql",

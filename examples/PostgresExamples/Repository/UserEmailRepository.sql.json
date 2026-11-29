@@ -6,6 +6,7 @@
   "queries": {
     "GetUserEmail": {
       "hash": "9a078a2a9b5f5d9637fbc7e4f11e4378f0881863c5d7e4e3ce92cfb714e37803",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "postgres",
       "engine": "postgres",

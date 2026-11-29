@@ -6,6 +6,7 @@
   "queries": {
     "ListReadingsOfKinds": {
       "hash": "b99507e244507588cf20f3424c177cf2da2c78b2819b9636593c093f88a5335b",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

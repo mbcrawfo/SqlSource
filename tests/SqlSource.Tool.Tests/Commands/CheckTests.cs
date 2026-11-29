@@ -213,6 +213,68 @@ public sealed class CheckTests : IDisposable
         );
     }
 
+    // describe stops at a sidecar with an entry of a higher revision unless --overwrite-newer is given, and --check
+    // names only the update, since that is the fix for a tool that is behind: whatever kind of difference it is.
+    [Theory]
+    [InlineData("content")]
+    [InlineData("hash")]
+    [InlineData("no entry")]
+    [InlineData("gone entry")]
+    public async Task Check_DifferenceInASidecarWithANewerEntry_SaysToUpdateTheTool(string kind)
+    {
+        _ = await DescribeFirstAsync();
+        var text = await RewriteAsync(sidecar =>
+        {
+            var getUser = sidecar.Find("GetUser").ShouldNotBeNull() with
+            {
+                DescriberRevision = DescriberRevisions.Postgres + 1,
+            };
+            var listUsers = sidecar.Find("ListUsers").ShouldNotBeNull();
+            return kind switch
+            {
+                "no entry" => WithEntries(sidecar, getUser),
+                "gone entry" => WithEntries(sidecar, getUser, listUsers, getUser with { Name = "Gone" }),
+                _ => WithEntries(sidecar, getUser, listUsers),
+            };
+        });
+        if (kind == "content")
+        {
+            _scene.Describer.Descriptions["ListUsers"] = FakeDescriber.Rows;
+        }
+
+        if (kind == "hash")
+        {
+            await File.WriteAllTextAsync(
+                _users,
+                SqlTexts.TwoUsers.Replace("SELECT 1;", "SELECT 11;", StringComparison.Ordinal),
+                TestContext.Current.CancellationToken
+            );
+        }
+
+        var result = await _scene.DescribeAsync("--check");
+
+        result.ExitCode.ShouldBe(2);
+        result.Error.ShouldBe(
+            kind switch
+            {
+                "content" => Difference(
+                    $"{_users}(4,10)",
+                    "ListUsers",
+                    "resultKind is \"none\", and the database says \"rows\"",
+                    UpdateHelp
+                ),
+                "hash" => Difference(
+                    $"{_users}(1,10)",
+                    "GetUser",
+                    "the query has changed since it was described",
+                    UpdateHelp
+                ),
+                "no entry" => Difference($"{_users}(4,10)", "ListUsers", "the sidecar has no entry", UpdateHelp),
+                _ => Difference(Sidecar + PositionOf(text, "Gone"), "Gone", "the query is not in the file", UpdateHelp),
+            }
+        );
+    }
+
     [Fact]
     public async Task Check_QueryWithoutAnEntry_IsADifferenceAtTheQuery()
     {
@@ -406,6 +468,37 @@ public sealed class CheckTests : IDisposable
         result.ExitCode.ShouldBe(2);
         result.Error.ShouldBe(Difference($"{plain}.json ", plain, "no query of the file needs an entry"));
         File.Exists(SidecarFormat.PathFor(plain)).ShouldBeTrue();
+    }
+
+    // A check writes nothing, so --overwrite-newer beside it changes nothing: a file that needs no entry and holds a
+    // newer tool's entry is left as it is and reported as nothing, and not as a sidecar that describe would delete.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Check_NewerEntryOfAFileThatNeedsNone_IsLeftAndNoDifferenceWithOrWithoutOverwriteNewer(
+        bool overwriteNewer
+    )
+    {
+        _ = await DescribeFirstAsync();
+        var plain = _scene.Project.AddSql("Plain.sql", SqlTexts.Plain);
+        var newer = SidecarWriter.Write(
+            new Sidecar(
+                SidecarFormat.Version,
+                "9.9.9",
+                new EquatableArray<SidecarEntry>([
+                    TestSidecars.Entry("Gone", describerRevision: DescriberRevisions.Postgres + 1),
+                ])
+            )
+        );
+        await File.WriteAllTextAsync(SidecarFormat.PathFor(plain), newer, TestContext.Current.CancellationToken);
+
+        string[] arguments = overwriteNewer ? ["--check", "--overwrite-newer"] : ["--check"];
+        var result = await _scene.DescribeAsync(arguments);
+
+        result.ShouldBe(new CliResult(0, "postgres (postgres): 2 same, 0 differ, 0 failed\n", ""));
+        (await File.ReadAllTextAsync(SidecarFormat.PathFor(plain), TestContext.Current.CancellationToken)).ShouldBe(
+            newer
+        );
     }
 
     // "describe" reports the sidecar and leaves it, so the check could not check: an error, and no difference.

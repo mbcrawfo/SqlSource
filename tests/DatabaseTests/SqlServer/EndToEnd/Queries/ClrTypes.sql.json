@@ -6,6 +6,7 @@
   "queries": {
     "WriteClrTypes": {
       "hash": "2e80342703a5334045d0e5fbee0c4aec34fa64f8711a4e1399f684de106b7e53",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -132,6 +133,7 @@
     },
     "ListDescendants": {
       "hash": "c6ec4b64a501258c7995075d0fb8739916f47fa9481871985fdfca362483fef6",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",

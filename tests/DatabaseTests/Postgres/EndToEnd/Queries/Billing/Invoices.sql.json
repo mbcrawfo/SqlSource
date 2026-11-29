@@ -6,6 +6,7 @@
   "queries": {
     "ListInvoices": {
       "hash": "84e6b795f02b3d95001e3d02aa033bf3b734c7e9338a95c3c64973146943a506",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "billing",
       "engine": "postgres",
@@ -139,6 +140,7 @@
     },
     "GetInvoice": {
       "hash": "6b0a908220957364d8d880b4941a0ed90539e15e877da618908cc49a279f5332",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "billing",
       "engine": "postgres",

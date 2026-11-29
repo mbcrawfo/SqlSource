@@ -30,6 +30,8 @@ internal static class DescribeCommand
 
     private const string ForceOption = "--force";
 
+    internal const string OverwriteNewerOption = "--overwrite-newer";
+
     private const string CheckOption = "--check";
 
     internal const string ManifestOption = "--manifest";
@@ -92,6 +94,14 @@ internal static class DescribeCommand
             Arity = ArgumentArity.Zero,
         };
 
+        var overwriteNewer = new Option<bool>(OverwriteNewerOption)
+        {
+            Description =
+                "Write over a sidecar that a newer tool wrote, instead of stopping at it: one of a newer format, or "
+                + "with an entry that a newer tool described.  For going back to an older tool on purpose.",
+            Arity = ArgumentArity.Zero,
+        };
+
         var check = new Option<bool>(CheckOption)
         {
             Description =
@@ -144,6 +154,7 @@ internal static class DescribeCommand
             database,
             connection,
             force,
+            overwriteNewer,
             check,
             verbose,
             log,
@@ -191,7 +202,15 @@ internal static class DescribeCommand
                 // An error is in the reporter, where the exit code is taken.
                 if (await PlanSteps.PlanUnitAsync(usage, context) is { } planned)
                 {
-                    await DescribePlanAsync(planned.Plan, usage, planned.Unit, ModeOf(command), context, counted);
+                    await DescribePlanAsync(
+                        planned.Plan,
+                        usage,
+                        planned.Unit,
+                        ModeOf(command),
+                        OverwriteNewerOf(command),
+                        context,
+                        counted
+                    );
                 }
 
                 return 0;
@@ -429,7 +448,14 @@ internal static class DescribeCommand
     // What the command line says of the run, beside its plan.  CheckUsage has held each --connection to its form.
     // The plan's filters hold --database and the .sql paths, and not --project.  A .sql path that names no file still
     // counts as a filter, so that such a run deletes no sidecar.
-    private static DescribeOptions OptionsOf(Usage usage, RunUnit unit, RunPlan plan, RunMode mode, ToolHost host) =>
+    private static DescribeOptions OptionsOf(
+        Usage usage,
+        RunUnit unit,
+        RunPlan plan,
+        RunMode mode,
+        bool overwriteNewer,
+        ToolHost host
+    ) =>
         new(
             mode,
             SharedOptions.ValuesOf(usage, SharedOptions.Project).Length > 0
@@ -441,6 +467,7 @@ internal static class DescribeCommand
         )
         {
             HasProject = SharedOptions.ValuesOf(usage, SharedOptions.Project).Length > 0,
+            OverwriteNewer = overwriteNewer,
         };
 
     /// <summary>
@@ -455,6 +482,9 @@ internal static class DescribeCommand
             _ => RunMode.Describe,
         };
 
+    /// <summary>Whether the command line has <c>--overwrite-newer</c>, which <c>--check</c> ignores.</summary>
+    internal static bool OverwriteNewerOf(ParseResult parsed) => parsed.GetValue<bool>(OverwriteNewerOption);
+
     /// <summary>
     /// Describes the plan, and writes or deletes the sidecars, in the mode given: the steps after the plan, with what
     /// the command line says of the run beside it.
@@ -464,7 +494,8 @@ internal static class DescribeCommand
         Usage usage,
         RunUnit unit,
         RunMode mode,
+        bool overwriteNewer,
         RunContext context,
         Action<LogValue> counted
-    ) => DescribeRun.RunAsync(plan, OptionsOf(usage, unit, plan, mode, context.Host), context, counted);
+    ) => DescribeRun.RunAsync(plan, OptionsOf(usage, unit, plan, mode, overwriteNewer, context.Host), context, counted);
 }

@@ -6,6 +6,7 @@
   "queries": {
     "GetEverything": {
       "hash": "45e58b05cb31bb50afa99ef7533a5a32632500f8bbb5b793d36ae04b83fa89e2",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

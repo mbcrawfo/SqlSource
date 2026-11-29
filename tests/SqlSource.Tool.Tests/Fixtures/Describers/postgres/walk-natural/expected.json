@@ -6,6 +6,7 @@
   "queries": {
     "WalkNatural": {
       "hash": "7853df56db1bbb9fd698ef8dac1a4921b3c4cb701a5f426e10cdacb061a9d828",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

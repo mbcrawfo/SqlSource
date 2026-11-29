@@ -6,6 +6,7 @@
   "queries": {
     "ListOrdersWithOpenAccount": {
       "hash": "605d2e9da7e162b8ca907f9d8510d8edcdaff8e50657171b84bc184846ae0337",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "postgres",

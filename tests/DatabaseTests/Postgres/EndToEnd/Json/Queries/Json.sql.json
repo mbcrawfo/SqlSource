@@ -6,6 +6,7 @@
   "queries": {
     "InsertJsonValues": {
       "hash": "438618c30de15d3c00150f16eef70c0dff4fab324a42aff8612d983bef3e3c97",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -197,6 +198,7 @@
     },
     "GetJsonValues": {
       "hash": "24a3027d99f332dd2d4e428c859a4c8972c3025c35e4fe86aed10afc9766b0b2",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -487,6 +489,7 @@
     },
     "GetRequiredJson": {
       "hash": "4ae002f8ff5b2ff93014571bea2e4ce70bb3c1bb1bce98b58ea55f81df2bd227",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",

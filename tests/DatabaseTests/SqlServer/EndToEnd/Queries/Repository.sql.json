@@ -6,6 +6,7 @@
   "queries": {
     "GetNote": {
       "hash": "d6fe11efdeb43a62dac9d397de83561ddf101ffdf5822300f12e8cb2a247fb9c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -109,6 +110,7 @@
     },
     "GetNoteSync": {
       "hash": "d6fe11efdeb43a62dac9d397de83561ddf101ffdf5822300f12e8cb2a247fb9c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -212,6 +214,7 @@
     },
     "GetNoteBoth": {
       "hash": "d6fe11efdeb43a62dac9d397de83561ddf101ffdf5822300f12e8cb2a247fb9c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -315,6 +318,7 @@
     },
     "FindNoteOfAccountSync": {
       "hash": "4a080b9cc5682e8d906d4ad28fc3e2263ac3dc1cacf0f86d958c36e359490803",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -418,6 +422,7 @@
     },
     "ListNotes": {
       "hash": "465702352bd76efa2148fcf4224915561cb5637e69182e75b2f961bb4b145a55",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -508,6 +513,7 @@
     },
     "ListNotesSync": {
       "hash": "465702352bd76efa2148fcf4224915561cb5637e69182e75b2f961bb4b145a55",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -598,6 +604,7 @@
     },
     "TouchNote": {
       "hash": "65697c6af3b48aa4756b4624f436f0a521dbe90840a721ace12ffa1082b9ae25",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -620,6 +627,7 @@
     },
     "TouchNoteSync": {
       "hash": "65697c6af3b48aa4756b4624f436f0a521dbe90840a721ace12ffa1082b9ae25",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",

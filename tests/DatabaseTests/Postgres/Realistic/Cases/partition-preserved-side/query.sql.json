@@ -6,6 +6,7 @@
   "queries": {
     "ListEventsSince": {
       "hash": "173d16087901d0334e5bf8d3fe210e3626fc49a48d4060a80b9b194c579fb035",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "postgres",

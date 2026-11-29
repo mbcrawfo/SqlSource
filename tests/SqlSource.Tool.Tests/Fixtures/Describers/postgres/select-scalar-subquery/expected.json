@@ -6,6 +6,7 @@
   "queries": {
     "GetUsersWithOrderStats": {
       "hash": "d48af234481bb45bb503f4460102307bbe5d1bff9a93049beba364a3f608e9b9",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

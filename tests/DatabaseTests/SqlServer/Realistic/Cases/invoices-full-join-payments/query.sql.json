@@ -6,6 +6,7 @@
   "queries": {
     "ListBillingActivity": {
       "hash": "f13d9665f075a7d9479c691f0568805357e73dcd90d70ba8aa6c012759c5ab71",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "mssql",

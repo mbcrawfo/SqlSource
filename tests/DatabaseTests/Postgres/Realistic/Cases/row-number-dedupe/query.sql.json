@@ -6,6 +6,7 @@
   "queries": {
     "ListLatestOrderPerOpenAccount": {
       "hash": "81b6ce2d5f11f24ef94bbffce3d2be1a8cd3029c98103784c9f113eea6bf5f06",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "postgres",

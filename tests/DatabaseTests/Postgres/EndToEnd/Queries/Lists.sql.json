@@ -6,6 +6,7 @@
   "queries": {
     "ListAccountsByIds": {
       "hash": "969918c4e792469ef52a2e68593b0ea60939793469f332ef568ef34b9a58fb63",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -96,6 +97,7 @@
     },
     "ListAccountsByIdsSync": {
       "hash": "969918c4e792469ef52a2e68593b0ea60939793469f332ef568ef34b9a58fb63",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -186,6 +188,7 @@
     },
     "ListAccountsExcept": {
       "hash": "f8578654aea15234297dccefed462d7a14c83ee325abd4bb301015520211e08f",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -276,6 +279,7 @@
     },
     "ListAccountsOptional": {
       "hash": "a520771d1dfb58f9a98bf519fc83c3f538ab34a13f014d30d874034eda075e6d",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -366,6 +370,7 @@
     },
     "ListAccountsByIdsAndStatuses": {
       "hash": "a68991d05132a087127df3f33d159c820bfa77391015e3f132200d97731935ce",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -474,6 +479,7 @@
     },
     "ListAccountsUsedTwice": {
       "hash": "7ca6565e40cc47cf460f2fc63e815f093222d035ff30923d9e4094a04be9ffde",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -564,6 +570,7 @@
     },
     "StreamAccountsByIds": {
       "hash": "969918c4e792469ef52a2e68593b0ea60939793469f332ef568ef34b9a58fb63",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -654,6 +661,7 @@
     },
     "ListAccountsByIdsNoPadding": {
       "hash": "969918c4e792469ef52a2e68593b0ea60939793469f332ef568ef34b9a58fb63",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -744,6 +752,7 @@
     },
     "ListAccountNotesExcept": {
       "hash": "8f0d5460b9809c1f51d313792c6a85592150b7795f83a3bc278c2cfdbc914291",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -829,6 +838,7 @@
     },
     "ListAccountNotesNotListed": {
       "hash": "b5fa29e15118c6b61944e4328f892bdc5f9b042683a8d30edf02eca75cf2c892",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -914,6 +924,7 @@
     },
     "ListAccountNotesOptional": {
       "hash": "d81b6921c308fc52d5aa7b8b745d85258dc2841d72c307a7ca938b8c8a8674a4",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",

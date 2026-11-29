@@ -71,6 +71,16 @@ If git reports a conflict in a sidecar:
 
 Until then, the build reports [SQLSRC237](../diagnostics.md#sqlsrc237) for the sidecar.
 
+<a id="after-an-update"></a>
+
+## After you update SqlSource
+
+An update asks nothing of your sidecars.  The build reads them as they are, and `describe` does not send a query to your database or write a file because of an update.
+
+Only a release that describes the queries of a database differently asks for more, and so does an update from version 0.2.0 or an earlier one.  The build then warns [SQLSRC240](../diagnostics.md#sqlsrc240) for each sidecar that it affects.  Update the tool to the version of the package, run `dotnet sqlsource describe`, and commit what it writes.
+
+If you go back to an older tool, it stops at a sidecar that a newer one wrote, with [SQLSRC221](../diagnostics.md#sqlsrc221).  To write it with the older tool on purpose, run `dotnet sqlsource describe --overwrite-newer`.
+
 <a id="in-ci"></a>
 
 ## In CI
@@ -89,6 +99,8 @@ $ dotnet sqlsource describe --check
 
 - [SQLSRC244](../diagnostics.md#sqlsrc244): a query changed after it was described.  Build with your `.env` file in place, or run `dotnet sqlsource describe`.  Then commit the sidecar.
 - [SQLSRC237](../diagnostics.md#sqlsrc237): a sidecar holds a merge conflict.  Run `dotnet sqlsource describe`.
+- [SQLSRC240](../diagnostics.md#sqlsrc240): a release describes the queries of a database differently.  Run `dotnet sqlsource describe` with the tool at the version of the package.
+- [SQLSRC221](../diagnostics.md#sqlsrc221): the tool is older than what wrote a sidecar.  Update the tool.
 - A build does not describe: the `.env` file is not in the folder of your project.
 
 ## What you have now

@@ -375,6 +375,8 @@ public sealed class UsageCheckTests
             "N=V",
             "--force",
             "--force=V",
+            "--overwrite-newer",
+            "--overwrite-newer=V",
             "--check",
             "--verbose",
             "--log",

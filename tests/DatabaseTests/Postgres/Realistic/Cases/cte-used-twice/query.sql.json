@@ -6,6 +6,7 @@
   "queries": {
     "ListOrdersWithLaterOrders": {
       "hash": "82bbbfcb46f33b85f3ea074795b4db1eaceaba4b046f0529abca6f5a207929b0",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "postgres",

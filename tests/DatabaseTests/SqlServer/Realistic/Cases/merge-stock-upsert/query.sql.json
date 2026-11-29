@@ -6,6 +6,7 @@
   "queries": {
     "UpsertStock": {
       "hash": "4d1adaba34daf92cc510db5495fe35a37c939fccd5209e5be85843389223d7fa",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "mssql",

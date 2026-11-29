@@ -6,6 +6,7 @@
   "queries": {
     "ListAccountProfiles": {
       "hash": "f199408cc372c73a25134c913d0211915a23143383fcc5249e66d015bd83d945",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "postgres",

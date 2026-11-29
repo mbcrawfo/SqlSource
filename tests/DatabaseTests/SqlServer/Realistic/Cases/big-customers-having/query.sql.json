@@ -6,6 +6,7 @@
   "queries": {
     "ListBigCustomers": {
       "hash": "8210b25f1e16fd769d5e2dbd9997bb2416838895f07d16edd30b610be0cefd8a",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "mssql",

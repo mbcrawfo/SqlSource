@@ -6,6 +6,7 @@
   "queries": {
     "WalkFull": {
       "hash": "703127a4a0afda807e405b4e46d4c4f8fffb1495f27699f389001250ef8c74fe",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

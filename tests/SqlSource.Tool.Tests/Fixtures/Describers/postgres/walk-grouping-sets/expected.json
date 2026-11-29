@@ -6,6 +6,7 @@
   "queries": {
     "WalkGroupingSets": {
       "hash": "bff004b627dda7114857b65a07577d7e15aa64bdbc52ef2eda16c95270952533",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

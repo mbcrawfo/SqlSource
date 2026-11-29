@@ -90,8 +90,9 @@ public sealed class SidecarTests
         UsableEntries(run).ShouldBeEmpty();
     }
 
+    // What a git merge can leave, or an update of the package: an entry of an earlier describer.
     [Fact]
-    public void Run_SidecarOfAnotherToolVersion_IsAWarningAndTheEntryIsUsed()
+    public void Run_EntryOfALowerRevision_IsAWarningAtItsKeyAndTheEntryIsUsed()
     {
         var run = Run(
             OutputKind.Models,
@@ -99,23 +100,26 @@ public sealed class SidecarTests
             Sidecars.Of(
                 GeneratorHarness.UsersFile,
                 SidecarFormat.Version,
-                "99.0.0-dev",
-                CurrentEntry(GeneratorHarness.UsersFile, "GetUser")
+                "0.1.0",
+                CurrentEntry(GeneratorHarness.UsersFile, "GetUser") with
+                {
+                    DescriberRevision = 0,
+                    ToolVersion = "0.1.0",
+                }
             )
         );
 
         run.Diagnostics.ShouldBe([
-            $"SQLSRC240 {SidecarStart}: The sidecar was written by sqlsource 99.0.0-dev, and this project uses "
-                + $"SqlSource {PackageVersion.Prefix}.  Bring the tool and the package to one version, and run "
-                + "'sqlsource describe'.",
+            $"SQLSRC240 {GeneratorHarness.UsersPath}.json(7,5)-(7,14): The entry of 'GetUser' was described by "
+                + $"sqlsource 0.1.0, and SqlSource {PackageVersion.Prefix} describes postgres queries differently.  "
+                + $"Run 'sqlsource describe' with sqlsource {PackageVersion.Prefix}.",
         ]);
         run.SeverityOf("SQLSRC240").ShouldBe(DiagnosticSeverity.Warning);
         UsableEntries(run).ShouldBe(["GetUser"]);
     }
 
-    // What a git merge can leave: a sidecar of this version with an entry of another.
     [Fact]
-    public void Run_EntryOfAnotherToolVersion_IsAWarningAtItsKeyAndTheEntryIsUsed()
+    public void Run_TwoEntriesOfALowerRevision_WarnOnceAtTheFirst()
     {
         var run = Run(
             OutputKind.Models,
@@ -124,18 +128,119 @@ public sealed class SidecarTests
                 GeneratorHarness.UsersFile,
                 CurrentEntry(GeneratorHarness.UsersFile, "GetUser") with
                 {
+                    DescriberRevision = 0,
+                },
+                Sidecars.Entry("Gone", "h") with
+                {
+                    DescriberRevision = 0,
+                }
+            )
+        );
+
+        run.Diagnostics.Where(static text => text.StartsWith("SQLSRC240 ", StringComparison.Ordinal))
+            .ShouldHaveSingleItem()
+            .ShouldStartWith($"SQLSRC240 {GeneratorHarness.UsersPath}.json(7,5)-(7,14): The entry of 'GetUser'");
+    }
+
+    // A release that describes as the last does needs no new sidecar.
+    [Fact]
+    public void Run_OtherToolVersionOfTheCurrentRevision_GivesNoDiagnostic()
+    {
+        var run = Run(
+            OutputKind.Models,
+            GeneratorHarness.UsersFile,
+            Sidecars.Of(
+                GeneratorHarness.UsersFile,
+                SidecarFormat.Version,
+                "99.0.0",
+                CurrentEntry(GeneratorHarness.UsersFile, "GetUser") with
+                {
                     ToolVersion = "99.0.0",
                 }
             )
         );
 
-        run.Diagnostics.ShouldBe([
-            $"SQLSRC240 {GeneratorHarness.UsersPath}.json(7,5)-(7,14): The sidecar was written by sqlsource 99.0.0, "
-                + $"and this project uses SqlSource {PackageVersion.Prefix}.  Bring the tool and the package to one "
-                + "version, and run 'sqlsource describe'.",
-        ]);
-        run.SeverityOf("SQLSRC240").ShouldBe(DiagnosticSeverity.Warning);
+        run.Diagnostics.ShouldBeEmpty();
         UsableEntries(run).ShouldBe(["GetUser"]);
+    }
+
+    // An entry without the key is as current as the describer of the release that wrote it: 0.2.1 is the first.
+    [Theory]
+    [InlineData("0.2.0", true)]
+    [InlineData("0.1.0", true)]
+    [InlineData("fixture", true)]
+    [InlineData("0.2.1", false)]
+    [InlineData("0.3.0", false)]
+    public void Run_EntryWithoutTheRevisionKey_WarnsWhenItsToolPredatesTheFirstRevision(string toolVersion, bool warns)
+    {
+        var sidecar = Sidecars.Of(
+            GeneratorHarness.UsersFile,
+            CurrentEntry(GeneratorHarness.UsersFile, "GetUser") with
+            {
+                ToolVersion = toolVersion,
+            }
+        );
+        var text = sidecar.Text.ShouldNotBeNull();
+        var without = text.Replace("\"describerRevision\": 1,", "", StringComparison.Ordinal);
+        without.ShouldNotBe(text);
+
+        var run = Run(OutputKind.Models, GeneratorHarness.UsersFile, Sidecars.Raw(GeneratorHarness.UsersFile, without));
+
+        if (warns)
+        {
+            run.Diagnostics.ShouldHaveSingleItem()
+                .ShouldContain(
+                    $"The entry of 'GetUser' was described by sqlsource {toolVersion}, and "
+                        + $"SqlSource {PackageVersion.Prefix}"
+                );
+        }
+        else
+        {
+            run.Diagnostics.ShouldBeEmpty();
+        }
+
+        UsableEntries(run).ShouldBe(["GetUser"]);
+    }
+
+    [Fact]
+    public void Run_EntryOfAHigherRevision_GivesNoDiagnostic()
+    {
+        var run = Run(
+            OutputKind.Models,
+            GeneratorHarness.UsersFile,
+            Sidecars.Of(
+                GeneratorHarness.UsersFile,
+                CurrentEntry(GeneratorHarness.UsersFile, "GetUser") with
+                {
+                    DescriberRevision = 99,
+                }
+            )
+        );
+
+        run.Diagnostics.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Run_EntryOfAnUnknownEngine_GivesNoSqlsrc240()
+    {
+        var run = Run(
+            OutputKind.Models,
+            GeneratorHarness.UsersFile,
+            Sidecars.Of(
+                GeneratorHarness.UsersFile,
+                Sidecars.Entry(
+                    "GetUser",
+                    Sidecars.HashOf(GeneratorHarness.UsersFile, "GetUser", SqlDialect.PostgreSql),
+                    "oracle"
+                ) with
+                {
+                    DescriberRevision = 0,
+                }
+            )
+        );
+
+        run.Diagnostics.ShouldNotContain(static text => text.StartsWith("SQLSRC240 ", StringComparison.Ordinal));
+        run.Diagnostics.ShouldContain(static text => text.StartsWith("SQLSRC242 ", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -261,7 +366,7 @@ public sealed class SidecarTests
         );
 
         withOrphan.Diagnostics.ShouldBe([
-            $"SQLSRC245 {GeneratorHarness.UsersPath}.json(16,5)-(16,11): The entry 'Gone' names no query of the file "
+            $"SQLSRC245 {GeneratorHarness.UsersPath}.json(17,5)-(17,11): The entry 'Gone' names no query of the file "
                 + "that needs one.  Run 'sqlsource describe', which removes it.",
         ]);
         UsableEntries(withOrphan).ShouldBe(["GetUser"]);
@@ -449,7 +554,7 @@ public sealed class SidecarTests
         );
 
         run.Diagnostics.ShouldBe([
-            $"SQLSRC245 {GeneratorHarness.UsersPath}.json(16,5)-(16,11): The entry 'Gone' names no query of the file "
+            $"SQLSRC245 {GeneratorHarness.UsersPath}.json(17,5)-(17,11): The entry 'Gone' names no query of the file "
                 + "that needs one.  Run 'sqlsource describe', which removes it.",
         ]);
         run.SeverityOf("SQLSRC245").ShouldBe(DiagnosticSeverity.Warning);
@@ -611,7 +716,7 @@ public sealed class SidecarTests
                 + "'models' needs one.  Run 'sqlsource describe'.",
         ]);
         run.Diagnostics.ShouldBe([
-            $"SQLSRC245 {GeneratorHarness.UsersPath}.json(16,5)-(16,17): The entry 'CountUsers' names no query of the "
+            $"SQLSRC245 {GeneratorHarness.UsersPath}.json(17,5)-(17,17): The entry 'CountUsers' names no query of the "
                 + "file that needs one.  Run 'sqlsource describe', which removes it.",
         ]);
         UsableEntries(run).ShouldBe(["GetUser"]);
@@ -716,7 +821,7 @@ public sealed class SidecarTests
         );
 
         run.Diagnostics.ShouldBe([
-            $"SQLSRC245 {GeneratorHarness.UsersPath}.json(16,5)-(16,11): The entry 'Gone' names no query of the file "
+            $"SQLSRC245 {GeneratorHarness.UsersPath}.json(17,5)-(17,11): The entry 'Gone' names no query of the file "
                 + "that needs one.  Run 'sqlsource describe', which removes it.",
         ]);
         UsableEntries(run).ShouldBe(["GetUser"]);

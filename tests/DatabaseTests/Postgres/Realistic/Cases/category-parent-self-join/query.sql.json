@@ -6,6 +6,7 @@
   "queries": {
     "ListCategoriesWithAncestors": {
       "hash": "f1c2c0fe7e8dd619664b057eafbdfb0601cb21ec5dfb150ca1d1b24c030af79a",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "postgres",

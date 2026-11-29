@@ -6,6 +6,7 @@
   "queries": {
     "GetAccount": {
       "hash": "736756fe53719c5d01077acac7fa6a096611f962b0bb8d9fc12cc741b1e6d673",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -97,6 +98,7 @@
     },
     "ListAccounts": {
       "hash": "e8fc32b1381ab16927d58185748c13f9d964a5bdadd274a5f30360bdf4e7d946",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -258,6 +260,7 @@
     },
     "ListAccountsUnpooled": {
       "hash": "e8fc32b1381ab16927d58185748c13f9d964a5bdadd274a5f30360bdf4e7d946",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -419,6 +422,7 @@
     },
     "ListAccountsSync": {
       "hash": "e8fc32b1381ab16927d58185748c13f9d964a5bdadd274a5f30360bdf4e7d946",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -580,6 +584,7 @@
     },
     "ListAccountsUnpooledSync": {
       "hash": "e8fc32b1381ab16927d58185748c13f9d964a5bdadd274a5f30360bdf4e7d946",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -741,6 +746,7 @@
     },
     "ListAccountsInTableOrder": {
       "hash": "2457d50f1bdeea292e6d70e7f041184de62815dad57b25a0e6d45315c8535c3c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -902,6 +908,7 @@
     },
     "ListAccountsUntabled": {
       "hash": "e8fc32b1381ab16927d58185748c13f9d964a5bdadd274a5f30360bdf4e7d946",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -1063,6 +1070,7 @@
     },
     "GetAccountName": {
       "hash": "f115a2f5d2a7f1da06cb8b40ad9bea5b8ee5d4c23e3622c642b258a0d33d8de7",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -1129,6 +1137,7 @@
     },
     "GetAccountNameUnpooled": {
       "hash": "f115a2f5d2a7f1da06cb8b40ad9bea5b8ee5d4c23e3622c642b258a0d33d8de7",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -1195,6 +1204,7 @@
     },
     "GetAccountNameSync": {
       "hash": "f115a2f5d2a7f1da06cb8b40ad9bea5b8ee5d4c23e3622c642b258a0d33d8de7",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -1261,6 +1271,7 @@
     },
     "GetAccountNameUnpooledSync": {
       "hash": "f115a2f5d2a7f1da06cb8b40ad9bea5b8ee5d4c23e3622c642b258a0d33d8de7",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -1327,6 +1338,7 @@
     },
     "FindAccountName": {
       "hash": "8778d83a00c7f854b8946ef48da8051e310c0cecf8c74e94771eabae70f03fa7",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -1393,6 +1405,7 @@
     },
     "ListClosedBefore": {
       "hash": "1b2b9de5b63067f7ca338b09a92870fc05fffe07e13380dffe23377b1e9eb8cb",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -1478,6 +1491,7 @@
     },
     "ListClosedBeforeUnpooled": {
       "hash": "1b2b9de5b63067f7ca338b09a92870fc05fffe07e13380dffe23377b1e9eb8cb",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -1563,6 +1577,7 @@
     },
     "ListClosedBeforeSync": {
       "hash": "1b2b9de5b63067f7ca338b09a92870fc05fffe07e13380dffe23377b1e9eb8cb",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -1648,6 +1663,7 @@
     },
     "ListClosedBeforeUnpooledSync": {
       "hash": "1b2b9de5b63067f7ca338b09a92870fc05fffe07e13380dffe23377b1e9eb8cb",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",

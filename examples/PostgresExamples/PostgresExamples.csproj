@@ -18,8 +18,6 @@
         <IsPackable>false</IsPackable>
         <!-- The models' nullable properties are annotated, as in a new project of the .NET SDK. -->
         <Nullable>enable</Nullable>
-        <!-- Only in this repository: raising VersionPrefix warns until tools/describe-end-to-end.sh runs. -->
-        <WarningsNotAsErrors>$(WarningsNotAsErrors);SQLSRC240</WarningsNotAsErrors>
         <!-- The project's SqlSource settings are in sqlsource.json, beside this file. -->
     </PropertyGroup>
     <ItemGroup>

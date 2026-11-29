@@ -6,6 +6,7 @@
   "queries": {
     "ListCustomersWithOrdersAndOpenCarts": {
       "hash": "3023e328b103e5cb0825c1a8d75145f1245f14e8253eea3ee4d0b4907f465cb7",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "mssql",

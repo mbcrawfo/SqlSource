@@ -6,6 +6,7 @@
   "queries": {
     "ListInvoices": {
       "hash": "00ce465f2476f21f94b1bb1103d1f9fe0047c9170f277170c56f61b3a0ba1bce",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "billing",
       "engine": "mssql",
@@ -137,6 +138,7 @@
     },
     "GetInvoice": {
       "hash": "f6544af9bbda981435072880f9d69e28b67514326cffd2acbd7a5aa66add61f6",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "billing",
       "engine": "mssql",

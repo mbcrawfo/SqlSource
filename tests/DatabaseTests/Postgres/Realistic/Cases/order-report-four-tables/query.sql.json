@@ -6,6 +6,7 @@
   "queries": {
     "GetOrderReport": {
       "hash": "51f4cccae24f0639179c22190a34903bad7d21f33d2b26ca1b88c5d1c753b76f",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "postgres",

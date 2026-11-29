@@ -6,6 +6,7 @@
   "queries": {
     "IssueInvoiceForOrder": {
       "hash": "01302b9b21b9474cba6f40648505ab30b677916f730d86708f8663558e400853",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "mssql",

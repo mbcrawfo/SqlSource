@@ -6,6 +6,7 @@
   "queries": {
     "ListOrdersAfter": {
       "hash": "1c6f3ea9cae9cc06592d435ec23c5b28631956c3ddeaf55b497c045e5d1f05fa",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "mssql",

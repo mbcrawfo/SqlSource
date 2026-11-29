@@ -6,6 +6,7 @@
   "queries": {
     "ListAccountSpending": {
       "hash": "5cdcfd7a2b1cf8da7f70153199bc34327b0b1e98ce0a8d27c8c6f5e011eaf43f",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "postgres",

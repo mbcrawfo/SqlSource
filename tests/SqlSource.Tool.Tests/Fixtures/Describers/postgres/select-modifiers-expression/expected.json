@@ -6,6 +6,7 @@
   "queries": {
     "ModifierExpressions": {
       "hash": "fdc26939779c5d09b6df7ffb90ccf782f26f76a0f3b4e4bc75fe9e459d6b8091",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

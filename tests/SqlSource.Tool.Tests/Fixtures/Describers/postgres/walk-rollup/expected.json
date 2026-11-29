@@ -6,6 +6,7 @@
   "queries": {
     "WalkRollup": {
       "hash": "02b1edda8bc55d1218f00eefa229a95879c03d9e2beb5e56cdfcb446c02c596a",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

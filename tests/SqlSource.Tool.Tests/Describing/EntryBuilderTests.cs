@@ -53,6 +53,7 @@ public sealed class EntryBuilderTests : IDisposable
                 "GetUser",
                 default,
                 query.Hash.ShouldNotBeNull(),
+                DescriberRevisions.Postgres,
                 PackageVersion.Prefix,
                 "postgres",
                 "Billing",
@@ -65,6 +66,26 @@ public sealed class EntryBuilderTests : IDisposable
                 new EquatableArray<SidecarColumn>([column])
             )
         );
+    }
+
+    // The dialect is internal, so the theory names the engine.
+    [Theory]
+    [InlineData(SidecarValues.Engine.Postgres)]
+    [InlineData(SidecarValues.Engine.SqlServer)]
+    public void Build_Entry_HasTheRevisionOfItsEngine(string engine)
+    {
+        var dialect = engine switch
+        {
+            SidecarValues.Engine.Postgres => SqlDialect.PostgreSql,
+            SidecarValues.Engine.SqlServer => SqlDialect.SqlServer,
+            _ => throw new ArgumentOutOfRangeException(nameof(engine), engine, null),
+        };
+        var query = Plans.Query(_folder, "-- name: A\nSELECT 1;\n");
+
+        var entry = EntryBuilder.Build(query, dialect, "Billing", Server, FakeDescriber.NoRows);
+
+        entry.Engine.ShouldBe(engine);
+        entry.DescriberRevision.ShouldBe(DescriberRevisions.Of(engine).ShouldNotBeNull());
     }
 
     [Fact]

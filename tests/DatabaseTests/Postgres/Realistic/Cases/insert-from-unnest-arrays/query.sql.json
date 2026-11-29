@@ -6,6 +6,7 @@
   "queries": {
     "ImportProducts": {
       "hash": "9ce64194fbde40a97bdbcfc746ff757f51adbe8b70a3cb3be8e69987a6e8971c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "postgres",

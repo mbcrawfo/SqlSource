@@ -6,6 +6,7 @@
   "queries": {
     "RenameUser": {
       "hash": "b3d613da9fb5a460e185b7660ae6880cfd6b1f878de073dd975df71942b5f9e9",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "mssql",
       "engine": "mssql",

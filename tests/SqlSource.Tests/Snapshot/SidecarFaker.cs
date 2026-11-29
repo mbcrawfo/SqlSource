@@ -130,6 +130,7 @@ internal sealed class SidecarFaker(int seed, bool lenient)
             name,
             default,
             hash,
+            _random.Int(0, 20),
             Version(),
             engine,
             database,

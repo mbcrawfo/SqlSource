@@ -139,11 +139,11 @@ public sealed class SqlDiagnosticsTests
             );
 
     [Fact]
-    public void SidecarToolVersionDiffers_Message_HoldsBothVersions() =>
-        Format(SqlDiagnostics.SidecarToolVersionDiffers, "0.2.0-dev", "0.1.0")
+    public void SidecarEntryDescribedEarlier_Message_HoldsTheEntryTheVersionsAndTheEngine() =>
+        Format(SqlDiagnostics.SidecarEntryDescribedEarlier, "GetUser", "0.1.0", "0.2.0", "postgres")
             .ShouldBe(
-                "The sidecar was written by sqlsource 0.2.0-dev, and this project uses SqlSource 0.1.0.  Bring the "
-                    + "tool and the package to one version, and run 'sqlsource describe'."
+                "The entry of 'GetUser' was described by sqlsource 0.1.0, and SqlSource 0.2.0 describes postgres "
+                    + "queries differently.  Run 'sqlsource describe' with sqlsource 0.2.0."
             );
 
     [Fact]

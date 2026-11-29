@@ -6,6 +6,7 @@
   "queries": {
     "InsertJsonValues": {
       "hash": "2344ebda63755c33a5d0a79f278bbbc94f9761625b24d6a99502cbe2de84d68f",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -148,6 +149,7 @@
     },
     "GetJsonValues": {
       "hash": "e61330ac22cc74c9f640babc9baa7a1dadd1dd22c33b7a41d439c4abe072dbbd",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -384,6 +386,7 @@
     },
     "GetRequiredJson": {
       "hash": "4540233d43b9ec185ad906c51ced953d735c694d26f30dedd45c67851f37f3a1",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -449,6 +452,7 @@
     },
     "GetPlainMeta": {
       "hash": "d9bef2bc216feed789533f7f1b4953eab63f7bfe538ae0cbc0c8acd633da2181",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
