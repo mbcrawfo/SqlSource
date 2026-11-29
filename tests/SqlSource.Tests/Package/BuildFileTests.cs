@@ -835,7 +835,12 @@ public sealed partial class BuildFileTests
     private static partial Regex PropertyReference();
 
     // A %( anywhere inside the parentheses of a $(, nested ones included: each ( opens a depth and each ) closes one,
-    // and a ) with no depth to close is the end of the $( and stops the match.
-    [GeneratedRegex(@"\$\((?>[^()%]+|%(?!\()|\((?<depth>)|\)(?<-depth>))*%\(")]
+    // and a ) with no depth to close is the end of the $( and stops the match.  A quoted string that holds no %( is
+    // skipped whole, as MSBuild skips it, so that a quoted parenthesis opens or closes nothing; a quote without its
+    // pair is read as any other character.
+    [GeneratedRegex(
+        @"\$\((?>'(?:[^'%]|%(?!\())*'|""(?:[^""%]|%(?!\())*""|`(?:[^`%]|%(?!\())*`"
+            + @"|[^()%'""`]+|['""`]|%(?!\()|\((?<depth>)|\)(?<-depth>))*%\("
+    )]
     private static partial Regex MetadataInAPropertyFunction();
 }
