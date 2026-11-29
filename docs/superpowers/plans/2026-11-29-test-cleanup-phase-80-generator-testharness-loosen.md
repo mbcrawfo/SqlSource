@@ -34,6 +34,15 @@
 - [x] **Step 5:** Set the phase's row of the epic outline to `done`.
 - [ ] **Step 6:** The pull request gives the change, the hand checks and the run times.
 
+### Task 2: The review's outside finding R1-F1
+
+The branch review found that the example image names of `tests/DatabaseTests/Postgres/README.md`, `tests/DatabaseTests/README.md` and the comment on `PostgisContainer.ImageOf` spelled the PostGIS version, which a PostGIS move would leave stale.  The owner chose option B (p80 Q1).
+
+**Files:**
+- Modify: `tests/DatabaseTests/Postgres/README.md`, `tests/DatabaseTests/README.md`, `tests/DatabaseTests/TestHarness/PostgisContainer.cs`
+
+- [x] **Step 1:** Write each example name as `sqlsource-postgis:18.6-<PostGIS version>-<hash>`.  The Postgres readme keeps `Package`'s value, which a move changes with `Package`.
+
 ## The guard's results
 
 No test or row is removed, so no cover is named.
