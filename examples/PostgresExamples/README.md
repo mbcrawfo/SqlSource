@@ -30,7 +30,7 @@ dotnet add package Npgsql.NodaTime --version 10.0.3
 dotnet add package Npgsql.NetTopologySuite --version 10.0.3
 ```
 
-Dapper is for `Sql/` and `Models/` alone: a project that runs every query through its method needs only SqlSource and Npgsql, and the plugins of the libraries it uses.  `Npgsql.NodaTime` and `Npgsql.NetTopologySuite` turn NodaTime and NetTopologySuite on for the methods, which then read and send their types; System.Text.Json, which reads and sends `DeliveryDetails`, needs no package.  The rest of the project file is nullable reference types, which your project sets too, and the dialect, the type override and the column types are in [`sqlsource.json`](sqlsource.json), which your project keeps beside its project file: see [the settings](../../site/reference/settings.md#all-settings).  It also keeps [SQLSRC240](../../site/diagnostics.md#sqlsrc240) a warning, which only this repository needs, so that it builds while its version moves ahead of the committed sidecars.
+Dapper is for `Sql/` and `Models/` alone: a project that runs every query through its method needs only SqlSource and Npgsql, and the plugins of the libraries it uses.  `Npgsql.NodaTime` and `Npgsql.NetTopologySuite` turn NodaTime and NetTopologySuite on for the methods, which then read and send their types; System.Text.Json, which reads and sends `DeliveryDetails`, needs no package.  The rest of the project file is nullable reference types, which your project sets too, and the dialect, the type override and the column types are in [`sqlsource.json`](sqlsource.json), which your project keeps beside its project file: see [the settings](../../site/reference/settings.md#all-settings).
 
 ## Start the database
 

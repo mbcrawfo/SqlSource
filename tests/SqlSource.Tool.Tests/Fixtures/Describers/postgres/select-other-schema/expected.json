@@ -6,6 +6,7 @@
   "queries": {
     "ListInvoices": {
       "hash": "e26db7f6a0f8c49e9ef8a66321401c9933f09198815b7f2c3f9c5abf4b9aea26",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

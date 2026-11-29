@@ -6,6 +6,7 @@
   "queries": {
     "ListAccountsWithOrderStats": {
       "hash": "8182e864d179037a28041b8b0c6f716811bc2be5f396975e6098b26845309f4a",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "postgres",

@@ -11,8 +11,6 @@
         <TargetFramework>net10.0</TargetFramework>
         <OutputType>Exe</OutputType>
         <IsPackable>false</IsPackable>
-        <!-- SQLSRC240 stays a warning: raising VersionPrefix warns until tools/describe-end-to-end.sh runs. -->
-        <WarningsNotAsErrors>$(WarningsNotAsErrors);SQLSRC240</WarningsNotAsErrors>
         <!--
             False keeps the solution's test run and a project run without RunSyncAsync=true from treating this as a
             test project, while xunit still generates its entry point, so that `dotnet build SqlSource.slnx` and

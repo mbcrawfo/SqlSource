@@ -6,6 +6,7 @@
   "queries": {
     "GetUser": {
       "hash": "383f177b4bf10b884e2c5f5c6b4398dbccc859a599acd12eb21ce721cf959e69",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "postgres",
       "engine": "postgres",

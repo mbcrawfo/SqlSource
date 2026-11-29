@@ -6,6 +6,7 @@
   "queries": {
     "ListCustomerPayments": {
       "hash": "2eb21efc4aaf6f5aa7bc9a4105c7361ca6d4e74969f4acd83434075e6ffe18d8",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "mssql",

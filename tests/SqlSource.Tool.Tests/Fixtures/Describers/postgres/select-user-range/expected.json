@@ -6,6 +6,7 @@
   "queries": {
     "GetReadingSpans": {
       "hash": "6f0ebc7cd20bf6088f692f94abf8ef53b165064d1a992db78676f44d9e267e55",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

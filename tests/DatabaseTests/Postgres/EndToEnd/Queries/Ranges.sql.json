@@ -6,6 +6,7 @@
   "queries": {
     "ListReadingsOverlapping": {
       "hash": "34222e7a3963ec3cb0311c0a2d7ab848fff519e3262d824ed7a70737ceb23a49",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",

@@ -252,7 +252,7 @@ internal static class ToolDiagnostics
     public static readonly DiagnosticDescriptor SidecarOfNewerTool = new(
         id: "SQLSRC221",
         title: "Sidecar was written by a newer tool",
-        messageFormat: "'{0}' has format {1}, and this tool writes format {2}",
+        messageFormat: "'{0}' was written by a newer tool: {1}",
         category: SqlDiagnostics.Category,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,

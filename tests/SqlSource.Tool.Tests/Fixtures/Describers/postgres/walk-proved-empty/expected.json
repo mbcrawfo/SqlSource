@@ -6,6 +6,7 @@
   "queries": {
     "WalkProvedEmpty": {
       "hash": "58c60aeca4fdef0eee6ebe5ddee00809b45e2e2f476f586eb5864bafabc66618",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

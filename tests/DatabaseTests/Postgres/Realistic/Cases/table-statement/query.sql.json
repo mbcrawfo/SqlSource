@@ -6,6 +6,7 @@
   "queries": {
     "ListLatestInvoices": {
       "hash": "a9fcd201a7a0d45a59bd82505ca8adab6690b6e13411b324a45be3bfb1d3dd00",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "postgres",

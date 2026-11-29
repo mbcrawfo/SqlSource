@@ -1,0 +1,289 @@
+{
+  "revision": 1,
+  "cases": {
+    "delete-declared-only": {
+      "fingerprint": "51f3423e97afaf0d5da068ac99764878356377a58c341c098677dd74574e5c47",
+      "reason": "recorded at revision 1"
+    },
+    "insert-declared": {
+      "fingerprint": "d5da12338bd8041ab2833177be2a55b6afa4287eb46bc382937b88cfad08bfc3",
+      "reason": "recorded at revision 1"
+    },
+    "insert-returning": {
+      "fingerprint": "5c47f376986e84a5daac57c90c0ab172721107a6cf7b4a9bd9d43d89ed326464",
+      "reason": "recorded at revision 1"
+    },
+    "match-alias": {
+      "fingerprint": "6d554a43711b7d704fd67bdd5422c3dd93dce891d275069e23cb8ab9f55f7114",
+      "reason": "recorded at revision 1"
+    },
+    "match-explicit-list": {
+      "fingerprint": "5844fa6b8e7c7df2e36937d8aa7a44c77fe04899220b606e35853d7b29e959c9",
+      "reason": "recorded at revision 1"
+    },
+    "match-expression": {
+      "fingerprint": "a091f97718e250c7edd419606b17a0002ecc4cbdefba725d9b0e2eb2ff95603d",
+      "reason": "recorded at revision 1"
+    },
+    "match-left-join-nullability": {
+      "fingerprint": "2f9608d5d319fe18c10f74c63850daa6dccf26e328ed68de60a04c31d3c8f77c",
+      "reason": "recorded at revision 1"
+    },
+    "match-missing-column": {
+      "fingerprint": "0855000e1449fd971dfc983c5b4adc69381fd128a23d813edb84b35f26f18531",
+      "reason": "recorded at revision 1"
+    },
+    "match-reordered": {
+      "fingerprint": "5382794977d93ab0c729cdc831815b60c965015e5950160515ed3c1e47e4aaad",
+      "reason": "recorded at revision 1"
+    },
+    "match-star": {
+      "fingerprint": "222712410f30af4c0c5ff1275db4e52cbd732caed025367232f5b75346d9249f",
+      "reason": "recorded at revision 1"
+    },
+    "match-suffix": {
+      "fingerprint": "c2616b8d52f7576e69ed201f928a5c6dc60fce0915198f6cc31bd6be5c482711",
+      "reason": "recorded at revision 1"
+    },
+    "match-twice": {
+      "fingerprint": "be4b9267bdbddcbcd2dbf4be838a2499da1c5d88b7ece72a247435a7643acb3b",
+      "reason": "recorded at revision 1"
+    },
+    "match-two-tables": {
+      "fingerprint": "77710eb5b35657a03b14dfa0b401111d8ba32283ea5e082bfc5d63ac0f3a401f",
+      "reason": "recorded at revision 1"
+    },
+    "match-view-star": {
+      "fingerprint": "28c50052e439dd08199ccc7179085ea728c5ae96e443689b06ae2884392d942b",
+      "reason": "recorded at revision 1"
+    },
+    "select-cut-array-name": {
+      "fingerprint": "1b385082e6ae698c92f1fb3966d6005d212a7a65d427ac9f504be1b73b6bbebc",
+      "reason": "recorded at revision 1"
+    },
+    "select-declared-domain": {
+      "fingerprint": "af825899bc755f9ec4f09ff7107469321ede9c9437f54440cb2cc97ce7e0063c",
+      "reason": "recorded at revision 1"
+    },
+    "select-domain-parameter": {
+      "fingerprint": "da1435be8a13f27045d2ef0f9d94a412d3c0a0a4085e6dc923e732fa3dd50a21",
+      "reason": "recorded at revision 1"
+    },
+    "select-expressions": {
+      "fingerprint": "0a86133a7fd4da9f67d6afa44ae66fdf88dc667d4556dfbff07e33909700dd99",
+      "reason": "recorded at revision 1"
+    },
+    "select-left-join": {
+      "fingerprint": "8167a01a2fb72d92aa7ee193faf991226a3606e8d8baca34c420c96ffbc0f07f",
+      "reason": "recorded at revision 1"
+    },
+    "select-modifiers": {
+      "fingerprint": "8566a16c9d06cec30aee93eeed34580aa4bb26f0d654775e3a7b1bd0469d3d01",
+      "reason": "recorded at revision 1"
+    },
+    "select-modifiers-expression": {
+      "fingerprint": "b0312283e73160e278e4eed586d6728cb349b1a98257dd9675fd9ba8872c383c",
+      "reason": "recorded at revision 1"
+    },
+    "select-other-schema": {
+      "fingerprint": "bb140b6b2ae770c1116de6214c2d8cd93f0501f959b5078c1d15f9d0fa9cc3f1",
+      "reason": "recorded at revision 1"
+    },
+    "select-plain": {
+      "fingerprint": "d516055c060b702f8d2302e1c4eb8cf22d2e3413f6cb6270cda53438b77cfadf",
+      "reason": "recorded at revision 1"
+    },
+    "select-range-intersection": {
+      "fingerprint": "79f208b26036cc4071f33f7546f00a2f497acc2e5e5d2f8129a105121945e731",
+      "reason": "recorded at revision 1"
+    },
+    "select-scalar-subquery": {
+      "fingerprint": "3eeabbeac0def4018c7a72e328859def192a58aadc7864f2d94a437bff7adfbf",
+      "reason": "recorded at revision 1"
+    },
+    "select-suffix-names": {
+      "fingerprint": "5a8c43215beeb9e787f76ff98f19da9c11471d446cb67ccf58ece266333090e0",
+      "reason": "recorded at revision 1"
+    },
+    "select-underscore-domain-array": {
+      "fingerprint": "c6df7272e91d7a95c6bc84d3768df9f6235a8e1ca9a7dba6ce0eb829f519ff73",
+      "reason": "recorded at revision 1"
+    },
+    "select-user-range": {
+      "fingerprint": "733aca4d3173e0aa5de3b465a9042bc14aa194c982b1fb1136389ecc74c43357",
+      "reason": "recorded at revision 1"
+    },
+    "select-values-list": {
+      "fingerprint": "eeb1022372780185897953fc5681ed776b00de0d455d316f747a28d22fb0e664",
+      "reason": "recorded at revision 1"
+    },
+    "select-view": {
+      "fingerprint": "2cf8b2e5507bb1137423bbef644476ded838b9a407d624c77f8d4e27be54f372",
+      "reason": "recorded at revision 1"
+    },
+    "update-array-and-range": {
+      "fingerprint": "16f7d46c3291cdba81a0c4e74e3e0a23ccb1f58b3557e03e09aea3e16aef2d18",
+      "reason": "recorded at revision 1"
+    },
+    "update-inferred": {
+      "fingerprint": "e02639c235568d302c9672e19ec50d09a459ef678aa3e3d5f6f03a610c2fb712",
+      "reason": "recorded at revision 1"
+    },
+    "walk-aggregate": {
+      "fingerprint": "49c33cfeefcd9e12e0e5b66932688e6a32506a17bbb538ca35fa812dc8e6a5ee",
+      "reason": "recorded at revision 1"
+    },
+    "walk-anti": {
+      "fingerprint": "6f1fcdf08329091cd333b384305c56c6b97341e7ef8624d075e428003fb33512",
+      "reason": "recorded at revision 1"
+    },
+    "walk-chain": {
+      "fingerprint": "2382c137c8835423ccc57695c1b08fa9367872a5e73005f2f3734bf183cd5a7a",
+      "reason": "recorded at revision 1"
+    },
+    "walk-count-argument": {
+      "fingerprint": "18e32408ea3c8dd0c8cc4750cb41ff16868957f2473c441735484b66f8f48e65",
+      "reason": "recorded at revision 1"
+    },
+    "walk-cte-inlined": {
+      "fingerprint": "07da850193d5f707b977e02e6f2a2850346cd82f3fb14f31442a1cca654180ac",
+      "reason": "recorded at revision 1"
+    },
+    "walk-cte-materialized": {
+      "fingerprint": "f8c2c7868134bef85c669a00fabe07974c668c93b4d1d28a90c62f94322ef60d",
+      "reason": "recorded at revision 1"
+    },
+    "walk-cube": {
+      "fingerprint": "aca248f81b5b2f96135c4ef511a017c505954bc1b080e4b72c6690890668aa7a",
+      "reason": "recorded at revision 1"
+    },
+    "walk-full": {
+      "fingerprint": "4bd91b6735b391101318eca182a6cc434a9402e2c142640f4d79c5533e8a03ca",
+      "reason": "recorded at revision 1"
+    },
+    "walk-full-hash": {
+      "fingerprint": "4bd91b6735b391101318eca182a6cc434a9402e2c142640f4d79c5533e8a03ca",
+      "reason": "recorded at revision 1"
+    },
+    "walk-full-merge": {
+      "fingerprint": "4bd91b6735b391101318eca182a6cc434a9402e2c142640f4d79c5533e8a03ca",
+      "reason": "recorded at revision 1"
+    },
+    "walk-grouping-sets": {
+      "fingerprint": "82f672ae69a40e3acf0819e15163e19903e4408d4d803a374eb3667ddf72f175",
+      "reason": "recorded at revision 1"
+    },
+    "walk-lateral": {
+      "fingerprint": "a9429850d9b942bb5d7cb79e6c4c6d6b5653487e3dce72f42a007e9fbfda4cc9",
+      "reason": "recorded at revision 1"
+    },
+    "walk-left": {
+      "fingerprint": "188313faaa4965122ba355ce4abbc68d169825cbfe80ddd05a5f29579b6717f2",
+      "reason": "recorded at revision 1"
+    },
+    "walk-left-hash": {
+      "fingerprint": "6622e5dac510a6cd022a4cc95814a84d18d6edfaafd43316b3a5552044b19818",
+      "reason": "recorded at revision 1"
+    },
+    "walk-left-merge": {
+      "fingerprint": "6622e5dac510a6cd022a4cc95814a84d18d6edfaafd43316b3a5552044b19818",
+      "reason": "recorded at revision 1"
+    },
+    "walk-left-nestloop": {
+      "fingerprint": "6622e5dac510a6cd022a4cc95814a84d18d6edfaafd43316b3a5552044b19818",
+      "reason": "recorded at revision 1"
+    },
+    "walk-natural": {
+      "fingerprint": "f75c33b44e9f814ca46d2385133ee91e2c803bb01bf3370add790ee05eddb099",
+      "reason": "recorded at revision 1"
+    },
+    "walk-nested": {
+      "fingerprint": "2c65a4f51532700dde9d18719284065c2e27d5e0c07d65e3a76edaeab93b9c61",
+      "reason": "recorded at revision 1"
+    },
+    "walk-order-by-unselected": {
+      "fingerprint": "8e2d9119cfe53b51ec14418d32418329fdf34fde412f80b18e5a3e9a9cdc1aaf",
+      "reason": "recorded at revision 1"
+    },
+    "walk-proved-empty": {
+      "fingerprint": "d1a8fdddf89d7be4811421b0fc3568849c004426a559a818a9c2da45ebfd23a5",
+      "reason": "recorded at revision 1"
+    },
+    "walk-quoted-alias": {
+      "fingerprint": "393d4352686f163555c0553dc3fa26733bf6442ab5b280a450d2e2d6506016ef",
+      "reason": "recorded at revision 1"
+    },
+    "walk-reduced-by-join": {
+      "fingerprint": "32f3fd12336642421c033cde5ea693efac5933c103b027027cc4dd9c78372dd0",
+      "reason": "recorded at revision 1"
+    },
+    "walk-reduced-by-where": {
+      "fingerprint": "f4ccbbd1a667e8b4e29f7df6bd4a87fa1f8614fd08061a0ca8d89501496a0e64",
+      "reason": "recorded at revision 1"
+    },
+    "walk-removed": {
+      "fingerprint": "0f3367b5f8d6533ab7efbf947f8a3feb088ca37130b24e0b45128819e66e5a97",
+      "reason": "recorded at revision 1"
+    },
+    "walk-returning": {
+      "fingerprint": "dcb7d459834248dad9c43eb2d3544d6e3edcb8b3a26afb8e40a06253b59d3592",
+      "reason": "recorded at revision 1"
+    },
+    "walk-right": {
+      "fingerprint": "7ee01c2c88253a88ac1658872268e22d6258aeac01d3ae28264170972f3a5963",
+      "reason": "recorded at revision 1"
+    },
+    "walk-right-hash": {
+      "fingerprint": "7ee01c2c88253a88ac1658872268e22d6258aeac01d3ae28264170972f3a5963",
+      "reason": "recorded at revision 1"
+    },
+    "walk-right-merge": {
+      "fingerprint": "7ee01c2c88253a88ac1658872268e22d6258aeac01d3ae28264170972f3a5963",
+      "reason": "recorded at revision 1"
+    },
+    "walk-right-nestloop": {
+      "fingerprint": "7ee01c2c88253a88ac1658872268e22d6258aeac01d3ae28264170972f3a5963",
+      "reason": "recorded at revision 1"
+    },
+    "walk-rollup": {
+      "fingerprint": "41029bbc9bb252b36e6f5e0af5419f310ea03f88473c87881b7133ecf9ae2a13",
+      "reason": "recorded at revision 1"
+    },
+    "walk-scan-column": {
+      "fingerprint": "9b1f71977ab0624c7927aeeba873a76fef4467d4bc2ac73f8b4c27606580267c",
+      "reason": "recorded at revision 1"
+    },
+    "walk-self-join": {
+      "fingerprint": "6a08a174a80339b9c5f7da942f3248cd5a68374e3dbfdf27cebd6e77604d65d3",
+      "reason": "recorded at revision 1"
+    },
+    "walk-semi-anti": {
+      "fingerprint": "66732f6d146e0de9c9b09fceea95456df8f979a366890276bed24140f88db464",
+      "reason": "recorded at revision 1"
+    },
+    "walk-subquery-flattened": {
+      "fingerprint": "e472997dd68466ddd8ae41b8b0784bb763d43282d4597de8d507d361ff813cce",
+      "reason": "recorded at revision 1"
+    },
+    "walk-subquery-kept": {
+      "fingerprint": "96b1b2cd9f7453f29528faeebcea68b47d4ec28d1d0b7ae34c5483c0580a4b9b",
+      "reason": "recorded at revision 1"
+    },
+    "walk-union": {
+      "fingerprint": "f882cb40ef24c659b4e4b0fdaf65af7c2c8e57342bd2826f37551d5ca69f3b38",
+      "reason": "recorded at revision 1"
+    },
+    "walk-using": {
+      "fingerprint": "6e42574c2f92ea0eb8e7ff0c5b4b8294c2d22cc19d0929339ffd86bcb7d72e30",
+      "reason": "recorded at revision 1"
+    },
+    "walk-view": {
+      "fingerprint": "b3ade0aeae6736993c593956944e320786f17d006deed024aecbee452c5aefd8",
+      "reason": "recorded at revision 1"
+    },
+    "walk-view-nullable-side": {
+      "fingerprint": "cc80defaee55907f2f9be66e1b4755919444e7077b453d7f0b3c17324c476d23",
+      "reason": "recorded at revision 1"
+    }
+  }
+}

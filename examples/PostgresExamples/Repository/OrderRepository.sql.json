@@ -6,6 +6,7 @@
   "queries": {
     "ListOrdersOfUser": {
       "hash": "a11ac724c5d24339c0fd1949f769051b53078c0c30a9456b21b3b7bbcab71fad",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "postgres",
       "engine": "postgres",
@@ -77,6 +78,7 @@
     },
     "CancelOrder": {
       "hash": "da581d0f8080ebe240bbeb6bee41d7ff0d3850030fb402473d726400bb76aa42",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "postgres",
       "engine": "postgres",

@@ -6,6 +6,7 @@
   "queries": {
     "ListTopCustomers": {
       "hash": "d5b10574f598b29d5727a858c332258819a4702e284cfe4ab88373c3fea3121c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "postgres",

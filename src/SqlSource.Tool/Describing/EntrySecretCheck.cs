@@ -76,6 +76,7 @@ internal static class EntrySecretCheck
             entry.Name,
             entry.NameSpan,
             entry.Hash,
+            entry.DescriberRevision,
             entry.ToolVersion,
             entry.Engine,
             entry.Database,

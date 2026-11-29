@@ -6,6 +6,7 @@
   "queries": {
     "ListCustomersInGoodStanding": {
       "hash": "4509fcbe66f850f9707ac78df9e5dc5fe6756c934e8f957bbb79e722f8c24166",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "mssql",

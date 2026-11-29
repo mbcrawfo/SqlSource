@@ -6,6 +6,7 @@
   "queries": {
     "GetUsersWithLabels": {
       "hash": "b69a01e30082be167bd1ada83885bc8c66bc63c48f77b26f0b41c1804038787e",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

@@ -6,6 +6,7 @@
   "queries": {
     "AllTypeShapes": {
       "hash": "6fb85b7571f44f0834d0b419f48b34aa6a955c7967d4190537cd84492e4ec7e9",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "mssql",
       "engine": "mssql",

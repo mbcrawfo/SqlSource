@@ -6,6 +6,7 @@
   "queries": {
     "ListProductAttributes": {
       "hash": "ea5b2932dd930b70d924a45848b3448fbb05da8e68b70dfa92097678da7657b1",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "mssql",

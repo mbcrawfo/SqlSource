@@ -6,6 +6,7 @@
   "queries": {
     "ListUsersRenamed": {
       "hash": "d813fd4ae85cab3274c0114ed83649f18236861c0f5c39c34fe68abb552186a1",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

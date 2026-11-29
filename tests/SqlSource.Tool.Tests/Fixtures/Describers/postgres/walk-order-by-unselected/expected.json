@@ -6,6 +6,7 @@
   "queries": {
     "WalkOrderByUnselected": {
       "hash": "b9546c26a82094f80f13f0dc999a9b46dbd3239ef3b881b83f06044c97ea4a16",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

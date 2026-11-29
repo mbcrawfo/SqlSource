@@ -6,6 +6,7 @@
   "queries": {
     "WalkRemoved": {
       "hash": "cc077ec283faf742d37ff31ea69fd4d01e62e0f32833f8d3dd40d009d4e61e75",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

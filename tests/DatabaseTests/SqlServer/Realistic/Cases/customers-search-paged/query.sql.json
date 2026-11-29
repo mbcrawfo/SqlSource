@@ -6,6 +6,7 @@
   "queries": {
     "SearchCustomers": {
       "hash": "9c5acb62e5e72197a33fd02864ef77a17211082762532d48c9b0929e7bce34bc",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "mssql",

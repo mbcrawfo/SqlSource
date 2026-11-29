@@ -6,6 +6,7 @@
   "queries": {
     "RecordDelivery": {
       "hash": "1da5232eb65b55b6b077b6940ba342de402493f45af0c99b383140ac40ba7ddf",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "mssql",
       "engine": "mssql",
@@ -81,6 +82,7 @@
     },
     "FindDelivery": {
       "hash": "e7a32eb513c2e733deea408952e7f63260de8403987903f7bea1f3ce12438e87",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "mssql",
       "engine": "mssql",

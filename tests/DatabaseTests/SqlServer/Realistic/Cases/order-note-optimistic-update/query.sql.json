@@ -6,6 +6,7 @@
   "queries": {
     "UpdateOrderNote": {
       "hash": "ee476bcb284b5c833c8ce8eee4acdd8545e5b9db9801391919db4f42fb7d729b",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "mssql",

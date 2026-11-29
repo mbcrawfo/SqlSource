@@ -6,6 +6,7 @@
   "queries": {
     "GetAccountStatusSummary": {
       "hash": "2f61d0d3bac26577fb383702fa7156ff9b4262e8ab22c07465d41ea3e1898f1a",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "postgres",

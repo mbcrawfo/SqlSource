@@ -6,6 +6,7 @@
   "queries": {
     "GetUser": {
       "hash": "2185f5a616525632ce9e61fddb4251ab32fe077b38a5459f2fbdfab97c129034",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "postgres",
       "engine": "postgres",
@@ -97,6 +98,7 @@
     },
     "ListUserNames": {
       "hash": "8a05e8f5c25c5047b0726c2ee9cde2ef927b9c2603d6384e91e0522f4d08b821",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "postgres",
       "engine": "postgres",
@@ -149,6 +151,7 @@
     },
     "RenameUser": {
       "hash": "cbe62f25443f4c417baef9e6ae215ed48d2322c3f55d38cd9f2e46770d153a48",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "postgres",
       "engine": "postgres",
@@ -185,6 +188,7 @@
     },
     "FindUsers": {
       "hash": "ba0b4d07e95b783427a3a5b0af6ca26419d2d66cd443f09c25cc3c81c23cd178",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "postgres",
       "engine": "postgres",
@@ -276,6 +280,7 @@
     },
     "ListUsersByIds": {
       "hash": "d71e81712c4f8f3015fd9ee43720649624b2f2795c14fa31d5f024b72e12581d",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "postgres",
       "engine": "postgres",
@@ -342,6 +347,7 @@
     },
     "ListDisplayNames": {
       "hash": "cbd9851662a39172ca484afaba340f3691e719d32364e07ba4cfc9ae80713a5b",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "postgres",
       "engine": "postgres",

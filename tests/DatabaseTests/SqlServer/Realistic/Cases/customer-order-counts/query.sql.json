@@ -6,6 +6,7 @@
   "queries": {
     "GetCustomerOrderSummary": {
       "hash": "40c00eff729d6abccaf5892bcbd727d098c86fd10adc3c0eae1393ac130364a7",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "mssql",

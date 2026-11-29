@@ -6,6 +6,7 @@
   "queries": {
     "WalkScanColumn": {
       "hash": "6fcb3936b97ad1f056e307e8e4a2dfecb69fdc494b6b5eb7dbce06ed814c23ec",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

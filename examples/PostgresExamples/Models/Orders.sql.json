@@ -6,6 +6,7 @@
   "queries": {
     "GetOrder": {
       "hash": "01ae82e83ccaeef35c9cbe007eed6e27a27ab4616a923b3b0613ef6fd81919b2",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "postgres",
       "engine": "postgres",
@@ -134,6 +135,7 @@
     },
     "ListOrderTotals": {
       "hash": "67c72cd054b8722730211b44d45111c3652b89396ddd1660254e9087878d0019",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "postgres",
       "engine": "postgres",
@@ -182,6 +184,7 @@
     },
     "CountShippedOrders": {
       "hash": "51558ca6dfe277d0eeb25f561dcaf2099678e49aa21fa2f6a25546877d25cd8c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "postgres",
       "engine": "postgres",
@@ -230,6 +233,7 @@
     },
     "ListUserDisplayNames": {
       "hash": "46311f5601493190fbcb897cba3613edf1fbf2e2506e64ffd859a6b5c6296657",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "postgres",
       "engine": "postgres",
@@ -278,6 +282,7 @@
     },
     "GetOrderTags": {
       "hash": "809d2a7722dc989e8d8e1b0b7789b4f2ee96ccb27b3b2b249b2117d353d410ed",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "postgres",
       "engine": "postgres",

@@ -7,7 +7,6 @@ using System.Text.Json.Nodes;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using SqlSource.Diagnostics;
 using SqlSource.Snapshot;
 using SqlSource.Testing.Generator;
 using OutputKind = SqlSource.Settings.OutputKind;
@@ -26,9 +25,7 @@ namespace SqlSource.Tool.Testing.Realistic;
 // output it writes, so the key is removed and the run's OutputKind.Models stands.  At Methods a query has a method and
 // no constant.
 //
-// SQLSRC240, a sidecar written by another version of the tool, is let through: the projects keep it a warning in
-// WarningsNotAsErrors, so a raise of the version before the sidecars are described again still builds, and the SQL is
-// the query's.  Any other diagnostic, such as a stale entry, fails naming the case, and no SQL is given from it.
+// Any diagnostic, such as a stale entry, fails naming the case, and no SQL is given from it.
 internal static class RealisticGeneration
 {
     // The generated file of the type that claims the case.
@@ -97,14 +94,10 @@ internal static class RealisticGeneration
     }
 
     // The text of the constant of that name in the file of the type that claims the case, once the run reported
-    // nothing but SQLSRC240.
+    // nothing.
     public static string ConstantOf(GeneratorRun run, RealisticCase found, string name)
     {
-        if (
-            run.Result.Diagnostics.Any(static diagnostic =>
-                diagnostic.Id != SqlDiagnostics.SidecarToolVersionDiffers.Id
-            )
-        )
+        if (run.Result.Diagnostics.Length > 0)
         {
             throw new InvalidOperationException(
                 $"{found} gives diagnostics at Models: " + string.Join("; ", run.Diagnostics)

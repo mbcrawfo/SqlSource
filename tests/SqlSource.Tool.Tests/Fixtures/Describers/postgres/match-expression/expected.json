@@ -6,6 +6,7 @@
   "queries": {
     "ListUsersShouted": {
       "hash": "1fad9c861c1dd26cb198e6b4ee3af40c90326f282a42e4fb3ed756ea0509b17c",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

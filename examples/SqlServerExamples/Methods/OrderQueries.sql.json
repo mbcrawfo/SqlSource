@@ -6,6 +6,7 @@
   "queries": {
     "ListOrdersOfUser": {
       "hash": "c3524f2b98076f8b5a0ce453bce61c0983f69985070d84a8350d2aab0f2a7b19",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "mssql",
       "engine": "mssql",
@@ -90,6 +91,7 @@
     },
     "FindOrder": {
       "hash": "9ac655e248d985d23f9296b17cfe59f0fb40fb273ccc44015d9820f01ed0a867",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "mssql",
       "engine": "mssql",
@@ -193,6 +195,7 @@
     },
     "CountOrderLines": {
       "hash": "6e10399412e851e09798828c0d129a116f7bc83acbdd993dcd151ac48717a09a",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "mssql",
       "engine": "mssql",
@@ -235,6 +238,7 @@
     },
     "ListOrdersByStatuses": {
       "hash": "673e22e7988ae4544cd560079c6affa79db545b3bfc72944d269595e37f13968",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "mssql",
       "engine": "mssql",

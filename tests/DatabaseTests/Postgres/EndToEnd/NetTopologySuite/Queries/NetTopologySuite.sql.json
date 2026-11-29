@@ -6,6 +6,7 @@
   "queries": {
     "InsertSpatialValues": {
       "hash": "399650a8f07489945504835d948354d4a23792381794acc7ec2ad6aa286ccf33",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "gis",
       "engine": "postgres",
@@ -119,6 +120,7 @@
     },
     "GetSpatialValues": {
       "hash": "15f403284fcdccd4a22cbd1a781733350c613e588ed05945c279b1a89336237b",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "gis",
       "engine": "postgres",
@@ -295,6 +297,7 @@
     },
     "GetPointValue": {
       "hash": "86623bb6c81ebcbbd7bc60ffd7c6a70831bf1e831165e6ac160398944f594101",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "gis",
       "engine": "postgres",
@@ -342,6 +345,7 @@
     },
     "GetPolygonValue": {
       "hash": "1b2252e6a715041eab0182888b9410f19b12472db4fded2c8b1740384963f399",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "gis",
       "engine": "postgres",

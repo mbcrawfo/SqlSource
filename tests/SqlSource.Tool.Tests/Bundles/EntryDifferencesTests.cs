@@ -36,6 +36,16 @@ public sealed class EntryDifferencesTests
         EntryDifferences.Of(entry, entry with { ToolVersion = "0.0.1" }).ShouldBeEmpty();
     }
 
+    // A bundle made before a revision was raised is replayed by a tool of the next one: the describer's revision is
+    // the tool's, as its version is.
+    [Fact]
+    public void Of_EntriesOfTwoDescriberRevisions_IsEmpty()
+    {
+        var entry = TestSidecars.Entry("GetUser", describerRevision: 1);
+
+        EntryDifferences.Of(entry, entry with { DescriberRevision = 2 }).ShouldBeEmpty();
+    }
+
     [Fact]
     public void Of_ColumnNullabilityChanged_NamesItsPath()
     {

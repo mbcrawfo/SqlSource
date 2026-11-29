@@ -6,6 +6,7 @@
   "queries": {
     "AllUsers": {
       "hash": "f7b7223297aa5cfcdf261c0b3adc45a65dde87f02c4821df42427a34f88714f5",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "mssql",
       "engine": "mssql",

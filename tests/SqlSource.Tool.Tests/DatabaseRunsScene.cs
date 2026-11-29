@@ -72,7 +72,7 @@ internal sealed class DatabaseRunsScene : IDisposable
     )
     {
         plan ??= Plans.Of(Project);
-        var files = Files = RunDecisions.Decide(plan, RunMode.Describe, []);
+        var files = Files = RunDecisions.Decide(plan, RunMode.Describe, overwriteNewer: false, []);
         var selected = RunDecisions.SelectedDatabases(plan);
         var connections = Connections.Resolve(
             [.. selected.Select(database => database.Name)],

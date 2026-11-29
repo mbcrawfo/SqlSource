@@ -403,7 +403,7 @@ done
 
 # The packed tool, installed with a tool manifest of the project as a user installs it, run by the packed package's
 # target as the build starts it, with no database.  The query and its sidecar are the example's, which
-# tools/describe-end-to-end.sh keeps current for the tool of VersionPrefix, so its entry is current for this tool and no
+# tools/describe-end-to-end.sh keeps current by its describer revision, so its entry is current for this tool and no
 # database is needed to build it.  The variables that turn the online build off, or that hold a connection, were
 # cleared above.  Every check asserts a line that only the real tool writes, so that a build that never ran it fails.
 online="$work/online"

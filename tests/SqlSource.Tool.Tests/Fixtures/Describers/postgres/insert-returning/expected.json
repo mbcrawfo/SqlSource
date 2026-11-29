@@ -6,6 +6,7 @@
   "queries": {
     "PlaceOrder": {
       "hash": "ff2d66780f376730975b275431fb569a280769423f42e0a47cfa751a0419d36e",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

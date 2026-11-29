@@ -6,6 +6,7 @@
   "queries": {
     "ListShippingOptions": {
       "hash": "532fcccc65152b9173c842713262f0758e6bb34223566cd33a435b9640ee1b74",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "postgres",

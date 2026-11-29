@@ -6,6 +6,7 @@
   "queries": {
     "ArchivePastReservations": {
       "hash": "67b8cca322099a66fe83be67c15d97743d55d81e0bf553799781b7b9694854a7",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "postgres",

@@ -6,6 +6,7 @@
   "queries": {
     "ListReadingsAtLevels": {
       "hash": "a8c643d7b35146cc4b924abb38859569baba9a8451abe49e9788ecb100563ade",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

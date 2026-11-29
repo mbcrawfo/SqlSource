@@ -6,6 +6,7 @@
   "queries": {
     "ListOpenAccountsWithRecentEvents": {
       "hash": "9a88482a42ebffe11e9f1c26c075d6ab3ed37e0788c384c5414ab4e6961ff17f",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "postgres",
