@@ -52,11 +52,11 @@ internal static class RunDecisions
                     ? SidecarOnDisk.Read(file.Path)
                     : null;
             var why = !check && !overwriteNewer && onDisk is not null ? WhyNewer(onDisk) : null;
-            if (why is not null)
+            if (why is not null && onDisk is not null)
             {
                 errors.Add(
                     ToolDiagnostic
-                        .ForFile(ToolDiagnostics.SidecarOfNewerTool, onDisk!.Path, why)
+                        .ForFile(ToolDiagnostics.SidecarOfNewerTool, onDisk.Path, why)
                         .WithLines(
                             new ContinuationLine("help", "update the SqlSource.Tool package"),
                             new ContinuationLine(

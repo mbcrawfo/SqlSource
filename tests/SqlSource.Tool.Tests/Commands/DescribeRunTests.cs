@@ -229,15 +229,32 @@ public sealed class DescribeRunTests : IDisposable
         SidecarFiles.Read(_users).Queries.ShouldAllBe(entry => entry.DescriberRevision == DescriberRevisions.Postgres);
     }
 
-    // --check writes nothing, so --overwrite-newer beside it is accepted and changes nothing, as --force does.
-    [Fact]
-    public async Task Run_OverwriteNewerBesideCheck_IsAccepted()
+    // --check writes nothing, so --overwrite-newer beside it is accepted and changes nothing, as --force does: the
+    // newer entry is no SQLSRC221, it is compared as any other, and the file stays as it was.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Run_CheckOfASidecarWithANewerEntry_ReportsTheDifferenceAndWritesNothing(bool overwriteNewer)
     {
         _ = await _scene.DescribeAsync();
+        var read = SidecarFiles.Read(_users);
+        var newer = SidecarWriter.Write(
+            read with
+            {
+                Queries = new EquatableArray<SidecarEntry>([
+                    .. read.Queries.Select(entry => entry with { DescriberRevision = 99, Hash = "0000" }),
+                ]),
+            }
+        );
+        await File.WriteAllTextAsync(Sidecar, newer, TestContext.Current.CancellationToken);
 
-        var result = await _scene.DescribeAsync("--check", "--overwrite-newer");
+        string[] arguments = overwriteNewer ? ["--check", "--overwrite-newer"] : ["--check"];
+        var result = await _scene.DescribeAsync(arguments);
 
-        result.ExitCode.ShouldBe(0);
+        result.ExitCode.ShouldBe(2);
+        result.Error.ShouldContain("SQLSRC219");
+        result.Error.ShouldNotContain("SQLSRC221");
+        (await File.ReadAllTextAsync(Sidecar, TestContext.Current.CancellationToken)).ShouldBe(newer);
     }
 
     [Fact]

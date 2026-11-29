@@ -29,8 +29,9 @@ internal static class FileOutcomes
     /// </param>
     /// <param name="read">
     /// Reads the sidecar beside a <c>.sql</c> file, given the file's path.  A sidecar is deleted only when there is
-    /// one and it is not of a higher format version: that is a newer tool's file, which is left as it is, and
-    /// nothing is reported of it.  One that the system will not let the tool open is left too, and its outcome holds
+    /// one and it is not a newer tool's, one of a higher format version or with an entry of a higher revision: that
+    /// is left as it is, and nothing is reported of it, unless <paramref name="overwriteNewer" /> is given, and then
+    /// it is deleted as any other.  One that the system will not let the tool open is left too, and its outcome holds
     /// the <c>SQLSRC218</c> that says so.
     /// </param>
     public static ImmutableArray<FileOutcome> Decide(
@@ -114,7 +115,7 @@ internal static class FileOutcomes
         // key that its old version lacked.
         if (
             !hasDescribed
-            && file.OnDisk?.Sidecar is { } kept
+            && file.OnDisk is { Sidecar: { } kept, Text: { } diskText }
             && kept.Queries.Select(static entry => entry.Name)
                 .SequenceEqual(entries.Select(static entry => entry.Name), StringComparer.Ordinal)
         )
@@ -124,7 +125,7 @@ internal static class FileOutcomes
                 path,
                 FileAction.Unchanged,
                 kept,
-                SidecarWriter.Write(kept),
+                diskText,
                 EquatableArray<HeldBackQuery>.Empty,
                 HasDescribed: false
             );
