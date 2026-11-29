@@ -6,6 +6,7 @@
   "queries": {
     "ListAccountsWithCouponCodes": {
       "hash": "faac0faf67ec645fb080f1df35b04d263829a6474959ecf9f5a537b76f13924a",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "postgres",

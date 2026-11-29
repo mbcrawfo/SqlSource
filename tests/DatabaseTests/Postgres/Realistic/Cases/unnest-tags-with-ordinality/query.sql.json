@@ -6,6 +6,7 @@
   "queries": {
     "ListAccountTags": {
       "hash": "659b5b3cd07cfb6957c2911991944b46c639de43a9d13af00865018d68313980",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "postgres",

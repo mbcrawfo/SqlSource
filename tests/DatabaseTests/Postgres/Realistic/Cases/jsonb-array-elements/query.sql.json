@@ -6,6 +6,7 @@
   "queries": {
     "ListPurchasedItems": {
       "hash": "70235122dc9995fe19d0da307200a70ecc0f3db3d5b1e4408ae881cd9e6c0b45",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "postgres",

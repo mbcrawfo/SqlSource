@@ -6,6 +6,7 @@
   "queries": {
     "WalkLeftByName": {
       "hash": "de65ba7e68aadd96ef87ccebc9101f05f9f44baf14eabcf871f365f4f4d56d1e",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

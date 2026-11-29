@@ -6,6 +6,7 @@
   "queries": {
     "ListAccountsWithLatestOrder": {
       "hash": "4d553a9f6137104df7a7c8065d774d4b4a4baeb7904a901d3deafb244ed9fbb4",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "postgres",

@@ -6,6 +6,7 @@
   "queries": {
     "WalkSubqueryFlattened": {
       "hash": "e1fe51e593363edeee59c165886dfe2e9ea25cd159c0f22933d0bca62fd0ea97",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

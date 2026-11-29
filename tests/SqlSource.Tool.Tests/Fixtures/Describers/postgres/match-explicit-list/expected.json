@@ -6,6 +6,7 @@
   "queries": {
     "ListUsers": {
       "hash": "be5564155517789698a90353e9a892413f11eb068118e997d01cb71b52404fdb",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

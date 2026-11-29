@@ -6,6 +6,7 @@
   "queries": {
     "NumbersAsArray": {
       "hash": "a8db0c5f9a759e8286cb9b5c1d178b5ee0f995f9b622cb4a69277cc17c89105c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -48,6 +49,7 @@
     },
     "NumbersAsArraySync": {
       "hash": "a8db0c5f9a759e8286cb9b5c1d178b5ee0f995f9b622cb4a69277cc17c89105c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -90,6 +92,7 @@
     },
     "NumbersAsIEnumerable": {
       "hash": "a8db0c5f9a759e8286cb9b5c1d178b5ee0f995f9b622cb4a69277cc17c89105c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -132,6 +135,7 @@
     },
     "NumbersAsIReadOnlyCollection": {
       "hash": "a8db0c5f9a759e8286cb9b5c1d178b5ee0f995f9b622cb4a69277cc17c89105c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -174,6 +178,7 @@
     },
     "NumbersAsIReadOnlyList": {
       "hash": "a8db0c5f9a759e8286cb9b5c1d178b5ee0f995f9b622cb4a69277cc17c89105c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -216,6 +221,7 @@
     },
     "NumbersAsList": {
       "hash": "a8db0c5f9a759e8286cb9b5c1d178b5ee0f995f9b622cb4a69277cc17c89105c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -258,6 +264,7 @@
     },
     "NumbersAsListSync": {
       "hash": "a8db0c5f9a759e8286cb9b5c1d178b5ee0f995f9b622cb4a69277cc17c89105c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -300,6 +307,7 @@
     },
     "NumbersAsIList": {
       "hash": "a8db0c5f9a759e8286cb9b5c1d178b5ee0f995f9b622cb4a69277cc17c89105c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -342,6 +350,7 @@
     },
     "NumbersAsIListSync": {
       "hash": "a8db0c5f9a759e8286cb9b5c1d178b5ee0f995f9b622cb4a69277cc17c89105c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -384,6 +393,7 @@
     },
     "NumbersAsICollection": {
       "hash": "a8db0c5f9a759e8286cb9b5c1d178b5ee0f995f9b622cb4a69277cc17c89105c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -426,6 +436,7 @@
     },
     "NumbersAsICollectionSync": {
       "hash": "a8db0c5f9a759e8286cb9b5c1d178b5ee0f995f9b622cb4a69277cc17c89105c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -468,6 +479,7 @@
     },
     "NumbersAsImmutableArray": {
       "hash": "a8db0c5f9a759e8286cb9b5c1d178b5ee0f995f9b622cb4a69277cc17c89105c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -510,6 +522,7 @@
     },
     "NumbersAsImmutableArraySync": {
       "hash": "a8db0c5f9a759e8286cb9b5c1d178b5ee0f995f9b622cb4a69277cc17c89105c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -552,6 +565,7 @@
     },
     "NumbersNoPoolAsArray": {
       "hash": "a8db0c5f9a759e8286cb9b5c1d178b5ee0f995f9b622cb4a69277cc17c89105c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -594,6 +608,7 @@
     },
     "NumbersNoPoolAsIEnumerable": {
       "hash": "a8db0c5f9a759e8286cb9b5c1d178b5ee0f995f9b622cb4a69277cc17c89105c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -636,6 +651,7 @@
     },
     "NumbersNoPoolAsIReadOnlyCollection": {
       "hash": "a8db0c5f9a759e8286cb9b5c1d178b5ee0f995f9b622cb4a69277cc17c89105c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -678,6 +694,7 @@
     },
     "NumbersNoPoolAsIReadOnlyList": {
       "hash": "a8db0c5f9a759e8286cb9b5c1d178b5ee0f995f9b622cb4a69277cc17c89105c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -720,6 +737,7 @@
     },
     "NumbersNoPoolAsList": {
       "hash": "a8db0c5f9a759e8286cb9b5c1d178b5ee0f995f9b622cb4a69277cc17c89105c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -762,6 +780,7 @@
     },
     "NumbersNoPoolAsListSync": {
       "hash": "a8db0c5f9a759e8286cb9b5c1d178b5ee0f995f9b622cb4a69277cc17c89105c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -804,6 +823,7 @@
     },
     "NumbersNoPoolAsIList": {
       "hash": "a8db0c5f9a759e8286cb9b5c1d178b5ee0f995f9b622cb4a69277cc17c89105c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -846,6 +866,7 @@
     },
     "NumbersNoPoolAsIListSync": {
       "hash": "a8db0c5f9a759e8286cb9b5c1d178b5ee0f995f9b622cb4a69277cc17c89105c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -888,6 +909,7 @@
     },
     "NumbersNoPoolAsICollection": {
       "hash": "a8db0c5f9a759e8286cb9b5c1d178b5ee0f995f9b622cb4a69277cc17c89105c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -930,6 +952,7 @@
     },
     "NumbersNoPoolAsICollectionSync": {
       "hash": "a8db0c5f9a759e8286cb9b5c1d178b5ee0f995f9b622cb4a69277cc17c89105c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -972,6 +995,7 @@
     },
     "NumbersNoPoolAsImmutableArray": {
       "hash": "a8db0c5f9a759e8286cb9b5c1d178b5ee0f995f9b622cb4a69277cc17c89105c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -1014,6 +1038,7 @@
     },
     "NumbersNoPoolAsImmutableArraySync": {
       "hash": "a8db0c5f9a759e8286cb9b5c1d178b5ee0f995f9b622cb4a69277cc17c89105c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",

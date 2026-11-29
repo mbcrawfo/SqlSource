@@ -6,6 +6,7 @@
   "queries": {
     "GetBookingOverlap": {
       "hash": "95bae901ea9e6adcddd4353bd979f1b0e8e11f8871f3fd4ddc0e6156f2be1dca",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

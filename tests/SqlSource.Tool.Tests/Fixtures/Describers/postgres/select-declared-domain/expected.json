@@ -6,6 +6,7 @@
   "queries": {
     "FindUserByEmail": {
       "hash": "065878f5b8745035c8207e06efa094b710c7b131ad89e5fdccb3b04ab4af8ed0",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

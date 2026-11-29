@@ -78,6 +78,7 @@ public sealed class SidecarReaderTests
                         "Q",
                         new TextSpan(text.IndexOf("\"Q\"", StringComparison.Ordinal), 3),
                         "h",
+                        DescriberRevisions.Absent,
                         "1.2.0",
                         "postgres",
                         "app",
@@ -131,6 +132,7 @@ public sealed class SidecarReaderTests
                 "DeleteUser",
                 new TextSpan(text.IndexOf("\"DeleteUser\"", StringComparison.Ordinal), 12),
                 "1e2d3c4b5a6f7e8d9c0b1a2f3e4d5c6b7a8f9e0d1c2b3a4f5e6d7c8b9a0f1e2d",
+                DescriberRevisions.Absent,
                 "0.4.0",
                 "postgres",
                 "app",
@@ -325,6 +327,37 @@ public sealed class SidecarReaderTests
             "null, 'engine'",
             4,
             "toolVersion"
+        );
+
+    // A sidecar that an earlier build of the tool wrote has no revision: it is read as the first.
+    [Fact]
+    public void Read_EntryWithoutDescriberRevision_ReadsTheAbsentRevision() =>
+        ShouldBeRead(Q(Valid)).Queries[0].DescriberRevision.ShouldBe(DescriberRevisions.Absent);
+
+    [Fact]
+    public void Read_EntryWithDescriberRevision_ReadsItsValue() =>
+        ShouldBeRead(Change("'hash': 'h', ", "'hash': 'h', 'describerRevision': 7, "))
+            .Queries[0]
+            .DescriberRevision.ShouldBe(7);
+
+    [Fact]
+    public void Read_DescriberRevisionNull_IsWrongType() =>
+        ShouldBeMalformed(
+            Change("'hash': 'h', ", "'hash': 'h', 'describerRevision': null, "),
+            SidecarErrorKind.WrongType,
+            "null, 'toolVersion'",
+            4,
+            "describerRevision"
+        );
+
+    [Fact]
+    public void Read_DescriberRevisionString_IsWrongType() =>
+        ShouldBeMalformed(
+            Change("'hash': 'h', ", "'hash': 'h', 'describerRevision': '1', "),
+            SidecarErrorKind.WrongType,
+            "'1', 'toolVersion'",
+            3,
+            "describerRevision"
         );
 
     // A merge can bring in an entry that another version of the tool wrote: its version is its own, not the file's.

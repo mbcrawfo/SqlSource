@@ -6,6 +6,7 @@
   "queries": {
     "ListUsersWithASuffix": {
       "hash": "0d65b5bbcce0fa62aa2a9cd36ee6281ddfb12c42cb3c6f6b4dd41637827b316b",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

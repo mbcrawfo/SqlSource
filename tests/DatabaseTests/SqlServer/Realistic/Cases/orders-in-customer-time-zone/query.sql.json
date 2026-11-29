@@ -6,6 +6,7 @@
   "queries": {
     "ListOrdersInCustomerTimeZone": {
       "hash": "5dbff85c48365342d07cdec8eccb32abfbcfde9e96bf52f611430ca8ac425fd7",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "mssql",

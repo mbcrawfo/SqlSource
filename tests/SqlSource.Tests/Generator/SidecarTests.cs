@@ -261,7 +261,7 @@ public sealed class SidecarTests
         );
 
         withOrphan.Diagnostics.ShouldBe([
-            $"SQLSRC245 {GeneratorHarness.UsersPath}.json(16,5)-(16,11): The entry 'Gone' names no query of the file "
+            $"SQLSRC245 {GeneratorHarness.UsersPath}.json(17,5)-(17,11): The entry 'Gone' names no query of the file "
                 + "that needs one.  Run 'sqlsource describe', which removes it.",
         ]);
         UsableEntries(withOrphan).ShouldBe(["GetUser"]);
@@ -449,7 +449,7 @@ public sealed class SidecarTests
         );
 
         run.Diagnostics.ShouldBe([
-            $"SQLSRC245 {GeneratorHarness.UsersPath}.json(16,5)-(16,11): The entry 'Gone' names no query of the file "
+            $"SQLSRC245 {GeneratorHarness.UsersPath}.json(17,5)-(17,11): The entry 'Gone' names no query of the file "
                 + "that needs one.  Run 'sqlsource describe', which removes it.",
         ]);
         run.SeverityOf("SQLSRC245").ShouldBe(DiagnosticSeverity.Warning);
@@ -611,7 +611,7 @@ public sealed class SidecarTests
                 + "'models' needs one.  Run 'sqlsource describe'.",
         ]);
         run.Diagnostics.ShouldBe([
-            $"SQLSRC245 {GeneratorHarness.UsersPath}.json(16,5)-(16,17): The entry 'CountUsers' names no query of the "
+            $"SQLSRC245 {GeneratorHarness.UsersPath}.json(17,5)-(17,17): The entry 'CountUsers' names no query of the "
                 + "file that needs one.  Run 'sqlsource describe', which removes it.",
         ]);
         UsableEntries(run).ShouldBe(["GetUser"]);
@@ -716,7 +716,7 @@ public sealed class SidecarTests
         );
 
         run.Diagnostics.ShouldBe([
-            $"SQLSRC245 {GeneratorHarness.UsersPath}.json(16,5)-(16,11): The entry 'Gone' names no query of the file "
+            $"SQLSRC245 {GeneratorHarness.UsersPath}.json(17,5)-(17,11): The entry 'Gone' names no query of the file "
                 + "that needs one.  Run 'sqlsource describe', which removes it.",
         ]);
         UsableEntries(run).ShouldBe(["GetUser"]);

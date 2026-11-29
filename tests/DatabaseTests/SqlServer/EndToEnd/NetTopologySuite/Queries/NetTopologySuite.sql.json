@@ -6,6 +6,7 @@
   "queries": {
     "InsertSpatialValues": {
       "hash": "a053eb9483aff03ba3871a6edae52d8eefeb14b042f1fb9614e451020c6ea89f",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -62,6 +63,7 @@
     },
     "GetSpatialValues": {
       "hash": "e3ccee48331a56d80f86982dc901b3b3bb1fc6adb4a84864b61f26bc5cf8f249",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -156,6 +158,7 @@
     },
     "ListGeographyValues": {
       "hash": "65de758911fabe849cb51fd6756860d819f88a1c54c61388407996058339abab",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",

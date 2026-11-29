@@ -6,6 +6,7 @@
   "queries": {
     "ListCategoryTree": {
       "hash": "cd31a03e422ba4fafc31b9412ab711dd944ae99fda3c208db48f8d28bb20e200",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "mssql",

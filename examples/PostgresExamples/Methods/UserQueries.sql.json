@@ -6,6 +6,7 @@
   "queries": {
     "FindUserByEmail": {
       "hash": "716a55c163bdc8a76691a70bd8640efb73db82f66f016073c352abd0e3513686",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "postgres",
       "engine": "postgres",
@@ -103,6 +104,7 @@
     },
     "ChangeUserEmail": {
       "hash": "792c83b524f43eeb309e5564c2bca51056cd73ad6598abeb29ba63bc0c6424c3",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "postgres",
       "engine": "postgres",
@@ -145,6 +147,7 @@
     },
     "AddUser": {
       "hash": "76b2448938193c02c052e97caed191303c7d72af9da70d4b294d4cf659b99d5a",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "postgres",
       "engine": "postgres",
@@ -211,6 +214,7 @@
     },
     "ListUsersNewestFirst": {
       "hash": "e0629665bddae37d838fc2a51ac78e557b98608a2fd5acc5688b7f76ea119dff",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "postgres",
       "engine": "postgres",
@@ -288,6 +292,7 @@
     },
     "StreamUsersOldestFirst": {
       "hash": "1edb1733d3bdba6a9b6f970024792ecf5dd4c3da226f0a59a2a3352a5a5f2b29",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "postgres",
       "engine": "postgres",
@@ -365,6 +370,7 @@
     },
     "ListUsersSortedBy": {
       "hash": "59abdb927ee4ee9a142153181d0381ce9b1739ca9e38731e83ed2c6765d5ec3b",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "postgres",
       "engine": "postgres",
@@ -417,6 +423,7 @@
     },
     "GetUserName": {
       "hash": "3ca166bc0c878e870c5868b16eadf68ccf4250327835c94e77cf51b108986fb0",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "postgres",
       "engine": "postgres",
@@ -464,6 +471,7 @@
     },
     "RenameUser": {
       "hash": "cbe62f25443f4c417baef9e6ae215ed48d2322c3f55d38cd9f2e46770d153a48",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "postgres",
       "engine": "postgres",

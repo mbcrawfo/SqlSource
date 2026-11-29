@@ -6,6 +6,7 @@
   "queries": {
     "NumbersAsArray": {
       "hash": "b6d64525693d8c5018115751f9003bc34b223b9558a6c0f9fc811403379d9629",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -49,6 +50,7 @@
     },
     "NumbersAsArraySync": {
       "hash": "b6d64525693d8c5018115751f9003bc34b223b9558a6c0f9fc811403379d9629",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -92,6 +94,7 @@
     },
     "NumbersAsIEnumerable": {
       "hash": "b6d64525693d8c5018115751f9003bc34b223b9558a6c0f9fc811403379d9629",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -135,6 +138,7 @@
     },
     "NumbersAsIReadOnlyCollection": {
       "hash": "b6d64525693d8c5018115751f9003bc34b223b9558a6c0f9fc811403379d9629",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -178,6 +182,7 @@
     },
     "NumbersAsIReadOnlyList": {
       "hash": "b6d64525693d8c5018115751f9003bc34b223b9558a6c0f9fc811403379d9629",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -221,6 +226,7 @@
     },
     "NumbersAsList": {
       "hash": "b6d64525693d8c5018115751f9003bc34b223b9558a6c0f9fc811403379d9629",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -264,6 +270,7 @@
     },
     "NumbersAsListSync": {
       "hash": "b6d64525693d8c5018115751f9003bc34b223b9558a6c0f9fc811403379d9629",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -307,6 +314,7 @@
     },
     "NumbersAsIList": {
       "hash": "b6d64525693d8c5018115751f9003bc34b223b9558a6c0f9fc811403379d9629",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -350,6 +358,7 @@
     },
     "NumbersAsIListSync": {
       "hash": "b6d64525693d8c5018115751f9003bc34b223b9558a6c0f9fc811403379d9629",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -393,6 +402,7 @@
     },
     "NumbersAsICollection": {
       "hash": "b6d64525693d8c5018115751f9003bc34b223b9558a6c0f9fc811403379d9629",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -436,6 +446,7 @@
     },
     "NumbersAsICollectionSync": {
       "hash": "b6d64525693d8c5018115751f9003bc34b223b9558a6c0f9fc811403379d9629",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -479,6 +490,7 @@
     },
     "NumbersAsImmutableArray": {
       "hash": "b6d64525693d8c5018115751f9003bc34b223b9558a6c0f9fc811403379d9629",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -522,6 +534,7 @@
     },
     "NumbersAsImmutableArraySync": {
       "hash": "b6d64525693d8c5018115751f9003bc34b223b9558a6c0f9fc811403379d9629",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -565,6 +578,7 @@
     },
     "NumbersNoPoolAsArray": {
       "hash": "b6d64525693d8c5018115751f9003bc34b223b9558a6c0f9fc811403379d9629",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -608,6 +622,7 @@
     },
     "NumbersNoPoolAsIEnumerable": {
       "hash": "b6d64525693d8c5018115751f9003bc34b223b9558a6c0f9fc811403379d9629",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -651,6 +666,7 @@
     },
     "NumbersNoPoolAsIReadOnlyCollection": {
       "hash": "b6d64525693d8c5018115751f9003bc34b223b9558a6c0f9fc811403379d9629",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -694,6 +710,7 @@
     },
     "NumbersNoPoolAsIReadOnlyList": {
       "hash": "b6d64525693d8c5018115751f9003bc34b223b9558a6c0f9fc811403379d9629",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -737,6 +754,7 @@
     },
     "NumbersNoPoolAsList": {
       "hash": "b6d64525693d8c5018115751f9003bc34b223b9558a6c0f9fc811403379d9629",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -780,6 +798,7 @@
     },
     "NumbersNoPoolAsListSync": {
       "hash": "b6d64525693d8c5018115751f9003bc34b223b9558a6c0f9fc811403379d9629",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -823,6 +842,7 @@
     },
     "NumbersNoPoolAsIList": {
       "hash": "b6d64525693d8c5018115751f9003bc34b223b9558a6c0f9fc811403379d9629",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -866,6 +886,7 @@
     },
     "NumbersNoPoolAsIListSync": {
       "hash": "b6d64525693d8c5018115751f9003bc34b223b9558a6c0f9fc811403379d9629",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -909,6 +930,7 @@
     },
     "NumbersNoPoolAsICollection": {
       "hash": "b6d64525693d8c5018115751f9003bc34b223b9558a6c0f9fc811403379d9629",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -952,6 +974,7 @@
     },
     "NumbersNoPoolAsICollectionSync": {
       "hash": "b6d64525693d8c5018115751f9003bc34b223b9558a6c0f9fc811403379d9629",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -995,6 +1018,7 @@
     },
     "NumbersNoPoolAsImmutableArray": {
       "hash": "b6d64525693d8c5018115751f9003bc34b223b9558a6c0f9fc811403379d9629",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -1038,6 +1062,7 @@
     },
     "NumbersNoPoolAsImmutableArraySync": {
       "hash": "b6d64525693d8c5018115751f9003bc34b223b9558a6c0f9fc811403379d9629",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",

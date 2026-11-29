@@ -57,12 +57,15 @@ internal static class EntryBuilder
             );
         }
 
+        var engine = SqlDialectName.Canonical(dialect);
         return new SidecarEntry(
             query.Query.Name,
             default,
             query.Hash ?? throw new InvalidOperationException($"The query '{query.Query.Name}' needs no entry."),
+            DescriberRevisions.Of(engine)
+                ?? throw new InvalidOperationException($"The tool has no describer for the engine '{engine}'."),
             PackageVersion.Prefix,
-            SqlDialectName.Canonical(dialect),
+            engine,
             database,
             server.Version,
             description.ResultKind,

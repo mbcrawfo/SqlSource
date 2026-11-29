@@ -6,6 +6,7 @@
   "queries": {
     "WalkAnti": {
       "hash": "101a22f034f0aad0e329079a6acd75585ece7be86400f1aaa261fc10fde33ba7",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

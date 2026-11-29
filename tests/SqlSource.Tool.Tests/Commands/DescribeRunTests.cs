@@ -135,9 +135,9 @@ public sealed class DescribeRunTests : IDisposable
         (await File.ReadAllTextAsync(Sidecar, TestContext.Current.CancellationToken)).ShouldBe(written);
     }
 
-    // An older tool wrote the file and each of its entries.
+    // An older describer wrote each entry of the file.
     [Fact]
-    public Task Run_SidecarOfAnotherToolVersion_IsWrittenAgainWithEveryQueryDescribed() =>
+    public Task Run_SidecarOfAnOlderRevision_IsWrittenAgainWithEveryQueryDescribed() =>
         ShouldBeWrittenAgainAsync(
             (_, sidecar) =>
                 SidecarWriter.Write(
@@ -145,15 +145,21 @@ public sealed class DescribeRunTests : IDisposable
                     {
                         ToolVersion = "0.0.1",
                         Queries = new EquatableArray<SidecarEntry>([
-                            .. sidecar.Queries.Select(entry => entry with { ToolVersion = "0.0.1" }),
+                            .. sidecar.Queries.Select(entry =>
+                                entry with
+                                {
+                                    ToolVersion = "0.0.1",
+                                    DescriberRevision = DescriberRevisions.Postgres - 1,
+                                }
+                            ),
                         ]),
                     }
                 )
         );
 
-    // What a git merge can leave: a file of this tool that holds one entry of an older one.
+    // What a git merge can leave: a file of this tool that holds one entry of an older describer.
     [Fact]
-    public async Task Run_OneEntryOfAnotherToolVersion_IsDescribedAloneAndTheFileWrittenAgain()
+    public async Task Run_OneEntryOfAnOlderRevision_IsDescribedAloneAndTheFileWrittenAgain()
     {
         _ = await _scene.DescribeAsync();
         var written = await File.ReadAllTextAsync(Sidecar, TestContext.Current.CancellationToken);
@@ -165,6 +171,7 @@ public sealed class DescribeRunTests : IDisposable
                 sidecar.Queries[1] with
                 {
                     ToolVersion = "0.0.1",
+                    DescriberRevision = DescriberRevisions.Postgres - 1,
                 },
             ]),
         };
@@ -176,7 +183,11 @@ public sealed class DescribeRunTests : IDisposable
         result.ShouldBe(new CliResult(0, "postgres (postgres): 1 described, 1 skipped, 0 failed\n", ""));
         _scene.Describer.Described.Select(request => request.Name).ShouldBe(["ListUsers"]);
         (await File.ReadAllTextAsync(Sidecar, TestContext.Current.CancellationToken)).ShouldBe(written);
-        SidecarFiles.Read(_users).Queries.ShouldAllBe(entry => entry.ToolVersion == PackageVersion.Prefix);
+        SidecarFiles
+            .Read(_users)
+            .Queries.ShouldAllBe(entry =>
+                entry.ToolVersion == PackageVersion.Prefix && entry.DescriberRevision == DescriberRevisions.Postgres
+            );
     }
 
     // The file's own version is that of its last write: its entries are current, and only the file is written.

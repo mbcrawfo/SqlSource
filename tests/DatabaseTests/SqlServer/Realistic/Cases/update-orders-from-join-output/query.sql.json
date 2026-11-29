@@ -6,6 +6,7 @@
   "queries": {
     "MarkShippedOrdersDelivered": {
       "hash": "91adc9abcdbf0ddb5c4039d43224ece56188c64ce9b47fe5ff5170373ffa4b29",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "mssql",

@@ -46,8 +46,13 @@
           "description": "SHA-256, in lower-case hex, of the UTF-8 bytes of: the engine's name; a line feed; the query's SQL without comments, each token written as {{name:default}}; a line feed; and a line for each parameter that a -- param: marker declares with a type or a nullability. It ties the entry to the query's text: an entry whose hash is not the query's is stale. Changing its input raises formatVersion.",
           "$ref": "#/$defs/hash"
         },
+        "describerRevision": {
+          "description": "The revision of the engine's describer that described the query. With hash and database it decides whether the entry is current: the tool describes the query again when the revision is not the one its describer for the engine has now. Each engine has its own revision, which starts at 1; an entry without the key reads as 1.",
+          "type": "integer",
+          "minimum": 0
+        },
         "toolVersion": {
-          "description": "The version of the tool that described the query, written as the file's toolVersion is. It differs from the file's when a git merge brings in an entry that another version wrote, and with hash and database it decides whether the entry is current: the tool describes the query again when it is not the tool's own version, and the generator warns.",
+          "description": "The version of the tool that described the query, written as the file's toolVersion is. It differs from the file's when a git merge brings in an entry that another version wrote. It is informational: it does not decide whether the entry is current.",
           "$ref": "#/$defs/toolVersion"
         },
         "database": {

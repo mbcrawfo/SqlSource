@@ -6,6 +6,7 @@
   "queries": {
     "ListCustomersOutsideTimeZone": {
       "hash": "24ca2b86856e2275eda22a3903b0974ca0e5d73dbdf87088f3dcd9bec10a7874",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "mssql",

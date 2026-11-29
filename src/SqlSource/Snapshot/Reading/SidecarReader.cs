@@ -31,6 +31,7 @@ internal static class SidecarReader
     private static readonly string[] EntryKeys =
     [
         SidecarKeys.Hash,
+        SidecarKeys.DescriberRevision,
         SidecarKeys.ToolVersion,
         SidecarKeys.Engine,
         SidecarKeys.Database,
@@ -233,6 +234,7 @@ internal static class SidecarReader
             name,
             nameSpan,
             hash,
+            members.DescriberRevision ?? DescriberRevisions.Absent,
             toolVersion,
             engine,
             members.Database,
@@ -256,6 +258,9 @@ internal static class SidecarReader
             {
                 case SidecarKeys.Hash:
                     members.Hash = cursor.ReadString(key, orNull: false);
+                    break;
+                case SidecarKeys.DescriberRevision:
+                    members.DescriberRevision = cursor.ReadInt32(key, orNull: false);
                     break;
                 case SidecarKeys.ToolVersion:
                     members.ToolVersion = cursor.ReadString(key, orNull: false);
@@ -370,6 +375,8 @@ internal static class SidecarReader
         public int Seen { get; set; }
 
         public string? Hash { get; set; }
+
+        public int? DescriberRevision { get; set; }
 
         public string? ToolVersion { get; set; }
 

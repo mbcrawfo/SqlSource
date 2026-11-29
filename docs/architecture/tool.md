@@ -148,7 +148,7 @@ Last, the filters of `RunFilters` select queries, by `PlannedQuery.IsSelected`. 
 | `ToDescribe` | It is selected and has no current entry |
 | `LeftOut` | It is not selected and has no current entry |
 
-An entry is current when its hash, its database and its own tool version are the query's and this tool's (`SidecarEntry.IsCurrentFor`), whatever the file's `toolVersion` says, so a run never keeps an entry from another tool, one that a git merge brought in included.  What a user sees of this is in the manual's [describing again](../../site/reference/sidecars.md#describing-again).
+An entry is current when its hash and its database are the query's and its `describerRevision` is that of its engine's describer now (`SidecarEntry.IsCurrentFor`), whatever its or the file's `toolVersion` says, so a run never keeps an entry that an older describer wrote, one that a git merge brought in included.  What a user sees of this is in the manual's [describing again](../../site/reference/sidecars.md#describing-again).
 
 `DescribeRun` writes an event for each query that it decided without a database.  A query to describe gets its event when it is described or fails.
 

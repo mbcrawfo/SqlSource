@@ -6,6 +6,7 @@
   "queries": {
     "CreateRenewalOrders": {
       "hash": "5b563282c416feb5f346b0800966d318fe4e29a9a42b0339a99320a8570242ea",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "postgres",

@@ -53,6 +53,7 @@ public sealed class EntryBuilderTests : IDisposable
                 "GetUser",
                 default,
                 query.Hash.ShouldNotBeNull(),
+                DescriberRevisions.Postgres,
                 PackageVersion.Prefix,
                 "postgres",
                 "Billing",
@@ -65,6 +66,24 @@ public sealed class EntryBuilderTests : IDisposable
                 new EquatableArray<SidecarColumn>([column])
             )
         );
+    }
+
+    [Fact]
+    public void Build_PostgresEntry_HasTheRevisionOfTheEngine() =>
+        ShouldHaveTheRevisionOf(SqlDialect.PostgreSql, SidecarValues.Engine.Postgres);
+
+    [Fact]
+    public void Build_SqlServerEntry_HasTheRevisionOfTheEngine() =>
+        ShouldHaveTheRevisionOf(SqlDialect.SqlServer, SidecarValues.Engine.SqlServer);
+
+    private void ShouldHaveTheRevisionOf(SqlDialect dialect, string engine)
+    {
+        var query = Plans.Query(_folder, "-- name: A\nSELECT 1;\n");
+
+        var entry = EntryBuilder.Build(query, dialect, "Billing", Server, FakeDescriber.NoRows);
+
+        entry.Engine.ShouldBe(engine);
+        entry.DescriberRevision.ShouldBe(DescriberRevisions.Of(engine).ShouldNotBeNull());
     }
 
     [Fact]

@@ -6,6 +6,7 @@
   "queries": {
     "StreamAccounts": {
       "hash": "dfca24f2dade47b97fc93374d04d265783f04107fc7cc5595c870213a941502f",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -58,6 +59,7 @@
     },
     "StreamAccountsBoth": {
       "hash": "dfca24f2dade47b97fc93374d04d265783f04107fc7cc5595c870213a941502f",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -110,6 +112,7 @@
     },
     "StreamAccountsNamedFrom": {
       "hash": "1413f669a722caaf4e495b4fe6a88480e027a1b0d8532259029fb4d69a0fe8c2",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -176,6 +179,7 @@
     },
     "StreamNullAtThird": {
       "hash": "064b32e8cdcc688f6d564fa8b26d39ae4af3a1f8a0e8771bc187f3df705ba17f",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -224,6 +228,7 @@
     },
     "StreamNumbers": {
       "hash": "b6d64525693d8c5018115751f9003bc34b223b9558a6c0f9fc811403379d9629",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -267,6 +272,7 @@
     },
     "StreamFromTable": {
       "hash": "ea07a99f9e6cf011a02244d4181175f9bc9028343e8f02683c8a6e7b3862bb8c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -300,6 +306,7 @@
     },
     "StreamNumbersFailingHalfway": {
       "hash": "be235206687c68ff6a7025f1536266c3c6702f9e07042da5a5bf4a4d33854cb7",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -344,6 +351,7 @@
     },
     "StreamThenRaise": {
       "hash": "7de0a130733185a17b37f9184bbbbef0c7829d86aacdd14e8f121017c5d02d61",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",

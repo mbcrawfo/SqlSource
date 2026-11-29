@@ -6,6 +6,7 @@
   "queries": {
     "SyncOrders": {
       "hash": "9bbda0e6d413602fcbdea11a276adc81d45d00604dbb93cabab4a4aee611516b",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "mssql",
       "engine": "mssql",

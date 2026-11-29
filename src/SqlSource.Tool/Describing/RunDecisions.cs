@@ -127,7 +127,7 @@ internal static class RunDecisions
         if (
             query is { Hash: { } hash, Database: { } database }
             && onDisk?.Sidecar?.Find(query.Query.Name) is { } entry
-            && entry.IsCurrentFor(hash, database, PackageVersion.Prefix)
+            && entry.IsCurrentFor(hash, database)
         )
         {
             return new QueryWork(query, QueryState.Skipped, entry);

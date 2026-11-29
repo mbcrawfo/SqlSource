@@ -39,6 +39,7 @@ public sealed class SidecarWriterTests
                     "  \"queries\": {",
                     "    \"Q\": {",
                     "      \"hash\": \"h\",",
+                    "      \"describerRevision\": 1,",
                     "      \"toolVersion\": \"1.2.0\",",
                     "      \"database\": \"app\",",
                     "      \"engine\": \"postgres\",",
@@ -228,17 +229,18 @@ public sealed class SidecarWriterTests
     }
 
     // The keys that decide whether an entry is current are adjacent lines, so that git sees a conflict when one
-    // branch updates the tool and another describes the query again.
+    // branch revises the describer and another describes the query again.
     [Fact]
-    public void Write_Entry_PutsToolVersionBetweenHashAndDatabase()
+    public void Write_Entry_WritesDescriberRevisionBetweenHashAndToolVersion()
     {
-        var text = SidecarWriter.Write(SidecarOf(Entry(toolVersion: "0.9.1")));
+        var text = SidecarWriter.Write(SidecarOf(Entry(toolVersion: "0.9.1", describerRevision: 3)));
 
         text.ShouldContain(
             string.Join(
                 "\n",
                 "    \"Q\": {",
                 "      \"hash\": \"h\",",
+                "      \"describerRevision\": 3,",
                 "      \"toolVersion\": \"0.9.1\",",
                 "      \"database\": \"app\",",
                 "      \"engine\": \"postgres\",",

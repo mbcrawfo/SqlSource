@@ -6,6 +6,7 @@
   "queries": {
     "ListCustomerOrderGaps": {
       "hash": "787a67aca855bbeab364ef63489c8b3da65b94b4a0f46ba92b5289c75a9853a1",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "mssql",

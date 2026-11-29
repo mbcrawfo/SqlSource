@@ -6,6 +6,7 @@
   "queries": {
     "ListCustomersWithLatestOrder": {
       "hash": "8f23f0b9b3af8a445031da7fc8c5dde2edf9c2decd4d2f88e383ee8c77c9ac02",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "mssql",

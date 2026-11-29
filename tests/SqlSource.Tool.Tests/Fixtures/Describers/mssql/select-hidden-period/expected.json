@@ -6,6 +6,7 @@
   "queries": {
     "CurrentPrices": {
       "hash": "ec7651a9239ad33912476d7306824902d48af5dbd6785ef72767bb22b9869ed2",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "mssql",
       "engine": "mssql",

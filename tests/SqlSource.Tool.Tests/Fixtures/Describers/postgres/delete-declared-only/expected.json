@@ -6,6 +6,7 @@
   "queries": {
     "PurgeUsers": {
       "hash": "b8d822a4155cab3bc92a7637f6fe8e7486f426c2f999ac64f0d128eae03829db",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

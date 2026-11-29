@@ -6,6 +6,7 @@
   "queries": {
     "ListUsersNameFirst": {
       "hash": "805f9b1452b6b895582df0e89f8ec4273aa5146fcbcd72b70a3fe026cc728ac4",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

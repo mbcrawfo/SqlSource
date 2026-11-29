@@ -121,19 +121,19 @@ public sealed class RunDecisionsTests : IDisposable
     }
 
     [Fact]
-    public void Decide_SidecarOfAnotherToolVersion_IsAbsent()
+    public void Decide_SidecarOfAnotherToolVersion_IsSkipped()
     {
         var plan = Plans.Of(_project);
         var file = plan.Files[0];
         _ = SidecarFiles.Write(file, file.Queries.Take(2).Select(SidecarFiles.EntryFor), toolVersion: "0.0.1");
 
-        States(plan).ShouldBe([QueryState.ToDescribe, QueryState.ToDescribe, QueryState.NotNeeded]);
+        States(plan).ShouldBe([QueryState.Skipped, QueryState.Skipped, QueryState.NotNeeded]);
         _errors.ShouldBeEmpty();
     }
 
-    // A git merge can put an older tool's entry under a file this tool wrote: the entry's own version decides.
+    // A git merge can put an older describer's entry in a file this tool wrote: the entry's own revision decides.
     [Fact]
-    public void Decide_EntryOfAnotherToolInAFileOfThisTool_IsToDescribe()
+    public void Decide_EntryOfAnOlderRevisionInAFileOfThisTool_IsToDescribe()
     {
         var plan = Plans.Of(_project);
         var file = plan.Files[0];
@@ -142,7 +142,7 @@ public sealed class RunDecisionsTests : IDisposable
             [
                 SidecarFiles.EntryFor(file.Queries[0]) with
                 {
-                    ToolVersion = "0.0.1",
+                    DescriberRevision = DescriberRevisions.Postgres - 1,
                 },
                 SidecarFiles.EntryFor(file.Queries[1]),
             ]
@@ -173,9 +173,9 @@ public sealed class RunDecisionsTests : IDisposable
         _errors.ShouldBeEmpty();
     }
 
-    // The tool compares the whole version, so a build with a suffix is another tool to it.
+    // The tool's version is informational, so a build with a suffix wrote a current entry.
     [Fact]
-    public void Decide_EntryVersionWithSuffix_IsToDescribe()
+    public void Decide_EntryVersionWithSuffix_IsSkipped()
     {
         var plan = Plans.Of(_project);
         var file = plan.Files[0];
@@ -190,7 +190,7 @@ public sealed class RunDecisionsTests : IDisposable
             ]
         );
 
-        States(plan).ShouldBe([QueryState.Skipped, QueryState.ToDescribe, QueryState.NotNeeded]);
+        States(plan).ShouldBe([QueryState.Skipped, QueryState.Skipped, QueryState.NotNeeded]);
     }
 
     [Fact]

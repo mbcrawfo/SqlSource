@@ -6,6 +6,7 @@
   "queries": {
     "ListCustomersLastOrderInvoice": {
       "hash": "a53cb127398e7832da55c825beb10b3fa091e1294bf97c3a0dee61274f2cd7d2",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "mssql",

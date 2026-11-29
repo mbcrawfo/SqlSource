@@ -6,6 +6,7 @@
   "queries": {
     "GetExternalRef": {
       "hash": "826056f40ce2af18f38b8392ad41fe18d5217c779274233cc8f04ef998cc2b2a",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -101,6 +102,7 @@
     },
     "AddExternalRef": {
       "hash": "663d844cb6c5966eb75b0d1d7a3371071d370af5dd021a240334572382cafd93",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -220,6 +222,7 @@
     },
     "ListAccountExternalIds": {
       "hash": "5bcd8165138f675260a5924832341345fa714b409e377c46fc8a219e5120b2e4",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",

@@ -6,6 +6,7 @@
   "queries": {
     "GetRevenueByStatusAndMonth": {
       "hash": "b419d53bdd47c4ad6b76156f38af3cf98b3514dca7016b21b416078cfab90cfb",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "postgres",

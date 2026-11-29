@@ -6,6 +6,7 @@
   "queries": {
     "ListPriceBounds": {
       "hash": "1827c34060528f6cc29354c6544b90fe12ba1d027885afec3e35acc0e59a7fe3",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "mssql",

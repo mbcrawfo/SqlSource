@@ -6,6 +6,7 @@
   "queries": {
     "WalkViewNullableSide": {
       "hash": "953d071129adc83ca0f63f0f9d28493478c0f2d09f829da784ed90d6ee1f1dc6",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

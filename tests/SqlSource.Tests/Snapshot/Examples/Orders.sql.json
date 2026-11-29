@@ -6,6 +6,7 @@
   "queries": {
     "GetOrder": {
       "hash": "2b4d6f8a0c2e4a6c8e0a2c4e6a8c0e2a4c6e8a0c2e4a6c8e0a2c4e6a8c0e2a4c",
+      "describerRevision": 1,
       "toolVersion": "0.4.0",
       "database": "sales",
       "engine": "mssql",
@@ -132,6 +133,7 @@
     },
     "CreateOrder": {
       "hash": "8e0a2c4e6a8c0e2a4c6e8a0c2e4a6c8e0a2c4e6a8c0e2a4c6e8a0c2e4a6c8e0a",
+      "describerRevision": 1,
       "toolVersion": "0.4.0",
       "database": "sales",
       "engine": "mssql",
@@ -225,6 +227,7 @@
     },
     "ArchiveOrder": {
       "hash": "4c6e8a0c2e4a6c8e0a2c4e6a8c0e2a4c6e8a0c2e4a6c8e0a2c4e6a8c0e2a4c6e",
+      "describerRevision": 1,
       "toolVersion": "0.4.0",
       "database": "sales",
       "engine": "mssql",
@@ -247,6 +250,7 @@
     },
     "SearchOrders": {
       "hash": "0a2c4e6a8c0e2a4c6e8a0c2e4a6c8e0a2c4e6a8c0e2a4c6e8a0c2e4a6c8e0a2c",
+      "describerRevision": 1,
       "toolVersion": "0.4.0",
       "database": "sales",
       "engine": "mssql",
