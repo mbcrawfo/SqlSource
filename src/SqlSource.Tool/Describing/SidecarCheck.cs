@@ -98,6 +98,9 @@ internal static class SidecarCheck
             return Of(outcome, [WholeSidecar(onDisk, selected[0], sql)]);
         }
 
+        // describe stops at such a sidecar, with or without --force, so no command of this tool mends a difference
+        // in it.
+        var newer = onDisk.NewerEntry is not null;
         var differences = new List<ToolDiagnostic>();
         foreach (var query in described)
         {
@@ -112,12 +115,12 @@ internal static class SidecarCheck
                             query.Planned.Query.Name,
                             found.Text
                         )
-                        .WithLines(found.Help)
+                        .WithLines(newer ? Update : found.Help)
                 );
             }
         }
 
-        differences.AddRange(EntriesWithoutAQuery(file, outcome, onDisk, sidecar, leavesQueriesOut));
+        differences.AddRange(EntriesWithoutAQuery(file, outcome, onDisk, sidecar, leavesQueriesOut, newer));
         return Of(outcome, differences);
     }
 
@@ -194,7 +197,8 @@ internal static class SidecarCheck
         FileOutcome outcome,
         SidecarOnDisk onDisk,
         Sidecar sidecar,
-        bool leavesQueriesOut
+        bool leavesQueriesOut,
+        bool newer
     )
     {
         SourceText? text = null;
@@ -222,7 +226,7 @@ internal static class SidecarCheck
                     entry.Name,
                     query is null ? "the query is not in the file" : "the query needs no entry"
                 )
-                .WithLines(Describe);
+                .WithLines(newer ? Update : Describe);
         }
     }
 

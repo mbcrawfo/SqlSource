@@ -76,7 +76,7 @@ This line in the `.gitattributes` file at the root of your repository marks the 
 2. Run `dotnet sqlsource describe`, or a build that [runs the tool](online-build.md#running-in-the-build).
 3. Commit what it writes.
 
-An update alone writes nothing: `describe` leaves a sidecar as it is unless the new version describes its queries differently, which the build warns of with [SQLSRC240](../diagnostics.md#sqlsrc240), or a query of it changed.  Then it describes those entries again.  If one branch updated the tool and the other changed a query or its logical database, git reports a conflict in the sidecar.
+An update alone writes nothing: `describe` leaves a sidecar as it is unless the new version describes its queries differently, which the build warns of with [SQLSRC240](../diagnostics.md#sqlsrc240), or a query of it changed.  Then it describes those entries again.  When the update described entries again, which it does for a release that describes their queries differently, and the other branch changed one of those queries or its logical database, git reports a conflict in the sidecar.
 
 A tool does not write over what a newer tool wrote.  If a sidecar has an entry that a newer tool described, or a newer format, `describe` stops at it with [SQLSRC221](../diagnostics.md#sqlsrc221).  `describe --overwrite-newer` writes it with the tool you run, for going back to an older tool on purpose.
 

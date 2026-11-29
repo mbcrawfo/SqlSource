@@ -213,6 +213,68 @@ public sealed class CheckTests : IDisposable
         );
     }
 
+    // describe stops at a sidecar with an entry of a higher revision, with --force too, so the one help that mends
+    // any difference of its file is to update the tool: whatever kind of difference it is.
+    [Theory]
+    [InlineData("content")]
+    [InlineData("hash")]
+    [InlineData("no entry")]
+    [InlineData("gone entry")]
+    public async Task Check_DifferenceInASidecarWithANewerEntry_SaysToUpdateTheTool(string kind)
+    {
+        _ = await DescribeFirstAsync();
+        var text = await RewriteAsync(sidecar =>
+        {
+            var getUser = sidecar.Find("GetUser").ShouldNotBeNull() with
+            {
+                DescriberRevision = DescriberRevisions.Postgres + 1,
+            };
+            var listUsers = sidecar.Find("ListUsers").ShouldNotBeNull();
+            return kind switch
+            {
+                "no entry" => WithEntries(sidecar, getUser),
+                "gone entry" => WithEntries(sidecar, getUser, listUsers, getUser with { Name = "Gone" }),
+                _ => WithEntries(sidecar, getUser, listUsers),
+            };
+        });
+        if (kind == "content")
+        {
+            _scene.Describer.Descriptions["ListUsers"] = FakeDescriber.Rows;
+        }
+
+        if (kind == "hash")
+        {
+            await File.WriteAllTextAsync(
+                _users,
+                SqlTexts.TwoUsers.Replace("SELECT 1;", "SELECT 11;", StringComparison.Ordinal),
+                TestContext.Current.CancellationToken
+            );
+        }
+
+        var result = await _scene.DescribeAsync("--check");
+
+        result.ExitCode.ShouldBe(2);
+        result.Error.ShouldBe(
+            kind switch
+            {
+                "content" => Difference(
+                    $"{_users}(4,10)",
+                    "ListUsers",
+                    "resultKind is \"none\", and the database says \"rows\"",
+                    UpdateHelp
+                ),
+                "hash" => Difference(
+                    $"{_users}(1,10)",
+                    "GetUser",
+                    "the query has changed since it was described",
+                    UpdateHelp
+                ),
+                "no entry" => Difference($"{_users}(4,10)", "ListUsers", "the sidecar has no entry", UpdateHelp),
+                _ => Difference(Sidecar + PositionOf(text, "Gone"), "Gone", "the query is not in the file", UpdateHelp),
+            }
+        );
+    }
+
     [Fact]
     public async Task Check_QueryWithoutAnEntry_IsADifferenceAtTheQuery()
     {

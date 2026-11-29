@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Shouldly;
+using SqlSource.Parsing;
 using SqlSource.Snapshot;
 using SqlSource.Tool.Testing.Fixtures;
 using Xunit;
@@ -30,17 +31,42 @@ public sealed class DescriberRevisionGuardTests
         return data;
     }
 
-    private static readonly string[] Engines = [SidecarValues.Engine.Postgres, SidecarValues.Engine.SqlServer];
+    // Each describable dialect's engine, named as the tool names it in an entry (EntryBuilder), so that a new engine
+    // is covered here, and fails here, until it has a revision and a revision.json.
+    private static readonly string[] Engines = [.. SqlDescribableDialects.All.Select(SqlDialectName.Canonical)];
+
+    public static TheoryData<string> EngineNames()
+    {
+        var data = new TheoryData<string>();
+        foreach (var engine in Engines)
+        {
+            data.Add(engine);
+        }
+
+        return data;
+    }
 
     [Theory]
-    [InlineData("postgres")]
-    [InlineData("mssql")]
+    [MemberData(nameof(EngineNames))]
+    public void Guard_Engine_HasARevisionAndARevisionJson(string engine)
+    {
+        _ = DescriberRevisions
+            .Of(engine)
+            .ShouldNotBeNull(
+                $"{engine} has no describer revision: add its constant and its arm of DescriberRevisions.Of, and "
+                    + "its revision.json; see \"Adding a database engine\" in docs/architecture/generator.md"
+            );
+        File.Exists(Path.Combine(FixtureCases.Root, engine, "revision.json"))
+            .ShouldBeTrue($"{engine} has no revision.json beside its describer fixtures");
+    }
+
+    [Theory]
+    [MemberData(nameof(EngineNames))]
     public void Guard_Revision_IsTheEnginesRevision(string engine) =>
         DescriberRevisions.Of(engine).ShouldBe(Revision(engine).GetProperty("revision").GetInt32());
 
     [Theory]
-    [InlineData("postgres")]
-    [InlineData("mssql")]
+    [MemberData(nameof(EngineNames))]
     public void Guard_Cases_AreTheFixtureCases(string engine) =>
         Revision(engine)
             .GetProperty("cases")

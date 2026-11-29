@@ -2896,7 +2896,7 @@ The file is left as it is.  Every query of its `.sql` file that the run was aske
 1. Update the tool with `dotnet tool update SqlSource.Tool`, to the version of the SqlSource package that the project uses.
 2. Or, to go back to an older tool on purpose, run `dotnet sqlsource describe --overwrite-newer`.  It describes the queries of the file again and writes the file with this tool, and a newer package then reacts to it.  A file that had an entry of a newer tool is [SQLSRC240](#sqlsrc240), a warning, until you describe it with the newer tool.  A file of a newer format is [SQLSRC239](#sqlsrc239), an error: that package reads no entry of it until you describe it with the newer tool.
 
-- **A sidecar of a lower format version is no error.**  Nor is one of another version of the tool, or one that cannot be read, a merge conflict for one.  The tool describes the queries of such a sidecar and writes it again.
+- **A sidecar of a lower format version is no error.**  Nor is one that cannot be read, a merge conflict in it for one.  The tool writes such a sidecar again.  A sidecar of an older tool is read as it is, and the tool describes its entries again only when this release describes them differently.
 - **A run that can delete a sidecar does not delete one of a higher format version, or with an entry of a newer tool, either**, when a file needs no entry any more.  With `--overwrite-newer` it deletes it.
 
 See: [Sidecar files](reference/sidecars.md#sidecar-files)
