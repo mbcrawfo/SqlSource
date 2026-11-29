@@ -60,8 +60,8 @@ public sealed class DescriberRevisionGuardTests
         recorded.ShouldBe(
             actual,
             $"{engine}/{name} changed (fingerprint {actual}).  Raise DescriberRevisions.{ConstantOf(engine)} and the "
-                + "revision of revision.json, or record a reason that no user's entry changes; see "
-                + "docs/architecture/sidecar-format.md#describer-revision"
+                + "revision of revision.json, or record a new reason, written for this change and never the old one "
+                + "kept, that no user's entry changes; see docs/architecture/sidecar-format.md#describer-revision"
         );
     }
 

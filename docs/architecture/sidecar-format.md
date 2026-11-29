@@ -119,8 +119,10 @@ A describer's fixtures show what it writes, so [`DescriberRevisionGuardTests`](.
 
 To record a decision after a fixture changes:
 
-- **The change shows in what a user's entry holds**: raise `DescriberRevisions.Postgres` or `DescriberRevisions.SqlServer`, set the `revision` of the engine's `revision.json` to it, and write the new `fingerprint` of each changed case.  The `reason` says what changed.
+- **The change shows in what a user's entry holds**: raise `DescriberRevisions.Postgres` or `DescriberRevisions.SqlServer`, set the `revision` of the engine's `revision.json` to it, and write the new `fingerprint` of each changed case.  The `reason` is new, written for this change, and says what changed.
 - **It does not**: write the new `fingerprint` and a `reason` that says why no user's entry changes, such as a new case or a change of an informational key.
+
+A new `fingerprint` never keeps the old `reason`: pasting the fingerprint under "recorded at revision 1" answers the guard and records no decision.  Write a reason for this change, or raise the revision.
 
 The guard sees only the fixtures, so a change that no case shows passes it.
 
