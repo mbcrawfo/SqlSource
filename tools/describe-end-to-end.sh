@@ -2,7 +2,7 @@
 # Writes every sidecar of the test projects' queries from nothing: it deletes them, then runs
 # `sqlsource describe --force` on each project against databases in a container of its engine.  It is no check: a
 # person runs it after a change to a query or a case, to a schema or to a seed of the folders below, and in the pull
-# request that raises VersionPrefix, since every sidecar holds the tool's version, and reads the diff of what it wrote
+# request that raises a describer revision, since every sidecar entry records it, and reads the diff of what it wrote
 # before committing it.  It has a part for each engine, which starts its own container and removes it:
 # - PostgreSQL: the .sql.json files of the realistic cases under tests/DatabaseTests/Postgres/Realistic/Cases and of
 #   the end-to-end queries under tests/DatabaseTests/Postgres/EndToEnd/Queries, EndToEnd/NodaTime/Queries,
