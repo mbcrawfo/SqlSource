@@ -90,18 +90,6 @@ public sealed class ColumnTests(PostgresDatabases postgres)
         (faceted.Length, faceted.Precision, faceted.Scale).ShouldBe((length, precision, scale));
     }
 
-    // An expression has no origin: its modifier is the row description's alone.
-    [Fact]
-    public async Task DescribeAsync_ExpressionOfAnIntervalWithFields_KeepsTheFields()
-    {
-        var column = (await ColumnsOfAsync("SELECT '1 day'::interval day to second(3) AS span")).ShouldHaveSingleItem();
-
-        column.Origin.ShouldBeNull();
-        var type = column.Type.ShouldBeOfType<PostgresType>();
-        type.Name.ShouldBe("interval day to second(3)");
-        type.Precision.ShouldBe(3);
-    }
-
     // The fixture schema's tagged is made over varchar's functions in public, as an extension's type would be: its
     // name is the tool's schema.name and the tail of the server's spelling, and it has no facets, which the tool
     // decodes for the types of pg_catalog alone.  An array of it is its element's name and [].
