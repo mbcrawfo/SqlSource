@@ -168,3 +168,13 @@ SQLSRC296 | SqlSource | Error | Raw bundle is not reproduced by this version
 SQLSRC297 | SqlSource | Error | Transaction isolation level is not the database's
 SQLSRC298 | SqlSource | Error | A stream has no synchronous method
 SQLSRC299 | SqlSource | Error | Synchronous method has no connection
+
+## Release 0.2.1
+
+### New Rules
+
+Rule ID | Category | Severity | Notes
+--------|----------|----------|-------
+SQLSRC039 | SqlSource | Error | Repository name is hidden from its static connection
+SQLSRC128 | SqlSource | Error | Variable is declared as a parameter
+SQLSRC129 | SqlSource | Warning | Variable is not written in its query
