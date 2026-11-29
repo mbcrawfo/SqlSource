@@ -98,8 +98,8 @@ internal static class SidecarCheck
             return Of(outcome, [WholeSidecar(onDisk, selected[0], sql)]);
         }
 
-        // describe stops at such a sidecar, with or without --force, so no command of this tool mends a difference
-        // in it.
+        // describe stops at such a sidecar unless --overwrite-newer is given, and --check names only the update, since
+        // that is the fix for a tool that is behind.
         var newer = onDisk.NewerEntry is not null;
         var differences = new List<ToolDiagnostic>();
         foreach (var query in described)

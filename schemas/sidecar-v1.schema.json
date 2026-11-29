@@ -21,7 +21,7 @@
       "const": 1
     },
     "toolVersion": {
-      "description": "The version of the tool that last wrote the file, as major.minor.patch with no prerelease suffix, so that a local build and a CI build of one version write the same file. Each entry has the version of the tool that wrote it. The generator warns when this version or an entry's differs from its own.",
+      "description": "The version of the tool that last wrote the file, as major.minor.patch with no prerelease suffix, so that a local build and a CI build of one version write the same file. Each entry has the version of the tool that wrote it. It is informational: it does not decide whether an entry is current.",
       "$ref": "#/$defs/toolVersion"
     },
     "queries": {

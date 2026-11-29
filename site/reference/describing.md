@@ -69,7 +69,7 @@ $ dotnet sqlsource describe --overwrite-newer
 billing (postgres): 16 described, 0 skipped, 0 failed
 ```
 
-A tool stops at a sidecar that a newer tool wrote, with [SQLSRC221](../diagnostics.md#sqlsrc221), so that it does not undo that tool's work.  `describe --overwrite-newer` writes over it instead: it describes again every query of such a file that the run covers, and writes the file with this tool.  Use it only when you go back to an older tool on purpose.  A newer package then warns of a file that had an entry of a newer tool ([SQLSRC240](../diagnostics.md#sqlsrc240)), and fails its build for a file of a newer format ([SQLSRC239](../diagnostics.md#sqlsrc239)), until you describe the file with the newer tool.  It combines with `--project`, `--database` and `.sql` paths as `--force` does.
+A tool stops at a sidecar that a newer tool wrote, with [SQLSRC221](../diagnostics.md#sqlsrc221), so that it does not undo that tool's work.  `describe --overwrite-newer` writes over it instead: it describes again each entry of such a file that is not current for this tool, those of the newer tool among them, keeps the entries that are current, or describes every query of a file of a newer format, and writes the file with this tool.  Use it only when you go back to an older tool on purpose.  A newer package then warns of a file that had an entry of a newer tool ([SQLSRC240](../diagnostics.md#sqlsrc240)), and fails its build for a file of a newer format ([SQLSRC239](../diagnostics.md#sqlsrc239)), until you describe the file with the newer tool.  It combines with `--project`, `--database` and `.sql` paths as `--force` does.
 
 <a id="describe-on-save"></a>
 

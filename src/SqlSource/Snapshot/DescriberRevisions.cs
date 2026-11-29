@@ -1,5 +1,3 @@
-using System.Globalization;
-
 namespace SqlSource.Snapshot;
 
 /// <summary>
@@ -21,20 +19,22 @@ internal static class DescriberRevisions
     /// </summary>
     public const string FirstRevisedRelease = "0.2.1";
 
+    // The parts of FirstRevisedRelease, which DescriberRevisionsTests ties to it.
+    internal const int FirstMajor = 0;
+    internal const int FirstMinor = 2;
+    internal const int FirstPatch = 1;
+
     /// <summary>
     /// The revision of an entry that has no <c>describerRevision</c>, from the <paramref name="toolVersion" /> that
     /// wrote it: 1 when its <c>major.minor.patch</c> prefix, before any <c>-</c> or <c>+</c>, is that of
     /// <see cref="FirstRevisedRelease" /> or later, compared part by part as numbers, and 0 when it is earlier or is no
     /// such version.  An entry of revision 0 is never current, since every engine's revision is at least 1.
     /// </summary>
-    public static int OfUnrevised(string toolVersion)
-    {
-        var released =
-            TryParse(toolVersion, out var version)
-            && TryParse(FirstRevisedRelease, out var first)
-            && Compare(version, first) >= 0;
-        return released ? 1 : 0;
-    }
+    public static int OfUnrevised(string toolVersion) =>
+        TryParse(toolVersion, out var major, out var minor, out var patch)
+        && (major, minor, patch).CompareTo((FirstMajor, FirstMinor, FirstPatch)) >= 0
+            ? 1
+            : 0;
 
     /// <summary>
     /// The current revision of the describer of <paramref name="engine" />, or null for an engine it does not know.
@@ -47,38 +47,55 @@ internal static class DescriberRevisions
             _ => null,
         };
 
-    // Exactly three numeric parts before any '-' or '+'.
-    private static bool TryParse(string text, out int[] parts)
+    // Exactly three numeric parts before any '-' or '+', read in place so that a read allocates nothing: digits only
+    // (no sign, no space), and a part too large for an int is no number, as int.TryParse with NumberStyles.None has it.
+    private static bool TryParse(string text, out int major, out int minor, out int patch)
     {
-        var end = text.IndexOfAny(['-', '+']);
-        var fields = (end < 0 ? text : text.Substring(0, end)).Split('.');
-        parts = new int[fields.Length];
-        if (fields.Length != 3)
+        var length = 0;
+        while (length < text.Length && text[length] is not ('-' or '+'))
+        {
+            length++;
+        }
+
+        var index = 0;
+        patch = 0;
+        minor = 0;
+        return Number(text, length, ref index, out major)
+            && Separator(text, length, ref index)
+            && Number(text, length, ref index, out minor)
+            && Separator(text, length, ref index)
+            && Number(text, length, ref index, out patch)
+            && index == length;
+    }
+
+    private static bool Separator(string text, int length, ref int index)
+    {
+        if (index >= length || text[index] != '.')
         {
             return false;
         }
 
-        for (var i = 0; i < fields.Length; i++)
-        {
-            if (!int.TryParse(fields[i], NumberStyles.None, CultureInfo.InvariantCulture, out parts[i]))
-            {
-                return false;
-            }
-        }
-
+        index++;
         return true;
     }
 
-    private static int Compare(int[] left, int[] right)
+    // Reads the digits at index, and stops at the first character that is not one; there must be at least one.
+    private static bool Number(string text, int length, ref int index, out int value)
     {
-        for (var i = 0; i < left.Length; i++)
+        value = 0;
+        var start = index;
+        while (index < length && text[index] is >= '0' and <= '9')
         {
-            if (left[i] != right[i])
+            var digit = text[index] - '0';
+            if (value > (int.MaxValue - digit) / 10)
             {
-                return left[i].CompareTo(right[i]);
+                return false;
             }
+
+            value = (value * 10) + digit;
+            index++;
         }
 
-        return 0;
+        return index > start;
     }
 }

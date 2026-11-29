@@ -11,6 +11,12 @@ public sealed class DescriberRevisionsTests
     public void FirstRevisedRelease_IsTheReleaseThatRevisionOneDescribes() =>
         DescriberRevisions.FirstRevisedRelease.ShouldBe("0.2.1");
 
+    [Fact]
+    public void FirstParts_AreThoseOfTheFirstRevisedRelease() =>
+        $"{DescriberRevisions.FirstMajor}.{DescriberRevisions.FirstMinor}.{DescriberRevisions.FirstPatch}".ShouldBe(
+            DescriberRevisions.FirstRevisedRelease
+        );
+
     // 0.2.1 and later; the parts are compared as numbers, and anything after '-' or '+' is ignored.
     [Theory]
     [InlineData("0.2.1")]
@@ -37,6 +43,13 @@ public sealed class DescriberRevisionsTests
     [InlineData("0.2.x")]
     [InlineData("0.2.-1")]
     [InlineData("-0.2.1")]
+    [InlineData("0..1")]
+    [InlineData("0.2.")]
+    [InlineData(".2.1")]
+    [InlineData("0.2.1.")]
+    [InlineData("0. 2.1")]
+    [InlineData("+0.2.1")]
+    [InlineData("0.2.99999999999")]
     public void OfUnrevised_ToolVersionBeforeItOrUnreadable_IsZero(string toolVersion) =>
         DescriberRevisions.OfUnrevised(toolVersion).ShouldBe(0);
 

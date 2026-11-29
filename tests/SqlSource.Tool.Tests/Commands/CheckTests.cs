@@ -213,8 +213,8 @@ public sealed class CheckTests : IDisposable
         );
     }
 
-    // describe stops at a sidecar with an entry of a higher revision, with --force too, so the one help that mends
-    // any difference of its file is to update the tool: whatever kind of difference it is.
+    // describe stops at a sidecar with an entry of a higher revision unless --overwrite-newer is given, and --check
+    // names only the update, since that is the fix for a tool that is behind: whatever kind of difference it is.
     [Theory]
     [InlineData("content")]
     [InlineData("hash")]
