@@ -171,7 +171,7 @@ Counts are of findings.  The guard is **mutation** (the scope's run before and a
 | 79 | [generator-testharness-strengthen](2026-11-13-test-cleanup-phase-79-generator-testharness-strengthen-design.md) | `tests/SqlSource.Tests/TestHarness` |  |  | 1 |  |  | covers and run time | done |
 | 80 | [generator-testharness-loosen](2026-11-13-test-cleanup-phase-80-generator-testharness-loosen-design.md) | `tests/SqlSource.Tests/TestHarness` |  |  |  | 1 |  | covers and run time | done |
 | 81 | [postgres-deletes](2026-11-13-test-cleanup-phase-81-postgres-deletes-design.md) | `tests/DatabaseTests/Postgres` | 2 |  |  |  |  | covers and run time | done |
-| 82 | [postgres-describer-deletes](2026-11-13-test-cleanup-phase-82-postgres-describer-deletes-design.md) | `tests/DatabaseTests/Postgres/Describer` | 2 |  |  |  |  | covers and run time | not started |
+| 82 | [postgres-describer-deletes](2026-11-13-test-cleanup-phase-82-postgres-describer-deletes-design.md) | `tests/DatabaseTests/Postgres/Describer` | 2 |  |  |  |  | covers and run time | done |
 | 83 | [postgres-endtoend-deletes](2026-11-13-test-cleanup-phase-83-postgres-endtoend-deletes-design.md) | `tests/DatabaseTests/Postgres/EndToEnd` | 4 |  |  |  |  | covers and run time | done |
 | 84 | [postgres-realistic-deletes](2026-11-13-test-cleanup-phase-84-postgres-realistic-deletes-design.md) | `tests/DatabaseTests/Postgres/Realistic` | 1 |  |  |  |  | covers and run time | not started |
 | 85 | [sqlserver-deletes](2026-11-13-test-cleanup-phase-85-sqlserver-deletes-design.md) | `tests/DatabaseTests/SqlServer` | 3 |  |  |  |  | covers and run time | not started |
