@@ -137,7 +137,9 @@ public sealed class SidecarTests
             )
         );
 
-        run.Diagnostics.Count(static text => text.StartsWith("SQLSRC240 ", StringComparison.Ordinal)).ShouldBe(1);
+        run.Diagnostics.Where(static text => text.StartsWith("SQLSRC240 ", StringComparison.Ordinal))
+            .ShouldHaveSingleItem()
+            .ShouldStartWith($"SQLSRC240 {GeneratorHarness.UsersPath}.json(7,5)-(7,14): The entry of 'GetUser'");
     }
 
     // A release that describes as the last does needs no new sidecar.
@@ -213,6 +215,7 @@ public sealed class SidecarTests
         );
 
         run.Diagnostics.ShouldNotContain(static text => text.StartsWith("SQLSRC240 ", StringComparison.Ordinal));
+        run.Diagnostics.ShouldContain(static text => text.StartsWith("SQLSRC242 ", StringComparison.Ordinal));
     }
 
     [Fact]
