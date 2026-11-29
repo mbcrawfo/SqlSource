@@ -68,16 +68,13 @@ public sealed class EntryBuilderTests : IDisposable
         );
     }
 
-    [Fact]
-    public void Build_PostgresEntry_HasTheRevisionOfTheEngine() =>
-        ShouldHaveTheRevisionOf(SqlDialect.PostgreSql, SidecarValues.Engine.Postgres);
-
-    [Fact]
-    public void Build_SqlServerEntry_HasTheRevisionOfTheEngine() =>
-        ShouldHaveTheRevisionOf(SqlDialect.SqlServer, SidecarValues.Engine.SqlServer);
-
-    private void ShouldHaveTheRevisionOf(SqlDialect dialect, string engine)
+    // The dialect is internal, so the theory names the engine.
+    [Theory]
+    [InlineData(SidecarValues.Engine.Postgres)]
+    [InlineData(SidecarValues.Engine.SqlServer)]
+    public void Build_Entry_HasTheRevisionOfItsEngine(string engine)
     {
+        var dialect = engine == SidecarValues.Engine.Postgres ? SqlDialect.PostgreSql : SqlDialect.SqlServer;
         var query = Plans.Query(_folder, "-- name: A\nSELECT 1;\n");
 
         var entry = EntryBuilder.Build(query, dialect, "Billing", Server, FakeDescriber.NoRows);

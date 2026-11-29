@@ -43,6 +43,8 @@ The tool never writes a sidecar with no entry.  A run over the whole run unit th
    - `name`, `ordinal` and `nullable` of a parameter, and `ordinal`, `name`, `type` and `nullable` of a column, of which a parameter's `type` and either `nullable` may be `null`;
    - `name`, `kind`, `schema` and `internalName` of a PostgreSQL type, and the `element`, `base`, `labels` or `subtype` its `kind` needs, `null` counting as absent;
    - `name`, `maxLength`, `precision` and `scale` of a SQL Server type, and `name` of a type of an engine the reader does not know.
+
+   A `describerRevision` below the schema's minimum of 0 is read as written and is never current, so the tool describes its query again.
 5. **A malformed file** is one whose text is not one JSON object nested at most `SidecarTokenizer.MaxDepth` levels, that lacks a key of rule 4, or in which: a key the reader reads has a value of another JSON type, a number that is not a 32-bit integer included; a key the reader reads, or a query's name, is written twice in one object; an `ordinal` is not its element's index; `columns` is present when `resultKind` is `none`; or `resultKind` is neither `rows` nor `none`.  The first such error ends the read, and `SidecarErrorKind` lists them.  The generator reports the file once, `SQLSRC237`, and uses none of its entries; the rest of the project is unaffected.
 6. **A value of an open list is kept as written**, for a later step to judge:
    - The types of an entry whose `engine` the reader does not know are each an `OtherEngineType`, with its `name` and, on a parameter's own type, its `bindName`.  The generator reports `SQLSRC242` at each query whose entry it is, since its engine is not the file's dialect.
