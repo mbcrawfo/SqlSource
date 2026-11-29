@@ -1,0 +1,59 @@
+using Shouldly;
+using SqlSource.Snapshot;
+using Xunit;
+using static SqlSource.Testing.Snapshot.TestSidecars;
+
+namespace SqlSource.Tests.Snapshot;
+
+public sealed class DescriberRevisionsTests
+{
+    [Fact]
+    public void FirstRevisedRelease_IsTheReleaseThatRevisionOneDescribes() =>
+        DescriberRevisions.FirstRevisedRelease.ShouldBe("0.2.1");
+
+    // 0.2.1 and later; the parts are compared as numbers, and anything after '-' or '+' is ignored.
+    [Theory]
+    [InlineData("0.2.1")]
+    [InlineData("0.2.2")]
+    [InlineData("0.2.1-dev")]
+    [InlineData("0.2.1+meta")]
+    [InlineData("0.3.0")]
+    [InlineData("0.10.0")]
+    [InlineData("1.0.0")]
+    public void OfUnrevised_ToolVersionOfTheFirstRevisedReleaseOrLater_IsOne(string toolVersion) =>
+        DescriberRevisions.OfUnrevised(toolVersion).ShouldBe(1);
+
+    // Earlier, or no version of three numbers: no entry of it is current.
+    [Theory]
+    [InlineData("0.2.0")]
+    [InlineData("0.1.0")]
+    [InlineData("0.2.0-beta.5")]
+    [InlineData("fixture")]
+    [InlineData("replay")]
+    [InlineData("")]
+    [InlineData("0.2")]
+    [InlineData("0.2.1.0")]
+    [InlineData("a.b.c")]
+    [InlineData("0.2.x")]
+    [InlineData("0.2.-1")]
+    [InlineData("-0.2.1")]
+    public void OfUnrevised_ToolVersionBeforeItOrUnreadable_IsZero(string toolVersion) =>
+        DescriberRevisions.OfUnrevised(toolVersion).ShouldBe(0);
+
+    // The entries as the reader makes them: the revision of the tool that wrote one decides whether it is current.
+    [Theory]
+    [InlineData("0.2.0", false)]
+    [InlineData("0.2.1", true)]
+    public void IsCurrentFor_EntryWithoutARevisionOfThatTool_IsCurrentFromTheFirstRevisedRelease(
+        string toolVersion,
+        bool expected
+    ) =>
+        (
+            Entry(hash: "h", toolVersion: toolVersion) with
+            {
+                DescriberRevision = DescriberRevisions.OfUnrevised(toolVersion),
+            }
+        )
+            .IsCurrentFor("h", "app")
+            .ShouldBe(expected);
+}

@@ -47,7 +47,7 @@
           "$ref": "#/$defs/hash"
         },
         "describerRevision": {
-          "description": "The revision of the engine's describer that described the query. With hash and database it decides whether the entry is current: the tool describes the query again when the revision is not the one its describer for the engine has now. Each engine has its own revision, which starts at 1; an entry without the key reads as 1.",
+          "description": "The revision of the engine's describer that described the query. With hash and database it decides whether the entry is current: the tool describes the query again when the revision is not the one its describer for the engine has now. Each engine has its own revision, which starts at 1, the describer of sqlsource 0.2.1. An entry without the key reads as 1 when its toolVersion is 0.2.1 or later, and as 0 when it is earlier or is not a version, so an entry that 0.2.0 or an earlier tool wrote is not current.",
           "type": "integer",
           "minimum": 0
         },

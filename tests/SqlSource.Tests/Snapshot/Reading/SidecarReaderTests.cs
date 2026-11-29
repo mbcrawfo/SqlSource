@@ -78,7 +78,7 @@ public sealed class SidecarReaderTests
                         "Q",
                         new TextSpan(text.IndexOf("\"Q\"", StringComparison.Ordinal), 3),
                         "h",
-                        DescriberRevisions.Absent,
+                        1,
                         "1.2.0",
                         "postgres",
                         "app",
@@ -132,7 +132,7 @@ public sealed class SidecarReaderTests
                 "DeleteUser",
                 new TextSpan(text.IndexOf("\"DeleteUser\"", StringComparison.Ordinal), 12),
                 "1e2d3c4b5a6f7e8d9c0b1a2f3e4d5c6b7a8f9e0d1c2b3a4f5e6d7c8b9a0f1e2d",
-                DescriberRevisions.Absent,
+                1,
                 "0.4.0",
                 "postgres",
                 "app",
@@ -329,10 +329,25 @@ public sealed class SidecarReaderTests
             "toolVersion"
         );
 
-    // A sidecar that an earlier build of the tool wrote has no revision: it is read as the first.
+    // An entry without a revision is read as the describer of the tool that wrote it: 1 from 0.2.1 on, 0 before.
+    [Theory]
+    [InlineData("0.2.0", 0)]
+    [InlineData("fixture", 0)]
+    [InlineData("0.2.1", 1)]
+    [InlineData("0.10.0", 1)]
+    public void Read_EntryWithoutDescriberRevision_ReadsTheRevisionOfItsToolVersion(string toolVersion, int expected) =>
+        ShouldBeRead(Change("'toolVersion': '1.2.0'", $"'toolVersion': '{toolVersion}'"))
+            .Queries[0]
+            .DescriberRevision.ShouldBe(expected);
+
+    // The key as written wins, whatever tool wrote the entry.
     [Fact]
-    public void Read_EntryWithoutDescriberRevision_ReadsTheAbsentRevision() =>
-        ShouldBeRead(Q(Valid)).Queries[0].DescriberRevision.ShouldBe(DescriberRevisions.Absent);
+    public void Read_EntryWithDescriberRevisionOfAnOldTool_KeepsTheWrittenRevision() =>
+        ShouldBeRead(
+            Change("'hash': 'h', 'toolVersion': '1.2.0'", "'hash': 'h', 'describerRevision': 7, 'toolVersion': '0.1.0'")
+        )
+            .Queries[0]
+            .DescriberRevision.ShouldBe(7);
 
     [Fact]
     public void Read_EntryWithDescriberRevision_ReadsItsValue() =>

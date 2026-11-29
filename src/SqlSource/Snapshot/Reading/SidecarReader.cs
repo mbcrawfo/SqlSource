@@ -234,7 +234,7 @@ internal static class SidecarReader
             name,
             nameSpan,
             hash,
-            members.DescriberRevision ?? DescriberRevisions.Absent,
+            members.DescriberRevision ?? DescriberRevisions.OfUnrevised(toolVersion),
             toolVersion,
             engine,
             members.Database,

@@ -77,7 +77,7 @@ Until then, the build reports [SQLSRC237](../diagnostics.md#sqlsrc237) for the s
 
 An update asks nothing of your sidecars.  The build reads them as they are, and `describe` does not send a query to your database or write a file because of an update.
 
-Only a release that describes the queries of a database differently asks for more.  The build then warns [SQLSRC240](../diagnostics.md#sqlsrc240) for each sidecar that it affects.  Update the tool to the version of the package, run `dotnet sqlsource describe`, and commit what it writes.
+Only a release that describes the queries of a database differently asks for more, and so does an update from version 0.2.0 or an earlier one.  The build then warns [SQLSRC240](../diagnostics.md#sqlsrc240) for each sidecar that it affects.  Update the tool to the version of the package, run `dotnet sqlsource describe`, and commit what it writes.
 
 If you go back to an older tool, it stops at a sidecar that a newer one wrote, with [SQLSRC221](../diagnostics.md#sqlsrc221).  To write it with the older tool on purpose, run `dotnet sqlsource describe --overwrite-newer`.
 

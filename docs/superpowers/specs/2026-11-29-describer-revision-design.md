@@ -55,7 +55,7 @@ The owner chose A.
 ### The sidecar
 
 - Each entry gets a new key, `describerRevision` *(name is the builder's)*, an integer, written between `hash` and `database` in place of `toolVersion`'s current spot.  `toolVersion` moves after it, or elsewhere in the entry, and stays informational.
-- An entry without the key reads as revision 1, so every entry that 0.2.x wrote is current against a describer that has not changed since.  Making the key required would turn every existing sidecar into `SQLSRC237`, against the anti-goal.
+- An entry without the key reads as a revision derived from its own `toolVersion` (the owner decided this after review): 1 when its `major.minor.patch` prefix is 0.2.1 or later, 0 when it is earlier or cannot be parsed.  An entry that 0.2.1 or a later tool wrote is current against a describer that has not changed since, and one that 0.2.0 or 0.1.0 wrote warns `SQLSRC240` and is described again, since the describer changed in 0.2.1.  Making the key required would turn every existing sidecar into `SQLSRC237`, against the anti-goal.
 - The file's `toolVersion` and each entry's `toolVersion` stay, as information: which release last wrote the file and which described the entry.  Nothing compares them.
 - An entry of an engine the reader does not know is not checked for a revision: it is already `SQLSRC242`.
 
@@ -97,7 +97,7 @@ User docs (`site/`), architecture docs and the AGENTS.md files that this makes w
 
 ## Decided by me
 
-- The first revision is 1, equal to 0.2.1's describer; an absent key reads as 1.  This keeps the release that ships the change from warning everyone.
+- The first revision is 1, equal to 0.2.1's describer; an absent key reads as 1 only when the entry's `toolVersion` is 0.2.1 or later, and as 0 before that, because the describer changed between 0.2.0 and 0.2.1.  Entries of 0.2.1 are current; those of 0.2.0 and earlier warn once.
 - An entry of a higher revision is silent to an older package.  An older tool stops at it with `SQLSRC221` unless given `--overwrite-newer` (the owner chose an explicit action; the name, the reuse of `SQLSRC221`, and that the option also covers a higher `formatVersion` are mine).
 - The message names the package's version as the tool to run, since a tool older than the package cannot clear the warning.
 - The message names the entry's `toolVersion` and the engine, not the revision.

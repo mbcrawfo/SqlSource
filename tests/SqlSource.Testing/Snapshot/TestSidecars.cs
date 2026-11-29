@@ -94,7 +94,7 @@ internal static class TestSidecars
             name,
             default,
             hash,
-            describerRevision ?? DescriberRevisions.Of(engine) ?? DescriberRevisions.Absent,
+            describerRevision ?? DescriberRevisions.Of(engine) ?? 1,
             toolVersion ?? PackageVersion.Prefix,
             engine,
             database,

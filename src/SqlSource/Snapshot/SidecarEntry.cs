@@ -14,7 +14,8 @@ namespace SqlSource.Snapshot;
 /// <param name="Hash">The hash of the query that was described.</param>
 /// <param name="DescriberRevision">
 /// The revision of the engine's describer that described the query.  An entry is current only when it is the revision
-/// of its engine now.  A file without the key is read as <see cref="DescriberRevisions.Absent" />.
+/// of its engine now.  A file without the key is read as <see cref="DescriberRevisions.OfUnrevised" /> says, from
+/// its tool version.
 /// </param>
 /// <param name="ToolVersion">
 /// The version of the tool that described the query, as <c>major.minor.patch</c>.  Informational for currency: the

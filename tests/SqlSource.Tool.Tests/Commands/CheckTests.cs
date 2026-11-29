@@ -470,6 +470,37 @@ public sealed class CheckTests : IDisposable
         File.Exists(SidecarFormat.PathFor(plain)).ShouldBeTrue();
     }
 
+    // A check writes nothing, so --overwrite-newer beside it changes nothing: a file that needs no entry and holds a
+    // newer tool's entry is left as it is and reported as nothing, and not as a sidecar that describe would delete.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Check_NewerEntryOfAFileThatNeedsNone_IsLeftAndNoDifferenceWithOrWithoutOverwriteNewer(
+        bool overwriteNewer
+    )
+    {
+        _ = await DescribeFirstAsync();
+        var plain = _scene.Project.AddSql("Plain.sql", SqlTexts.Plain);
+        var newer = SidecarWriter.Write(
+            new Sidecar(
+                SidecarFormat.Version,
+                "9.9.9",
+                new EquatableArray<SidecarEntry>([
+                    TestSidecars.Entry("Gone", describerRevision: DescriberRevisions.Postgres + 1),
+                ])
+            )
+        );
+        await File.WriteAllTextAsync(SidecarFormat.PathFor(plain), newer, TestContext.Current.CancellationToken);
+
+        string[] arguments = overwriteNewer ? ["--check", "--overwrite-newer"] : ["--check"];
+        var result = await _scene.DescribeAsync(arguments);
+
+        result.ShouldBe(new CliResult(0, "postgres (postgres): 2 same, 0 differ, 0 failed\n", ""));
+        (await File.ReadAllTextAsync(SidecarFormat.PathFor(plain), TestContext.Current.CancellationToken)).ShouldBe(
+            newer
+        );
+    }
+
     // "describe" reports the sidecar and leaves it, so the check could not check: an error, and no difference.
     [Fact]
     public async Task Check_SidecarOfAFileThatNeedsNoneAndCannotBeOpened_IsSqlsrc218AndNoDifference()

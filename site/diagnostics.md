@@ -3690,7 +3690,7 @@ Reported by: the build.
 
 An entry of the sidecar was described by an earlier version of `sqlsource`, and the version of the `SqlSource` package that the project uses describes the queries of that database differently.  The entry is read and used all the same, since its format is the one that this package reads, but the generated code may differ from what the new version would give.  The message names the entry, the version that described it and the database.
 
-This appears after the package is updated to a release that describes the queries of a database differently, and after a git merge that brings in an entry that an earlier version described.  A release that describes as the one before it gives no warning, so most updates of the package need no new sidecar.
+This appears after the package is updated to a release that describes the queries of a database differently, and after a git merge that brings in an entry that an earlier version described.  Every entry that version 0.2.0 or an earlier one wrote gets it after the update, until you run `describe`.  A release that describes as the one before it gives no warning, so most updates of the package need no new sidecar.
 
 The warning is at the key of the entry's query, in the sidecar.  A sidecar gets one warning, however many of its entries were described by an earlier version: it names the first.
 

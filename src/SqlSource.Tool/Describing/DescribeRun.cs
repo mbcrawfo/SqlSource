@@ -89,7 +89,14 @@ internal static class DescribeRun
         // error: the plan drops a setting or a claim it could not read, and the file then looks as if it needs no
         // entry.  An offline run deletes nothing either, as a run that reported SQLSRC213 would not.
         var mayDelete = !options.HasFilter && reporter.Count == 0 && offline.IsEmpty;
-        var outcomes = FileOutcomes.Decide(files, mayDelete, options.OverwriteNewer, SidecarOnDisk.Read);
+        var outcomes = FileOutcomes.Decide(
+            files,
+            mayDelete,
+            // A check writes nothing, so it keeps a newer entry as it is and compares it like any other.
+            options.OverwriteNewer
+                && options.Mode != RunMode.Check,
+            SidecarOnDisk.Read
+        );
         if (options.Mode == RunMode.Check)
         {
             var checks = SidecarCheck.Compare(

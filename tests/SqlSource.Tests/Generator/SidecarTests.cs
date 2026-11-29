@@ -164,17 +164,42 @@ public sealed class SidecarTests
         UsableEntries(run).ShouldBe(["GetUser"]);
     }
 
-    [Fact]
-    public void Run_EntryWithoutTheRevisionKey_GivesNoDiagnostic()
+    // An entry without the key is as current as the describer of the release that wrote it: 0.2.1 is the first.
+    [Theory]
+    [InlineData("0.2.0", true)]
+    [InlineData("0.1.0", true)]
+    [InlineData("fixture", true)]
+    [InlineData("0.2.1", false)]
+    [InlineData("0.3.0", false)]
+    public void Run_EntryWithoutTheRevisionKey_WarnsWhenItsToolPredatesTheFirstRevision(string toolVersion, bool warns)
     {
-        var sidecar = Sidecars.Of(GeneratorHarness.UsersFile, CurrentEntry(GeneratorHarness.UsersFile, "GetUser"));
+        var sidecar = Sidecars.Of(
+            GeneratorHarness.UsersFile,
+            CurrentEntry(GeneratorHarness.UsersFile, "GetUser") with
+            {
+                ToolVersion = toolVersion,
+            }
+        );
         var text = sidecar.Text.ShouldNotBeNull();
         var without = text.Replace("\"describerRevision\": 1,", "", StringComparison.Ordinal);
         without.ShouldNotBe(text);
 
         var run = Run(OutputKind.Models, GeneratorHarness.UsersFile, Sidecars.Raw(GeneratorHarness.UsersFile, without));
 
-        run.Diagnostics.ShouldBeEmpty();
+        if (warns)
+        {
+            run.Diagnostics.ShouldHaveSingleItem()
+                .ShouldContain(
+                    $"The entry of 'GetUser' was described by sqlsource {toolVersion}, and "
+                        + $"SqlSource {PackageVersion.Prefix}"
+                );
+        }
+        else
+        {
+            run.Diagnostics.ShouldBeEmpty();
+        }
+
+        UsableEntries(run).ShouldBe(["GetUser"]);
     }
 
     [Fact]
