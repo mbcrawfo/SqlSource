@@ -1,0 +1,106 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using Shouldly;
+using SqlSource.Snapshot;
+using SqlSource.Tool.Testing.Fixtures;
+using Xunit;
+
+namespace SqlSource.Tool.Tests.Describing;
+
+// The guard that forces a decision on every change to a describer's fixtures.  The revision.json beside an engine's
+// cases holds the revision of its describer and, for each case, the fingerprint of its expected.json and the reason
+// that the case needs no new revision.  A fixture that changes fails here until the revision is raised, in
+// DescriberRevisions and in revision.json, or a reason is recorded: docs/architecture/sidecar-format.md
+// #describer-revision says how.
+public sealed class DescriberRevisionGuardTests
+{
+    public static TheoryData<string, string> Cases()
+    {
+        var data = new TheoryData<string, string>();
+        foreach (var engine in Engines)
+        {
+            foreach (var found in FixtureCases.Of(engine))
+            {
+                data.Add(engine, found.Name);
+            }
+        }
+
+        return data;
+    }
+
+    private static readonly string[] Engines = [SidecarValues.Engine.Postgres, SidecarValues.Engine.SqlServer];
+
+    [Theory]
+    [InlineData("postgres")]
+    [InlineData("mssql")]
+    public void Guard_Revision_IsTheEnginesRevision(string engine) =>
+        DescriberRevisions.Of(engine).ShouldBe(Revision(engine).GetProperty("revision").GetInt32());
+
+    [Theory]
+    [InlineData("postgres")]
+    [InlineData("mssql")]
+    public void Guard_Cases_AreTheFixtureCases(string engine) =>
+        Revision(engine)
+            .GetProperty("cases")
+            .EnumerateObject()
+            .Select(static property => property.Name)
+            .Order(StringComparer.Ordinal)
+            .ShouldBe(FixtureCases.Of(engine).Select(static found => found.Name));
+
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public void Guard_Case_HasTheFingerprintOfItsExpectedJson(string engine, string name)
+    {
+        var actual = FixtureFingerprint.Of(FixtureCases.Named(engine, name).Expected);
+
+        var recorded = Case(engine, name).GetProperty("fingerprint").GetString();
+
+        recorded.ShouldBe(
+            actual,
+            $"{engine}/{name} changed (fingerprint {actual}).  Raise DescriberRevisions.{ConstantOf(engine)} and the "
+                + "revision of revision.json, or record a reason that no user's entry changes; see "
+                + "docs/architecture/sidecar-format.md#describer-revision"
+        );
+    }
+
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public void Guard_Case_HasAReason(string engine, string name) =>
+        Case(engine, name).GetProperty("reason").GetString().ShouldNotBeNullOrWhiteSpace();
+
+    [Fact]
+    public void Fingerprint_IgnoresServerVersionAndProvenance()
+    {
+        var expected = FixtureCases.Of(SidecarValues.Engine.Postgres)[0].Expected;
+        var changed = expected
+            .Replace("\"toolVersion\": \"fixture\"", "\"toolVersion\": \"other\"", StringComparison.Ordinal)
+            .Replace("\"serverVersion\": \"18.6\"", "\"serverVersion\": \"19.0\"", StringComparison.Ordinal)
+            .Replace("\"typeSource\": \"inferred\"", "\"typeSource\": \"declared\"", StringComparison.Ordinal);
+
+        changed.ShouldNotBe(expected);
+        FixtureFingerprint.Of(changed).ShouldBe(FixtureFingerprint.Of(expected));
+    }
+
+    [Fact]
+    public void Fingerprint_ChangesWithAColumnsNullability()
+    {
+        var expected = FixtureCases
+            .Of(SidecarValues.Engine.Postgres)
+            .Select(static found => found.Expected)
+            .First(static text => text.Contains("\"nullable\": false", StringComparison.Ordinal));
+        var changed = expected.Replace("\"nullable\": false", "\"nullable\": true", StringComparison.Ordinal);
+
+        FixtureFingerprint.Of(changed).ShouldNotBe(FixtureFingerprint.Of(expected));
+    }
+
+    private static string ConstantOf(string engine) =>
+        engine == SidecarValues.Engine.SqlServer ? "SqlServer" : "Postgres";
+
+    private static JsonElement Revision(string engine) =>
+        JsonDocument.Parse(File.ReadAllText(Path.Combine(FixtureCases.Root, engine, "revision.json"))).RootElement;
+
+    private static JsonElement Case(string engine, string name) =>
+        Revision(engine).GetProperty("cases").GetProperty(name);
+}

@@ -113,6 +113,17 @@ What the tool does, in `RunDecisions` and `FileOutcomes`:
 - **Raise it** when the describer starts to write something different for a query that did not change: a change to a key that `SidecarComparer.FindDifference` compares, or the generator starting to read a key it ignored before, so that an entry written without it is no longer enough.
 - **Do not raise it** for a change to an informational key (`serverVersion`, provenance, `identity`, `computed`), to the generator, to the docs or to anything else the generator reads the same way from an old entry.  An old entry stays correct, and describing every query again costs every user a database run.
 
+### The guard
+
+A describer's fixtures show what it writes, so [`DescriberRevisionGuardTests`](../../tests/SqlSource.Tool.Tests/Describing/DescriberRevisionGuardTests.cs) forces a decision on every change to them.  Beside each engine's cases, `tests/SqlSource.Tool.Tests/Fixtures/Describers/<engine>/revision.json` holds the engine's `revision` and, for each case, the `fingerprint` of its `expected.json` and a `reason`.  [`FixtureFingerprint`](../../tests/SqlSource.Tool.Testing/Fixtures/FixtureFingerprint.cs) hashes the entry with what it may differ in between describes cleared: the versions, `serverVersion`, `plan`, `tableMatch`, `typeSource`, `nullableSource`, `identity` and `computed`.  The test fails when the `revision` is not the engine's in `DescriberRevisions`, when the cases are not the fixture cases, or when a case's fingerprint is not recorded, and its message names the constant to raise.
+
+To record a decision after a fixture changes:
+
+- **The change shows in what a user's entry holds**: raise `DescriberRevisions.Postgres` or `DescriberRevisions.SqlServer`, set the `revision` of the engine's `revision.json` to it, and write the new `fingerprint` of each changed case.  The `reason` says what changed.
+- **It does not**: write the new `fingerprint` and a `reason` that says why no user's entry changes, such as a new case or a change of an informational key.
+
+The guard sees only the fixtures, so a change that no case shows passes it.
+
 ## What `--check` compares
 
 `--check` compares each query's described entry with its committed one, as [a describe run](tool.md#a-describe-run) describes, through [`SidecarComparer.FindDifference`](../../src/SqlSource/Snapshot/SidecarComparer.cs): `hash`, `engine`, `database`, `resultKind`, `matchesTable`, each parameter's and column's `name`, `ordinal`, `type` and `nullable`, and each column's `origin`, in that order.  A `type` is compared whole, `bindName` included, since it changes what the generated code does.  An `origin` is compared as present or `null`, then by `schema`, `table` and `column`, each exactly, since the keys of `columnTypes` are matched against it, a quoted part exactly, so a table moved to another schema that the `search_path` still finds can change a column's type.  `_WARNING`, `$schema`, `formatVersion`, `describerRevision`, `toolVersion`, the file's and each entry's, `serverVersion`, `typeSource`, `nullableSource`, `plan`, `tableMatch`, `identity` and `computed` are not compared: the versions and the server differ between a developer's machine and CI by design, and provenance, `identity` and `computed` are informational.
