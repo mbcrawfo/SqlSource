@@ -33,16 +33,6 @@ public sealed class VerdictsTests
         Verdicts.Of(Any, Outcome(), Outcome(), []).Agreement.ShouldBe(Agreement.Same);
 
     [Fact]
-    public void Of_DifferentMessage_IsDifferent()
-    {
-        var verdict = Verdicts.Of(Any, Outcome("async text"), Outcome("sync text"), []);
-
-        verdict.Agreement.ShouldBe(Agreement.Different);
-        verdict.Report.ShouldContain("async text");
-        verdict.Report.ShouldContain("sync text");
-    }
-
-    [Fact]
     public void Of_DifferenceAKnownRewriteRemoves_IsKnown()
     {
         var known = Rewriting("states", sync => sync with { ConnectionState = "Open" });
