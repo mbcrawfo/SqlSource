@@ -96,7 +96,7 @@ What the generator does with a file's versions, in `SidecarFileChecks`:
 | a higher `formatVersion` | reports `SQLSRC238`, to update the package, and uses no entry of the file |
 | a lower `formatVersion` | reports `SQLSRC239`, to run `describe`, and uses no entry of the file |
 | no `formatVersion`, or one that is not an integer | reports the file malformed, `SQLSRC237` |
-| this version's `formatVersion`, and a `toolVersion`, the file's or an entry's, whose prefix, `PackageVersion.PrefixOf`, is not `PackageVersion.Prefix` | warns `SQLSRC240` once for the file, at its start when the file's version differs and otherwise at the key of the first entry whose version does, and reads the file: the packages share a version, so the difference means that the tool and the package reference are out of step, not that the file cannot be read |
+| this version's `formatVersion`, and an entry whose `describerRevision` is lower than its engine's, `DescriberRevisions.Of`, which is none for an engine without one | warns `SQLSRC240` once for the file, at the key of the first such entry, and reads the file: the entry was described as an earlier release described, which is not that the file cannot be read; a `toolVersion` that differs, with the current revision, gives no warning |
 
 Reading several versions would be possible later, since the version is read first; nothing promises it.
 

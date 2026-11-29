@@ -45,10 +45,10 @@ The build tells you when a sidecar is out of date, or cannot be read:
 - A query that has no entry is [SQLSRC241](../diagnostics.md#sqlsrc241).
 - A query that changed after its entry was written is [SQLSRC244](../diagnostics.md#sqlsrc244).
 - An entry that names no query that must be described is the warning [SQLSRC245](../diagnostics.md#sqlsrc245).
-- A sidecar, or an entry of one, that another version of the tool wrote is the warning [SQLSRC240](../diagnostics.md#sqlsrc240).
+- An entry that an earlier version of the tool described, when the package now describes the queries of its database differently, is the warning [SQLSRC240](../diagnostics.md#sqlsrc240).
 - A sidecar with a merge conflict in it is [SQLSRC237](../diagnostics.md#sqlsrc237).
 
-The first three go away when you run `describe` and commit what it writes.  SQLSRC240 goes away once the tool and the `SqlSource` package have one version, and `describe` has run with that tool.
+The first three go away when you run `describe` and commit what it writes.  SQLSRC240 goes away once you update the tool to the version of the `SqlSource` package, run `describe` with it, and commit what it writes.
 
 The build checks the sidecar of each `.sql` file that a type claims, even when no query of the file needs an entry.  If a `.sql` file has an error of its own, an id from 101 to 120 or [SQLSRC126](../diagnostics.md#sqlsrc126), the file has no queries to check.  Then the build checks only the sidecar itself, [SQLSRC237](../diagnostics.md#sqlsrc237) to [SQLSRC240](../diagnostics.md#sqlsrc240).  It reports no entry of that sidecar as one that names no query.
 
@@ -76,7 +76,7 @@ This line in the `.gitattributes` file at the root of your repository marks the 
 2. Run `dotnet sqlsource describe`, or a build that [runs the tool](online-build.md#running-in-the-build).
 3. Commit what it writes.
 
-Each entry of a sidecar keeps the version of the tool that wrote it.  So the build warns of an entry that the older tool wrote, [SQLSRC240](../diagnostics.md#sqlsrc240), and `describe` describes its query again.  If one branch updated the tool and the other changed a query or its logical database, git reports a conflict in the sidecar.
+Each entry of a sidecar keeps the version of the tool that wrote it.  So the build warns of an entry that an older tool described, when this version describes its queries differently, [SQLSRC240](../diagnostics.md#sqlsrc240), and `describe` describes its query again.  If one branch updated the tool and the other changed a query or its logical database, git reports a conflict in the sidecar.
 
 **After a merge that brings together a schema change and work described against the older schema:**
 
@@ -108,7 +108,7 @@ If you have already taken one side of the conflict, skip step 2.  In step 3, run
 - **The default of one of the tokens of the query.**
 - **The names of a [`-- variable:` marker](parameters.md#variable-marker) of the query**, since they take names out of its query parameters.  Their order and spelling count too.
 - **The dialect of the query, or its [logical database](connections.md#connections).**
-- **The version of the tool.**  Each entry keeps the version that wrote it, and the tool describes again an entry that another version wrote.  So the tool describes again the whole of a sidecar that another version wrote.  Until it does, the build warns of it ([SQLSRC240](../diagnostics.md#sqlsrc240)).
+- **A release that describes the queries of a database differently.**  The tool describes again the entries of that database that an earlier version described.  Until it does, the build warns of them ([SQLSRC240](../diagnostics.md#sqlsrc240)).
 
 The tool cannot see a change to the schema.  So it skips a query whose SQL is as it was, even when its table changed.  That is what `--force` is for.
 

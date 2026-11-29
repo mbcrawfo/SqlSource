@@ -16,27 +16,40 @@ public sealed class SidecarFileChecksTests
 {
     private const string Path = "/app/Users.sql.json";
 
-    // A sidecar of this format with an entry of each version, GetUser and ListUsers, read as the generator reads it.
-    private static SidecarFile FileOf(string toolVersion, string getUser, string listUsers) =>
+    // A sidecar of this format whose file and entries are of the given tool versions, with GetUser and ListUsers of the
+    // given revisions, read as the generator reads it.
+    private static SidecarFile FileOf(
+        string toolVersion,
+        string getUserToolVersion,
+        int getUser,
+        int listUsers,
+        string engine = "postgres"
+    ) =>
+        FileOfText(
+            SidecarWriter.Write(
+                new Sidecar(
+                    SidecarFormat.Version,
+                    toolVersion,
+                    new EquatableArray<SidecarEntry>([
+                        TestSidecars.Entry(
+                            "GetUser",
+                            engine: engine,
+                            toolVersion: getUserToolVersion,
+                            describerRevision: getUser
+                        ),
+                        TestSidecars.Entry("ListUsers", engine: engine, describerRevision: listUsers),
+                    ])
+                )
+            )
+        );
+
+    private static SidecarFile FileOfText(string text) =>
         SidecarFileReader.Read(
-            new SidecarInput(
-                new InMemoryAdditionalText(
-                    Path,
-                    SidecarWriter.Write(
-                        new Sidecar(
-                            SidecarFormat.Version,
-                            toolVersion,
-                            new EquatableArray<SidecarEntry>([
-                                TestSidecars.Entry("GetUser", toolVersion: getUser),
-                                TestSidecars.Entry("ListUsers", toolVersion: listUsers),
-                            ])
-                        )
-                    )
-                ),
-                "app/Users.sql"
-            ),
+            new SidecarInput(new InMemoryAdditionalText(Path, text), "app/Users.sql"),
             TestContext.Current.CancellationToken
         );
+
+    private static int Current => DescriberRevisions.Postgres;
 
     private static (Sidecar? Sidecar, ImmutableArray<DiagnosticInfo> Diagnostics) Check(SidecarFile file)
     {
@@ -46,9 +59,9 @@ public sealed class SidecarFileChecksTests
     }
 
     [Fact]
-    public void Read_FileAndEntriesOfThisTool_DoesNotWarn()
+    public void Read_EntriesOfTheCurrentRevision_DoesNotWarn()
     {
-        var file = FileOf(PackageVersion.Prefix, PackageVersion.Prefix, PackageVersion.Prefix);
+        var file = FileOf(PackageVersion.Prefix, PackageVersion.Prefix, Current, Current);
 
         var (sidecar, diagnostics) = Check(file);
 
@@ -56,11 +69,23 @@ public sealed class SidecarFileChecksTests
         sidecar.ShouldBe(file.Result.Sidecar);
     }
 
-    // What a git merge can leave: a file of this tool that holds an entry of another.
+    // A release that describes as the last does needs no new sidecar, whatever its tool version.
     [Fact]
-    public void Read_OneEntryOfAnotherTool_WarnsSqlsrc240AtItsKey()
+    public void Read_OtherToolVersionsOfTheCurrentRevision_DoesNotWarn()
     {
-        var file = FileOf(PackageVersion.Prefix, PackageVersion.Prefix, "0.0.1");
+        var file = FileOf("99.0.0", "99.0.0", Current, Current);
+
+        var (sidecar, diagnostics) = Check(file);
+
+        diagnostics.ShouldBeEmpty();
+        sidecar.ShouldNotBeNull().ShouldBe(file.Result.Sidecar);
+    }
+
+    // What a git merge can leave: a file of this release that holds an entry of an earlier one.
+    [Fact]
+    public void Read_OneEntryOfALowerRevision_WarnsSqlsrc240AtItsKey()
+    {
+        var file = FileOf(PackageVersion.Prefix, PackageVersion.Prefix, Current, Current - 1);
 
         var (sidecar, diagnostics) = Check(file);
 
@@ -68,19 +93,21 @@ public sealed class SidecarFileChecksTests
             .ShouldHaveSingleItem()
             .ShouldBe(
                 DiagnosticInfo.Create(
-                    SqlDiagnostics.SidecarToolVersionDiffers,
+                    SqlDiagnostics.SidecarEntryDescribedEarlier,
                     file.EntryLocations[1],
-                    "0.0.1",
-                    PackageVersion.Prefix
+                    "ListUsers",
+                    PackageVersion.Prefix,
+                    PackageVersion.Prefix,
+                    "postgres"
                 )
             );
         sidecar.ShouldNotBeNull().ShouldBe(file.Result.Sidecar);
     }
 
     [Fact]
-    public void Read_TwoEntriesOfAnotherTool_WarnsOnceAtTheFirst()
+    public void Read_TwoEntriesOfALowerRevision_WarnsOnceAtTheFirst()
     {
-        var file = FileOf(PackageVersion.Prefix, "0.0.1", "0.0.2");
+        var file = FileOf(PackageVersion.Prefix, "0.0.1", Current - 1, Current - 1);
 
         var (sidecar, diagnostics) = Check(file);
 
@@ -88,45 +115,57 @@ public sealed class SidecarFileChecksTests
             .ShouldHaveSingleItem()
             .ShouldBe(
                 DiagnosticInfo.Create(
-                    SqlDiagnostics.SidecarToolVersionDiffers,
+                    SqlDiagnostics.SidecarEntryDescribedEarlier,
                     file.EntryLocations[0],
+                    "GetUser",
                     "0.0.1",
-                    PackageVersion.Prefix
+                    PackageVersion.Prefix,
+                    "postgres"
                 )
             );
         _ = sidecar.ShouldNotBeNull();
     }
 
     [Fact]
-    public void Read_FileAndEntryOfAnotherTool_WarnsOnceAtTheStart()
+    public void Read_EntryOfAHigherRevision_DoesNotWarn()
     {
-        var file = FileOf("0.0.1", PackageVersion.Prefix, "0.0.2");
-
-        var (sidecar, diagnostics) = Check(file);
-
-        diagnostics
-            .ShouldHaveSingleItem()
-            .ShouldBe(
-                DiagnosticInfo.Create(
-                    SqlDiagnostics.SidecarToolVersionDiffers,
-                    file.Start,
-                    "0.0.1",
-                    PackageVersion.Prefix
-                )
-            );
-        sidecar.ShouldNotBeNull().ShouldBe(file.Result.Sidecar);
-    }
-
-    // The build compares the prefix alone, as it does the file's.
-    [Fact]
-    public void Read_EntryVersionWithSuffix_DoesNotWarn()
-    {
-        var file = FileOf(PackageVersion.Prefix, PackageVersion.Prefix, PackageVersion.Prefix + "-dev");
+        var file = FileOf(PackageVersion.Prefix, PackageVersion.Prefix, Current + 1, Current);
 
         var (sidecar, diagnostics) = Check(file);
 
         diagnostics.ShouldBeEmpty();
-        sidecar.ShouldNotBeNull().ShouldBe(file.Result.Sidecar);
+        _ = sidecar.ShouldNotBeNull();
+    }
+
+    // A file without the key is read as the revision before the key.
+    [Fact]
+    public void Read_EntryWithoutTheRevisionKey_DoesNotWarn()
+    {
+        var text = SidecarWriter.Write(
+            new Sidecar(
+                SidecarFormat.Version,
+                PackageVersion.Prefix,
+                new EquatableArray<SidecarEntry>([TestSidecars.Entry("GetUser")])
+            )
+        );
+        var without = text.Replace("\"describerRevision\": 1,", "", StringComparison.Ordinal);
+        without.ShouldNotBe(text);
+
+        var (sidecar, diagnostics) = Check(FileOfText(without));
+
+        diagnostics.ShouldBeEmpty();
+        _ = sidecar.ShouldNotBeNull();
+    }
+
+    [Fact]
+    public void Read_EntryOfAnUnknownEngine_DoesNotWarn()
+    {
+        var file = FileOf(PackageVersion.Prefix, PackageVersion.Prefix, 0, 0, engine: "oracle");
+
+        var (sidecar, diagnostics) = Check(file);
+
+        diagnostics.ShouldBeEmpty();
+        _ = sidecar.ShouldNotBeNull();
     }
 
     // The kind is passed as its number, since the enum is internal and a test method is public.

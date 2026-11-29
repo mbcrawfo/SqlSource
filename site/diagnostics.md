@@ -3676,29 +3676,24 @@ See: [Sidecar files](reference/sidecars.md#sidecar-files)
 
 ## SQLSRC240
 
-**Sidecar was written by another version of the tool**
+**Sidecar entry was described by an earlier version of SqlSource**
 
 Reported by: the build.
 
-The sidecar, or an entry of it, was written by a version of the `sqlsource` tool other than the version of the `SqlSource` package that the project uses.  The sidecar is read and used all the same, since its format is the one that this package reads.
+An entry of the sidecar was described by an earlier version of `sqlsource`, and the version of the `SqlSource` package that the project uses describes the queries of that database differently.  The entry is read and used all the same, since its format is the one that this package reads, but the generated code may differ from what the new version would give.  The message names the entry, the version that described it and the database.
 
-The package and the tool share a version.  So the tool and the package reference are out of step, or the package was updated and the sidecars were not written again.  The suffix of a version, such as `-dev` in `0.1.0-dev`, is not compared.
+This appears after the package is updated to a release that describes the queries of a database differently, and after a git merge that brings in an entry that an earlier version described.  A release that describes as the one before it gives no warning, so most updates of the package need no new sidecar.
 
-Each entry of a sidecar records the version that wrote it.  So a git merge can bring an entry of an older version into a sidecar that this version wrote.  The warning for such an entry is at the key of its query, with the version of the entry in the message.
-
-A sidecar gets one warning, however many of its entries are of another version:
-
-- at its start, when the sidecar itself was written by another version;
-- otherwise, at the first such entry.
+The warning is at the key of the entry's query, in the sidecar.  A sidecar gets one warning, however many of its entries were described by an earlier version: it names the first.
 
 ```console
-/work/App/Queries/Users.sql.json(1,1): warning SQLSRC240: The sidecar was written by sqlsource 0.1.0, and this project uses SqlSource 0.2.0.  Bring the tool and the package to one version, and run 'sqlsource describe'.
+/work/App/Queries/Users.sql.json(7,5): warning SQLSRC240: The entry of 'GetUser' was described by sqlsource 0.1.0, and SqlSource 0.2.0 describes postgres queries differently.  Run 'sqlsource describe' with sqlsource 0.2.0.
 ```
 
 **Fix:**
 
-1. Update the tool or the package, so that both have one version.
-2. Run `dotnet sqlsource describe`.  The tool describes again every entry that another version wrote.
+1. Update the tool to the version of the package, so that both have one version.
+2. Run `dotnet sqlsource describe`.  The tool describes again every entry that an earlier version described.
 3. Commit the sidecars.
 
 This is a warning, so that a build goes on while the sidecars are written again.  A project can list it in `NoWarn` to hide it.  A project that sets `TreatWarningsAsErrors` can list it in `WarningsNotAsErrors` to keep it a warning:
