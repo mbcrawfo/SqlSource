@@ -722,7 +722,8 @@ public sealed partial class BuildFileTests
     // MSBuild puts metadata into an expression as text, before it reads the expression.  A path with a quote in it,
     // as the fixture OddPaths has, would end a quoted argument early, and the whole expression would be the value.
     // The one exception is the escaped folder of each NuGet fallback folder, which the architecture page lists among
-    // the fallback folders' limits: a name with a quote or a comma in it is left out of the build's folders.
+    // the fallback folders' limits: a name with an unpaired double quote or backquote, or a comma, is left out of the
+    // build's folders.
     [Fact]
     public void Targets_ItemMetadata_IsNeverTheArgumentOfAPropertyFunction() =>
         Values(Targets)
