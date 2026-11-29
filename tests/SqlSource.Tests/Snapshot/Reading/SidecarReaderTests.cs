@@ -340,6 +340,13 @@ public sealed class SidecarReaderTests
             .Queries[0]
             .DescriberRevision.ShouldBe(7);
 
+    // Below the schema's minimum, the reader keeps the value as written.
+    [Fact]
+    public void Read_NegativeDescriberRevision_ReadsItAsWritten() =>
+        ShouldBeRead(Change("'hash': 'h', ", "'hash': 'h', 'describerRevision': -1, "))
+            .Queries[0]
+            .DescriberRevision.ShouldBe(-1);
+
     [Fact]
     public void Read_DescriberRevisionNull_IsWrongType() =>
         ShouldBeMalformed(

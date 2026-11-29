@@ -74,7 +74,12 @@ public sealed class EntryBuilderTests : IDisposable
     [InlineData(SidecarValues.Engine.SqlServer)]
     public void Build_Entry_HasTheRevisionOfItsEngine(string engine)
     {
-        var dialect = engine == SidecarValues.Engine.Postgres ? SqlDialect.PostgreSql : SqlDialect.SqlServer;
+        var dialect = engine switch
+        {
+            SidecarValues.Engine.Postgres => SqlDialect.PostgreSql,
+            SidecarValues.Engine.SqlServer => SqlDialect.SqlServer,
+            _ => throw new ArgumentOutOfRangeException(nameof(engine), engine, null),
+        };
         var query = Plans.Query(_folder, "-- name: A\nSELECT 1;\n");
 
         var entry = EntryBuilder.Build(query, dialect, "Billing", Server, FakeDescriber.NoRows);
