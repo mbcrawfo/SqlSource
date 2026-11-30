@@ -86,11 +86,13 @@ internal static class BatchesScenarios
         "InsertConvertedNote",
         "InsertConvertedNoteNoTransaction",
         "InsertNoteThenOther",
+        "InsertNoteCallerOpens",
     ];
 
     private static readonly string[] RepositoryCopies =
     [
         "InsertNoteInRepository",
+        "InsertNoteInRepositoryCallerOpens",
         "InsertNoteSerializableInRepository",
         "InsertNoteDefaultLevelInRepository",
     ];

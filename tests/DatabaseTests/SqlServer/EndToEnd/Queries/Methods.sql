@@ -401,3 +401,17 @@ USING (
     ON a.id = s.id
 WHEN MATCHED THEN UPDATE SET status = @status
 OUTPUT $action AS change, INSERTED.id;
+
+-- name: TouchAccountCallerOpens
+-- summary: TouchAccount under open-connection=off.
+-- generator: open-connection=off
+UPDATE dbo.accounts
+SET status = status
+WHERE id = @accountId;
+
+-- name: TouchAccountCallerOpensSync
+-- summary: TouchAccount under open-connection=off, by a synchronous method.
+-- generator: open-connection=off method-type=sync
+UPDATE dbo.accounts
+SET status = status
+WHERE id = @accountId;

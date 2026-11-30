@@ -2082,6 +2082,52 @@
           "computed": false
         }
       ]
+    },
+    "TouchAccountCallerOpens": {
+      "hash": "8fc648e5dfd45078b70cac7c3fa1912e2f5d920c1de561c3c95465848cd0d09a",
+      "describerRevision": 1,
+      "toolVersion": "0.2.2",
+      "database": "app",
+      "engine": "mssql",
+      "serverVersion": "17.0.5015.4",
+      "resultKind": "none",
+      "parameters": [
+        {
+          "name": "accountId",
+          "ordinal": 0,
+          "type": {
+            "name": "int",
+            "maxLength": 4,
+            "precision": 10,
+            "scale": 0
+          },
+          "nullable": null,
+          "typeSource": "inferred"
+        }
+      ]
+    },
+    "TouchAccountCallerOpensSync": {
+      "hash": "8fc648e5dfd45078b70cac7c3fa1912e2f5d920c1de561c3c95465848cd0d09a",
+      "describerRevision": 1,
+      "toolVersion": "0.2.2",
+      "database": "app",
+      "engine": "mssql",
+      "serverVersion": "17.0.5015.4",
+      "resultKind": "none",
+      "parameters": [
+        {
+          "name": "accountId",
+          "ordinal": 0,
+          "type": {
+            "name": "int",
+            "maxLength": 4,
+            "precision": 10,
+            "scale": 0
+          },
+          "nullable": null,
+          "typeSource": "inferred"
+        }
+      ]
     }
   }
 }
