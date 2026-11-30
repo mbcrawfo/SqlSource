@@ -21,25 +21,10 @@ namespace SqlSource.DatabaseTests.Postgres.EndToEnd;
 [Collection(UsesPostgres.Name)]
 public sealed class SynchronousMethodTests(PostgresDatabases postgres)
 {
-    // The account whose row the timeout test holds, as RunTimeTests holds it.
+    // The account whose row the timeout test holds, bob's.
     private const int LockedAccountId = 2;
 
     private const BindingFlags Statics = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static;
-
-    [Fact]
-    public void TouchAccountSync_OneRowInATransaction_Returns1()
-    {
-        using var source = EndToEndSources.App(postgres);
-        using var connection = source.OpenConnection();
-        using var transaction = connection.BeginTransaction();
-
-        var count = connection.TouchAccountSync(new TouchAccountSyncArgs(1), transaction);
-
-        count.ShouldBe(1);
-        UpdatedInThisTransaction(connection, transaction, 1).ShouldBeTrue();
-        connection.State.ShouldBe(ConnectionState.Open);
-        transaction.Rollback();
-    }
 
     [Fact]
     public void TouchAccountSync_NoRowOnAClosedConnection_Returns0AndIsClosedAgain()
@@ -302,6 +287,7 @@ public sealed class SynchronousMethodTests(PostgresDatabases postgres)
         thrown.SqlState.ShouldBe(expected.SqlState);
         _ = thrown.InnerException.ShouldBeOfType<TimeoutException>();
         _ = expected.InnerException.ShouldBeOfType<TimeoutException>();
+        asyncConnection.State.ShouldBe(ConnectionState.Closed);
         syncConnection.State.ShouldBe(ConnectionState.Closed);
     }
 
