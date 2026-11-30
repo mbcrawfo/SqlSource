@@ -11,7 +11,8 @@ namespace SqlSource.DatabaseTests.Postgres.SyncAsync.Scenarios;
 // on a copy of the seed and the reads on the seed.  A collection method runs with no items, with one full chunk, with a
 // second chunk of one item, with a failure in its second chunk, and in the caller's transaction; an insert's failure is
 // item 1,500 repeating the first item's id, and a read's, which no input can make fail on the server, a null item.  The
-// repository's methods, InsertNoteInRepository, are BatchQueries' own, on the connection the scenario gives.
+// repository's methods, InsertNoteInRepository and InsertNoteInRepositoryCallerOpens, are BatchQueries' own, on the
+// connection the scenario gives.
 internal static class BatchesScenarios
 {
     // The size of a chunk, the generator's constant.
@@ -50,6 +51,7 @@ internal static class BatchesScenarios
         "InsertNoteRepeatableRead",
         "InsertNoteNoTransaction",
         "InsertNoteAfterLock",
+        "InsertNoteCallerOpens",
     ];
 
     private static readonly HashSet<string> NoRowCountOf = ["InsertNoteRowCount", "InsertNoteQuietly"];
@@ -70,9 +72,12 @@ internal static class BatchesScenarios
                 }
             }
 
-            foreach (var scenario in InsertScenarios(typeof(BatchQueries), "InsertNoteInRepository", Repository))
+            foreach (var method in new[] { "InsertNoteInRepository", "InsertNoteInRepositoryCallerOpens" })
             {
-                yield return scenario;
+                foreach (var scenario in InsertScenarios(typeof(BatchQueries), method, Repository))
+                {
+                    yield return scenario;
+                }
             }
 
             // An item with no row, which a one query refuses, rolls back the item before it.

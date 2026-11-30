@@ -72,6 +72,15 @@ public sealed class VariantCopyTests
     [InlineData("Repository.sql", "GetNote", "GetNoteBoth")]
     [InlineData("Repository.sql", "ListNotes", "ListNotesSync")]
     [InlineData("Repository.sql", "TouchNote", "TouchNoteSync")]
+    [InlineData("Methods.sql", "TouchAccount", "TouchAccountCallerOpens")]
+    [InlineData("Methods.sql", "TouchAccount", "TouchAccountCallerOpensSync")]
+    [InlineData("Streaming.sql", "StreamAccounts", "StreamAccountsCallerOpens")]
+    [InlineData("Batches.sql", "InsertNote", "InsertNoteCallerOpens")]
+    [InlineData("Batches.sql", "InsertNote", "InsertNoteCallerOpensSync")]
+    [InlineData("Batches.sql", "InsertNoteInRepository", "InsertNoteInRepositoryCallerOpens")]
+    [InlineData("Repository.sql", "GetNote", "GetNoteCallerOpens")]
+    [InlineData("Repository.sql", "GetNote", "GetNoteCallerOpensSync")]
+    [InlineData("Repository.sql", "ListNotes", "ListNotesCallerOpens")]
     public void Copy_CommittedEntry_HasTheHashOfItsOriginal(string file, string original, string copy) =>
         VariantCopies.ShouldShareHash(RepositoryPaths.EndToEndQueries, file, original, copy);
 }

@@ -83,3 +83,13 @@ UNION ALL
     name
 FROM accounts
 WHERE id = 1);
+
+-- name: StreamAccountsCallerOpens
+-- summary: StreamAccounts under open-connection=off.
+-- generator: open-connection=off
+-- output-model: CollectedAccount
+SELECT
+    id,
+    name
+FROM accounts
+ORDER BY id;
