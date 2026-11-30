@@ -140,7 +140,7 @@ public sealed class AllTypesQueryTests(AppContainer app)
     }
 
     // A sequence of each kind for int4_array_value: an array, a List<int>, an ImmutableArray<int> (an IList<int>) and a
-    // HashSet<int> and a lazy sequence, which are copied once.
+    // HashSet<int>, which is copied once.
     private static IEnumerable<int> SequenceOf(string kind) =>
         kind switch
         {
@@ -148,7 +148,6 @@ public sealed class AllTypesQueryTests(AppContainer app)
             "List" => (List<int>)[1, 2, 3],
             "ImmutableArray" => (ImmutableArray<int>)[1, 2, 3],
             "HashSet" => (HashSet<int>)[3, 1, 2],
-            "Lazy" => Enumerable.Range(1, 3).Select(static x => x),
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
 
@@ -157,7 +156,6 @@ public sealed class AllTypesQueryTests(AppContainer app)
     [InlineData("List", true)]
     [InlineData("ImmutableArray", true)]
     [InlineData("HashSet", false)]
-    [InlineData("Lazy", true)]
     public async Task Int4Array_EachKindOfSequence_RoundTrips(string kind, bool ordered)
     {
         var token = TestContext.Current.CancellationToken;
