@@ -463,7 +463,7 @@ These keys take a name or a word:
 
 `generatorParameters` takes one word in each element, in any case.  The word is one of these:
 
-- A generator parameter, alone or followed by `=on`, `=off` or `=default`.  The generator parameters are `keep-comments`, `token-validation`, `sort-input`, `sort-output`, `table-models`, `async-method-suffix`, `array-pool`, `list-padding`, `collection-method`, `transaction` and `method-type`.
+- A generator parameter, alone or followed by `=on`, `=off` or `=default`.  The generator parameters are `keep-comments`, `token-validation`, `sort-input`, `sort-output`, `table-models`, `async-method-suffix`, `array-pool`, `list-padding`, `collection-method`, `transaction`, `method-type` and `open-connection`.
 - `default` alone.
 
 `transaction` also takes the words of an isolation level.  `method-type` takes only `=async`, `=sync`, `=both` or `=default`.
@@ -1398,7 +1398,7 @@ A `-- generator:` marker holds a word whose name is not a generator parameter.  
 
 A word is one of these:
 
-- A generator parameter, alone or followed by `=on`, `=off` or `=default`.  The generator parameters are `keep-comments`, `token-validation`, `sort-input`, `sort-output`, `table-models`, `async-method-suffix`, `array-pool`, `list-padding`, `collection-method`, `transaction` and `method-type`.
+- A generator parameter, alone or followed by `=on`, `=off` or `=default`.  The generator parameters are `keep-comments`, `token-validation`, `sort-input`, `sort-output`, `table-models`, `async-method-suffix`, `array-pool`, `list-padding`, `collection-method`, `transaction`, `method-type` and `open-connection`.
 - `default` alone.
 
 `transaction` also takes `read-uncommitted`, `read-committed`, `repeatable-read`, `serializable` and `snapshot`.  `method-type` takes only `=async`, `=sync`, `=both` and `=default`.

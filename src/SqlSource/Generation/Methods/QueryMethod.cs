@@ -70,6 +70,12 @@ internal sealed record QueryMethod(
     public ConnectionSource? Source { get; init; }
 
     /// <summary>
+    /// Whether the method opens a connection that the user's code supplies when it is closed, and closes it again:
+    /// false under <c>open-connection=off</c>.  It is the resolved setting, whatever gives the method its connection.
+    /// </summary>
+    public bool OpensConnection { get; init; } = true;
+
+    /// <summary>
     /// How the method runs its query once for each item of a collection, in batches, when it is the collection method
     /// of a query: the query's method with this set, placed right after it.  Null for the query's own method.  A
     /// type's methods may then hold two of one name, the query method and its collection method, so a consumer of
