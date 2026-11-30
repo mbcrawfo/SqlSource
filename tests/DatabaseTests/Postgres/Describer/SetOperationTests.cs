@@ -268,17 +268,13 @@ public sealed class SetOperationTests(PostgresDatabases postgres)
     // UNION ALL of branches whose names cross the union's: the first names the columns label and note, the second
     // scan "*SELECT* 2" prints its own note and label, in the branch's place order.  It is an Append whose second
     // member is that scan, which the walk follows by place only as a flagged member of 14's SetOp: here it follows
-    // nothing, on either major, and no column is read by its name.  The third query would read column 1 (note) as
+    // nothing, on either major, and no column is read by its name.  The second query would read column 1 (note) as
     // the NOT NULL name if the names were followed; the server returns NULL there.
     [Theory]
     [InlineData(
         "SELECT o.note AS label, o.note AS note FROM orders o "
             + "UNION ALL SELECT u.name AS note, u.email AS label FROM users u",
-        0
-    )]
-    [InlineData(
-        "SELECT o.note AS label, o.note AS note FROM orders o "
-            + "UNION ALL SELECT u.name AS note, u.email AS label FROM users u",
+        0,
         1
     )]
     [InlineData(
@@ -286,10 +282,17 @@ public sealed class SetOperationTests(PostgresDatabases postgres)
             + "UNION ALL SELECT u.name AS note, u.email AS label FROM users u",
         1
     )]
-    public async Task DescribeAsync_UnionAllWhoseBranchNamesCrossThePlaces_StaysUnknown(string sql, int column)
+    public async Task DescribeAsync_UnionAllWhoseBranchNamesCrossThePlaces_StaysUnknown(
+        string sql,
+        params int[] columns
+    )
     {
         (await WalkedAsync(sql)).ShouldBe([UnknownNoOrigin, UnknownNoOrigin]);
-        (await ReturnsNullAsync(Rows, sql, column)).ShouldBeTrue();
+
+        foreach (var column in columns)
+        {
+            (await ReturnsNullAsync(Rows, sql, column)).ShouldBeTrue($"column {column}");
+        }
     }
 
     // A subquery in FROM over an EXCEPT, read in another order than its columns: the root is the user's Subquery Scan
