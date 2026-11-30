@@ -196,9 +196,9 @@ public sealed class NetTopologySuiteQueryTests(GisContainer gis)
         polygon.PolygonValue.ShouldBeNull();
     }
 
-    // A sequence that is no IList, from LINQ, as the array parameter: it is copied once on its way to the server, so its
-    // selector runs once for each of its two elements, and the elements come back as they were, a NULL one and its SRID
-    // included.
+    // A sequence that is no IList, from LINQ, as the array parameter: it is copied once on its way to the server, so
+    // its selector runs once for each of its two elements, and the elements come back as they were, a NULL one and its
+    // SRID included.
     [Fact]
     public async Task InsertSpatialValues_GeometryArrayLazySequence_RoundTrips()
     {
