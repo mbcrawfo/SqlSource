@@ -117,28 +117,43 @@ internal static class CommandWriter
         _ = spelling.AppendToken(builder, MethodArguments.CancellationToken, afterArgument: false);
         _ = spelling.AppendCallEnd(builder).Append(";\n");
         QueryMethodWriter.AppendEnd(builder, indent);
-        _ = builder.Append('\n').Append(indent).Append("try\n").Append(indent).Append("{\n");
+        _ = builder.Append('\n');
+        AppendTry(builder, indent);
     }
 
-    // The end of AppendOpen's try, and its finally, which closes the connection when the method opened it, after a
-    // collection method that restores the session's isolation level has restored it.
+    // The start of the try that AppendClose ends.
+    internal static void AppendTry(StringBuilder builder, string indent) =>
+        _ = builder.Append(indent).Append("try\n").Append(indent).Append("{\n");
+
+    // The end of AppendTry's try, and its finally, which closes the connection when the method opened it, after a
+    // collection method that restores the session's isolation level has restored it.  A collection method that requires
+    // an open connection has the try for the restore alone.
     internal static void AppendClose(in QueryMethodContext context, string indent)
     {
         var builder = context.Builder;
         var locals = context.Locals;
         var blockIndent = GeneratedText.Deeper(indent);
         _ = builder.Append(indent).Append("}\n").Append(indent).Append("finally\n").Append(indent).Append("{\n");
-        if (context.Capabilities.Has(ExecutionCapabilities.RestoresSessionIsolation))
+        var restoresIsolation = context.Capabilities.Has(ExecutionCapabilities.RestoresSessionIsolation);
+        if (restoresIsolation)
         {
             ExecutionCapabilityWriter.AppendIsolationLevelRestore(in context, blockIndent);
-            _ = builder.Append('\n');
         }
 
-        QueryMethodWriter.AppendIf(builder, blockIndent, locals.WasClosed);
-        _ = builder.Append(blockIndent).Append(GeneratedText.Indent);
-        _ = context.Spelling.AppendCallStart(builder, locals.Connection, DriverCall.Close);
-        _ = context.Spelling.AppendCallEnd(builder).Append(";\n");
-        QueryMethodWriter.AppendEnd(builder, blockIndent);
+        if (!context.Method.RequiresOpenConnection)
+        {
+            if (restoresIsolation)
+            {
+                _ = builder.Append('\n');
+            }
+
+            QueryMethodWriter.AppendIf(builder, blockIndent, locals.WasClosed);
+            _ = builder.Append(blockIndent).Append(GeneratedText.Indent);
+            _ = context.Spelling.AppendCallStart(builder, locals.Connection, DriverCall.Close);
+            _ = context.Spelling.AppendCallEnd(builder).Append(";\n");
+            QueryMethodWriter.AppendEnd(builder, blockIndent);
+        }
+
         QueryMethodWriter.AppendEnd(builder, indent);
     }
 
