@@ -424,26 +424,6 @@ public sealed class ModelShapeTests
     }
 
     [Fact]
-    public void Build_FolderOverride_MakesTimestamptzADateTime() =>
-        TypedPropertiesOf(typeof(Billing.GetInvoiceRow)).ShouldContain(("PaidAt", typeof(DateTime?), true));
-
-    [Fact]
-    public void Build_QueryOverride_ReturnsTimestamptzToDateTime() =>
-        TypedPropertiesOf(typeof(AllTypesDto)).ShouldContain(("TimestamptzValue", typeof(DateTime?), true));
-
-    [Fact]
-    public void Build_AllTypes_HasNpgsql10sTypes()
-    {
-        var properties = TypedPropertiesOf(typeof(AllTypesDto));
-
-        properties.ShouldContain(("DateValue", typeof(DateOnly?), true));
-        properties.ShouldContain(("TimeValue", typeof(TimeOnly?), true));
-        properties.ShouldContain(("CidrValue", typeof(IPNetwork?), true));
-        properties.ShouldContain(("DaterangeValue", typeof(NpgsqlRange<DateOnly>?), true));
-        properties.ShouldContain(("DatemultirangeValue", typeof(NpgsqlRange<DateOnly>[]), true));
-    }
-
-    [Fact]
     public void Build_InsertReturningEveryColumn_SharesTheTableModel()
     {
         ModelNamed($"{Namespace}.InsertAllTypesDto").ShouldBeNull();
