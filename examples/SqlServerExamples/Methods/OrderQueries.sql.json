@@ -320,6 +320,29 @@
           "computed": false
         }
       ]
+    },
+    "ShipOrder": {
+      "hash": "69c0a2c0ceb6529c13c7ab681798e3651d78a4de4b0d7c79fc6a967aaeff8e08",
+      "describerRevision": 1,
+      "toolVersion": "0.2.2",
+      "database": "mssql",
+      "engine": "mssql",
+      "serverVersion": "17.0.5015.4",
+      "resultKind": "none",
+      "parameters": [
+        {
+          "name": "orderId",
+          "ordinal": 0,
+          "type": {
+            "name": "int",
+            "maxLength": 4,
+            "precision": 10,
+            "scale": 0
+          },
+          "nullable": null,
+          "typeSource": "inferred"
+        }
+      ]
     }
   }
 }

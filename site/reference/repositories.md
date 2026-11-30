@@ -219,6 +219,7 @@ The [collection method](collection-methods.md#collection-methods) of the query f
   - a connection that a data source opens, `OpenConnection`;
   - the connection that a marked method returns, opened when it is closed, and disposed, with `default` for a method that takes a `CancellationToken`;
   - a borrowed connection, opened when it is closed, and closed again.
+- **Under [`open-connection=off`](generator-parameters.md#gp-open-connection), it opens neither of the last two.**  It throws if the connection is not open.
 - **A connection string, a data source, a connection and a method that returns a `DbConnection` serve both kinds of method.**
 - **A method that returns a `Task` or `ValueTask` of a connection serves asynchronous methods alone.**
 - **If such a method is the only member that gives the database of the query its connection, a query that would get a synchronous method is [SQLSRC299](../diagnostics.md#sqlsrc299).**  It is an error at the name of the query.
