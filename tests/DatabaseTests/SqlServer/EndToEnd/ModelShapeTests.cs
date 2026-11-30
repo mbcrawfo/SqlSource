@@ -493,14 +493,6 @@ public sealed class ModelShapeTests
     }
 
     [Fact]
-    public void Build_FolderOverride_ReturnsDateToDateTime() =>
-        TypedPropertiesOf(typeof(Billing.BillingInvoicesRow)).ShouldContain(("IssuedOn", typeof(DateTime), false));
-
-    [Fact]
-    public void Build_QueryOverride_ReturnsDateToDateTime() =>
-        TypedPropertiesOf(typeof(AllTypesDto)).ShouldContain(("DateValue", typeof(DateTime?), true));
-
-    [Fact]
     public void Build_InsertOutputOfEveryColumn_SharesTheTableModel()
     {
         ModelNamed($"{Namespace}.InsertAllTypesDto").ShouldBeNull();

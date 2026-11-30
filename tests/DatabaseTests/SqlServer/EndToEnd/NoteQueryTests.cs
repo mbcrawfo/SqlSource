@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Data.SqlClient;
 using Shouldly;
@@ -11,15 +10,18 @@ namespace SqlSource.DatabaseTests.SqlServer.EndToEnd;
 // The queries of Queries/Notes.sql, run on the seed of "app" through the methods that NoteQueries gets: the alias type
 // dbo.Email is read and sent as the record struct Email, and the ids of the accounts and a count, by the file's column
 // types and the queries' markers, as the record structs AccountId and NoteCount, through their converters, as columns
-// and as parameters, and time is read as a TimeOnly, by the file's type override, or as a TimeSpan, by a query's.  Half
-// the reads give the method an open connection and half a closed one, which the method opens.  A write runs in a
-// transaction that is rolled back.
+// and as parameters, and time is read as a TimeOnly, by the file's type override, or as a TimeSpan, by a query's.
+// About half the reads give the method an open connection and the rest a closed one, which the method opens.  A write
+// runs in a transaction that is rolled back.
 [Collection(UsesSqlServer.Name)]
 public sealed class NoteQueryTests(SqlServerDatabases sqlServer)
 {
     // The length of dbo.Email, nvarchar(320), in characters.
     private const int EmailLength = 320;
 
+    // dbo.accounts.id and dbo.notes.account_id are AccountIds by the header's -- column: markers, dbo.notes.account_id
+    // nullable on the optional side of the join: each is read from the int that SqlClient gives, through FromDatabase,
+    // and carol's NULL is read as null, never given to it.
     [Fact]
     public async Task ListAccountNotes_AnAccountWithNoNote_HasNulls()
     {
@@ -51,26 +53,6 @@ public sealed class NoteQueryTests(SqlServerDatabases sqlServer)
             ),
             new ListAccountNotesDto(new AccountId(3), "carol", null, null, null, null, null),
         ]);
-    }
-
-    // dbo.accounts.id and dbo.notes.account_id are AccountIds by the header's -- column: markers, dbo.notes.account_id
-    // nullable on the optional side of the join: each is read from the int that SqlClient gives, through FromDatabase,
-    // and carol's NULL is read as null, never given to it.
-    [Fact]
-    public async Task ListAccountNotes_EveryRow_ReadsTheIdsAsAccountIds()
-    {
-        await using var connection = EndToEndSources.App(sqlServer);
-
-        var notes = await connection.ListAccountNotes(cancellationToken: TestContext.Current.CancellationToken);
-
-        notes
-            .Select(static note => (note.Id, note.AccountId))
-            .ShouldBe([
-                (new AccountId(1), new AccountId(1)),
-                (new AccountId(1), new AccountId(1)),
-                (new AccountId(2), new AccountId(2)),
-                (new AccountId(3), null),
-            ]);
     }
 
     // The count, an int on SQL Server, is read from the int that SqlClient gives, through NoteCount's FromDatabase, by
