@@ -415,26 +415,6 @@ public sealed class SynchronousBatchTests(PostgresDatabases postgres)
         ShouldBeInNoTransaction(connection);
     }
 
-    // The same failure under each isolation level that PostgreSQL has, each a copy of InsertNoteSerializableSync.
-    [Theory]
-    [InlineData("read committed")]
-    [InlineData("repeatable read")]
-    [InlineData("serializable")]
-    public void InsertNoteAtALevelSync_DuplicateKeyInTheSecondChunk_LeavesNothing(string level)
-    {
-        using var source = EndToEndSources.App(postgres);
-        using var connection = OpenWithTemporaryNotes(source);
-
-        var thrown = Should.Throw<CollectionItemException>(() =>
-            InsertAtLevel(connection, level, DuplicateInTheSecondChunk())
-        );
-
-        thrown.ItemIndex.ShouldBe(1200);
-        thrown.InnerException.ShouldBeOfType<PostgresException>().SqlState.ShouldBe("23505");
-        CountNotes(connection).ShouldBe(0);
-        ShouldBeInNoTransaction(connection);
-    }
-
     // The first batch runs before the null is found, as the method checks each item as it adds it to its batch, and
     // the rollback of the method's transaction takes the first batch's rows with it.
     [Fact]
