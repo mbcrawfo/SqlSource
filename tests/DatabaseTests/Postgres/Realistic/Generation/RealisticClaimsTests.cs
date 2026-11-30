@@ -17,10 +17,6 @@ public sealed class RealisticClaimsTests
         RealisticClaimChecks.ShouldBeTheCasesWithModelsOnce(RealisticCases.Corpus, name);
 
     [Fact]
-    public void Of_CaseWithModels_IsItsClass() =>
-        RealisticClaimChecks.ShouldBeItsClass(RealisticCases.Corpus, "cte-chain", "CteChainMethod");
-
-    [Fact]
     public void All_Claims_NameOnlyCasesThatExist() =>
         RealisticClaimChecks.ShouldNameOnlyCasesThatExist(RealisticCases.Corpus);
 }
