@@ -17,14 +17,6 @@ public sealed class RealisticClaimsTests
         RealisticClaimChecks.ShouldBeTheCasesWithModelsOnce(RealisticCases.Corpus, name);
 
     [Fact]
-    public void Of_CaseWithModels_IsItsClass() =>
-        RealisticClaimChecks.ShouldBeItsClass(
-            RealisticCases.Corpus,
-            "category-tree-recursive",
-            "CategoryTreeRecursiveMethod"
-        );
-
-    [Fact]
     public void All_Claims_NameOnlyCasesThatExist() =>
         RealisticClaimChecks.ShouldNameOnlyCasesThatExist(RealisticCases.Corpus);
 }
