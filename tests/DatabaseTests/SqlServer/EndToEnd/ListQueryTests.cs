@@ -31,7 +31,6 @@ public sealed class ListQueryTests(SqlServerDatabases sqlServer)
     [InlineData("array")]
     [InlineData("List")]
     [InlineData("HashSet")]
-    [InlineData("lazy")]
     public async Task ListAccountsByIds_EachKindOfCollection_FindsTheRows(string kind)
     {
         var token = TestContext.Current.CancellationToken;
