@@ -12,12 +12,13 @@ using Xunit;
 
 namespace SqlSource.DatabaseTests.Postgres.EndToEnd;
 
-// What a method does with the arguments given at run time, the transaction, the command's timeout and the token, and
-// with the connection: it opens a closed connection and closes it again, whether it returns or throws, and leaves an
-// open one open, in its transaction.  Each test reads the connection's state after the call.  A command that must
-// still be running when the test acts waits on a lock that a second connection holds until the test ends, never on a
-// timer, which a stalled runner can outlast: TouchAccount on a row held FOR UPDATE, and ListThenWait of
-// Queries/Methods.sql on an advisory lock before its last row.
+// What a method does with the arguments given at run time, the transaction and the token, and with the connection: it
+// opens a closed connection and closes it again, whether it returns or throws, and leaves an open one open, in its
+// transaction.  Each test reads the connection's state after the call.  A command that must still be running when the
+// test acts waits on a lock that a second connection holds until the test ends, never on a timer, which a stalled
+// runner can outlast: ListThenWait of Queries/Methods.sql on an advisory lock before its last row.  The command's
+// timeout is held by SynchronousMethodTests, which runs both methods of TouchAccount on a row held FOR UPDATE through
+// HoldAsync.
 [Collection(UsesPostgres.Name)]
 public sealed class RunTimeTests(PostgresDatabases postgres)
 {
@@ -28,9 +29,6 @@ public sealed class RunTimeTests(PostgresDatabases postgres)
     // The advisory lock that ListThenWait's last row waits for.  No other test takes it; BatchQueryTests takes one of
     // its own.
     private const long LastRowLock = 112;
-
-    // The account whose row the timeout test holds, as SQL Server's twin holds bob's.
-    private const int LockedAccountId = 2;
 
     // The id of the copy of all_types' row of NULLs that a refused insert would have written.
     private const int RefusedRowId = 5;
@@ -53,38 +51,6 @@ public sealed class RunTimeTests(PostgresDatabases postgres)
         during.ShouldNotBe(before);
         connection.State.ShouldBe(ConnectionState.Open);
         (await XminOfAsync(connection, null, 1, token)).ShouldBe(before);
-    }
-
-    // The update waits on the row's lock, which outlasts the test, and Npgsql cancels the command when its timeout
-    // passes, and throws.  The source has no command timeout of its own, so only the call's ends the wait.  The
-    // connection is disposed after the lock, so that a call that outlasts the wait ends before its connection does.
-    [Fact]
-    public async Task TouchAccount_RowLockedPastACommandTimeoutOfOneSecond_Throws()
-    {
-        var token = TestContext.Current.CancellationToken;
-        await using var source = EndToEndSources.AppWithoutCommandTimeout(postgres);
-        await using var connection = source.CreateConnection();
-        await using var holder = await source.OpenConnectionAsync(token);
-        await using var rowLock = await HoldAsync(
-            holder,
-            "SELECT 1 FROM accounts WHERE id = $1 FOR UPDATE",
-            LockedAccountId,
-            token
-        );
-
-        var exception = await Should.ThrowAsync<NpgsqlException>(() =>
-            Eventually.WithinAsync(
-                connection.TouchAccount(
-                    new TouchAccountArgs(LockedAccountId),
-                    commandTimeout: 1,
-                    cancellationToken: token
-                ),
-                "the update outlasted its command timeout of one second"
-            )
-        );
-
-        _ = exception.InnerException.ShouldBeOfType<TimeoutException>();
-        connection.State.ShouldBe(ConnectionState.Closed);
     }
 
     [Fact]
