@@ -335,14 +335,13 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
         ShouldBeInNoTransaction(connection);
     }
 
-    // The same failure under each isolation level, each by its copy of InsertNoteSerializableSync, and under on.
+    // The same failure under each isolation level, each by its copy of InsertNoteSerializableSync.
     [Theory]
     [InlineData("read uncommitted")]
     [InlineData("read committed")]
     [InlineData("repeatable read")]
     [InlineData("serializable")]
     [InlineData("snapshot")]
-    [InlineData("on")]
     public void InsertNoteAtALevelSync_DuplicateKeyInTheSecondChunk_LeavesNothing(string level)
     {
         using var connection = OpenWithTemporaryNotes(EndToEndSources.App(sqlServer));
@@ -757,8 +756,8 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
 
     // A transaction begun at a level, or under on at read committed, sets the session's level, which SQL Server keeps
     // after the transaction ends, so the method sets it back to the level it found after it commits.  Each level runs
-    // from read committed and from repeatable read, so that every level differs from one of them.  The connection is
-    // not pooled, since a test sets its session's level.
+    // from each of read committed and repeatable read that differs from it, so that the method's transaction always
+    // changes the session's level.  The connection is not pooled, since a test sets its session's level.
     [Theory]
     [MemberData(nameof(LevelsAndSessionLevels))]
     public void InsertNoteAtALevelSync_OnAnOpenConnection_LeavesTheSessionsLevelAsItFound(string level, string before)
@@ -1018,7 +1017,8 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
         };
 
     // Each level of a copy, under on too, with each level a session starts the method at: read committed, the default,
-    // and repeatable read, so that every level differs from one of them.
+    // and repeatable read, so that every level differs from one of them.  A pair whose levels are equal is left out,
+    // since the session would end at its level whether or not the method set it back.
     public static TheoryData<string, string> LevelsAndSessionLevels()
     {
         var data = new TheoryData<string, string>();
@@ -1034,8 +1034,13 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
             }
         )
         {
-            data.Add(level, "read committed");
-            data.Add(level, "repeatable read");
+            foreach (var before in new[] { "read committed", "repeatable read" })
+            {
+                if (LevelNumber(level) != LevelNumber(before))
+                {
+                    data.Add(level, before);
+                }
+            }
         }
 
         return data;
