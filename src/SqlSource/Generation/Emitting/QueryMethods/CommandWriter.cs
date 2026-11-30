@@ -24,21 +24,64 @@ internal static class CommandWriter
 
     // The refusal of a completed transaction when the capabilities have it, then the SQL, the opening of a closed
     // connection, the command, its parameters and its execution, and the closing of the connection in a finally, at
-    // the indent of the method's body.
+    // the indent of the method's body.  A method that requires an open connection refuses another one first, before
+    // the transaction that a connection completes when it closes, and neither opens nor closes it.
     internal static void AppendBody(in QueryMethodContext context, string indent)
     {
-        var blockIndent = GeneratedText.Deeper(indent);
+        var checksConnection = context.Method.RequiresOpenConnection && context.Arguments.TakesConnection;
+        if (checksConnection)
+        {
+            AppendConnectionCheck(in context, indent);
+        }
+
         if (context.Capabilities.Has(ExecutionCapabilities.RefusesCompletedTransaction))
         {
             ExecutionCapabilityWriter.AppendCompletedTransactionCheck(in context, indent);
         }
 
         AppendSql(in context, indent);
+        if (checksConnection)
+        {
+            AppendCommand(in context, indent);
+            AppendBindings(in context, indent);
+            RowsWriter.AppendExecution(in context, indent);
+            return;
+        }
+
+        var blockIndent = GeneratedText.Deeper(indent);
         AppendOpen(in context, indent);
         AppendCommand(in context, blockIndent);
         AppendBindings(in context, blockIndent);
         RowsWriter.AppendExecution(in context, blockIndent);
         AppendClose(in context, indent);
+    }
+
+    // The refusal of a connection that is not open, then a blank line.  Only the flag Open is tested, since a driver or
+    // a wrapper of one may add Executing or Fetching to it.
+    internal static void AppendConnectionCheck(in QueryMethodContext context, string indent)
+    {
+        var builder = context.Builder;
+        var connection = context.Locals.Connection;
+        QueryMethodWriter.AppendIf(
+            builder,
+            indent,
+            "(" + connection + ".State & global::System.Data.ConnectionState.Open) == 0"
+        );
+        _ = builder
+            .Append(indent)
+            .Append(GeneratedText.Indent)
+            .Append("throw new global::System.InvalidOperationException(")
+            .Append(
+                SymbolDisplay.FormatLiteral(
+                    "The connection given to the query '" + context.Method.QueryName + "' is not open; its state is ",
+                    quote: true
+                )
+            )
+            .Append(" + ")
+            .Append(connection)
+            .Append(".State + \".\");\n");
+        QueryMethodWriter.AppendEnd(builder, indent);
+        _ = builder.Append('\n');
     }
 
     // For a repository's method the connection from its source, then the opening of a closed connection and the start
