@@ -195,8 +195,9 @@ public sealed class NetTopologySuiteQueryTests(PostgisDatabases postgis)
         polygon.PolygonValue.ShouldBeNull();
     }
 
-    // A sequence that is no IList, from LINQ, as the array parameter: it is copied once on its way to the server, and
-    // the elements come back as they were, a NULL one and its SRID included.
+    // A sequence that is no IList, from LINQ, as the array parameter: it is copied once on its way to the server, so its
+    // selector runs once for each of its two elements, and the elements come back as they were, a NULL one and its SRID
+    // included.
     [Fact]
     public async Task InsertSpatialValues_GeometryArrayLazySequence_RoundTrips()
     {
@@ -204,11 +205,16 @@ public sealed class NetTopologySuiteQueryTests(PostgisDatabases postgis)
         await using var source = EndToEndSources.GisWithNetTopologySuite(postgis);
         await using var connection = await source.OpenConnectionAsync(token);
         await using var transaction = await connection.BeginTransactionAsync(token);
+        var selections = 0;
         var row = Nulls(103) with
         {
             GeometryArrayValue = Enumerable
                 .Range(1, 2)
-                .Select(static x => x == 1 ? Wgs84.CreatePoint(new Coordinate(x, x)) : null!)
+                .Select(x =>
+                {
+                    selections++;
+                    return x == 1 ? Wgs84.CreatePoint(new Coordinate(x, x)) : null!;
+                })
                 .Where(static _ => true),
         };
 
@@ -220,6 +226,7 @@ public sealed class NetTopologySuiteQueryTests(PostgisDatabases postgis)
         );
         await transaction.RollbackAsync(token);
 
+        selections.ShouldBe(2);
         read.GeometryArrayValue.ShouldNotBeNull()
             .Cast<object?>()
             .ShouldBe([Wgs84.CreatePoint(new Coordinate(1, 1)), null]);

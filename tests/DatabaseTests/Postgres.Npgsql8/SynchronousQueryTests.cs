@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Data;
 using Npgsql;
 using Shouldly;
@@ -31,9 +32,12 @@ public sealed class SynchronousQueryTests(AppContainer app)
     {
         using var source = NpgsqlDataSource.Create(app.ConnectionString);
         using var connection = source.CreateConnection();
+        var states = new List<ConnectionState>();
+        connection.StateChange += (_, change) => states.Add(change.CurrentState);
 
         connection.TouchAccountQuietlySync(new TouchAccountQuietlySyncArgs(99));
 
+        states.ShouldBe([ConnectionState.Open, ConnectionState.Closed]);
         connection.State.ShouldBe(ConnectionState.Closed);
     }
 
