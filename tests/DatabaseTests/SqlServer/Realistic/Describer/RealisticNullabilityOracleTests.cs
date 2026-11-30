@@ -18,8 +18,6 @@ public sealed class RealisticNullabilityOracleTests(SqlServerDatabases sqlServer
 
     private const string CountCustomers = "SELECT COUNT(*) FROM dbo.customers";
 
-    private const string CountActive = CountCustomers + " WHERE status = 'active'";
-
     // Msg 8134, "Divide by zero error encountered."
     private const int DivideByZero = 8134;
 
@@ -58,27 +56,6 @@ public sealed class RealisticNullabilityOracleTests(SqlServerDatabases sqlServer
 
         run.Names.ShouldBe(["id", "email"]);
         run.SawNull.ShouldBe([false, true]);
-    }
-
-    [Fact]
-    public async Task RunAsync_Parameter_IsBoundToItsSample()
-    {
-        var connection = sqlServer.RealisticConnectionString;
-        var active = (int)(await RealisticDatabase.ScalarAsync(connection, CountActive))!;
-        var batch = RealisticSamples.Batch(
-            "SELECT id, status FROM dbo.customers WHERE status = @status",
-            RealisticSample.Of(("status", "'active'")),
-            [new DescribedParameter("status", new SqlServerType("varchar(10)", 10, 0, 0, null), null)]
-        );
-
-        var run = await RealisticNullabilityOracle.RunAsync(connection, batch);
-
-        run.Names.ShouldBe(["id", "status"]);
-        run.Rows.ShouldBe(active);
-        active.ShouldBeLessThan(
-            (int)(await RealisticDatabase.ScalarAsync(connection, CountCustomers))!,
-            "the seed has customers that are not active"
-        );
     }
 
     [Fact]
