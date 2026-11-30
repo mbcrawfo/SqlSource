@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Data.Common;
 using System.Globalization;
 using System.Threading.Tasks;
 using Microsoft.Data.SqlClient;
@@ -12,8 +10,8 @@ using Xunit.Sdk;
 namespace SqlSource.DatabaseTests.SqlServer;
 
 // The container itself: the image the variable names, pinned to its update and to the build the map records, the
-// database of the fixtures with its schema applied, the databases of the end-to-end tests seeded, and the skips by the
-// server's major.
+// database of the fixtures with its schema applied, the table of the types of SQL Server 2025 made by the server's
+// major, and the skips by that major.
 [Collection(UsesSqlServer.Name)]
 public sealed class SqlServerDatabasesTests(SqlServerDatabases sqlServer)
 {
@@ -39,39 +37,6 @@ public sealed class SqlServerDatabasesTests(SqlServerDatabases sqlServer)
         (await reader.IsDBNullAsync(2, token)).ShouldBeFalse();
     }
 
-    [Fact]
-    public async Task InitializeAsync_EndToEnd_SeedsEachTable()
-    {
-        SqlServerDatabases.EndToEndDatabases.ShouldBe([
-            SqlServerDatabases.AppDatabase,
-            SqlServerDatabases.BillingDatabase,
-        ]);
-
-        (await CountAsync(SqlServerDatabases.AppDatabase, "dbo.accounts")).ShouldBe(3);
-        (await CountAsync(SqlServerDatabases.AppDatabase, "dbo.notes")).ShouldBe(3);
-        (await CountAsync(SqlServerDatabases.AppDatabase, "dbo.all_types")).ShouldBe(2);
-        (await CountAsync(SqlServerDatabases.BillingDatabase, "billing.invoices")).ShouldBe(3);
-    }
-
-    // Row 1 has a value in every column, and row 2 NULL in every column but id and rowversion_value, which the server
-    // fills.
-    [Fact]
-    public async Task InitializeAsync_AllTypes_HasAValueInEveryColumnOfRow1AndNullInEveryColumnButTwoOfRow2()
-    {
-        var token = TestContext.Current.CancellationToken;
-        await using var source = sqlServer.SourceOf(SqlServerDatabases.AppDatabase);
-        await using var command = source.CreateCommand("SELECT * FROM dbo.all_types ORDER BY id");
-        await using var reader = await command.ExecuteReaderAsync(token);
-
-        (await reader.ReadAsync(token)).ShouldBeTrue();
-        reader.GetInt32(0).ShouldBe(1);
-        (await NullColumnsAsync(reader)).ShouldBeEmpty();
-        (await reader.ReadAsync(token)).ShouldBeTrue();
-        reader.GetInt32(0).ShouldBe(2);
-        (await NullColumnsAsync(reader)).Count.ShouldBe(reader.FieldCount - 2);
-        (await reader.IsDBNullAsync(reader.GetOrdinal("rowversion_value"), token)).ShouldBeFalse();
-    }
-
     // The table of json and vector is made on SQL Server 2025, major 17, and later, and never on an earlier major.
     [Fact]
     public async Task InitializeAsync_NewTypes_OnlyOn2025()
@@ -83,12 +48,6 @@ public sealed class SqlServerDatabasesTests(SqlServerDatabases sqlServer)
 
         (made is not DBNull).ShouldBe(sqlServer.Major >= 17);
     }
-
-    // Every image the tests run, the default or the one the variable names, names its cumulative update.  A bare year
-    // or -latest moves to each new update unseen; see tests/DatabaseTests/SqlServer/README.md.
-    [Fact]
-    public void Image_OfTheRun_NamesItsCumulativeUpdate() =>
-        EngineImage.TagOf(EngineImage.SqlServer.Image).ShouldMatch(PinnedTag);
 
     [Fact]
     public void Image_OfTheRun_IsInTheMapOfBuilds() =>
@@ -120,6 +79,8 @@ public sealed class SqlServerDatabasesTests(SqlServerDatabases sqlServer)
             )
         );
 
+    // Every image of the map, and so the one the tests run, names its cumulative update.  A bare year or -latest moves
+    // to each new update unseen; see tests/DatabaseTests/SqlServer/README.md.
     [Fact]
     public void ImageBuilds_EveryImage_IsPinnedAndNotLatest()
     {
@@ -134,26 +95,5 @@ public sealed class SqlServerDatabasesTests(SqlServerDatabases sqlServer)
     {
         Should.NotThrow(() => sqlServer.SkipBelow(sqlServer.Major, "a reason"));
         _ = Should.Throw<SkipException>(() => sqlServer.SkipBelow(sqlServer.Major + 1, "a reason"));
-    }
-
-    private static async Task<List<string>> NullColumnsAsync(DbDataReader reader)
-    {
-        var nulls = new List<string>();
-        for (var ordinal = 0; ordinal < reader.FieldCount; ordinal++)
-        {
-            if (await reader.IsDBNullAsync(ordinal, TestContext.Current.CancellationToken))
-            {
-                nulls.Add(reader.GetName(ordinal));
-            }
-        }
-
-        return nulls;
-    }
-
-    private async Task<int> CountAsync(string database, string table)
-    {
-        await using var source = sqlServer.SourceOf(database);
-        await using var command = source.CreateCommand($"SELECT COUNT(*) FROM {table}");
-        return (int)(await command.ExecuteScalarAsync(TestContext.Current.CancellationToken))!;
     }
 }

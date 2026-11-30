@@ -24,9 +24,6 @@ public sealed class SqlServerDatabases() : SqlServerContainer(SqlClientFactory.I
 
     public const string BillingDatabase = "billing";
 
-    // The databases of the end-to-end tests, in the order they are built.
-    public static IReadOnlyList<string> EndToEndDatabases { get; } = [AppDatabase, BillingDatabase];
-
     // Of the database "realistic".
     public string RealisticConnectionString => ConnectionStringOf(RealisticDatabase);
 
