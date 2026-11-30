@@ -182,7 +182,7 @@ Counts are of findings.  The guard is **mutation** (the scope's run before and a
 | 90 | [postgres-describer-folds](2026-11-13-test-cleanup-phase-90-postgres-describer-folds-design.md) | `tests/DatabaseTests/Postgres/Describer` |  | 2 |  |  |  | covers and run time | done |
 | 91 | [postgres-endtoend-mixed](2026-11-13-test-cleanup-phase-91-postgres-endtoend-mixed-design.md) | `tests/DatabaseTests/Postgres/EndToEnd` | 12 | 1 |  |  |  | covers and run time | done |
 | 92 | [sqlserver-sqlclient61-and-endtoend-folds](2026-11-13-test-cleanup-phase-92-sqlserver-sqlclient61-and-endtoend-folds-design.md) | `tests/DatabaseTests/SqlServer.SqlClient61`, `tests/DatabaseTests/SqlServer/EndToEnd` |  | 2 |  |  |  | covers and run time | done |
-| 93 | [sqlserver-endtoend-folds](2026-11-13-test-cleanup-phase-93-sqlserver-endtoend-folds-design.md) | `tests/DatabaseTests/SqlServer/EndToEnd` |  | 3 |  |  |  | covers and run time | not started |
+| 93 | [sqlserver-endtoend-folds](2026-11-13-test-cleanup-phase-93-sqlserver-endtoend-folds-design.md) | `tests/DatabaseTests/SqlServer/EndToEnd` |  | 3 |  |  |  | covers and run time | done |
 | 94 | [sqlserver-endtoend-mixed](2026-11-13-test-cleanup-phase-94-sqlserver-endtoend-mixed-design.md) | `tests/DatabaseTests/SqlServer/EndToEnd` | 3 | 1 |  |  |  | covers and run time | not started |
 | 95 | [postgres-npgsql8-strengthen](2026-11-13-test-cleanup-phase-95-postgres-npgsql8-strengthen-design.md) | `tests/DatabaseTests/Postgres.Npgsql8` |  |  | 2 |  |  | covers and run time | not started |
 | 96 | [sqlserver-sqlclient61-strengthen](2026-11-13-test-cleanup-phase-96-sqlserver-sqlclient61-strengthen-design.md) | `tests/DatabaseTests/SqlServer.SqlClient61` |  |  | 1 |  |  | covers and run time | not started |
