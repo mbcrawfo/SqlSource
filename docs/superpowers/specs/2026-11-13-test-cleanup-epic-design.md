@@ -173,7 +173,7 @@ Counts are of findings.  The guard is **mutation** (the scope's run before and a
 | 81 | [postgres-deletes](2026-11-13-test-cleanup-phase-81-postgres-deletes-design.md) | `tests/DatabaseTests/Postgres` | 2 |  |  |  |  | covers and run time | done |
 | 82 | [postgres-describer-deletes](2026-11-13-test-cleanup-phase-82-postgres-describer-deletes-design.md) | `tests/DatabaseTests/Postgres/Describer` | 2 |  |  |  |  | covers and run time | done |
 | 83 | [postgres-endtoend-deletes](2026-11-13-test-cleanup-phase-83-postgres-endtoend-deletes-design.md) | `tests/DatabaseTests/Postgres/EndToEnd` | 4 |  |  |  |  | covers and run time | done |
-| 84 | [postgres-realistic-deletes](2026-11-13-test-cleanup-phase-84-postgres-realistic-deletes-design.md) | `tests/DatabaseTests/Postgres/Realistic` | 1 |  |  |  |  | covers and run time | not started |
+| 84 | [postgres-realistic-deletes](2026-11-13-test-cleanup-phase-84-postgres-realistic-deletes-design.md) | `tests/DatabaseTests/Postgres/Realistic` | 1 |  |  |  |  | covers and run time | done |
 | 85 | [sqlserver-deletes](2026-11-13-test-cleanup-phase-85-sqlserver-deletes-design.md) | `tests/DatabaseTests/SqlServer` | 3 |  |  |  |  | covers and run time | done |
 | 86 | [sqlserver-endtoend-deletes](2026-11-13-test-cleanup-phase-86-sqlserver-endtoend-deletes-design.md) | `tests/DatabaseTests/SqlServer/EndToEnd` | 3 |  |  |  |  | covers and run time | not started |
 | 87 | [sqlserver-realistic-deletes](2026-11-13-test-cleanup-phase-87-sqlserver-realistic-deletes-design.md) | `tests/DatabaseTests/SqlServer/Realistic` | 2 |  |  |  |  | covers and run time | not started |
