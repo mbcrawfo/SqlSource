@@ -25,11 +25,12 @@ internal static class CommandWriter
     // The refusal of a completed transaction when the capabilities have it, then the SQL, the opening of a closed
     // connection, the command, its parameters and its execution, and the closing of the connection in a finally, at
     // the indent of the method's body.  A method that requires an open connection refuses another one first, before
-    // the transaction that a connection completes when it closes, and neither opens nor closes it.
+    // the transaction that a connection completes when it closes, and neither opens nor closes it.  A repository's
+    // method refuses it once it has it from its source, inside the scope that disposes a factory's.
     internal static void AppendBody(in QueryMethodContext context, string indent)
     {
-        var checksConnection = context.Method.RequiresOpenConnection && context.Arguments.TakesConnection;
-        if (checksConnection)
+        var requiresOpen = context.Method.RequiresOpenConnection;
+        if (requiresOpen && context.Arguments.TakesConnection)
         {
             AppendConnectionCheck(in context, indent);
         }
@@ -40,8 +41,14 @@ internal static class CommandWriter
         }
 
         AppendSql(in context, indent);
-        if (checksConnection)
+        if (requiresOpen)
         {
+            if (context.Method.Source is { } source)
+            {
+                AppendAcquire(in context, source, indent);
+                AppendConnectionCheck(in context, indent);
+            }
+
             AppendCommand(in context, indent);
             AppendBindings(in context, indent);
             RowsWriter.AppendExecution(in context, indent);
@@ -231,7 +238,7 @@ internal static class CommandWriter
     // new connection of the engine's driver from a connection string, one opened from a data source, or the one a
     // factory returns, each disposed when the method ends, as the command and the reader are, or a borrowed one, which
     // is not.  A source that is null, or the holder of a held one, throws.
-    private static void AppendAcquire(in QueryMethodContext context, ConnectionSource source, string indent)
+    internal static void AppendAcquire(in QueryMethodContext context, ConnectionSource source, string indent)
     {
         var builder = context.Builder;
         var locals = context.Locals;

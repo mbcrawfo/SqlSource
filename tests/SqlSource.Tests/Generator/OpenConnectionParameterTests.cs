@@ -43,6 +43,40 @@ public sealed class OpenConnectionParameterTests
         MethodRuns.SingleMethod(run).OpensConnection.ShouldBeFalse();
     }
 
+    // A repository that is a struct captures its source for the iterator, which the check reads in it.
+    [Fact]
+    public void Run_OpenConnectionOffInAStructRepositoryThatStreams_Compiles()
+    {
+        var file = new SqlFile(
+            GeneratorHarness.UsersPath,
+            "-- name: ListUsers\n-- generator: open-connection=off\n-- collection-type: IAsyncEnumerable\n"
+                + "SELECT id, name FROM users;\n"
+        );
+
+        var run = RepositoryRuns.Run(
+            file,
+            [ModelRuns.Entry(file, "ListUsers", [], [ModelRuns.Column("id"), ModelRuns.Column("name")])],
+            """
+            using System.Data.Common;
+            using SqlSource;
+
+            namespace App
+            {
+                [SqlSourceGenerate(Source = ".")]
+                public readonly partial struct Sample(DbConnection connection)
+                {
+                    [SqlSourceConnection]
+                    public DbConnection Connection { get; } = connection;
+                }
+            }
+            """
+        );
+
+        run.ShouldBeClean();
+        MethodRuns.SingleMethod(run).RequiresOpenConnection.ShouldBeTrue();
+        run.Sources[MethodRuns.MethodsFile].ShouldContain("ConnectionState.Open)");
+    }
+
     private static SqlFile File(string? parameter) =>
         new(
             GeneratorHarness.UsersPath,
