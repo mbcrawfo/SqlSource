@@ -442,6 +442,11 @@ cd "$online"
 # dotnet keeps a cache under DOTNET_CLI_HOME, the user's home by default, of where each local tool of a version is,
 # and runs the tool it finds there: a package packed again with the same version, or one installed into another
 # temporary folder, would run in place of this one.  Each run of this script has a cache of its own.
+# The first run of dotnet in a home writes outside it too: on Windows it adds the home's tools folder to the Path of
+# the user, where it stays after this script deletes the folder, and it creates the HTTPS development certificate of
+# a user who has none.  Both are turned off.
+export DOTNET_ADD_GLOBAL_TOOLS_TO_PATH=0
+export DOTNET_GENERATE_ASPNET_CERTIFICATE=0
 export DOTNET_CLI_HOME="$work_native/dotnet-home"
 export DOTNET_NOLOGO=1
 dotnet new tool-manifest >"$work/online-manifest.log" 2>&1 ||

@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Shouldly;
@@ -13,21 +12,6 @@ namespace SqlSource.Repository.Tests.Validation;
 // script on Windows.
 public sealed class ScriptPortabilityTests
 {
-    // Folders that hold output, tooling state or another tool's files, and no script of the repository.
-    private static readonly string[] SkippedFolders =
-    [
-        ".git",
-        "bin",
-        "obj",
-        "TestResults",
-        "artifacts",
-        ".venv",
-        ".superpowers",
-        "node_modules",
-    ];
-
-    private const string AgentWorktrees = ".claude/worktrees";
-
     [Theory]
     [InlineData("docker run --rm -v \"$repo_root:/mnt\" img")]
     [InlineData("container=\"$(docker run -d img)\"")]
@@ -90,38 +74,11 @@ public sealed class ScriptPortabilityTests
     [Fact]
     public void Violations_EveryScriptOfTheRepository_IsNone()
     {
-        var violations = ScriptsOfTheRepository()
+        var violations = RepositoryScripts
+            .All()
             .SelectMany(path => ScriptPortability.Violations(path, File.ReadAllText(RepositoryRoot.Path(path))))
             .ToList();
 
         violations.ShouldBeEmpty(string.Join(Environment.NewLine, violations));
     }
-
-    private static IEnumerable<string> ScriptsOfTheRepository()
-    {
-        var root = new DirectoryInfo(RepositoryRoot.Path());
-        var pending = new Stack<DirectoryInfo>([root]);
-        while (pending.Count > 0)
-        {
-            var folder = pending.Pop();
-            foreach (var file in folder.EnumerateFiles("*.sh"))
-            {
-                yield return RelativePath(root, file.FullName);
-            }
-
-            foreach (var child in folder.EnumerateDirectories())
-            {
-                if (
-                    !SkippedFolders.Contains(child.Name, StringComparer.Ordinal)
-                    && RelativePath(root, child.FullName) != AgentWorktrees
-                )
-                {
-                    pending.Push(child);
-                }
-            }
-        }
-    }
-
-    private static string RelativePath(DirectoryInfo root, string path) =>
-        Path.GetRelativePath(root.FullName, path).Replace('\\', '/');
 }
