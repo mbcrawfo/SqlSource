@@ -17,7 +17,7 @@ A skipped row is a scenario whose two outcomes differed only by a known differen
 
 ## Running
 
-The project needs Docker running, but for `KnownDifferencesTests` and `LibraryRenderingTests`, which need no server, and it starts one container of SQL Server's default image.  The variable that names another image is ignored.  A run takes minutes, most of them restoring the fresh databases of the scenarios that write, and longer on Apple silicon, where Docker runs the image under emulation.
+The project needs Docker running, but for `KnownDifferencesTests`, `LibraryRenderingTests` and `ScenarioCoverageTests`, which need no server, and it starts one container of SQL Server's default image.  The variable that names another image is ignored.  A run takes minutes, most of them restoring the fresh databases of the scenarios that write, and longer on Apple silicon, where Docker runs the image under emulation.
 
 ```bash
 dotnet test --project tests/DatabaseTests/SqlServer.SyncAsync -p:RunSyncAsync=true
@@ -32,7 +32,7 @@ dotnet test --project tests/DatabaseTests/SqlServer.SyncAsync -p:RunSyncAsync=tr
 The tests that need no server, without Docker:
 
 ```bash
-dotnet test --project tests/DatabaseTests/SqlServer.SyncAsync -p:RunSyncAsync=true --filter-class '*KnownDifferencesTests' --filter-class '*LibraryRenderingTests'
+dotnet test --project tests/DatabaseTests/SqlServer.SyncAsync -p:RunSyncAsync=true --filter-class '*KnownDifferencesTests' --filter-class '*LibraryRenderingTests' --filter-class '*ScenarioCoverageTests'
 ```
 
 Without `-p:RunSyncAsync=true`, `dotnet test` finds no test project here.  That is how `dotnet test --solution SqlSource.slnx`, `pre-commit-validation.sh` and `.github/workflows/build.yml` leave the project out, so that only the nightly job runs it.  It still builds with the solution.
@@ -61,7 +61,7 @@ Before two messages are compared, every GUID in them, such as a connection's id,
 
 ## Coverage
 
-`Find_GeneratedPairs_EachHasItsScenarios` fails when a generated pair has no scenario, when a scenario names no pair, when two scenarios share a name, or when a collection method has no `Empty`, `ChunkBoundary` or `LaterChunkFailure` scenario.  Every pair has a scenario on an open and on a closed connection, an ordinary one but where every call fails, and each file of pairs has one in a caller's transaction, but `RepositoryScenarios.cs`, whose methods take none.  The rest is written for each query where its SQL can give it:
+`ScenarioCoverageTests`, which needs no server, fails when a generated pair has no scenario, when a scenario names no pair, when two scenarios share a name, or when a collection method has no `Empty`, `ChunkBoundary` or `LaterChunkFailure` scenario.  Every pair has a scenario on an open and on a closed connection, an ordinary one but where every call fails, and each file of pairs has one in a caller's transaction, but `RepositoryScenarios.cs`, whose methods take none.  The rest is written for each query where its SQL can give it:
 
 - **A refused row count** only for a `one` or `one-optional` query that an input can give no row or two rows: a query by a primary key, or an `INSERT ... OUTPUT` of one row, never gives two, and a `many` query refuses no count.
 - **A database error** only where an input can make the server raise one, such as a duplicate key, a missing account, a truncation or an overflow; a query that only reads by key has none.

@@ -33,9 +33,10 @@ namespace SqlSource.DatabaseTests.QueryMethodAllocation;
 // under coverage, or any other profiler, and the nightly jobs that run the allocation tests run them without it.
 //
 // A synchronous method makes its calls, the driver's reads among them, on the thread that calls it, so a call of one is
-// measured by GC.GetAllocatedBytesForCurrentThread, which counts that thread alone, and no other thread's work falls
-// in it.  The driver still takes one of its paths on each call, so the two are compared by the commonest difference of
-// a pair as well, and a measure skips under coverage too, since the margins were measured without it.
+// measured by GC.GetAllocatedBytesForCurrentThread, which counts that thread alone, and no other thread's allocations
+// fall in it, though a concurrent collection they bring on can add up to 8 KB to the count.  The driver still takes one
+// of its paths on each call, so the two are compared by the commonest difference of a pair as well, and a measure skips
+// under coverage too, since the margins were measured without it.
 internal static class CallAllocations
 {
     // The variables a coverage collector or a profiler sets in the process it measures: CODE_COVERAGE_SESSION_NAME of
