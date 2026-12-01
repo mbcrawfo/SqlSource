@@ -110,8 +110,8 @@ internal static class ConnectionErrors
                     LoginFailed => LoginRefused,
                     CannotOpenDatabase or CannotOpenDefaultDatabase => DatabaseRefused,
                     // WAIT_TIMEOUT, which SqlClient gives for a connect that ran out of time, and for a port where
-                    // nothing listens on Windows and on some attempts on macOS, since it tries again until the timeout
-                    // ends there.
+                    // nothing listens: on Windows, on some attempts on macOS, and on Linux when the machine is too
+                    // busy to finish the last attempt in time, since it tries again until the timeout ends.
                     Timeout or WaitTimeout => ConnectionTexts.ConnectTimedOut,
                     _ when timedOut => ConnectionTexts.ConnectTimedOut,
                     _ => other,
