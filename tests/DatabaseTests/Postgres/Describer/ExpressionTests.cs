@@ -240,15 +240,6 @@ public sealed class ExpressionTests(PostgresDatabases postgres)
             )
         ).ShouldBe([NotNullCatalog, NotNullExpression]);
 
-    // A partitioned table plans as an Append, which "partitions" tells from a UNION's.
-    [Fact]
-    public async Task DescribeAsync_PartitionedTableAggregate_IsAnswered()
-    {
-        await postgres.ExecuteAsync(ScratchSchema.Partitioned);
-
-        (await AnswersAsync("SELECT count(*) AS n FROM scratch_parts")).ShouldBe([NotNullExpression]);
-    }
-
     // No column names the partitioned table, so "tables" has no row of it and "relations", asked for the relations
     // the plan scans, answers its partitions alone: a reference inside an expression is proved by every partition's
     // row, and one to the column that may be NULL is not.

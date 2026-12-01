@@ -23,7 +23,7 @@ Packages go to nuget.org through [trusted publishing](https://learn.microsoft.co
 
 ### Release
 
-1. Set `VersionPrefix` in `Directory.Build.props` to the version being released.  If that changes it, run `tools/describe-end-to-end.sh` in the same pull request, as step 7 says.
+1. Set `VersionPrefix` in `Directory.Build.props` to the version being released.
 2. In the same pull request, record the diagnostics the release ships.  Move every entry of `src/SqlSource/AnalyzerReleases.Unshipped.md` to `src/SqlSource/AnalyzerReleases.Shipped.md`, under a new `## Release <version>` heading, keeping the `### New Rules`, `### Removed Rules` and `### Changed Rules` tables as they are.  Leave the unshipped file with its two header lines only.  Skip this when the unshipped file has no entries.  Nothing checks that it was done, and a release that skips it makes the next removal or change of a diagnostic impossible to record correctly.
 3. For the first stable release only, in the same pull request, switch the NuGet badge of `README.md` from `nuget/vpre` to `nuget/v` if it should show releases alone, and take out the rule of `schemas/AGENTS.md` that lets `settings-v1.schema.json` and `sidecar-v1.schema.json` change in place before the first stable release, with the paragraph of `docs/architecture/sidecar-format.md`'s compatibility that says the same.
 4. Merge that to `main`.
@@ -40,7 +40,7 @@ Packages go to nuget.org through [trusted publishing](https://learn.microsoft.co
 6. `publish.yml` builds the tag and runs two jobs side by side.  `publish` fails unless the build gave exactly `SqlSource.0.2.0.nupkg` and `SqlSource.Tool.0.2.0.nupkg`, and pushes both to nuget.org.  `publish-pypi` fails unless it gave exactly `sqlfluff_templater_sqlsource-0.2.0-py3-none-any.whl` and `sqlfluff_templater_sqlsource-0.2.0.tar.gz`, and pushes both to PyPI.  Each matches when the tag is `v<VersionPrefix>`.  When both jobs pass, the workflow creates the GitHub release with all four files attached, and then publishes the manual's site from the tag through `docs.yml`.
    - If the site fails to publish, the packages and the release stand: run `docs.yml` again from the tag, `gh workflow run docs.yml --ref v0.2.0`.
    - If a push fails, run the failed jobs again, from the run's page or with `gh run rerun <run id> --failed`.  `--skip-duplicate` passes over a NuGet package that is already pushed, and `skip-existing` over a file that is already on PyPI, so a rerun is safe after a partial push.  The release and the site wait for both pushes, and run in the rerun.
-7. Raise `VersionPrefix` in the next pull request.  Until then, betas built from `main` sort below the release just published.  In that pull request, run `tools/describe-end-to-end.sh` and commit the sidecars it rewrites: every sidecar of the end-to-end queries, the realistic cases and the examples holds the tool's version, and the build warns with `SQLSRC240` until they are written again.  [`tools/README.md`](../tools/README.md#recording-scripts) has the script.
+7. Raise `VersionPrefix` in the next pull request.  Until then, betas built from `main` sort below the release just published.  Raising it does not warn or rewrite a sidecar: a sidecar is out of date only when a change to a describer raises its revision, and that change's own pull request writes the sidecars again, see [the describer revision](architecture/sidecar-format.md#describer-revision).
 
 ### Beta
 

@@ -16,9 +16,6 @@ internal static class RealisticClaimChecks
         claims.Count.ShouldBe(expected, RealisticClaims.ClaimedBy(corpus, found, claims.Count));
     }
 
-    public static void ShouldBeItsClass(RealisticCorpus corpus, string name, string methodType) =>
-        RealisticClaims.Of(corpus, corpus.ReadNamed(name)).TypeName.ShouldBe(methodType);
-
     public static void ShouldNameOnlyCasesThatExist(RealisticCorpus corpus) =>
         RealisticClaims.AllOf(corpus).Select(static claim => claim.Case).ShouldBeSubsetOf(corpus.Names);
 }

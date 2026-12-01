@@ -6,6 +6,7 @@
   "queries": {
     "ListPaymentsForReconciliation": {
       "hash": "d79aac217b6c7b70843d7884058a2a57edb6af84403488aa85aaaaf6b9e430aa",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "mssql",

@@ -6,6 +6,7 @@
   "queries": {
     "ListInvoicedBuyers": {
       "hash": "651415817f37f5a56d9c50a9dc1f3930183776c8a08666469be5658eb0d55787",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "postgres",

@@ -6,6 +6,7 @@
   "queries": {
     "MoveBooking": {
       "hash": "e5dda717a88d6ae4d42b0cbaf4746b5a5f2ff99b446f9421e9e0a6278a19cea7",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

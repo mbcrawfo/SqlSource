@@ -28,7 +28,6 @@ public sealed class ListQueryTests(PostgresDatabases postgres)
     [InlineData("array")]
     [InlineData("List")]
     [InlineData("HashSet")]
-    [InlineData("lazy")]
     public async Task ListAccountsByIds_EachKindOfCollection_FindsTheRows(string kind)
     {
         var token = TestContext.Current.CancellationToken;

@@ -10,6 +10,7 @@ internal static class SidecarKeys
     public const string Queries = "queries";
 
     public const string Hash = "hash";
+    public const string DescriberRevision = "describerRevision";
     public const string Engine = "engine";
     public const string Database = "database";
     public const string ServerVersion = "serverVersion";

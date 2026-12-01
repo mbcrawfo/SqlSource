@@ -6,6 +6,7 @@
   "queries": {
     "AddTwoOrderLines": {
       "hash": "912a42925e857b04554a10237368fcccaf6c9a49aa16be3d6926cc73a198a156",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "postgres",

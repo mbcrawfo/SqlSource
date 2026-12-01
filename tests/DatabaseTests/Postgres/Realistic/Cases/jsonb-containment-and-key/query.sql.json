@@ -6,6 +6,7 @@
   "queries": {
     "FindEventsByPayload": {
       "hash": "ea7e8e019a1d92b7840b9f79f2920da96e23d1e807d5af7c9d7d4d2a2a9e4afe",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "postgres",

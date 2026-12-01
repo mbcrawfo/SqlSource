@@ -6,6 +6,7 @@
   "queries": {
     "WalkAggregate": {
       "hash": "2a289dd39c13672123bd7552461e1a86afdfb4c0555249ab5cb9bf45dc68f1d5",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

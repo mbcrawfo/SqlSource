@@ -6,6 +6,7 @@
   "queries": {
     "ListInvoicesDueInMonth": {
       "hash": "caa0f078df007827b511c74b832a44859b0b0a1db00b06126bba9d6b271b0d68",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "mssql",

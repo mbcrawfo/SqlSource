@@ -6,6 +6,7 @@
   "queries": {
     "ListCatalog": {
       "hash": "168513c5cab3568b9d3328b005f5d51971fd6a041200fdc4db799e32cec2b7b8",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "mssql",

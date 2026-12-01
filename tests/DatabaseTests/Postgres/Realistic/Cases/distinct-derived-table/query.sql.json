@@ -6,6 +6,7 @@
   "queries": {
     "ListCategoriesBoughtPerAccount": {
       "hash": "59686a4a9d6445ead072b084e34806427d3ba827500aaf8d2ff1bd43f77bc9f0",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "postgres",

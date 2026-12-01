@@ -43,6 +43,7 @@ public sealed class DescribeTests : IDisposable
                 "--database <name>",
                 "--connection <name=value>",
                 "--force",
+                "--overwrite-newer",
                 "--check",
                 "--verbose",
                 "--log <path>",

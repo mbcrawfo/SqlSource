@@ -6,6 +6,7 @@
   "queries": {
     "WalkCteMaterialized": {
       "hash": "01f923681653cce7e252fcb22fee67cd04e70ffda96520953fc3a72a18a907a6",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

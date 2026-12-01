@@ -6,6 +6,7 @@
   "queries": {
     "ListCustomerContacts": {
       "hash": "89d20d5c77b63e32bdb8d912e048ac14dcc171e14541cc52e9f661530f44b97c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "mssql",

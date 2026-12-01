@@ -6,6 +6,7 @@
   "queries": {
     "ListCustomerCards": {
       "hash": "05855d76567a2fdd7afaff130f9b03fe0f9960c0a1033dbf86440040660c3110",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "mssql",

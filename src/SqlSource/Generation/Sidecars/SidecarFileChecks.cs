@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Immutable;
 using System.Globalization;
 using SqlSource.Diagnostics;
@@ -9,27 +8,30 @@ namespace SqlSource.Generation.Sidecars;
 
 /// <summary>
 /// The checks of a sidecar itself, before any of its entries is checked against its query: whether it can be read, its
-/// format, and the versions of the tool that wrote it and each of its entries.
+/// format, and whether each of its entries was described as this release describes.
 /// </summary>
 internal static class SidecarFileChecks
 {
     /// <summary>
     /// The sidecar of <paramref name="file" /> when it was read and is of this format, and null otherwise, with the
-    /// error that says why.  A sidecar of another version of the tool is read, with a warning.
+    /// error that says why.  A sidecar with an entry described by an earlier version is read, with a warning.
     /// </summary>
     public static Sidecar? Read(SidecarFile file, ImmutableArray<DiagnosticInfo>.Builder diagnostics)
     {
         var result = file.Result;
         if (result.Sidecar is { } sidecar)
         {
-            if (OtherToolVersion(sidecar, file) is { } other)
+            if (FirstDescribedEarlier(sidecar) is { } index)
             {
+                var entry = sidecar.Queries[index];
                 diagnostics.Add(
                     DiagnosticInfo.Create(
-                        SqlDiagnostics.SidecarToolVersionDiffers,
-                        other.Location,
-                        other.Version,
-                        PackageVersion.Prefix
+                        SqlDiagnostics.SidecarEntryDescribedEarlier,
+                        file.EntryLocations[index],
+                        entry.Name,
+                        entry.ToolVersion,
+                        PackageVersion.Prefix,
+                        entry.Engine
                     )
                 );
             }
@@ -63,30 +65,23 @@ internal static class SidecarFileChecks
         return null;
     }
 
-    // The first version of another tool, at the file's start when it is the file's own, and otherwise at the key of
-    // the first entry that a git merge brought from another: one warning for the sidecar.
-    private static (string Version, LocationInfo Location)? OtherToolVersion(Sidecar sidecar, SidecarFile file)
+    // The index of the first entry that this release describes differently from the tool that wrote it, which is one
+    // of a lower describer revision than its engine has now: one warning for the sidecar.  An entry of an engine
+    // without a revision is left to the checks of its engine, and the versions of the tool are not compared, since a
+    // release that describes as the last did needs no new sidecar.
+    private static int? FirstDescribedEarlier(Sidecar sidecar)
     {
-        if (!IsThisTools(sidecar.ToolVersion))
-        {
-            return (sidecar.ToolVersion, file.Start);
-        }
-
         for (var index = 0; index < sidecar.Queries.Count; index++)
         {
-            var version = sidecar.Queries[index].ToolVersion;
-            if (!IsThisTools(version))
+            var entry = sidecar.Queries[index];
+            if (DescriberRevisions.Of(entry.Engine) is { } current && entry.DescriberRevision < current)
             {
-                return (version, file.EntryLocations[index]);
+                return index;
             }
         }
 
         return null;
     }
-
-    // A version's suffix, as -dev, is not compared.
-    private static bool IsThisTools(string toolVersion) =>
-        string.Equals(PackageVersion.PrefixOf(toolVersion), PackageVersion.Prefix, StringComparison.Ordinal);
 
     /// <summary>
     /// What the message of <c>SQLSRC237</c> says is wrong.

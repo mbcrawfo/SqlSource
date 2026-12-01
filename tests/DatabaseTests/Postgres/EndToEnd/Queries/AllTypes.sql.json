@@ -6,6 +6,7 @@
   "queries": {
     "ListAllTypes": {
       "hash": "c7b5aebbe85273ea8a6d37a759495935e84c776f5b3144c2d9c2b7d603c88ee0",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -1585,6 +1586,7 @@
     },
     "ListAllTypesForDapper": {
       "hash": "c7b5aebbe85273ea8a6d37a759495935e84c776f5b3144c2d9c2b7d603c88ee0",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -3164,6 +3166,7 @@
     },
     "InsertAllTypes": {
       "hash": "271889c8f7b7d9b8f5ecb3d43e21866ad4b4753b030982ce056c29f55b1879ab",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -5311,6 +5314,7 @@
     },
     "InsertAllTypesForDapper": {
       "hash": "271889c8f7b7d9b8f5ecb3d43e21866ad4b4753b030982ce056c29f55b1879ab",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -7458,6 +7462,7 @@
     },
     "InsertEveryType": {
       "hash": "ffa29880ceb23de4b68afed6cb3c47576866d9129f69e7d0d197025dabea2a62",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",

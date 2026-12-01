@@ -6,6 +6,7 @@
   "queries": {
     "RankProductsBySales": {
       "hash": "110c923a106b09db15a5775ffdad3103a2036d9ac8445b8e07fe9cb00ed2d1ae",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "mssql",

@@ -6,6 +6,7 @@
   "queries": {
     "AddNote": {
       "hash": "e097a700b747527da54a667ba48cf290e3aaaec06f10f5bd1442569b6d317a3b",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -107,6 +108,7 @@
     },
     "AddNoteForDapper": {
       "hash": "e097a700b747527da54a667ba48cf290e3aaaec06f10f5bd1442569b6d317a3b",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -208,6 +210,7 @@
     },
     "RenameAccount": {
       "hash": "e2d17d1eceac279c3ed2eff3d2c4d9d40aab934cc9077c5ce73aebc01ecfa8fb",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -285,6 +288,7 @@
     },
     "MergeAccountStatus": {
       "hash": "89729557354c9440db2b28d01519225a963c6d93033535ef5cfdc70266aa73bf",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",

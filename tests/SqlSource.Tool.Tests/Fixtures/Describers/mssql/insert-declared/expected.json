@@ -6,6 +6,7 @@
   "queries": {
     "AddUser": {
       "hash": "7c96e9890522492782d9612f7cc993d52924ef79160f18309f4c0fe2ea286bba",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "mssql",
       "engine": "mssql",

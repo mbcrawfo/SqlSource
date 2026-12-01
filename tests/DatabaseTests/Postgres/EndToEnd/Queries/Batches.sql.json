@@ -6,6 +6,7 @@
   "queries": {
     "InsertNote": {
       "hash": "9227e6f95618dac7c7c28e1ed8e14d8c4faa8c20fbaaafb94a4147c85341dfe2",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -117,6 +118,7 @@
     },
     "InsertNoteSync": {
       "hash": "9227e6f95618dac7c7c28e1ed8e14d8c4faa8c20fbaaafb94a4147c85341dfe2",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -228,6 +230,7 @@
     },
     "InsertNoteBoth": {
       "hash": "9227e6f95618dac7c7c28e1ed8e14d8c4faa8c20fbaaafb94a4147c85341dfe2",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -339,6 +342,7 @@
     },
     "InsertNoteRowCount": {
       "hash": "f49b5cf91bbedb2c6ec8c59ed0b16ddd9357475a87c4bbe7f52e6595c945dc6b",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -388,6 +392,7 @@
     },
     "InsertNoteRowCountSync": {
       "hash": "f49b5cf91bbedb2c6ec8c59ed0b16ddd9357475a87c4bbe7f52e6595c945dc6b",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -437,6 +442,7 @@
     },
     "InsertNoteQuietly": {
       "hash": "f49b5cf91bbedb2c6ec8c59ed0b16ddd9357475a87c4bbe7f52e6595c945dc6b",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -486,6 +492,7 @@
     },
     "InsertNoteQuietlySync": {
       "hash": "f49b5cf91bbedb2c6ec8c59ed0b16ddd9357475a87c4bbe7f52e6595c945dc6b",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -535,6 +542,7 @@
     },
     "FindNotes": {
       "hash": "483858968cbd7c54e66c84981ac71e067d8a1b598b41a8f35624a8f10cf72d39",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -620,6 +628,7 @@
     },
     "FindNotesSync": {
       "hash": "483858968cbd7c54e66c84981ac71e067d8a1b598b41a8f35624a8f10cf72d39",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -705,6 +714,7 @@
     },
     "FindNotesStreamBoth": {
       "hash": "483858968cbd7c54e66c84981ac71e067d8a1b598b41a8f35624a8f10cf72d39",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -790,6 +800,7 @@
     },
     "FindNote": {
       "hash": "4ad60a12ac57ae335a7ada430158728ad55e78cf08fdbbe96f4a9c45878c6aa0",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -875,6 +886,7 @@
     },
     "FindNoteSync": {
       "hash": "4ad60a12ac57ae335a7ada430158728ad55e78cf08fdbbe96f4a9c45878c6aa0",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -960,6 +972,7 @@
     },
     "InsertNoteSerializable": {
       "hash": "c7a18ac80e9c17ad7a6257149c22ce52b3cc8e153099f8ed051aaf2355d55017",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -1048,6 +1061,7 @@
     },
     "InsertNoteSerializableSync": {
       "hash": "c7a18ac80e9c17ad7a6257149c22ce52b3cc8e153099f8ed051aaf2355d55017",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -1136,6 +1150,7 @@
     },
     "InsertNoteReadCommitted": {
       "hash": "c7a18ac80e9c17ad7a6257149c22ce52b3cc8e153099f8ed051aaf2355d55017",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -1224,6 +1239,7 @@
     },
     "InsertNoteReadCommittedSync": {
       "hash": "c7a18ac80e9c17ad7a6257149c22ce52b3cc8e153099f8ed051aaf2355d55017",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -1312,6 +1328,7 @@
     },
     "InsertNoteRepeatableRead": {
       "hash": "c7a18ac80e9c17ad7a6257149c22ce52b3cc8e153099f8ed051aaf2355d55017",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -1400,6 +1417,7 @@
     },
     "InsertNoteRepeatableReadSync": {
       "hash": "c7a18ac80e9c17ad7a6257149c22ce52b3cc8e153099f8ed051aaf2355d55017",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -1488,6 +1506,7 @@
     },
     "InsertNoteNoTransaction": {
       "hash": "9227e6f95618dac7c7c28e1ed8e14d8c4faa8c20fbaaafb94a4147c85341dfe2",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -1599,6 +1618,7 @@
     },
     "InsertNoteNoTransactionSync": {
       "hash": "9227e6f95618dac7c7c28e1ed8e14d8c4faa8c20fbaaafb94a4147c85341dfe2",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -1710,6 +1730,7 @@
     },
     "InsertNoteInRepository": {
       "hash": "9227e6f95618dac7c7c28e1ed8e14d8c4faa8c20fbaaafb94a4147c85341dfe2",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -1821,6 +1842,7 @@
     },
     "InsertNoteInRepositorySync": {
       "hash": "9227e6f95618dac7c7c28e1ed8e14d8c4faa8c20fbaaafb94a4147c85341dfe2",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -1932,6 +1954,7 @@
     },
     "InsertNoteAfterLock": {
       "hash": "aba5c5ea87334904b079c1e75442afeee04f4a920c24693929a9ec62ce5b1499",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",

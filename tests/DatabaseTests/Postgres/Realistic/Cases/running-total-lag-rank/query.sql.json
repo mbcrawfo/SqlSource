@@ -6,6 +6,7 @@
   "queries": {
     "ListOrderHistoryWithRunningTotals": {
       "hash": "e8404ba1bd192f192b11139b73cbfc4c15db7ccdd87064e8dbf29e308f49c12f",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "postgres",

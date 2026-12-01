@@ -6,6 +6,7 @@
   "queries": {
     "ListUnpaidInvoices": {
       "hash": "270a0e24b6e37ea4d37c8295622a8c82ca8b5148c46b795607c2a0f9f7878112",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "postgres",

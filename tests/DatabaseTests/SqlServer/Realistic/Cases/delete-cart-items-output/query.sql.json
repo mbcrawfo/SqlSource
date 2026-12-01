@@ -6,6 +6,7 @@
   "queries": {
     "DeleteAbandonedCartItems": {
       "hash": "f8b4a9f65dee7412d8f709a0fecdbb92cfbb12fd18b92e3198e595a8ba34e243",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "mssql",

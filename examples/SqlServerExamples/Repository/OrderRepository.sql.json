@@ -6,6 +6,7 @@
   "queries": {
     "ListOrdersOfUser": {
       "hash": "d62225e5312c9b02000d172cf2959f0cf248bf5edf904603656484a2d72433db",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "mssql",
       "engine": "mssql",
@@ -71,6 +72,7 @@
     },
     "CancelOrder": {
       "hash": "b5ea0936bb6beaef21fb73c19f625670a8e6232311b227b76fd32c04bc0ecdc8",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "mssql",
       "engine": "mssql",

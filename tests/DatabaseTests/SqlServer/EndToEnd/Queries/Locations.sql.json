@@ -6,6 +6,7 @@
   "queries": {
     "ListAccountNames": {
       "hash": "29ab83dba498069400a35f33641c197e294ddeb346079e42b270744db850ec00",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -58,6 +59,7 @@
     },
     "ListAccountNamesPublic": {
       "hash": "29ab83dba498069400a35f33641c197e294ddeb346079e42b270744db850ec00",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -110,6 +112,7 @@
     },
     "ListAccountNamesInternal": {
       "hash": "29ab83dba498069400a35f33641c197e294ddeb346079e42b270744db850ec00",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -162,6 +165,7 @@
     },
     "ListAccountNamesPrivate": {
       "hash": "29ab83dba498069400a35f33641c197e294ddeb346079e42b270744db850ec00",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -214,6 +218,7 @@
     },
     "ListAccountNamesNested": {
       "hash": "29ab83dba498069400a35f33641c197e294ddeb346079e42b270744db850ec00",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -266,6 +271,7 @@
     },
     "ListAccountNamesWithSuffix": {
       "hash": "29ab83dba498069400a35f33641c197e294ddeb346079e42b270744db850ec00",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",

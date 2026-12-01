@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Shouldly;
 using SqlSource.Snapshot.Reading;
 using Xunit;
@@ -13,6 +14,10 @@ public sealed class SidecarReaderAllocationTests
     // lower it when the reader improves, and do not raise it to make a change pass.
     private const double BudgetInBytesPerCharacter = 1.7;
 
+    // What reading the version of a keyless entry may add to a read.  An entry without describerRevision is read from
+    // its toolVersion, which sidecars of 0.2.1 and 0.2.2 all are, so that work must not allocate.
+    private const int KeylessBudgetInBytesPerEntry = 16;
+
     [Fact]
     public void Read_UsersExample_AllocatesWithinItsBudget()
     {
@@ -20,20 +25,42 @@ public sealed class SidecarReaderAllocationTests
         var text = SidecarExamples.Read(SidecarExamples.Users);
         SidecarReader.Read(text).Sidecar.ShouldNotBeNull().Queries.Count.ShouldBe(4);
 
-        // The first reads pay for one-off work: JIT compilation and static initialisers.
-        for (var iteration = 0; iteration < Iterations; iteration++)
+        (AllocatedPerRead(text, Iterations) / text.Length).ShouldBeLessThan(BudgetInBytesPerCharacter);
+    }
+
+    [Fact]
+    public void Read_EntriesWithoutADescriberRevision_AllocateNoMoreThanEntriesWithOne()
+    {
+        const int Iterations = 20;
+        var keyed = SidecarExamples.Read(SidecarExamples.Users);
+        var keyless = string.Join(
+            "\n",
+            keyed.Split('\n').Where(static line => !line.Contains("\"describerRevision\"", StringComparison.Ordinal))
+        );
+        var read = SidecarReader.Read(keyless);
+        var entries = read.Sidecar.ShouldNotBeNull(read.Error?.ToString()).Queries;
+        entries.Count.ShouldBe(4);
+        entries.ShouldAllBe(static entry => entry.DescriberRevision == 1);
+
+        var extra = AllocatedPerRead(keyless, Iterations) - AllocatedPerRead(keyed, Iterations);
+
+        extra.ShouldBeLessThan(entries.Count * KeylessBudgetInBytesPerEntry);
+    }
+
+    // The first reads pay for one-off work: JIT compilation and static initialisers.
+    private static double AllocatedPerRead(string text, int iterations)
+    {
+        for (var iteration = 0; iteration < iterations; iteration++)
         {
             _ = SidecarReader.Read(text);
         }
 
         var before = GC.GetAllocatedBytesForCurrentThread();
-        for (var iteration = 0; iteration < Iterations; iteration++)
+        for (var iteration = 0; iteration < iterations; iteration++)
         {
             _ = SidecarReader.Read(text);
         }
 
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-
-        (allocated / (double)(Iterations * text.Length)).ShouldBeLessThan(BudgetInBytesPerCharacter);
+        return (GC.GetAllocatedBytesForCurrentThread() - before) / (double)iterations;
     }
 }

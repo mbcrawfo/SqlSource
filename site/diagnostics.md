@@ -2875,11 +2875,18 @@ See: [Requirements](reference/cli.md#requirements)
 
 Reported by: the tool.
 
-A sidecar, the `.sql.json` file beside a `.sql` file, says which version of the format it has.  This one has a higher version than this tool writes, so a newer `sqlsource` wrote it.  This tool must not write it back down: the generator of that newer version would no longer read it.
+A sidecar, the `.sql.json` file beside a `.sql` file, was written by a newer `sqlsource` than this tool.  Either it has a higher format version than this tool writes, or one of its entries was described by a newer tool, which describes the queries of that database differently.  This tool must not write it back down: the generator of that newer version would no longer read it, or this tool would undo what the newer one wrote.
 
 ```console
-/work/App/Queries/Users.sql.json : error SQLSRC221: '/work/App/Queries/Users.sql.json' has format 2, and this tool writes format 1
+/work/App/Queries/Users.sql.json : error SQLSRC221: '/work/App/Queries/Users.sql.json' was written by a newer tool: it has format 2, and this tool writes format 1
     help: update the SqlSource.Tool package
+    help: or run 'dotnet sqlsource describe --overwrite-newer' to write it with this tool
+```
+
+```console
+/work/App/Queries/Users.sql.json : error SQLSRC221: '/work/App/Queries/Users.sql.json' was written by a newer tool: the entry of 'GetUser' was described by sqlsource 0.4.0, which describes postgres queries differently
+    help: update the SqlSource.Tool package
+    help: or run 'dotnet sqlsource describe --overwrite-newer' to write it with this tool
 ```
 
 The file is left as it is.  Every query of its `.sql` file that the run was asked to describe counts as failed.
@@ -2887,9 +2894,10 @@ The file is left as it is.  Every query of its `.sql` file that the run was aske
 **Fix:**
 
 1. Update the tool with `dotnet tool update SqlSource.Tool`, to the version of the SqlSource package that the project uses.
+2. Or, to go back to an older tool on purpose, run `dotnet sqlsource describe --overwrite-newer`.  It describes again each entry of the file that is not current for this tool, those of the newer tool among them, and keeps the current ones, or every query of a file of a newer format, and writes the file with this tool, and a newer package then reacts to it.  A file that had an entry of a newer tool is [SQLSRC240](#sqlsrc240), a warning, until you describe it with the newer tool.  A file of a newer format is [SQLSRC239](#sqlsrc239), an error: that package reads no entry of it until you describe it with the newer tool.
 
-- **A sidecar of a lower format version is no error.**  Nor is one of another version of the tool, or one that cannot be read, a merge conflict for one.  The tool describes the queries of such a sidecar and writes it again.
-- **A run that can delete a sidecar does not delete one of a higher format version either**, when a file needs no entry any more.
+- **A sidecar of a lower format version is no error.**  Nor is one that cannot be read, a merge conflict in it for one.  The tool writes such a sidecar again.  A sidecar of an older tool is read as it is, and the tool describes its entries again only when this release describes them differently.
+- **A run that can delete a sidecar does not delete one of a higher format version, or with an entry of a newer tool, either**, when a file needs no entry any more.  With `--overwrite-newer` it deletes it.
 
 See: [Sidecar files](reference/sidecars.md#sidecar-files)
 
@@ -3676,29 +3684,24 @@ See: [Sidecar files](reference/sidecars.md#sidecar-files)
 
 ## SQLSRC240
 
-**Sidecar was written by another version of the tool**
+**Sidecar entry was described by an earlier version of SqlSource**
 
 Reported by: the build.
 
-The sidecar, or an entry of it, was written by a version of the `sqlsource` tool other than the version of the `SqlSource` package that the project uses.  The sidecar is read and used all the same, since its format is the one that this package reads.
+An entry of the sidecar was described by an earlier version of `sqlsource`, and the version of the `SqlSource` package that the project uses describes the queries of that database differently.  The entry is read and used all the same, since its format is the one that this package reads, but the generated code may differ from what the new version would give.  The message names the entry, the version that described it and the database.
 
-The package and the tool share a version.  So the tool and the package reference are out of step, or the package was updated and the sidecars were not written again.  The suffix of a version, such as `-dev` in `0.1.0-dev`, is not compared.
+This appears after the package is updated to a release that describes the queries of a database differently, and after a git merge that brings in an entry that an earlier version described.  Every entry that version 0.2.0 or an earlier one wrote gets it after the update, until you run `describe`.  A release that describes as the one before it gives no warning, so most updates of the package need no new sidecar.
 
-Each entry of a sidecar records the version that wrote it.  So a git merge can bring an entry of an older version into a sidecar that this version wrote.  The warning for such an entry is at the key of its query, with the version of the entry in the message.
-
-A sidecar gets one warning, however many of its entries are of another version:
-
-- at its start, when the sidecar itself was written by another version;
-- otherwise, at the first such entry.
+The warning is at the key of the entry's query, in the sidecar.  A sidecar gets one warning, however many of its entries were described by an earlier version: it names the first.
 
 ```console
-/work/App/Queries/Users.sql.json(1,1): warning SQLSRC240: The sidecar was written by sqlsource 0.1.0, and this project uses SqlSource 0.2.0.  Bring the tool and the package to one version, and run 'sqlsource describe'.
+/work/App/Queries/Users.sql.json(7,5): warning SQLSRC240: The entry of 'GetUser' was described by sqlsource 0.1.0, and SqlSource 0.2.0 describes postgres queries differently.  Run 'sqlsource describe' with sqlsource 0.2.0.
 ```
 
 **Fix:**
 
-1. Update the tool or the package, so that both have one version.
-2. Run `dotnet sqlsource describe`.  The tool describes again every entry that another version wrote.
+1. Update the tool to the version of the package, so that both have one version.
+2. Run `dotnet sqlsource describe`.  The tool describes again every entry that an earlier version described.
 3. Commit the sidecars.
 
 This is a warning, so that a build goes on while the sidecars are written again.  A project can list it in `NoWarn` to hide it.  A project that sets `TreatWarningsAsErrors` can list it in `WarningsNotAsErrors` to keep it a warning:

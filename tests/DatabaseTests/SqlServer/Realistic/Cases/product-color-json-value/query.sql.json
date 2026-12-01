@@ -6,6 +6,7 @@
   "queries": {
     "ListProductsByColor": {
       "hash": "7f4911c4696a203ed8cd2d12b1e4064c428ccbac228996420f8544d755ec5049",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "mssql",

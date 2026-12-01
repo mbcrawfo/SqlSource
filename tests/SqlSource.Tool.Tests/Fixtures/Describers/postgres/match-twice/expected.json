@@ -6,6 +6,7 @@
   "queries": {
     "ListUsersWithIdTwice": {
       "hash": "b7b5d997089a84bfdc69d3728ec1825440edcc663b19c697aab94ff19eaa76c5",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

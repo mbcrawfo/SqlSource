@@ -259,9 +259,15 @@ public sealed class ToolDiagnosticsTests
             .ShouldBe("This version of sqlsource cannot describe 'postgres'");
 
     [Fact]
-    public void SidecarOfNewerTool_Message_HoldsTheSidecarAndBothVersions() =>
-        Format(ToolDiagnostics.SidecarOfNewerTool, "/work/Users.sql.json", "2", "1")
-            .ShouldBe("'/work/Users.sql.json' has format 2, and this tool writes format 1");
+    public void SidecarOfNewerTool_Message_HoldsTheSidecarAndWhyItIsNewer() =>
+        Format(
+                ToolDiagnostics.SidecarOfNewerTool,
+                "/work/Users.sql.json",
+                "it has format 2, and this tool writes format 1"
+            )
+            .ShouldBe(
+                "'/work/Users.sql.json' was written by a newer tool: it has format 2, and this tool writes format 1"
+            );
 
     [Fact]
     public void SidecarNotWritten_Message_HoldsTheSqlFile() =>

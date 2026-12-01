@@ -6,6 +6,7 @@
   "queries": {
     "CountOrders": {
       "hash": "f75e84b4bcfb134040cd76516ae39743a04f1a74fd645249b626d82d2d494ee9",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

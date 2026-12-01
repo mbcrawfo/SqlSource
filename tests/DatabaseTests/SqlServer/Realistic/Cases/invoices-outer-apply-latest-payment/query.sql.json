@@ -6,6 +6,7 @@
   "queries": {
     "ListInvoicesWithLatestPayment": {
       "hash": "437c76b8da08c2bd8f678ed0e762a60c2655450a7685b7c70bb9c94b409d872f",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "mssql",

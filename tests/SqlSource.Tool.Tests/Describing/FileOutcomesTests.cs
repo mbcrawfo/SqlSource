@@ -6,6 +6,7 @@ using System.Text;
 using Shouldly;
 using SqlSource.Snapshot;
 using SqlSource.Testing;
+using SqlSource.Testing.Snapshot;
 using SqlSource.Tool.Describing;
 using SqlSource.Tool.Planning;
 using SqlSource.Tool.Testing;
@@ -30,12 +31,17 @@ public sealed class FileOutcomesTests : IDisposable
     public void Dispose() => _folder.Dispose();
 
     // Decides for the plan, and describes what the run would: each such query gets an entry of a newer server.
-    private static ImmutableArray<FileWork> Described(RunPlan plan, bool force = false, params string[] failing)
+    private static ImmutableArray<FileWork> Described(
+        RunPlan plan,
+        bool force = false,
+        bool overwriteNewer = false,
+        string[]? failing = null
+    )
     {
-        var files = RunDecisions.Decide(plan, force ? RunMode.Force : RunMode.Describe, []);
+        var files = RunDecisions.Decide(plan, force ? RunMode.Force : RunMode.Describe, overwriteNewer, []);
         foreach (var query in files.SelectMany(file => file.Queries).Where(q => q.State == QueryState.ToDescribe))
         {
-            if (failing.Contains(query.Planned.Query.Name))
+            if (failing?.Contains(query.Planned.Query.Name) == true)
             {
                 query.State = QueryState.Failed;
                 continue;
@@ -48,8 +54,11 @@ public sealed class FileOutcomesTests : IDisposable
         return files;
     }
 
-    private static FileOutcome Outcome(ImmutableArray<FileWork> files, bool mayDelete = true) =>
-        FileOutcomes.Decide(files, mayDelete, SidecarOnDisk.Read)[0];
+    private static FileOutcome Outcome(
+        ImmutableArray<FileWork> files,
+        bool mayDelete = true,
+        bool overwriteNewer = false
+    ) => FileOutcomes.Decide(files, mayDelete, overwriteNewer, SidecarOnDisk.Read)[0];
 
     [Fact]
     public void Decide_EveryQueryDescribed_WritesATargetOfTheToolsVersionsInTheFilesOrder()
@@ -91,6 +100,71 @@ public sealed class FileOutcomesTests : IDisposable
         Outcome(Described(plan)).Action.ShouldBe(FileAction.Unchanged);
     }
 
+    // An update of the tool alone changes no file: the old file's toolVersion and its lack of a revision key are no
+    // reason to write it.
+    [Fact]
+    public void Decide_NothingDescribedAndSameQueries_IsUnchangedThoughTheTextWouldDiffer()
+    {
+        var plan = Plans.Of(_project);
+        var file = plan.Files[0];
+        _ = SidecarFiles.Write(file, file.Queries.Take(2).Select(SidecarFiles.EntryFor), toolVersion: "0.0.1");
+
+        var outcome = Outcome(Described(plan));
+
+        outcome.Action.ShouldBe(FileAction.Unchanged);
+        outcome.HasDescribed.ShouldBeFalse();
+        outcome.Target.ShouldNotBeNull().ToolVersion.ShouldBe("0.0.1");
+    }
+
+    [Fact]
+    public void Decide_AllEntriesKeptWithoutRevisionKey_IsUnchanged()
+    {
+        var plan = Plans.Of(_project);
+        var file = plan.Files[0];
+        var path = SidecarFiles.WriteCurrent(file);
+        var text = File.ReadAllText(path);
+        text.ShouldContain("\"describerRevision\"");
+        File.WriteAllText(
+            path,
+            string.Join(
+                '\n',
+                text.Split('\n').Where(line => !line.Contains("describerRevision", StringComparison.Ordinal))
+            )
+        );
+
+        Outcome(Described(plan)).Action.ShouldBe(FileAction.Unchanged);
+    }
+
+    [Fact]
+    public void Decide_NothingDescribedButAnEntryDropped_Writes()
+    {
+        var plan = Plans.Of(_project);
+        var file = plan.Files[0];
+        var gone = SidecarFiles.EntryFor(file.Queries[0]) with { Name = "Gone" };
+        _ = SidecarFiles.Write(
+            file,
+            [.. file.Queries.Take(2).Select(SidecarFiles.EntryFor), gone],
+            toolVersion: "0.0.1"
+        );
+
+        var outcome = Outcome(Described(plan));
+
+        outcome.Action.ShouldBe(FileAction.Write);
+        outcome.Target.ShouldNotBeNull().ToolVersion.ShouldBe(PackageVersion.Prefix);
+    }
+
+    [Fact]
+    public void Decide_OneDescribed_WritesWithThisToolsVersion()
+    {
+        var plan = Plans.Of(_project);
+        _ = SidecarFiles.Write(plan.Files[0], [SidecarFiles.EntryFor(plan.Files[0].Queries[1])], toolVersion: "0.0.1");
+
+        var outcome = Outcome(Described(plan));
+
+        outcome.Action.ShouldBe(FileAction.Write);
+        outcome.Target.ShouldNotBeNull().ToolVersion.ShouldBe(PackageVersion.Prefix);
+    }
+
     [Fact]
     public void Decide_OneQueryDescribedAndOneKept_WritesBoth()
     {
@@ -123,7 +197,7 @@ public sealed class FileOutcomesTests : IDisposable
     [Fact]
     public void Decide_QueryThatFailed_HoldsTheFileBackAndSaysThatOneWasDescribed()
     {
-        var outcome = Outcome(Described(Plans.Of(_project), failing: "GetUser"));
+        var outcome = Outcome(Described(Plans.Of(_project), failing: ["GetUser"]));
 
         outcome.Action.ShouldBe(FileAction.HeldBack);
         outcome.Target.ShouldBeNull();
@@ -135,7 +209,7 @@ public sealed class FileOutcomesTests : IDisposable
     [Fact]
     public void Decide_EveryQueryFailed_HoldsTheFileBackAndSaysThatNoneWasDescribed()
     {
-        var outcome = Outcome(Described(Plans.Of(_project), false, "GetUser", "GetInvoice"));
+        var outcome = Outcome(Described(Plans.Of(_project), failing: ["GetUser", "GetInvoice"]));
 
         outcome.Action.ShouldBe(FileAction.HeldBack);
         outcome.HeldBackBy.Count.ShouldBe(2);
@@ -215,6 +289,27 @@ public sealed class FileOutcomesTests : IDisposable
 
         outcome.Action.ShouldBe(FileAction.None);
         outcome.Target.ShouldBeNull();
+    }
+
+    // An entry of a higher revision is a newer tool's work, which a run leaves unless it was told to write over it.
+    [Theory]
+    [InlineData(false, nameof(FileAction.None))]
+    [InlineData(true, nameof(FileAction.Delete))]
+    public void Decide_FileThatNeedsNoEntryWithASidecarOfANewerEntry_IsDeletedOnlyWithOverwriteNewer(
+        bool overwriteNewer,
+        string action
+    )
+    {
+        var project = Plans.Postgres(_folder, "Other");
+        var sql = project.AddSql("Plain.sql", "-- name: Plain\n-- output: sql\nSELECT 3;\n");
+        var plan = Plans.Of(project);
+        var entry = TestSidecars.Entry("Gone", describerRevision: DescriberRevisions.Postgres + 1);
+        File.WriteAllText(
+            SidecarFormat.PathFor(sql),
+            SidecarWriter.Write(new Sidecar(SidecarFormat.Version, "9.9.9", new EquatableArray<SidecarEntry>([entry])))
+        );
+
+        Outcome(Described(plan), overwriteNewer: overwriteNewer).Action.ShouldBe(Enum.Parse<FileAction>(action));
     }
 
     // What cannot be opened cannot be told from a newer tool's file: it is left, and the outcome holds the error.

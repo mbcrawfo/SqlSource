@@ -6,6 +6,7 @@
   "queries": {
     "ListCustomerLifetimeValue": {
       "hash": "a6e0456b0aafb0bbfcabbfbc1b71574e5e4590a912ce97f78a5c62ded4ae783d",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "postgres",

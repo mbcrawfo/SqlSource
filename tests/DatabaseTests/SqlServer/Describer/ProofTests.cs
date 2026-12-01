@@ -49,10 +49,10 @@ public sealed class ProofTests(SqlServerDatabases sqlServer)
         "FROM dbo.proof_rows AS r FULL JOIN dbo.proof_other AS o ON o.rows_id = r.id";
 
     // NULL or 1 at random, each time it is evaluated.
-    private const string Flip = "CASE WHEN ABS(CHECKSUM(NEWID())) % 2 = 0 THEN 1 END";
+    private const string Flip = "CASE WHEN CHECKSUM(NEWID()) & 1 = 0 THEN 1 END";
 
     // NULL or the row's date at random, each time it is evaluated.
-    private const string FlipDate = "CASE WHEN ABS(CHECKSUM(NEWID())) % 2 = 0 THEN d END";
+    private const string FlipDate = "CASE WHEN CHECKSUM(NEWID()) & 1 = 0 THEN d END";
 
     // One query of each proved form, with the major it needs.  The arithmetic, GREATEST and LEAST are proved because
     // a is not null in every row, which "operands" asks the server; b and g are NULL in some.  No divisor is ever 0,
@@ -510,11 +510,11 @@ public sealed class ProofTests(SqlServerDatabases sqlServer)
             "SELECT CASE WHEN flip IS NULL THEN 0 ELSE flip END AS c FROM dbo.proof_volatile",
             "SELECT CASE WHEN flip IS NULL THEN 0 ELSE flip END AS c FROM dbo.proof_volatile_view",
             "SELECT CASE WHEN q.flip IS NULL THEN 0 ELSE q.flip END AS c "
-                + "FROM (SELECT CASE WHEN ABS(CHECKSUM(NEWID())) % 2 = 0 THEN 1 END AS flip FROM dbo.proof_rows) AS q",
-            "WITH q AS (SELECT CASE WHEN ABS(CHECKSUM(NEWID())) % 2 = 0 THEN 1 END AS flip FROM dbo.proof_rows) "
+                + "FROM (SELECT CASE WHEN CHECKSUM(NEWID()) & 1 = 0 THEN 1 END AS flip FROM dbo.proof_rows) AS q",
+            "WITH q AS (SELECT CASE WHEN CHECKSUM(NEWID()) & 1 = 0 THEN 1 END AS flip FROM dbo.proof_rows) "
                 + "SELECT CASE WHEN flip IS NULL THEN 0 ELSE flip END AS c FROM q",
             "SELECT CASE WHEN q.flip IS NULL THEN 0 ELSE q.flip END AS c FROM dbo.proof_rows "
-                + "CROSS APPLY (SELECT CASE WHEN ABS(CHECKSUM(NEWID())) % 2 = 0 THEN 1 END AS flip) AS q",
+                + "CROSS APPLY (SELECT CASE WHEN CHECKSUM(NEWID()) & 1 = 0 THEN 1 END AS flip) AS q",
             "SELECT COALESCE(LAG(b) OVER (ORDER BY NEWID()), 0) AS c FROM dbo.proof_rows",
             "SELECT COALESCE(LEAD(b) OVER (ORDER BY NEWID()), 0) AS c FROM dbo.proof_rows",
             "SELECT COALESCE(LAG(b) OVER (ORDER BY NEWID()) + 1, 0) AS c FROM dbo.proof_rows",
@@ -570,7 +570,7 @@ public sealed class ProofTests(SqlServerDatabases sqlServer)
                 + "FROM dbo.proof_many",
             $"SELECT COALESCE(SUM({Flip}) OVER (PARTITION BY id), 0) AS c FROM dbo.proof_many",
             "SELECT COALESCE(SUM(dbo.proof_flip(id)) OVER (PARTITION BY id), 0) AS c FROM dbo.proof_many",
-            "SELECT CHOOSE(ABS(CHECKSUM(NEWID())) % 2 + 1, 1, 2) AS c FROM dbo.proof_many",
+            "SELECT CHOOSE((CHECKSUM(NEWID()) & 1) + 1, 1, 2) AS c FROM dbo.proof_many",
             $"SELECT CASE WHEN {Flip} IS NULL THEN 0 ELSE {Flip} END AS c FROM dbo.proof_many",
             $"SELECT IIF({Flip} IS NULL, 0, {Flip}) AS c FROM dbo.proof_many",
         ];
@@ -1459,12 +1459,12 @@ public sealed class ProofTests(SqlServerDatabases sqlServer)
             );
             await sqlServer.ExecuteAsync(
                 "CREATE TABLE dbo.proof_volatile "
-                    + "(id int NOT NULL PRIMARY KEY, flip AS CASE WHEN ABS(CHECKSUM(NEWID())) % 2 = 0 THEN 1 END)"
+                    + "(id int NOT NULL PRIMARY KEY, flip AS CASE WHEN CHECKSUM(NEWID()) & 1 = 0 THEN 1 END)"
             );
             await sqlServer.ExecuteAsync("INSERT INTO dbo.proof_volatile (id) VALUES (1), (2)");
             await sqlServer.ExecuteAsync(
                 "CREATE VIEW dbo.proof_volatile_view AS "
-                    + "SELECT id, CASE WHEN ABS(CHECKSUM(NEWID())) % 2 = 0 THEN 1 END AS flip FROM dbo.proof_rows"
+                    + "SELECT id, CASE WHEN CHECKSUM(NEWID()) & 1 = 0 THEN 1 END AS flip FROM dbo.proof_rows"
             );
             await sqlServer.ExecuteAsync(
                 "CREATE FUNCTION dbo.[COUNT] (@x int) RETURNS int AS BEGIN RETURN NULLIF(@x, @x) END"
@@ -1513,7 +1513,7 @@ public sealed class ProofTests(SqlServerDatabases sqlServer)
             await sqlServer.ExecuteAsync("CREATE VIEW dbo.proof_random AS SELECT NEWID() AS v");
             await sqlServer.ExecuteAsync(
                 "CREATE FUNCTION dbo.proof_flip (@x int) RETURNS int AS BEGIN "
-                    + "RETURN (SELECT CASE WHEN ABS(CHECKSUM(v)) % 2 = 0 THEN @x END FROM dbo.proof_random) END"
+                    + "RETURN (SELECT CASE WHEN CHECKSUM(v) & 1 = 0 THEN @x END FROM dbo.proof_random) END"
             );
             await body();
         });

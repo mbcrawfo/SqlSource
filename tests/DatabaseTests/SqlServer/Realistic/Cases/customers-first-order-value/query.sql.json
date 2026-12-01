@@ -6,6 +6,7 @@
   "queries": {
     "ListCustomersFirstOrderValue": {
       "hash": "dd0ef32b6b46b837e79e0f2c3847fb3b8144d6cf9da0fd215edfd790caa6c894",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "mssql",

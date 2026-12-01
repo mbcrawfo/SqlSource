@@ -47,7 +47,8 @@ The `sqlsource` command describes your queries: see [the step that describes you
 ```text
 dotnet sqlsource describe [<path>...] [--project <path>]... [--database <name>]...
                           [--connection <name>=<connection string>]...
-                          [--env-file <path>] [--force | --check] [--verbose]
+                          [--env-file <path>] [--force | --check] [--overwrite-newer]
+                          [--verbose]
                           [--log <path>] [--watch] [--configuration <name>]
 dotnet sqlsource diagnose --query <file>:<name> [<path>] [--project <path>]...
                           [--connection <name>=<connection string>]...
@@ -112,6 +113,7 @@ The rule holds for every place a path goes: the path of `describe` or `diagnose`
 | `--connection <name>=<connection string>` | The connection of a database: see [connections](connections.md#connections).  May be given several times, once for each name |
 | `--env-file <path>` | Reads the connections from this file in place of the `.env` in the folder of the project or solution, or from no file when it is `none`; a path that holds `=` or `;` is refused: see [a `.env` file](connections.md#env-file) |
 | `--force` | Describes every query of the run again, current or not: see [after a schema change](describing.md#after-a-schema-change) |
+| `--overwrite-newer` | Writes over a sidecar that a newer tool wrote, one of a newer format or with an entry that a newer tool described, in place of stopping at it with [SQLSRC221](../diagnostics.md#sqlsrc221).  For going back to an older tool on purpose: see [going back to an older tool](describing.md#overwrite-newer).  With `--check` it changes nothing |
 | `--check` | Describes every query of the run, compares with the sidecars, writes nothing: see [check in CI](describing.md#check-in-ci).  With `--force` too, it is `--check` |
 | `--verbose` | Prints what the run decides as it goes: see [`--verbose`](#verbose) |
 | `--log <path>` | Writes a record of the run to a file; a path that holds `=` or `;` is refused: see [logs](#logs) |

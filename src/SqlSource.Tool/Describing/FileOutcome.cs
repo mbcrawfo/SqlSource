@@ -14,7 +14,10 @@ namespace SqlSource.Tool.Describing;
 /// <param name="Target">
 /// What the sidecar is to hold, for <see cref="FileAction.Write" /> and <see cref="FileAction.Unchanged" />.
 /// </param>
-/// <param name="Text">The target as the writer gives it.  Set with <paramref name="Target" />.</param>
+/// <param name="Text">
+/// The target as the writer gives it, or, when <see cref="FileAction.Unchanged" /> was decided from the entries, the
+/// text of the file on the disk.  Set with <paramref name="Target" />.
+/// </param>
 /// <param name="HeldBackBy">The queries that held the file back, in the file's order.</param>
 /// <param name="HasDescribed">Whether a query of the file was described in this run.</param>
 /// <param name="Failure">

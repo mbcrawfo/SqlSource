@@ -6,6 +6,7 @@
   "queries": {
     "SearchAccounts": {
       "hash": "64de7488fd846707906e07a92290e8709c634f1971009f35e592b84a80eb2517",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -85,6 +86,7 @@
     },
     "ListAccountColumns": {
       "hash": "987e7016229137ff8194cf4f454e2866979229fae85b9e58c1c387fc55e3d1c2",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -161,6 +163,7 @@
     },
     "GetHeadline": {
       "hash": "aca5956fb0ca7efb62a3e83327dc4fc227e966eb06501ee6827107078e5c43ae",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -227,6 +230,7 @@
     },
     "LookUpAccount": {
       "hash": "693d12d2a4bf9c5b074ebd5447532635f40bc00abd07f47af9291ef71edcde93",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",

@@ -6,6 +6,7 @@
   "queries": {
     "WalkReturning": {
       "hash": "d6f5e0a4a5baf75faac37c3c7cad88598a6a78b72ff8af617665c23689e99ccb",
+      "describerRevision": 1,
       "toolVersion": "fixture",
       "database": "postgres",
       "engine": "postgres",

@@ -6,6 +6,7 @@
   "queries": {
     "ListReservationCoverage": {
       "hash": "b92cd3efe09eafcc6f93ddf165d5e57aed916a08c517b90be036c067c1a65ed1",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "postgres",

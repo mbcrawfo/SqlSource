@@ -868,15 +868,14 @@ internal static class SqlDiagnostics
         customTags: WellKnownDiagnosticTags.NotConfigurable
     );
 
-    // A warning a project may configure: a sidecar, or an entry of one, of another version of the tool is still read
-    // and used, since the format is the same.  An error would break every build after the package is updated until
-    // the tool runs.  A project that commits its sidecars and treats warnings as errors may list it in
-    // WarningsNotAsErrors.
-    public static readonly DiagnosticDescriptor SidecarToolVersionDiffers = new(
+    // A warning a project may configure: an entry described by an earlier version of the tool is still read and used,
+    // since the format is the same.  An error would break every build after the package is updated until the tool
+    // runs.  A project that commits its sidecars and treats warnings as errors may list it in WarningsNotAsErrors.
+    public static readonly DiagnosticDescriptor SidecarEntryDescribedEarlier = new(
         id: "SQLSRC240",
-        title: "Sidecar was written by another version of the tool",
-        messageFormat: "The sidecar was written by sqlsource {0}, and this project uses SqlSource {1}.  Bring the tool "
-            + "and the package to one version, and run 'sqlsource describe'.",
+        title: "Sidecar entry was described by an earlier version of SqlSource",
+        messageFormat: "The entry of '{0}' was described by sqlsource {1}, and SqlSource {2} describes {3} queries "
+            + "differently.  Run 'sqlsource describe' with sqlsource {2}.",
         category: Category,
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
@@ -1535,7 +1534,7 @@ internal static class SqlDiagnostics
             SidecarMalformed,
             SidecarFormatTooNew,
             SidecarFormatTooOld,
-            SidecarToolVersionDiffers,
+            SidecarEntryDescribedEarlier,
             QueryHasNoEntry,
             EntryEngineDiffers,
             EngineHasNoTypeMap,

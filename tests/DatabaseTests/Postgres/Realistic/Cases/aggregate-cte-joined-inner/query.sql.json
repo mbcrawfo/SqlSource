@@ -6,6 +6,7 @@
   "queries": {
     "ListMonthlySpendWithChange": {
       "hash": "2db5020236e47444228ba3c18f673d2d243d7c32700498f99dd6d239c5aad9d2",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "postgres",

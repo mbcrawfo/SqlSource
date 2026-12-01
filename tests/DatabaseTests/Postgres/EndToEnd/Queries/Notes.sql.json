@@ -6,6 +6,7 @@
   "queries": {
     "ListAccountNotes": {
       "hash": "0597a8fdde2501ee040751b80b9932c9aac1ba3a060ec4a56fc6f960f12984cc",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -139,6 +140,7 @@
     },
     "CountAccountNotes": {
       "hash": "41399d67f73ca7bdce75747e0ec6d520d5aa89d42a872a57aba664c8eedab9e3",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -187,6 +189,7 @@
     },
     "GetAccountNoteCount": {
       "hash": "c5f4316df1baaf40d5c5107f458bc9974b669147832533b8332b7ee15f2730b1",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -249,6 +252,7 @@
     },
     "GetAccountNoteCountSync": {
       "hash": "c5f4316df1baaf40d5c5107f458bc9974b669147832533b8332b7ee15f2730b1",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -311,6 +315,7 @@
     },
     "ListDisplayNames": {
       "hash": "ae19a6a7a6af1b14b667be7b2ec0e411d5ae8ecc4cb7d554eaf12448d2df977e",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -359,6 +364,7 @@
     },
     "ListMarkedNames": {
       "hash": "b6260a3df9f64981f4b621912e252eb41ad3b9432504d84ab46425db0982c644",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -407,6 +413,7 @@
     },
     "ListNoteKinds": {
       "hash": "c41fe30515285a33038b09e3037dc94ecbd97fdaa5ee78ef18ebe4fa4bf5055f",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -470,6 +477,7 @@
     },
     "ListNoteKindsForDapper": {
       "hash": "c41fe30515285a33038b09e3037dc94ecbd97fdaa5ee78ef18ebe4fa4bf5055f",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -533,6 +541,7 @@
     },
     "GetNoteByRef": {
       "hash": "e87adab434ea4ad4666b3530957e76c538558f350ddcfc2906e6346b4188dad7",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -630,6 +639,7 @@
     },
     "FindNotesByEmail": {
       "hash": "c355dc03a0648e6965c61290706f11031bdfaf7cd4a7577b5c83fd3d464908bd",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",
@@ -733,6 +743,7 @@
     },
     "StreamNoteAccounts": {
       "hash": "8cf45cddfccd07e45209790059e11e2bd9d637fa82302e72af24337bda8fcb21",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",

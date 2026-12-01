@@ -6,6 +6,7 @@
   "queries": {
     "ListNewTypes": {
       "hash": "2abd3cf30efc4a7396ee33e0d62b530c2c933b05f8759da22412f783186cbc20",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -80,6 +81,7 @@
     },
     "ListNewTypesForDapper": {
       "hash": "2abd3cf30efc4a7396ee33e0d62b530c2c933b05f8759da22412f783186cbc20",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -154,6 +156,7 @@
     },
     "WriteNewTypes": {
       "hash": "453d8bb99867821ac1dd3b2090e5a0c59d7d6f2537468010c4e290d43b26d74c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -265,6 +268,7 @@
     },
     "GetNewType": {
       "hash": "842a3bbe5ec722ac7180ae05019bcab20d65d506b30e24316130064b17ae6cfc",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -330,6 +334,7 @@
     },
     "MeasureVectorDistance": {
       "hash": "11bb1ecf0db1add29acd32689a76a94b62f12568709a2df9cde897cc34563be4",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",

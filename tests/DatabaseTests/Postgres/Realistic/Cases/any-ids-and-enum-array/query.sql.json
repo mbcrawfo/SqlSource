@@ -6,6 +6,7 @@
   "queries": {
     "ListAccountsByIdsAndStatuses": {
       "hash": "8b50fe079fb3e955c1e70e0b8993b517736ec933806690ec9aa5f2723eb6983f",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "postgres",

@@ -6,6 +6,7 @@
   "queries": {
     "ListAccountNotes": {
       "hash": "46704d0a50b8d5f432fd3b6c3ba1b7a21a2e962af3a8315b2b7e40aac906dd4b",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -153,6 +154,7 @@
     },
     "CountAccountNotes": {
       "hash": "94b01b5e43a7d66a6f9ce2b76fd7817fbafba730a993effe74b32579e1c569a2",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -201,6 +203,7 @@
     },
     "GetAccountNoteCount": {
       "hash": "1d1e98f32d5a53a160ef264d69846d495319f3f8028e62bbf8e70cc1a33b090e",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -262,6 +265,7 @@
     },
     "GetAccountNoteCountSync": {
       "hash": "1d1e98f32d5a53a160ef264d69846d495319f3f8028e62bbf8e70cc1a33b090e",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -323,6 +327,7 @@
     },
     "ListAccountMonths": {
       "hash": "65b66e92a1e3f1dbcfb77557266be51dbf9b82d01fc7331ab03d8be3e1f2a76a",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -371,6 +376,7 @@
     },
     "ListMarkedNames": {
       "hash": "5dd30d2ae5b2946bb8a7959d0a753c59ea68f6e19f509a691cb85fcb1be08077",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -419,6 +425,7 @@
     },
     "ListMarkedNamesForDapper": {
       "hash": "5dd30d2ae5b2946bb8a7959d0a753c59ea68f6e19f509a691cb85fcb1be08077",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -467,6 +474,7 @@
     },
     "ListNoteKinds": {
       "hash": "707e7475f97e94ae4c88010557da77a982e2e0aa7864c7ebce0ab22c79b0a6c3",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -523,6 +531,7 @@
     },
     "ListReminders": {
       "hash": "6610e929d7a9de52d18c833bc3aea601df27799d53455db4dbe51b56033bf685",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -575,6 +584,7 @@
     },
     "FindAccountByEmail": {
       "hash": "515eace43a79809fcbae4730c287a559d0dc40d37d46efc9807d6c86d6243330",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -667,6 +677,7 @@
     },
     "AddAccount": {
       "hash": "7a4cf7f0ba4a4871581582d7b370fbc5da334f7c396328bf16a67eaf1092683c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -764,6 +775,7 @@
     },
     "StreamNoteAccounts": {
       "hash": "4db9e9b05e18911f0650bb4966aed6d89150e09e61f5d05a874a4860bc066acf",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",

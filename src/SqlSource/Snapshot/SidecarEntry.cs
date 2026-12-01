@@ -12,9 +12,14 @@ namespace SqlSource.Snapshot;
 /// writer does not read it.
 /// </param>
 /// <param name="Hash">The hash of the query that was described.</param>
+/// <param name="DescriberRevision">
+/// The revision of the engine's describer that described the query.  An entry is current only when it is the revision
+/// of its engine now.  A file without the key is read as <see cref="DescriberRevisions.OfUnrevised" /> says, from
+/// its tool version.
+/// </param>
 /// <param name="ToolVersion">
-/// The version of the tool that described the query, as <c>major.minor.patch</c>.  The file's version is that of its
-/// last write, and a git merge can put beside it an entry that another version wrote.
+/// The version of the tool that described the query, as <c>major.minor.patch</c>.  Informational for currency: the
+/// file's version is that of its last write, and a git merge can put beside it an entry that another version wrote.
 /// </param>
 /// <param name="Engine">The canonical name of the engine, which picks the shape of every type in the entry.</param>
 /// <param name="Database">The logical name of the database the query was described against.</param>
@@ -29,6 +34,7 @@ internal sealed record SidecarEntry(
     string Name,
     TextSpan NameSpan,
     string Hash,
+    int DescriberRevision,
     string ToolVersion,
     string Engine,
     string? Database,
@@ -42,12 +48,13 @@ internal sealed record SidecarEntry(
 )
 {
     /// <summary>
-    /// Whether the entry describes the query with this hash against this database, and the tool of
-    /// <paramref name="toolVersion" /> described it: an entry from another tool is never kept.  The name of a
-    /// database is compared ignoring case: two names that differ only in case read one connection variable.
+    /// Whether the entry describes the query with this hash against this database, and the describer of its engine
+    /// has not been revised since: an entry of another revision is never kept.  The tool's version does not decide.
+    /// The name of a database is compared ignoring case: two names that differ only in case read one connection
+    /// variable.
     /// </summary>
-    public bool IsCurrentFor(string hash, string database, string toolVersion) =>
+    public bool IsCurrentFor(string hash, string database) =>
         string.Equals(Hash, hash, StringComparison.Ordinal)
         && DatabaseName.Comparer.Equals(Database, database)
-        && string.Equals(ToolVersion, toolVersion, StringComparison.Ordinal);
+        && DescriberRevisions.Of(Engine) == DescriberRevision;
 }

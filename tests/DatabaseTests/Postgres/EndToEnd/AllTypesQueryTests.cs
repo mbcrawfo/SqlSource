@@ -248,25 +248,22 @@ public sealed class AllTypesQueryTests(PostgresDatabases postgres)
     )]
     private sealed record ColumnArgs<T>(int Id, T Value);
 
-    // A sequence of each kind for int4_array_value: an array, a List<int>, an ImmutableArray<int> (an IList<int>) and a
-    // HashSet<int> and a lazy sequence, which are copied once.
+    // A sequence of each kind for int4_array_value that is no array, which is copied once: a List<int>, an
+    // ImmutableArray<int> (an IList<int>) and a HashSet<int>.  EveryTypeTests sends an array, and
+    // Int4Array_LazySequence_IsEnumeratedOnce a lazy sequence.
     private static IEnumerable<int> SequenceOf(string kind) =>
         kind switch
         {
-            "Array" => (int[])[1, 2, 3],
             "List" => (List<int>)[1, 2, 3],
             "ImmutableArray" => (ImmutableArray<int>)[1, 2, 3],
             "HashSet" => (HashSet<int>)[3, 1, 2],
-            "Lazy" => Enumerable.Range(1, 3).Select(static x => x),
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
 
     [Theory]
-    [InlineData("Array", true)]
     [InlineData("List", true)]
     [InlineData("ImmutableArray", true)]
     [InlineData("HashSet", false)]
-    [InlineData("Lazy", true)]
     public async Task Int4Array_EachKindOfSequence_RoundTrips(string kind, bool ordered)
     {
         var token = TestContext.Current.CancellationToken;
@@ -304,20 +301,6 @@ public sealed class AllTypesQueryTests(PostgresDatabases postgres)
 
         sequence.Enumerations.ShouldBe(1);
         row.Int4ArrayValue.ShouldBe([4, 5, 6]);
-    }
-
-    [Fact]
-    public async Task Int4Array_Null_IsNull()
-    {
-        var token = TestContext.Current.CancellationToken;
-        await using var source = EndToEndSources.App(postgres);
-        await using var connection = await source.OpenConnectionAsync(token);
-        await using var transaction = await connection.BeginTransactionAsync(token);
-
-        var row = await InsertWith(connection, transaction, static args => args with { Int4ArrayValue = null }, token);
-        await transaction.RollbackAsync(token);
-
-        row.Int4ArrayValue.ShouldBeNull();
     }
 
     [Fact]

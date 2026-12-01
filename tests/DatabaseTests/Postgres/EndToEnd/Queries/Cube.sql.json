@@ -6,6 +6,7 @@
   "queries": {
     "EchoCube": {
       "hash": "44d1ac9ddc453a6c7a366d7c5e3e4bdbec3e65f0c8fa9298045c71feb128dec7",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "postgres",

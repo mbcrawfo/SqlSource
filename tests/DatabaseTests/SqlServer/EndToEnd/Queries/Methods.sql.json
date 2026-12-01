@@ -6,6 +6,7 @@
   "queries": {
     "TouchAccount": {
       "hash": "8fc648e5dfd45078b70cac7c3fa1912e2f5d920c1de561c3c95465848cd0d09a",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -28,6 +29,7 @@
     },
     "TouchAccountSync": {
       "hash": "8fc648e5dfd45078b70cac7c3fa1912e2f5d920c1de561c3c95465848cd0d09a",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -50,6 +52,7 @@
     },
     "SetAccountStatus": {
       "hash": "acf20dac1a53a35bf346afb3d041d1fbc3c06c4320d423585c7947beed19aa39",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -84,6 +87,7 @@
     },
     "SetAccountStatusSync": {
       "hash": "acf20dac1a53a35bf346afb3d041d1fbc3c06c4320d423585c7947beed19aa39",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -118,6 +122,7 @@
     },
     "GetAccountInRange": {
       "hash": "17bb77fc27e4afb4f51f229bb572206b8fc760529974fef8e440451131c816e5",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -195,6 +200,7 @@
     },
     "GetAccountInRangeSync": {
       "hash": "17bb77fc27e4afb4f51f229bb572206b8fc760529974fef8e440451131c816e5",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -272,6 +278,7 @@
     },
     "GetAccountInRangeBoth": {
       "hash": "17bb77fc27e4afb4f51f229bb572206b8fc760529974fef8e440451131c816e5",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -349,6 +356,7 @@
     },
     "FindAccountInRange": {
       "hash": "17bb77fc27e4afb4f51f229bb572206b8fc760529974fef8e440451131c816e5",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -426,6 +434,7 @@
     },
     "FindAccountInRangeSync": {
       "hash": "17bb77fc27e4afb4f51f229bb572206b8fc760529974fef8e440451131c816e5",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -503,6 +512,7 @@
     },
     "ListAccountsWhere": {
       "hash": "e5e560475eb8da25aa41562a7ece17d42617e834ed03094cab1586c921685e52",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -568,6 +578,7 @@
     },
     "ListAccountsWhereSync": {
       "hash": "e5e560475eb8da25aa41562a7ece17d42617e834ed03094cab1586c921685e52",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -633,6 +644,7 @@
     },
     "AddTwoNotes": {
       "hash": "f2992aed31512a64581683b2ddcf822a4d0797d62d7a5d1a5474692bd38e188f",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -715,6 +727,7 @@
     },
     "CountReadAccounts": {
       "hash": "b34087ca4fc2ca4e5839d0ea8ffb80bc7343e819e22b41faa0b510182405d050",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -767,6 +780,7 @@
     },
     "TouchAccountsQuietly": {
       "hash": "951a277f5b18fe9683899f483aee4e4306e7bd854f59b36acb692dafbbbef239",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -776,6 +790,7 @@
     },
     "TouchAccountQuietly": {
       "hash": "6b006fec11be4a6114ec528088938563f49d286db61d0c440e7539782a484fc9",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -798,6 +813,7 @@
     },
     "TouchAndCountAccounts": {
       "hash": "7f53e9326586c59d771ed4b3409e94d582b84ed576ac94c78f103a4aab18e9dc",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -875,6 +891,7 @@
     },
     "TouchAndGetAccount": {
       "hash": "7f53e9326586c59d771ed4b3409e94d582b84ed576ac94c78f103a4aab18e9dc",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -952,6 +969,7 @@
     },
     "GetFirstOfTwoAccounts": {
       "hash": "094b01820a67cc3c27390e6ca716e30b8d1b6bdb50277774d7b46be56e452fe0",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -1029,6 +1047,7 @@
     },
     "ListThenRaise": {
       "hash": "eeb08829f34770f1c5ae2037732c6a1692a4b50d4fe947003b569b64768f90b7",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -1081,6 +1100,7 @@
     },
     "ListThenFailConversion": {
       "hash": "b697b5d8fb2aec741e29ba2fc89ac791190c21cbfab853d91d82e7527d26379b",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -1133,6 +1153,7 @@
     },
     "GetTwoThenFailConversion": {
       "hash": "764c16c63824f14bcd8bd99d97d9971bd1c58ef2f0dbe20a146415ad0f0af992",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -1185,6 +1206,7 @@
     },
     "GetTwoThenFailConversionSync": {
       "hash": "764c16c63824f14bcd8bd99d97d9971bd1c58ef2f0dbe20a146415ad0f0af992",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -1237,6 +1259,7 @@
     },
     "GetTwoThenRaise": {
       "hash": "ff70f3013ae4690d0eccd9313d09cdd1dcba13669ece452a0775c8fb84517c50",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -1289,6 +1312,7 @@
     },
     "ListNullAtThirdThenFailConversion": {
       "hash": "f282230ca0ca2d806d77b96e413978e183ae32fb7861b15afb8b3d97572f73e0",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -1337,6 +1361,7 @@
     },
     "ListFailingAtSecondThenFailConversion": {
       "hash": "54640bfa24dd4d63c8e8ebd1a425e8bc94cec8f264b4928806900894706a4c42",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -1385,6 +1410,7 @@
     },
     "ListFailingAtSecondThenFailConversionSync": {
       "hash": "54640bfa24dd4d63c8e8ebd1a425e8bc94cec8f264b4928806900894706a4c42",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -1433,6 +1459,7 @@
     },
     "ListFailingAtSecondThenOverflow": {
       "hash": "cfee588157797a412683abc137604a0e4ee0ec46cbe557678f25f6d432be8c32",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -1481,6 +1508,7 @@
     },
     "ListThenOverflowThenFailConversion": {
       "hash": "7479d3c9aafd46c1525af4b3db22c84b8d01c663f2a9b935d5b1e690bfd8d036",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -1533,6 +1561,7 @@
     },
     "GetFailingAtSecondThenFailConversion": {
       "hash": "c4a3a9f55b66a4d0b807f256b6dd7e2599372b195ef123ec98a35c4c53c7510c",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -1581,6 +1610,7 @@
     },
     "ListFailingBeforeTheRowsThenFailConversion": {
       "hash": "56851a916dad2cbd0dcb0c1d10cd065ff33a754a24038c428f946dd3d0b7789b",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -1610,6 +1640,7 @@
     },
     "RunThenRaise": {
       "hash": "0b58b7ccb9603c5b4a54c5c6dabb461ecb90e98467852830ef584f79e7564a90",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -1662,6 +1693,7 @@
     },
     "RunThenRaiseSync": {
       "hash": "0b58b7ccb9603c5b4a54c5c6dabb461ecb90e98467852830ef584f79e7564a90",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -1714,6 +1746,7 @@
     },
     "GetThenRaise": {
       "hash": "d98d49b780ac4950178347abc5a8dab2db2003ab3487cd3e8747943728d5740b",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -1766,6 +1799,7 @@
     },
     "GetThenRaiseSync": {
       "hash": "d98d49b780ac4950178347abc5a8dab2db2003ab3487cd3e8747943728d5740b",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -1818,6 +1852,7 @@
     },
     "FindThenRaise": {
       "hash": "177e06c35202ade923bf1515e22fd254044fb8e9d45e61000b37b73fb4e2555a",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -1870,6 +1905,7 @@
     },
     "FindNoneThenRaise": {
       "hash": "b241d454600ddd6aa31a04f055222f9467b4b54eda4d3ad66423aed1c58810c7",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -1922,6 +1958,7 @@
     },
     "CountThenRaise": {
       "hash": "c55aba6a64d1e23d149ca527cf8c59736f376423d6dfd9707882da1728cf3d25",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",
@@ -1974,6 +2011,7 @@
     },
     "MergeAccountStatuses": {
       "hash": "32af140b265a89dbe089b9f5460ee9b18adb600d062679f0040e0d0379ac93e3",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "app",
       "engine": "mssql",

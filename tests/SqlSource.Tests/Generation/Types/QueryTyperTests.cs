@@ -217,6 +217,7 @@ public sealed class QueryTyperTests
                 "GetUser",
                 default,
                 "h",
+                DescriberRevisions.SqlServer,
                 PackageVersion.Prefix,
                 SidecarValues.Engine.SqlServer,
                 "app",

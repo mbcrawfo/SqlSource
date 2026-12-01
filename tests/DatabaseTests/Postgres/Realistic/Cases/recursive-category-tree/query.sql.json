@@ -6,6 +6,7 @@
   "queries": {
     "ListCategoryTree": {
       "hash": "04e97adbeec15eac8d0d2148d2d633c89b0a7391a90a90f92074fb48c5b36c7f",
+      "describerRevision": 1,
       "toolVersion": "0.2.2",
       "database": "realistic",
       "engine": "postgres",
