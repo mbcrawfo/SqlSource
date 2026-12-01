@@ -26,8 +26,8 @@ internal static class Condenser
     public const string CoverageFile = "coverage.cobertura.xml";
 
     // broad holds the prefixes of the full names of the broad tests.  0: the evidence is written, and output names
-    // each file.  2: the run folder cannot be read, a scope failed or tested a static mutant, or two scopes tested
-    // one mutant; error says which.
+    // each file.  2: the run folder cannot be read, a scope failed, tested a static mutant or has too many mutants
+    // that ended the test host, or two scopes tested one mutant; error says which.
     public static async Task<int> RunAsync(
         string repositoryRoot,
         string runFolder,
@@ -148,6 +148,13 @@ internal sealed record Measurements(
                     var count = string.Create(CultureInfo.InvariantCulture, $"{statics} static mutants");
                     throw new InvalidDataException(
                         $"The scope {name} tested {count}, so its kills cannot be trusted: run it again."
+                    );
+                }
+
+                if (HostCrashes.Of(matrix) is { AreTooMany: true } crashes)
+                {
+                    throw new InvalidDataException(
+                        $"The scope {name} cannot be trusted: {crashes.Refusal}: run it again or remove its folder."
                     );
                 }
 

@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
 
 namespace SqlSource.MutationReport;
 
@@ -18,18 +20,35 @@ internal sealed record HostCrashes(IReadOnlyList<MutantKey> Mutants, int Tested)
 
     public bool AreTooMany => Mutants.Count * 100L > Tested * (long)MostPercent;
 
-    public static HostCrashes Of(IReadOnlyList<Mutant> mutants)
+    // How many of the tested mutants ended the host, as a message says it.
+    public string Count =>
+        string.Create(
+            CultureInfo.InvariantCulture,
+            $"{Mutants.Count} of {Tested} tested mutants crashed the test host"
+        );
+
+    // Why a command refuses the report, when the mutants are too many.
+    public string Refusal => $"{Count}, more than {Share}";
+
+    public static string Share => MostPercent.ToString(CultureInfo.InvariantCulture) + "%";
+
+    public static HostCrashes Of(IReadOnlyList<Mutant> mutants) =>
+        Of(mutants.Select(mutant => (mutant.Key, mutant.Status)));
+
+    public static HostCrashes Of(KillMatrix matrix) => Of(matrix.Mutants.Select(mutant => (mutant.Key, mutant.Status)));
+
+    private static HostCrashes Of(IEnumerable<(MutantKey Key, MutantStatus Status)> mutants)
     {
         var tested = 0;
         var crashed = new List<MutantKey>();
-        foreach (var mutant in mutants)
+        foreach (var (key, status) in mutants)
         {
-            if (mutant.Status == MutantStatus.RuntimeError)
+            if (status == MutantStatus.RuntimeError)
             {
                 tested++;
-                crashed.Add(mutant.Key);
+                crashed.Add(key);
             }
-            else if (mutant.Status is MutantStatus.Killed or MutantStatus.Timeout or MutantStatus.Survived)
+            else if (status is MutantStatus.Killed or MutantStatus.Timeout or MutantStatus.Survived)
             {
                 tested++;
             }

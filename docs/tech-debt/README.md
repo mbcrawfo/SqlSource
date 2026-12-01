@@ -2,7 +2,7 @@
 
 Problems that were identified and not resolved, and intentional choices known to be sub-optimal.  Each active item is fully documented in its own file, linked from the ID column.  When an item is resolved, its row is removed and its file deleted in the same PR as the fix.
 
-Next id: `TD-0130`
+Next id: `TD-0131`
 
 ## Active items
 
@@ -41,6 +41,7 @@ Next id: `TD-0130`
 | [TD-0121](TD-0121-repository-interface-of-a-repeated-type-parameter.md) | Open | 2026-11-22 | Low | A repository around which an inner type parameter or a nested type hides an outer type parameter implements another constructed type's interface, and a repeated parameter raises CS0693 in its generated interface |
 | [TD-0122](TD-0122-model-in-a-namespace-named-await.md) | Open | 2026-11-22 | Low | A model in a namespace with a part named `await` is written without its `@`, so an asynchronous method that names it fails with CS4003 |
 | [TD-0128](TD-0128-describer-revision-guard-sees-only-the-fixtures.md) | Open | 2026-11-29 | Low | The describer revision guard fingerprints only the fixture cases, so a describer change that no case shows passes it and leaves an old entry current |
+| [TD-0130](TD-0130-report-commands-cannot-see-a-lost-coverage-capture.md) | Open | 2026-12-01 | Low | `compare`, `condense` and `kills` of `tools/MutationReport` take the report of a mutation run that lost a capture of coverage for a good one, when 6% of its tested mutants or fewer crashed the test host |
 
 ## Columns
 

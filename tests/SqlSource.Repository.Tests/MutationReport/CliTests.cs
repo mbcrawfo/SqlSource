@@ -577,6 +577,49 @@ public sealed class CliTests
         });
 
     [Fact]
+    public async Task RunAsync_KillsOfAReportWithManyCrashes_ExitsTwoNamingIt() =>
+        await InFolderAsync(async folder =>
+        {
+            var report = WriteKills(
+                folder,
+                Killed(3, "a1"),
+                new ReportMutant(5, 1, 5, 5, "RuntimeError", CoveredBy: ["a1"], KilledBy: [])
+            );
+
+            var (code, output, error) = await RunAsync("kills", report, "N.ATests.Reads");
+
+            code.ShouldBe(2);
+            error.ShouldBe(
+                Lines(
+                    $"Cannot list the kills of {report}: 1 of 2 tested mutants crashed the test host, more than 6%, "
+                        + "so the report cannot be trusted."
+                )
+            );
+            output.ShouldBeEmpty();
+        });
+
+    [Fact]
+    public async Task RunAsync_KillsOfAReportWithFewCrashes_ListsThem() =>
+        await InFolderAsync(async folder =>
+        {
+            var report = WriteKills(
+                folder,
+                [
+                    new ReportMutant(1, 1, 1, 5, "RuntimeError", CoveredBy: ["a1"], KilledBy: []),
+                    .. Enumerable.Range(2, 16).Select(line => Killed(line, "b1")),
+                ]
+            );
+
+            var (code, output, error) = await RunAsync("kills", report, "N.ATests.Reads");
+
+            error.ShouldBeEmpty();
+            code.ShouldBe(0);
+            output.ShouldBe(
+                Lines("N.ATests.Reads: 2 rows, 0 kills, 0 alone, 0 timeouts under it, 0 survivors under it")
+            );
+        });
+
+    [Fact]
     public async Task RunAsync_CompareOfReportsWithFewCrashes_Compares() =>
         await InFolderAsync(async folder =>
         {

@@ -68,6 +68,11 @@ internal static class Cli
             return 2;
         }
 
+        if (await RefuseAsync("list the kills of", path, HostCrashes.Of(matrix), error).ConfigureAwait(false))
+        {
+            return 2;
+        }
+
         return await KillsCommand.RunAsync(matrix, test, output, error).ConfigureAwait(false);
     }
 
@@ -202,7 +207,7 @@ internal static class Cli
             await output.WriteLineAsync($"CRASHED {Name(mutant)}").ConfigureAwait(false);
         }
 
-        await output.WriteLineAsync(Count(crashes)).ConfigureAwait(false);
+        await output.WriteLineAsync(crashes.Count).ConfigureAwait(false);
         foreach (var log in lost)
         {
             await error
@@ -217,7 +222,8 @@ internal static class Cli
         {
             await error
                 .WriteLineAsync(
-                    $"More than {Share} of the tested mutants crashed the test host, so the report cannot be trusted."
+                    $"More than {HostCrashes.Share} of the tested mutants crashed the test host, "
+                        + "so the report cannot be trusted."
                 )
                 .ConfigureAwait(false);
         }
@@ -237,14 +243,6 @@ internal static class Cli
 
         return false;
     }
-
-    private static string Count(HostCrashes crashes) =>
-        string.Create(
-            CultureInfo.InvariantCulture,
-            $"{crashes.Mutants.Count} of {crashes.Tested} tested mutants crashed the test host"
-        );
-
-    private static string Share => HostCrashes.MostPercent.ToString(CultureInfo.InvariantCulture) + "%";
 
     // 0: every mutant detected before is detected after.  1: one is lost or not comparable.  2 also for a report with
     // too many mutants that ended the test host, since its few kills would hold whatever the other report has.
@@ -268,8 +266,8 @@ internal static class Cli
         }
 
         if (
-            await RefuseAsync(beforePath, before, error).ConfigureAwait(false)
-            || await RefuseAsync(afterPath, after, error).ConfigureAwait(false)
+            await RefuseAsync("compare", beforePath, HostCrashes.Of(before), error).ConfigureAwait(false)
+            || await RefuseAsync("compare", afterPath, HostCrashes.Of(after), error).ConfigureAwait(false)
         )
         {
             return 2;
@@ -298,18 +296,15 @@ internal static class Cli
     }
 
     // Whether a report has too many mutants that ended the test host, after saying so on the error stream.
-    private static async Task<bool> RefuseAsync(string path, IReadOnlyList<Mutant> mutants, TextWriter error)
+    private static async Task<bool> RefuseAsync(string use, string path, HostCrashes crashes, TextWriter error)
     {
-        var crashes = HostCrashes.Of(mutants);
         if (!crashes.AreTooMany)
         {
             return false;
         }
 
         await error
-            .WriteLineAsync(
-                $"Cannot compare {path}: {Count(crashes)}, more than {Share}, so the report cannot be trusted."
-            )
+            .WriteLineAsync($"Cannot {use} {path}: {crashes.Refusal}, so the report cannot be trusted.")
             .ConfigureAwait(false);
         return true;
     }

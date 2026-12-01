@@ -275,6 +275,53 @@ public sealed class CondenserTests : IDisposable
         error.ShouldBe(Lines("The scope one tested 1 static mutants, so its kills cannot be trusted: run it again."));
     }
 
+    // The evidence of a run whose host crashed would say of tests that reach code that they reach no tested mutant.
+    [Fact]
+    public async Task RunAsync_ReportWithManyMutantsThatCrashedTheHost_ExitsTwoNamingItsScope()
+    {
+        WriteSlice("P-1", "tests/P/ATests.cs");
+        WriteScopeWithACrash("one", killed: 15);
+
+        var (code, output, error) = await RunAsync();
+
+        code.ShouldBe(2);
+        error.ShouldBe(
+            Lines(
+                "The scope one cannot be trusted: 1 of 16 tested mutants crashed the test host, more than 6%: "
+                    + "run it again or remove its folder."
+            )
+        );
+        output.ShouldBeEmpty();
+        Directory.Exists(Path.Combine(Run, "evidence")).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task RunAsync_ReportWithFewMutantsThatCrashedTheHost_WritesEvidence()
+    {
+        WriteSlice("P-1", "tests/P/ATests.cs");
+        WriteScopeWithACrash("one", killed: 16);
+
+        var (code, output, error) = await RunAsync();
+
+        error.ShouldBeEmpty();
+        code.ShouldBe(0);
+        output.ShouldBe(Lines("evidence/P-1.md", "evidence/gaps.md"));
+    }
+
+    // A scope whose first mutant crashed the host and whose others the test t1 killed.
+    private void WriteScopeWithACrash(string name, int killed) =>
+        WriteScope(
+            name,
+            new ReportFile(
+                Source + "/A.cs",
+                Lines6,
+                [
+                    At(1, "RuntimeError", ["t1"], []),
+                    .. Enumerable.Range(2, killed).Select(line => At(line, "Killed", ["t1"], ["t1"])),
+                ]
+            )
+        );
+
     // Review focus 1.
     [Fact]
     public async Task RunAsync_ScopesThatTestOneMutant_ExitsTwoNamingTheFile()
