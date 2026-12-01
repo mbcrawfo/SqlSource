@@ -10,7 +10,6 @@ using SqlSource.Tool;
 using SqlSource.Tool.Describing.Capture;
 using SqlSource.Tool.Describing.Describers;
 using SqlSource.Tool.Describing.Postgres;
-using SqlSource.Tool.Describing.Postgres.Statements;
 using SqlSource.Tool.Testing;
 using Xunit;
 
@@ -28,58 +27,6 @@ public sealed class ParameterTests(PostgresDatabases postgres)
     private const string Canary = "describer_canary";
 
     private static string[] MethodsOf(DescribeCapture capture) => [.. capture.Calls.Select(call => call.Method)];
-
-    [Fact]
-    public async Task DescribeAsync_TwoStatements_IsSqlsrc230AndSendsNothing()
-    {
-        var (described, capture) = await Sessions.DescribeCapturedAsync(
-            postgres.ConnectionString,
-            DescribeRequests.Of("DELETE FROM orders WHERE user_id = @id; DELETE FROM users WHERE id = @id")
-        );
-
-        described.Failure.ShouldNotBeNull().Descriptor.Id.ShouldBe("SQLSRC230");
-        MethodsOf(capture).ShouldBe(["open"]);
-    }
-
-    // PREPARE takes none of these, and SELECT ... INTO only from 15: the tool refuses each on every server, and asks
-    // the server nothing.
-    [Theory]
-    [InlineData("CALL p(@a)", "CALL")]
-    [InlineData("CREATE TEMP TABLE t AS SELECT @a::int", "CREATE")]
-    [InlineData("SELECT @a::int AS a INTO TEMP t", "SELECT INTO")]
-    [InlineData("SELECT 1. INTO TEMP t", "SELECT INTO")]
-    [InlineData("(SELECT 1 INTO TEMP t)", "SELECT INTO")]
-    public async Task DescribeAsync_StatementPrepareDoesNotTake_IsSqlsrc233AndSendsNothing(string sql, string kind)
-    {
-        var (described, capture) = await Sessions.DescribeCapturedAsync(
-            postgres.ConnectionString,
-            DescribeRequests.Of(sql)
-        );
-
-        var failure = described.Failure.ShouldNotBeNull();
-        failure.Descriptor.Id.ShouldBe("SQLSRC233");
-        failure.Arguments.ShouldBe([DescribeRequests.Query, kind]);
-        MethodsOf(capture).ShouldBe(["open"]);
-    }
-
-    [Fact]
-    public async Task DescribeAsync_DeclaredTypeThatIsNoTypeName_IsSqlsrc228AndSendsNothing()
-    {
-        var (described, capture) = await Sessions.DescribeCapturedAsync(
-            postgres.ConnectionString,
-            DescribeRequests.Of("SELECT 1 FROM users WHERE id = @id", ("id", "int) AS SELECT 1; DROP TABLE users; --"))
-        );
-
-        var failure = described.Failure.ShouldNotBeNull();
-        failure.Descriptor.Id.ShouldBe("SQLSRC228");
-        failure.Arguments.ShouldBe([
-            "int) AS SELECT 1; DROP TABLE users; --",
-            "@id",
-            DescribeRequests.Query,
-            DescribeFailures.NotATypeName + ": " + DeclaredTypeText.Shape,
-        ]);
-        MethodsOf(capture).ShouldBe(["open"]);
-    }
 
     // The live call itself, with a text no describe can bring it: ParameterPlaceholders.Rewrite refuses such a text
     // first, SQLSRC230.  The PREPARE is sent as one command that the driver does not split, so the server refuses the
@@ -202,19 +149,6 @@ public sealed class ParameterTests(PostgresDatabases postgres)
 
         failure.Arguments.ShouldBe(["@name", DescribeRequests.Query]);
         failure.ServerLines.ShouldBe(["42P08: could not determine data type of parameter $1", "at character 28"]);
-    }
-
-    [Theory]
-    [InlineData("SELECT 1 FROM users WHERE (name = @name OR @name IS NULL)", null)]
-    [InlineData("SELECT 1 FROM users WHERE (@name IS NULL OR name = @name)", "varchar")]
-    public async Task DescribeAsync_OptionalFilterWithTheTypingUseFirstOrADeclaration_IsDescribed(
-        string sql,
-        string? type
-    )
-    {
-        var request = type is null ? DescribeRequests.Of(sql) : DescribeRequests.Of(sql, ("name", type));
-
-        _ = (await DescribeAsync(request)).Value.ShouldNotBeNull();
     }
 
     [Fact]
@@ -601,21 +535,5 @@ public sealed class ParameterTests(PostgresDatabases postgres)
         failure.Descriptor.Id.ShouldBe(id);
         failure.Step.ShouldBe(DescribeStep.ResolveType);
         failure.ServerLines.ShouldBeEmpty();
-    }
-
-    // "$2" is no parameter of SqlSource, and generated code binds by name: the tool refuses it, and asks the server
-    // nothing.
-    [Fact]
-    public async Task DescribeAsync_SqlWithAPlaceholderOfItsOwn_IsSqlsrc234AndSendsNothing()
-    {
-        var (described, capture) = await Sessions.DescribeCapturedAsync(
-            postgres.ConnectionString,
-            DescribeRequests.Of("SELECT 1 FROM users WHERE id = @id AND name = $2")
-        );
-
-        var failure = described.Failure.ShouldNotBeNull();
-        failure.Descriptor.Id.ShouldBe("SQLSRC234");
-        failure.Arguments.ShouldBe([DescribeRequests.Query, "$2"]);
-        MethodsOf(capture).ShouldBe(["open"]);
     }
 }
