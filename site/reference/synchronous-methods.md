@@ -53,7 +53,7 @@ The names follow these rules:
 - **A token still cannot be named `cancellationToken`**, under any `method-type` ([SQLSRC275](../diagnostics.md#sqlsrc275)).
 - **A synchronous method returns what the task of the asynchronous method holds**, as [what each shape returns](return-types.md#method-shapes) says.  It returns the collection for `many`, the row for `one`, the row or null for `one-optional`, the count for `rowcount`, and nothing, `void`, for `none`.
 - **A synchronous method does what the asynchronous method does.**  It does each of these in the same way:
-  - It opens a closed connection, and closes it again before it returns or throws, as [the connection](connection-methods.md#method-connection) says.  A repository method gets its connection from the repository instead.
+  - It opens a closed connection, and closes it again before it returns or throws, as [the connection](connection-methods.md#method-connection) says.  Under [`open-connection=off`](generator-parameters.md#gp-open-connection), it throws if the connection is not open.  A repository method gets its connection from the repository instead.
   - It runs in the `transaction` that it is given.
   - It sends each parameter, and reads each row.
   - It throws the same exceptions: [`UnexpectedRowCountException`](exceptions.md#unexpected-row-count), the exceptions of the driver and, on SQL Server, [`TransactionRolledBackException`](exceptions.md#transaction-rolled-back).

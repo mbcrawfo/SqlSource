@@ -6,11 +6,12 @@ using static SqlSource.DatabaseTests.SqlServer.SyncAsync.Scenarios.Calls;
 
 namespace SqlSource.DatabaseTests.SqlServer.SyncAsync.Scenarios;
 
-// Queries/Repository.sql, by each of its three repositories: GetNote and GetNoteBoth with a note and without, and
-// TouchNote on a copy of the seed.  A repository's method takes its connection from its own source and no
-// transaction, so the connection a scenario gives is used by the borrowed one alone, open and closed, and the others'
-// scenarios leave it closed.  ListNotes is a stream, which has no synchronous method, and the Sync copies have no
-// asynchronous one.
+// Queries/Repository.sql, by each of its four repositories: GetNote, GetNoteBoth and GetNoteCallerOpens with a note and
+// without, and TouchNote on a copy of the seed.  GetNoteCallerOpens, under open-connection=off, refuses the closed
+// connection of a factory or of a borrowed source.  A repository's method takes its connection from its own source and
+// no transaction, so the connection a scenario gives is used by the borrowed one alone, open and closed, and the
+// others' scenarios leave it closed.  ListNotes is a stream, which has no synchronous method, and the Sync copies have
+// no asynchronous one.
 internal static class RepositoryScenarios
 {
     private static readonly Setup TouchesClosed = Writes(Notes) with { Connection = ConnectionStart.Closed };
@@ -22,6 +23,7 @@ internal static class RepositoryScenarios
             static (_, source) => new ConnectionStringRepository(source.ConnectionString)
         ),
         (typeof(FactoryRepository), static (_, source) => new FactoryRepository(source.ConnectionString)),
+        (typeof(ClosedFactoryRepository), static (_, source) => new ClosedFactoryRepository(source.ConnectionString)),
     ];
 
     public static IEnumerable<Scenario> All
@@ -83,6 +85,28 @@ internal static class RepositoryScenarios
                 Instance = instance,
             },
             Of(host, "GetNoteBoth", ScenarioTag.NoRow, "no note" + suffix, reads, new GetNoteBothArgs(99)) with
+            {
+                Instance = instance,
+            },
+            Of(
+                host,
+                "GetNoteCallerOpens",
+                ScenarioTag.Ordinary,
+                "a note" + suffix,
+                reads,
+                new GetNoteCallerOpensArgs(1)
+            ) with
+            {
+                Instance = instance,
+            },
+            Of(
+                host,
+                "GetNoteCallerOpens",
+                ScenarioTag.NoRow,
+                "no note" + suffix,
+                reads,
+                new GetNoteCallerOpensArgs(99)
+            ) with
             {
                 Instance = instance,
             },

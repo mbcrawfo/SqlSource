@@ -505,6 +505,7 @@ internal static class MethodPlanner
             Host = host,
             Source = first.Source,
             Synchrony = first.Synchrony,
+            OpensConnection = settings.OpensConnection,
         };
         return new Planned(
             problems,

@@ -6,9 +6,10 @@ namespace SqlSource.Generation.Emitting.QueryMethods;
 
 /// <summary>
 /// Writes the execution of a query's command and the reading of its rows, the last of
-/// <see cref="QueryMethodWriter" />'s phases, inside the <c>try</c> that <see cref="CommandWriter" /> writes: the rows
-/// read into a buffer and the collection returned, the one row read and returned, or each row yielded as the loop asks
-/// for it.  <see cref="RowReaderWriter" /> writes the reading of each row.
+/// <see cref="QueryMethodWriter" />'s phases, inside the <c>try</c> that <see cref="CommandWriter" /> writes unless the
+/// method requires an open connection: the rows read into a buffer and the collection returned, the one row read and
+/// returned, or each row yielded as the loop asks for it.  <see cref="RowReaderWriter" /> writes the reading of each
+/// row.
 /// </summary>
 internal static class RowsWriter
 {

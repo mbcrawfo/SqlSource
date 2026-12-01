@@ -199,3 +199,13 @@ FROM (
     CROSS JOIN digits AS d6
 ) AS numbers
 ORDER BY n;
+
+-- name: StreamAccountsCallerOpens
+-- summary: StreamAccounts under open-connection=off.
+-- generator: open-connection=off
+-- output-model: CollectedAccount
+SELECT
+    id,
+    name
+FROM dbo.accounts
+ORDER BY id;

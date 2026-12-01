@@ -101,10 +101,17 @@ internal static partial class QueryMethodCorpus
     private static GeneratorRun RepositoryOfDataSource(CorpusEngine engine, string? settings) =>
         Repository(engine, DataSourceSource, settings);
 
-    private static GeneratorRun RepositoryOfFactory(CorpusEngine engine) => Repository(engine, FactorySource);
+    private static GeneratorRun RepositoryOfFactory(
+        CorpusEngine engine,
+        string? settings,
+        bool collectionMethod = false
+    ) => Repository(engine, FactorySource, settings, collectionMethod);
 
-    private static GeneratorRun RepositoryOfBorrowed(CorpusEngine engine, string? settings) =>
-        Repository(engine, BorrowedSource, settings);
+    private static GeneratorRun RepositoryOfBorrowed(
+        CorpusEngine engine,
+        string? settings,
+        bool collectionMethod = false
+    ) => Repository(engine, BorrowedSource, settings, collectionMethod);
 
     private static GeneratorRun RepositoryOfPair(CorpusEngine engine, string? settings) =>
         Repository(engine, PairSource, settings, collectionMethod: true);

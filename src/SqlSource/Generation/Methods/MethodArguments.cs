@@ -35,13 +35,18 @@ namespace SqlSource.Generation.Methods;
 /// Whether the method is asynchronous, and takes a cancellation token, or synchronous, and takes none: its
 /// <see cref="QueryMethod.Synchrony" />.
 /// </param>
+/// <param name="requiresOpenConnection">
+/// Whether the method throws when its connection is not open, its <see cref="QueryMethod.RequiresOpenConnection" />,
+/// which changes the receiver's documentation.
+/// </param>
 internal readonly struct MethodArguments(
     MethodInput? input,
     List<string> tokens,
     bool streams,
     bool takesConnection,
     BatchCall? batch = null,
-    MethodSynchrony synchrony = MethodSynchrony.Asynchronous
+    MethodSynchrony synchrony = MethodSynchrony.Asynchronous,
+    bool requiresOpenConnection = false
 )
 {
     /// <summary>The receiver's name.</summary>
@@ -107,6 +112,16 @@ internal readonly struct MethodArguments(
             + "when the loop ends."
     );
 
+    private static readonly MethodArgument OpenReceiver = Receiver with
+    {
+        DocumentationXml = "The connection to run the query on.  It must be open.",
+    };
+
+    private static readonly MethodArgument OpenStreamReceiver = Receiver with
+    {
+        DocumentationXml = "The connection to run the query on.  It must be open when the loop starts.",
+    };
+
     private static readonly MethodArgument TransactionArgument = new(
         ArgumentRole.Transaction,
         Transaction,
@@ -153,6 +168,8 @@ internal readonly struct MethodArguments(
 
     private readonly BatchCall? _batch = batch;
 
+    private readonly bool _requiresOpenConnection = requiresOpenConnection;
+
     private readonly bool _takesCancellation = synchrony == MethodSynchrony.Asynchronous;
 
     /// <summary>
@@ -165,7 +182,15 @@ internal readonly struct MethodArguments(
     /// The arguments of the method, with its tokens as <see cref="MethodWriter.GetTokens" /> gives them.
     /// </summary>
     public static MethodArguments Of(QueryMethod method, List<string> tokens) =>
-        new(method.Input, tokens, method.Streams, method.Source is null, method.Batch, method.Synchrony);
+        new(
+            method.Input,
+            tokens,
+            method.Streams,
+            method.Source is null,
+            method.Batch,
+            method.Synchrony,
+            method.RequiresOpenConnection
+        );
 
     /// <summary>Whether no token may take the name, since an argument of some method has it.  Case counts.</summary>
     public static bool IsReserved(string name) => Array.IndexOf(ReservedNames, name) >= 0;
@@ -332,9 +357,16 @@ internal readonly struct MethodArguments(
                     null,
                     null
                 ),
-                < 0 when _position == 0 && _arguments.TakesConnection => _arguments._streams
-                    ? StreamReceiver
-                    : Receiver,
+                < 0 when _position == 0 && _arguments.TakesConnection => (
+                    _arguments._requiresOpenConnection,
+                    _arguments._streams
+                ) switch
+                {
+                    (false, false) => Receiver,
+                    (false, true) => StreamReceiver,
+                    (true, false) => OpenReceiver,
+                    (true, true) => OpenStreamReceiver,
+                },
                 < 0 => new MethodArgument(
                     ArgumentRole.Input,
                     Parameters,

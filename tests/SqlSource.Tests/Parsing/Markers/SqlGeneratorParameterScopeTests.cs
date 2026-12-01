@@ -28,6 +28,8 @@ public sealed class SqlGeneratorParameterScopeTests
     [InlineData("-- generator: array-pool", 64, 64)]
     [InlineData("-- generator: list-padding=off", 128, 0)]
     [InlineData("-- generator: LIST-PADDING", 128, 128)]
+    [InlineData("-- generator: open-connection=off", 2048, 0)]
+    [InlineData("-- generator: OPEN-CONNECTION", 2048, 2048)]
     [InlineData("-- generator: KEEP-COMMENTS Token-Validation=OFF", 3, 1)]
     [InlineData("-- generator: sort-input sort-output table-models=off async-method-suffix", 60, 44)]
     [InlineData("-- generator: keep-comments=off sort-input", 5, 4)]

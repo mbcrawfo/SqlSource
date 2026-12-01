@@ -80,6 +80,11 @@ internal readonly record struct QuerySettings(
     public bool PadsLists => Parameters.IsOn(GeneratorParameters.ListPadding);
 
     /// <summary>
+    /// Whether the query's methods open a closed connection that the user's code supplies, or throw.
+    /// </summary>
+    public bool OpensConnection => Parameters.IsOn(GeneratorParameters.OpenConnection);
+
+    /// <summary>
     /// Whether a query with parameters whose output is <c>methods</c> or <c>repository</c> also gets a collection
     /// method, which runs it for each item of a collection.
     /// </summary>

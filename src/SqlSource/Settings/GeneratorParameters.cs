@@ -5,8 +5,8 @@ namespace SqlSource.Settings;
 /// <summary>
 /// The generator parameters a level can name: switches, each on or off, and <see cref="Transaction" /> and
 /// <see cref="MethodType" />, which take one of several words.  Most switches are off by default;
-/// <see cref="TokenValidation" />, <see cref="TableModels" />, <see cref="ArrayPool" /> and <see cref="ListPadding" />
-/// are on, and <see cref="GeneratorParameterList.Defaults" /> names them.
+/// <see cref="TokenValidation" />, <see cref="TableModels" />, <see cref="ArrayPool" />, <see cref="ListPadding" /> and
+/// <see cref="OpenConnection" /> are on, and <see cref="GeneratorParameterList.Defaults" /> names them.
 /// </summary>
 [Flags]
 internal enum GeneratorParameters
@@ -64,4 +64,10 @@ internal enum GeneratorParameters
     /// words of <see cref="MethodType" />.  It is not a switch, and is <see cref="MethodType.Async" /> by default.
     /// </summary>
     MethodType = 1024,
+
+    /// <summary>
+    /// <c>open-connection</c>: a query's methods open a closed connection that the user's code supplies, and close it
+    /// again.  Off, they throw when it is not open.  On by default.
+    /// </summary>
+    OpenConnection = 2048,
 }

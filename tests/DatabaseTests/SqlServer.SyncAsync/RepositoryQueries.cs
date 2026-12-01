@@ -5,7 +5,8 @@ using Microsoft.Data.SqlClient;
 
 namespace SqlSource.DatabaseTests.SqlServer.SyncAsync;
 
-// The repositories of Queries/Repository.sql, one for each source kind, each serving the synchronous methods and the
+// The repositories of Queries/Repository.sql, one for each source kind and one of factories whose connection is closed,
+// each serving the synchronous methods and the
 // asynchronous ones.
 
 [SqlSourceGenerate(Source = "obj/Mirror/EndToEnd/Queries/Repository.sql")]
@@ -30,6 +31,17 @@ internal sealed partial class FactoryRepository(string connectionString)
         connection.Open();
         return connection;
     }
+}
+
+// A pair of factories that hand over a connection they did not open.
+[SqlSourceGenerate(Source = "obj/Mirror/EndToEnd/Queries/Repository.sql")]
+internal sealed partial class ClosedFactoryRepository(string connectionString)
+{
+    [SqlSourceConnection]
+    private Task<SqlConnection> CreateAsync() => Task.FromResult(Create());
+
+    [SqlSourceConnection]
+    private SqlConnection Create() => new(connectionString);
 }
 
 [SqlSourceGenerate(Source = "obj/Mirror/EndToEnd/Queries/Repository.sql")]

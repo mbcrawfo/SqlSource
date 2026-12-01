@@ -9,7 +9,9 @@ namespace SqlSource.Generation.Emitting.QueryMethods;
 /// Writes the body of a query's method that runs its command, the phase of <see cref="QueryMethodWriter" /> after
 /// <see cref="HeaderWriter" />: the refusal of a completed transaction, the SQL, for a repository's method the
 /// connection from its source, the opening of a closed connection, the command and the binding of its parameters, and
-/// the closing of the connection in a <c>finally</c>.  <see cref="RowsWriter" /> writes the execution between them.
+/// the closing of the connection in a <c>finally</c>.  Under <see cref="QueryMethod.RequiresOpenConnection" /> the
+/// refusal of a connection that is not open takes the place of the opening and the closing.
+/// <see cref="RowsWriter" /> writes the execution.
 /// </summary>
 internal static class CommandWriter
 {
@@ -24,21 +26,71 @@ internal static class CommandWriter
 
     // The refusal of a completed transaction when the capabilities have it, then the SQL, the opening of a closed
     // connection, the command, its parameters and its execution, and the closing of the connection in a finally, at
-    // the indent of the method's body.
+    // the indent of the method's body.  A method that requires an open connection refuses another one first, before
+    // the transaction that a connection completes when it closes, and neither opens nor closes it.  A repository's
+    // method refuses it once it has it from its source, inside the scope that disposes a factory's.
     internal static void AppendBody(in QueryMethodContext context, string indent)
     {
-        var blockIndent = GeneratedText.Deeper(indent);
+        var requiresOpen = context.Method.RequiresOpenConnection;
+        if (requiresOpen && context.Arguments.TakesConnection)
+        {
+            AppendConnectionCheck(in context, indent);
+        }
+
         if (context.Capabilities.Has(ExecutionCapabilities.RefusesCompletedTransaction))
         {
             ExecutionCapabilityWriter.AppendCompletedTransactionCheck(in context, indent);
         }
 
         AppendSql(in context, indent);
+        if (requiresOpen)
+        {
+            if (context.Method.Source is { } source)
+            {
+                AppendAcquire(in context, source, indent);
+                AppendConnectionCheck(in context, indent);
+            }
+
+            AppendCommand(in context, indent);
+            AppendBindings(in context, indent);
+            RowsWriter.AppendExecution(in context, indent);
+            return;
+        }
+
+        var blockIndent = GeneratedText.Deeper(indent);
         AppendOpen(in context, indent);
         AppendCommand(in context, blockIndent);
         AppendBindings(in context, blockIndent);
         RowsWriter.AppendExecution(in context, blockIndent);
         AppendClose(in context, indent);
+    }
+
+    // The refusal of a connection that is not open, then a blank line.  Only the flag Open is tested, since a driver or
+    // a wrapper of one may add Executing or Fetching to it.
+    internal static void AppendConnectionCheck(in QueryMethodContext context, string indent)
+    {
+        var builder = context.Builder;
+        var connection = context.Locals.Connection;
+        QueryMethodWriter.AppendIf(
+            builder,
+            indent,
+            "(" + connection + ".State & global::System.Data.ConnectionState.Open) == 0"
+        );
+        _ = builder
+            .Append(indent)
+            .Append(GeneratedText.Indent)
+            .Append("throw new global::System.InvalidOperationException(")
+            .Append(
+                SymbolDisplay.FormatLiteral(
+                    "The connection given to the query '" + context.Method.QueryName + "' is not open; its state is ",
+                    quote: true
+                )
+            )
+            .Append(" + ")
+            .Append(connection)
+            .Append(".State + \".\");\n");
+        QueryMethodWriter.AppendEnd(builder, indent);
+        _ = builder.Append('\n');
     }
 
     // For a repository's method the connection from its source, then the opening of a closed connection and the start
@@ -67,28 +119,43 @@ internal static class CommandWriter
         _ = spelling.AppendToken(builder, MethodArguments.CancellationToken, afterArgument: false);
         _ = spelling.AppendCallEnd(builder).Append(";\n");
         QueryMethodWriter.AppendEnd(builder, indent);
-        _ = builder.Append('\n').Append(indent).Append("try\n").Append(indent).Append("{\n");
+        _ = builder.Append('\n');
+        AppendTry(builder, indent);
     }
 
-    // The end of AppendOpen's try, and its finally, which closes the connection when the method opened it, after a
-    // collection method that restores the session's isolation level has restored it.
+    // The start of the try that AppendClose ends.
+    internal static void AppendTry(StringBuilder builder, string indent) =>
+        _ = builder.Append(indent).Append("try\n").Append(indent).Append("{\n");
+
+    // The end of AppendTry's try, and its finally, which closes the connection when the method opened it, after a
+    // collection method that restores the session's isolation level has restored it.  A collection method that requires
+    // an open connection has the try for the restore alone.
     internal static void AppendClose(in QueryMethodContext context, string indent)
     {
         var builder = context.Builder;
         var locals = context.Locals;
         var blockIndent = GeneratedText.Deeper(indent);
         _ = builder.Append(indent).Append("}\n").Append(indent).Append("finally\n").Append(indent).Append("{\n");
-        if (context.Capabilities.Has(ExecutionCapabilities.RestoresSessionIsolation))
+        var restoresIsolation = context.Capabilities.Has(ExecutionCapabilities.RestoresSessionIsolation);
+        if (restoresIsolation)
         {
             ExecutionCapabilityWriter.AppendIsolationLevelRestore(in context, blockIndent);
-            _ = builder.Append('\n');
         }
 
-        QueryMethodWriter.AppendIf(builder, blockIndent, locals.WasClosed);
-        _ = builder.Append(blockIndent).Append(GeneratedText.Indent);
-        _ = context.Spelling.AppendCallStart(builder, locals.Connection, DriverCall.Close);
-        _ = context.Spelling.AppendCallEnd(builder).Append(";\n");
-        QueryMethodWriter.AppendEnd(builder, blockIndent);
+        if (!context.Method.RequiresOpenConnection)
+        {
+            if (restoresIsolation)
+            {
+                _ = builder.Append('\n');
+            }
+
+            QueryMethodWriter.AppendIf(builder, blockIndent, locals.WasClosed);
+            _ = builder.Append(blockIndent).Append(GeneratedText.Indent);
+            _ = context.Spelling.AppendCallStart(builder, locals.Connection, DriverCall.Close);
+            _ = context.Spelling.AppendCallEnd(builder).Append(";\n");
+            QueryMethodWriter.AppendEnd(builder, blockIndent);
+        }
+
         QueryMethodWriter.AppendEnd(builder, indent);
     }
 
@@ -188,7 +255,7 @@ internal static class CommandWriter
     // new connection of the engine's driver from a connection string, one opened from a data source, or the one a
     // factory returns, each disposed when the method ends, as the command and the reader are, or a borrowed one, which
     // is not.  A source that is null, or the holder of a held one, throws.
-    private static void AppendAcquire(in QueryMethodContext context, ConnectionSource source, string indent)
+    internal static void AppendAcquire(in QueryMethodContext context, ConnectionSource source, string indent)
     {
         var builder = context.Builder;
         var locals = context.Locals;

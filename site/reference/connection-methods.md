@@ -37,7 +37,7 @@ A query whose [output](settings.md#setting-output) is `methods` gets a method th
 
 The method takes the connection and the input model of the query.  Then it does these things, in this order:
 
-1. It opens the connection, if the connection is closed.
+1. It opens the connection, if the connection is closed.  Under [`open-connection=off`](generator-parameters.md#gp-open-connection), it throws instead.
 2. It sends each parameter.
 3. It runs the query.
 4. It reads the row into the output model.
@@ -107,6 +107,7 @@ A method that takes a connection has the name of its query: `ListFrom`.  Under t
 - **The method of a query with a [list parameter](list-parameters.md#list-parameters) raises no CA2100 either.**  Its SQL is the SQL of the query, with a parameter for each value.
 - **If `connection` or `parameters` is null, the method throws `ArgumentNullException`.**
 - **If its query would send more parameters than its database takes, a method with a list parameter throws `ArgumentException`.**  See [list parameters](list-parameters.md#list-limit).
+- **If `connection` is not open, a method under [`open-connection=off`](generator-parameters.md#gp-open-connection) throws `InvalidOperationException`.**
 - **If a list changed after the method counted it, a method with a list parameter throws `InvalidOperationException`.**  See [list parameters](list-parameters.md#list-limit).
 - **A token cannot have the name of an argument that a query method can have** ([SQLSRC275](../diagnostics.md#sqlsrc275)).  These names are `connection`, `parameters`, `transaction`, `commandTimeout` and `cancellationToken`.
 
@@ -121,6 +122,7 @@ A method that takes a connection opens the connection only when it is closed.  T
 - **If the `State` of the connection is `Closed`, the method opens the connection, and closes it again.**  It closes the connection before it returns or throws.
 - **If the connection was not closed, the method leaves it as it was.**  It stays open, in its transaction and with its session settings.  On SQL Server, an error that the method does not report can still roll the transaction back: see [what a method reads and throws](databases/sqlserver/query-methods.md#method-results).
 - **A method that [streams its rows](return-types.md#streaming-rows) opens a closed connection when the loop asks for the first row.**  It closes the connection again when the loop ends.
+- **Under [`open-connection=off`](generator-parameters.md#gp-open-connection), the method never opens the connection.**  If the connection is not open, the method throws `InvalidOperationException` and runs nothing.  Use it where your code must open every connection.
 - **While the loop of a streaming method runs, the connection is busy with the query.**  So the body of the loop cannot run another command on it.  This is so on PostgreSQL, and on a SQL Server connection without `MultipleActiveResultSets`.
 
 **Give the method the transaction.**  Pass the transaction to every method that you call inside it, on both databases: see [the recipe](../start/transactions.md#queries-in-a-transaction).  The method gives its command the `transaction` it is given.  If it is given null, the command gets no transaction.
