@@ -22,6 +22,12 @@ public sealed class OpenConnectionTests(SqlServerDatabases sqlServer)
     // The table the inserts are given by their token, a temporary one of the test's connection.
     private const string TemporaryNotes = "#notes";
 
+    private const string CreateNotes =
+        "CREATE TABLE "
+        + TemporaryNotes
+        + " (id int PRIMARY KEY, account_id int NOT NULL, kind varchar(10) NOT NULL, "
+        + "body nvarchar(max) NOT NULL, written_at datetime2(3) NOT NULL)";
+
     private static readonly CollectedAccount[] Accounts = [new(1, "alice"), new(2, "bob"), new(3, "carol")];
 
     private static readonly RepositoryNote[] Notes =
@@ -299,6 +305,63 @@ public sealed class OpenConnectionTests(SqlServerDatabases sqlServer)
         var thrown = await Should.ThrowAsync<InvalidOperationException>(() => rows.MoveNextAsync().AsTask());
 
         ShouldBeRefused(thrown, "ListNotesCallerOpens", ConnectionState.Closed);
+        connection.State.ShouldBe(ConnectionState.Closed);
+    }
+
+    [Fact]
+    public void InsertNoteCallerOpensSync_OpenConnection_AddsTheNotesAndLeavesItOpen()
+    {
+        using var connection = EndToEndSources.App(sqlServer);
+        connection.Open();
+        CreateTemporaryNotes(connection);
+
+        var rows = connection.InsertNoteCallerOpensSync(Items(2), TemporaryNotes);
+
+        rows.ShouldBe([new BatchNote(FirstId, 1, "Note 0."), new BatchNote(FirstId + 1, 2, "Note 1.")]);
+        connection.State.ShouldBe(ConnectionState.Open);
+    }
+
+    [Fact]
+    public async Task InsertNoteInRepositoryCallerOpens_OpenConnection_AddsTheNotesAndLeavesItOpen()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var connection = EndToEndSources.App(sqlServer);
+        await connection.OpenAsync(token);
+        await CreateTemporaryNotesAsync(connection, token);
+
+        var rows = await new BatchQueries(connection).InsertNoteInRepositoryCallerOpens(
+            Items(2),
+            TemporaryNotes,
+            token
+        );
+
+        rows.ShouldBe([new BatchNote(FirstId, 1, "Note 0."), new BatchNote(FirstId + 1, 2, "Note 1.")]);
+        connection.State.ShouldBe(ConnectionState.Open);
+    }
+
+    [Fact]
+    public void GetNoteCallerOpensSync_BorrowedOpen_ReadsTheRowAndLeavesItOpen()
+    {
+        using var connection = EndToEndSources.App(sqlServer);
+        connection.Open();
+
+        var note = new BorrowedRepository(connection).GetNoteCallerOpensSync(new GetNoteCallerOpensSyncArgs(2));
+
+        note.ShouldBe(Notes[1]);
+        connection.State.ShouldBe(ConnectionState.Open);
+    }
+
+    [Fact]
+    public async Task ListNotesCallerOpens_BorrowedOpen_ReadsTheRowsAndLeavesItOpen()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var connection = EndToEndSources.App(sqlServer);
+        await connection.OpenAsync(token);
+
+        var notes = await new BorrowedRepository(connection).ListNotesCallerOpens(token).ToListAsync(token);
+
+        notes.ShouldBe(Notes);
+        connection.State.ShouldBe(ConnectionState.Open);
     }
 
     // SqlClient completes the transaction of a connection that closes, so without the connection's check first the
@@ -354,14 +417,14 @@ public sealed class OpenConnectionTests(SqlServerDatabases sqlServer)
     // Makes TemporaryNotes on the connection, as BatchQueryTests does.
     private static async Task CreateTemporaryNotesAsync(SqlConnection connection, CancellationToken token)
     {
-        await using var create = new SqlCommand(
-            "CREATE TABLE "
-                + TemporaryNotes
-                + " (id int PRIMARY KEY, account_id int NOT NULL, kind varchar(10) NOT NULL, "
-                + "body nvarchar(max) NOT NULL, written_at datetime2(3) NOT NULL)",
-            connection
-        );
+        await using var create = new SqlCommand(CreateNotes, connection);
         _ = await create.ExecuteNonQueryAsync(token);
+    }
+
+    private static void CreateTemporaryNotes(SqlConnection connection)
+    {
+        using var create = new SqlCommand(CreateNotes, connection);
+        _ = create.ExecuteNonQuery();
     }
 
     // The session's level, as sys.dm_exec_sessions numbers it: 4 is serializable.

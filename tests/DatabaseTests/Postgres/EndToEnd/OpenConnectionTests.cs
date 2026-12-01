@@ -18,6 +18,8 @@ public sealed class OpenConnectionTests(PostgresDatabases postgres)
 {
     private const int FirstId = 101;
 
+    private const string CreateNotes = "CREATE TEMPORARY TABLE notes (LIKE public.notes INCLUDING ALL)";
+
     private static readonly CollectedAccount[] Accounts = [new(1, "alice"), new(2, "bob"), new(3, "carol")];
 
     private static readonly RepositoryNote[] Notes =
@@ -351,6 +353,59 @@ public sealed class OpenConnectionTests(PostgresDatabases postgres)
         var thrown = await Should.ThrowAsync<InvalidOperationException>(() => rows.MoveNextAsync().AsTask());
 
         ShouldBeRefused(thrown, "ListNotesCallerOpens", ConnectionState.Closed);
+        connection.State.ShouldBe(ConnectionState.Closed);
+    }
+
+    [Fact]
+    public void InsertNoteCallerOpensSync_OpenConnection_AddsTheNotesAndLeavesItOpen()
+    {
+        using var source = EndToEndSources.App(postgres);
+        using var connection = source.OpenConnection();
+        CreateTemporaryNotes(connection);
+
+        var rows = connection.InsertNoteCallerOpensSync(Items(2));
+
+        rows.ShouldBe([new BatchNote(FirstId, 1, "Note 0."), new BatchNote(FirstId + 1, 2, "Note 1.")]);
+        connection.State.ShouldBe(ConnectionState.Open);
+    }
+
+    [Fact]
+    public async Task InsertNoteInRepositoryCallerOpens_OpenConnection_AddsTheNotesAndLeavesItOpen()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var source = EndToEndSources.App(postgres);
+        await using var connection = await source.OpenConnectionAsync(token);
+        await CreateTemporaryNotesAsync(connection, token);
+
+        var rows = await new BatchQueries(connection).InsertNoteInRepositoryCallerOpens(Items(2), token);
+
+        rows.ShouldBe([new BatchNote(FirstId, 1, "Note 0."), new BatchNote(FirstId + 1, 2, "Note 1.")]);
+        connection.State.ShouldBe(ConnectionState.Open);
+    }
+
+    [Fact]
+    public void GetNoteCallerOpensSync_BorrowedOpen_ReadsTheRowAndLeavesItOpen()
+    {
+        using var source = EndToEndSources.App(postgres);
+        using var connection = source.OpenConnection();
+
+        var note = new BorrowedRepository(connection).GetNoteCallerOpensSync(new GetNoteCallerOpensSyncArgs(2));
+
+        note.ShouldBe(Notes[1]);
+        connection.State.ShouldBe(ConnectionState.Open);
+    }
+
+    [Fact]
+    public async Task ListNotesCallerOpens_BorrowedOpen_ReadsTheRowsAndLeavesItOpen()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var source = EndToEndSources.App(postgres);
+        await using var connection = await source.OpenConnectionAsync(token);
+
+        var notes = await new BorrowedRepository(connection).ListNotesCallerOpens(token).ToListAsync(token);
+
+        notes.ShouldBe(Notes);
+        connection.State.ShouldBe(ConnectionState.Open);
     }
 
     private static void ShouldBeRefused(InvalidOperationException thrown, string query, ConnectionState state) =>
@@ -362,10 +417,13 @@ public sealed class OpenConnectionTests(PostgresDatabases postgres)
     // A temporary table notes of the connection, empty, which the query's notes names until the connection closes.
     private static async Task CreateTemporaryNotesAsync(NpgsqlConnection connection, CancellationToken token)
     {
-        await using var create = new NpgsqlCommand(
-            "CREATE TEMPORARY TABLE notes (LIKE public.notes INCLUDING ALL)",
-            connection
-        );
+        await using var create = new NpgsqlCommand(CreateNotes, connection);
         _ = await create.ExecuteNonQueryAsync(token);
+    }
+
+    private static void CreateTemporaryNotes(NpgsqlConnection connection)
+    {
+        using var create = new NpgsqlCommand(CreateNotes, connection);
+        _ = create.ExecuteNonQuery();
     }
 }
