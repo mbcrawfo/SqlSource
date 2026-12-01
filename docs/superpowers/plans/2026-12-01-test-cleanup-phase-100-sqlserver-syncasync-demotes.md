@@ -18,8 +18,8 @@
 
 ### Task 0: Check the finding and run the guard's "before" half
 
-- [x] F-DatabaseTests.SqlServer.SyncAsync-1-01 still holds.  `PairTests` is in `[Collection(UsesSqlServer.Name)]` with a `SqlServerDatabases` constructor, so the fact, run alone, starts SQL Server's container; the fact reads only the static `Pairs` (`MethodPairs.Find` over the assembly), `AllScenarios.List` and `ScenarioCoverage.GapsOf`, never `databases`.  Since the review, the project changed in `KnownDifferences.cs`, some claims and scenarios, the `.csproj` and the documents, none of which the finding reads.
-- [x] The prerequisites, p94 of the epic's order and phase 97 of the PostgreSQL twin, are merged.
+- [x] F-DatabaseTests.SqlServer.SyncAsync-1-01 still holds.  `PairTests` is in `[Collection(UsesSqlServer.Name)]` with a `SqlServerDatabases` constructor, so the fact, run alone, starts SQL Server's container; the fact reads only the static `Pairs` (`MethodPairs.Find` over the assembly), `AllScenarios.List` and `ScenarioCoverage.GapsOf`, never `databases`.  Since the review, `PairTests.cs`, `UsesSqlServer.cs`, `AllScenarios.cs`, `ScenarioCoverage.cs` and `MethodPair.cs` have not changed; the project's other changes, some scenarios and claims among them, leave what the finding says true.
+- [x] The prerequisite, phase 94, is merged, and so is phase 97, whose shape for the PostgreSQL twin this phase follows.
 - [x] Run time of `dotnet test --project tests/DatabaseTests/SqlServer.SyncAsync -p:RunSyncAsync=true`, and of the fact alone: see "The guard's results".
 
 ### Task 1: Apply the finding
@@ -45,7 +45,7 @@
 |----|----|----|
 | F-DatabaseTests.SqlServer.SyncAsync-1-01 | `PairTests.Find_GeneratedPairs_EachHasItsScenarios` | `ScenarioCoverageTests.Find_GeneratedPairs_EachHasItsScenarios`, written here: the same assertion on the same `MethodPairs.Find` of the same assembly and `AllScenarios.List` |
 
-Runs of `dotnet test --project tests/DatabaseTests/SqlServer.SyncAsync -p:RunSyncAsync=true --no-build` on SQL Server's default image, after a build, as xUnit reports the duration.  Other sessions' container tests shared the machine, at the end of the "before" half and through the "after" half, so the whole run's times are noise.
+Runs of `dotnet test --project tests/DatabaseTests/SqlServer.SyncAsync -p:RunSyncAsync=true --no-build` on SQL Server's default image, after a build, as xUnit reports the duration.  One run of the whole project for each half, since one takes from 16 to 22 minutes.  Other sessions worked on the machine: their containers were seen starting during the "before" runs of the fact alone, before the "after" run began, and what ran beside each whole run was not recorded.  So the two times of the whole project do not show whether the change made it faster or slower.
 
 | Run | Tests | The whole project | The fact alone, with `--filter-method` |
 |----|----|----|----|
