@@ -25,6 +25,24 @@ internal sealed record MutantKey(
     string Mutator,
     string Replacement,
     int Ordinal
-);
+)
+{
+    // The order that a command lists mutants in.
+    public static int ByPosition(MutantKey left, MutantKey right)
+    {
+        var order = string.CompareOrdinal(left.File, right.File);
+        if (order == 0)
+        {
+            order = left.StartLine.CompareTo(right.StartLine);
+        }
+
+        if (order == 0)
+        {
+            order = left.StartColumn.CompareTo(right.StartColumn);
+        }
+
+        return order == 0 ? left.Ordinal.CompareTo(right.Ordinal) : order;
+    }
+}
 
 internal sealed record Mutant(MutantKey Key, MutantStatus Status);

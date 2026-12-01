@@ -19,6 +19,8 @@ internal static class Cli
                 return await CompareAsync(before, after, output, error).ConfigureAwait(false);
             case ["static", var report]:
                 return await StaticAsync(report, output, error).ConfigureAwait(false);
+            case ["crashes", var report, var log, .. var rest]:
+                return await CrashesAsync(report, [log, .. rest], output, error).ConfigureAwait(false);
             case ["slices", var root, var folder, .. var rest] when SlicesOptions.Read(rest) is { } options:
                 return await SlicesCommand
                     .RunAsync(root, folder, options.Limit, options.ExclusionFile, options.Folders, output, error)
@@ -43,6 +45,7 @@ internal static class Cli
     [
         "Usage: compare <before.json> <after.json>",
         "       static <report.json>",
+        "       crashes <report.json> <log> ...",
         "       slices <repository root> <output folder> [--limit <lines>] [--exclude-from <file>] <folder> ...",
         "       condense <repository root> <run folder> [--broad-from <file>]",
         "       kills <report.json> <test name>",
@@ -62,6 +65,11 @@ internal static class Cli
         catch (Exception exception) when (IsUnreadable(exception))
         {
             await error.WriteLineAsync($"Cannot read {path}: {exception.Message}").ConfigureAwait(false);
+            return 2;
+        }
+
+        if (await RefuseAsync("list the kills of", path, HostCrashes.Of(matrix), error).ConfigureAwait(false))
+        {
             return 2;
         }
 
@@ -166,7 +174,78 @@ internal static class Cli
         return 1;
     }
 
-    // 0: every mutant detected before is detected after.  1: one is lost or not comparable.
+    // Prints the mutants that ended the test host.  0: the report can be used.  1: it cannot, since they are too many
+    // or a log, the output of a run of Stryker, says that the run could not capture what a test covers.
+    private static async Task<int> CrashesAsync(string path, string[] logs, TextWriter output, TextWriter error)
+    {
+        var mutants = await ReadAsync(path, error).ConfigureAwait(false);
+        if (mutants is null)
+        {
+            return 2;
+        }
+
+        var lost = new List<string>();
+        foreach (var log in logs)
+        {
+            try
+            {
+                if (await LostCaptureAsync(log).ConfigureAwait(false))
+                {
+                    lost.Add(log);
+                }
+            }
+            catch (Exception exception) when (IsUnreadable(exception))
+            {
+                await error.WriteLineAsync($"Cannot read {log}: {exception.Message}").ConfigureAwait(false);
+                return 2;
+            }
+        }
+
+        var crashes = HostCrashes.Of(mutants);
+        foreach (var mutant in crashes.Mutants)
+        {
+            await output.WriteLineAsync($"CRASHED {Name(mutant)}").ConfigureAwait(false);
+        }
+
+        await output.WriteLineAsync(crashes.Count).ConfigureAwait(false);
+        foreach (var log in lost)
+        {
+            await error
+                .WriteLineAsync(
+                    $"Stryker could not capture what a test covers, as {log} says, most likely since the test host "
+                        + "ended, so the report cannot be trusted."
+                )
+                .ConfigureAwait(false);
+        }
+
+        if (crashes.AreTooMany)
+        {
+            await error
+                .WriteLineAsync(
+                    $"More than {HostCrashes.Share} of the tested mutants crashed the test host, "
+                        + "so the report cannot be trusted."
+                )
+                .ConfigureAwait(false);
+        }
+
+        return lost.Count == 0 && !crashes.AreTooMany ? 0 : 1;
+    }
+
+    private static async Task<bool> LostCaptureAsync(string log)
+    {
+        await foreach (var line in File.ReadLinesAsync(log).ConfigureAwait(false))
+        {
+            if (line.Contains(HostCrashes.LostCapture, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // 0: every mutant detected before is detected after.  1: one is lost or not comparable.  2 also for a report with
+    // too many mutants that ended the test host, since its few kills would hold whatever the other report has.
     private static async Task<int> CompareAsync(
         string beforePath,
         string afterPath,
@@ -182,6 +261,14 @@ internal static class Cli
 
         var after = await ReadAsync(afterPath, error).ConfigureAwait(false);
         if (after is null)
+        {
+            return 2;
+        }
+
+        if (
+            await RefuseAsync("compare", beforePath, HostCrashes.Of(before), error).ConfigureAwait(false)
+            || await RefuseAsync("compare", afterPath, HostCrashes.Of(after), error).ConfigureAwait(false)
+        )
         {
             return 2;
         }
@@ -208,16 +295,28 @@ internal static class Cli
         return comparison.Holds ? 0 : 1;
     }
 
-    private static string Line(string kind, Change change)
+    // Whether a report has too many mutants that ended the test host, after saying so on the error stream.
+    private static async Task<bool> RefuseAsync(string use, string path, HostCrashes crashes, TextWriter error)
     {
-        var key = change.Key;
-        var now = change.After?.ToString() ?? "absent";
-        return string.Create(
-            CultureInfo.InvariantCulture,
-            $"{kind} {key.File}:{key.StartLine}:{key.StartColumn} {key.Mutator} -> {key.Replacement} "
-                + $"(was {change.Before}, now {now})"
-        );
+        if (!crashes.AreTooMany)
+        {
+            return false;
+        }
+
+        await error
+            .WriteLineAsync($"Cannot {use} {path}: {crashes.Refusal}, so the report cannot be trusted.")
+            .ConfigureAwait(false);
+        return true;
     }
+
+    private static string Line(string kind, Change change) =>
+        $"{kind} {Name(change.Key)} (was {change.Before}, now {change.After?.ToString() ?? "absent"})";
+
+    private static string Name(MutantKey key) =>
+        string.Create(
+            CultureInfo.InvariantCulture,
+            $"{key.File}:{key.StartLine}:{key.StartColumn} {key.Mutator} -> {key.Replacement}"
+        );
 
     // The mutants of a report, or null after saying on the error stream why the file cannot be read.
     private static async Task<IReadOnlyList<Mutant>?> ReadAsync(string path, TextWriter error)

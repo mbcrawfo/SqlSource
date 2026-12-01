@@ -8,13 +8,15 @@
 # A run is two runs of Stryker.  The first tests nothing and finds the static mutants, those of a static initialiser
 # or constructor; the second leaves them out.  Stryker's runner tests a static mutant in a process it goes on using,
 # whose state then fails tests under the mutants that follow, so a run that tested one reports kills that are not
-# real, and the script fails it.  tools/README.md has what a report holds and Stryker's other limits.
+# real, and the script fails it.  It fails a run whose test host crashed as well, which tests almost nothing and has
+# a score of 100%.  tools/README.md has what a report holds and Stryker's other limits.
 # Usage: mutation-test.sh <generator|tool> [--output <folder>] [--tests <filter>] [<glob> ...]
 #        mutation-test.sh compare <before.json> <after.json>
 # A glob names source files from the project's folder, as 'Parsing/*.cs', and with none every file is tested.  It
 # never starts with '**/', which Stryker also matches against a file's full path, and so against the checkout's.  The
 # filter is Stryker's --test-case-filter.  The output folder defaults to artifacts/mutation/<generator|tool>; the
-# report is reports/mutation-report.json in it, and static/ in it holds the first run.
+# report is reports/mutation-report.json in it, static/ in it holds the first run, and stryker.log in each is what
+# its run of Stryker printed.
 set -euo pipefail
 
 usage() {
@@ -112,9 +114,21 @@ trap 'exit 130' INT TERM
 build_report_tool
 cd "$root/$project"
 
+# Runs Stryker, and writes what it prints to the file that the first argument names as well.  The variable is the size
+# of a thread's stack, in hex, and so 64 MB where the default is 1.5 MB on Windows and usually 8 MB on Linux.  Stryker
+# compiles every mutant of a method into it, and the stack frame of some is then so large that a deep recursion of a
+# test ends the test host, under each mutant that the test is run for.  Only this name of the variable has an effect:
+# DOTNET_DefaultStackSize has none.
+run_stryker() {
+    local log="$1"
+    shift
+    DOTNET_Thread_DefaultStackSize=4000000 dotnet stryker --skip-version-check "$@" | tee "$log"
+}
+mkdir -p "$output/static"
+
 # The first run: every file, and of each only an empty span, so that Stryker lists every mutant and tests none.  A
 # pattern that excludes a file whole would have it leave that file's mutants out of the report.
-dotnet stryker --skip-version-check --output "$output/static" --reporter json --reporter progress \
+run_stryker "$output/static/stryker.log" --output "$output/static" --reporter json --reporter progress \
     --mutate '**/*.cs{0..1}' ${tests[@]+"${tests[@]}"}
 exclusions="$output/static/exclusions.txt"
 report_tool static "$output/static/reports/mutation-report.json" >"$exclusions"
@@ -128,12 +142,16 @@ done <"$exclusions"
 
 # The second run.  The expansion of tests is this long because bash 3.2 takes an empty array for an unset variable.
 status=0
-dotnet stryker --skip-version-check --output "$output" "${mutate[@]}" ${tests[@]+"${tests[@]}"} || status=$?
+run_stryker "$output/stryker.log" --output "$output" "${mutate[@]}" ${tests[@]+"${tests[@]}"} || status=$?
 
 report="$output/reports/mutation-report.json"
 if [[ -f "$report" ]]; then
     if ! report_tool static "$report" >/dev/null; then
         echo "The run tested a static mutant that its first run did not find, so $report is not to be used." >&2
+        [[ "$status" -ne 0 ]] || status=1
+    fi
+    if ! report_tool crashes "$report" "$output/static/stryker.log" "$output/stryker.log"; then
+        echo "The check for a crashed test host failed, so $report is not to be used." >&2
         [[ "$status" -ne 0 ]] || status=1
     fi
     echo "Report: $report"
