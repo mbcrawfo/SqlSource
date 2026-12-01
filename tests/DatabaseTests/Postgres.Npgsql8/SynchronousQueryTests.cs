@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Data;
 using Npgsql;
 using Shouldly;
@@ -27,13 +28,30 @@ public sealed class SynchronousQueryTests(AppContainer app)
     }
 
     [Fact]
+    public void TouchAccountQuietlySync_InATransaction_UpdatesTheRow()
+    {
+        using var source = NpgsqlDataSource.Create(app.ConnectionString);
+        using var connection = source.OpenConnection();
+        using var transaction = connection.BeginTransaction();
+
+        connection.TouchAccountQuietlySync(new TouchAccountQuietlySyncArgs(2), transaction);
+
+        UpdatedInThisTransaction(connection, transaction, 2).ShouldBeTrue();
+        connection.State.ShouldBe(ConnectionState.Open);
+        transaction.Rollback();
+    }
+
+    [Fact]
     public void TouchAccountQuietlySync_NoRowOnAClosedConnection_IsClosedAgain()
     {
         using var source = NpgsqlDataSource.Create(app.ConnectionString);
         using var connection = source.CreateConnection();
+        var states = new List<ConnectionState>();
+        connection.StateChange += (_, change) => states.Add(change.CurrentState);
 
         connection.TouchAccountQuietlySync(new TouchAccountQuietlySyncArgs(99));
 
+        states.ShouldBe([ConnectionState.Open, ConnectionState.Closed]);
         connection.State.ShouldBe(ConnectionState.Closed);
     }
 
@@ -71,5 +89,17 @@ public sealed class SynchronousQueryTests(AppContainer app)
 
         accounts.ShouldBe([new ListAccountsWhereSyncDto(2, "bob"), new ListAccountsWhereSyncDto(3, "carol")]);
         connection.State.ShouldBe(ConnectionState.Closed);
+    }
+
+    // Whether the transaction wrote the account's row, as the end-to-end project's SynchronousMethodTests reads it.
+    private static bool UpdatedInThisTransaction(NpgsqlConnection connection, NpgsqlTransaction transaction, int id)
+    {
+        using var command = new NpgsqlCommand(
+            "SELECT xmin::text::bigint = pg_current_xact_id()::text::bigint % 4294967296 FROM accounts WHERE id = $1",
+            connection,
+            transaction
+        );
+        _ = command.Parameters.Add(new NpgsqlParameter<int> { TypedValue = id });
+        return (bool)command.ExecuteScalar()!;
     }
 }
