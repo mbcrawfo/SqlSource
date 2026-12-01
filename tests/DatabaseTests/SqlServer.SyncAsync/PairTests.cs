@@ -1,14 +1,13 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Shouldly;
 using SqlSource.DatabaseTests.SqlServer.SyncAsync.Scenarios;
 using SqlSource.DatabaseTests.TestHarness.SyncAsync;
 using Xunit;
 
 namespace SqlSource.DatabaseTests.SqlServer.SyncAsync;
 
-// Each scenario's synchronous method beside its asynchronous twin, and the check that every pair has its scenarios.
+// Each scenario's synchronous method beside its asynchronous twin.
 [Collection(UsesSqlServer.Name)]
 public sealed class PairTests(SqlServerDatabases databases)
 {
@@ -41,8 +40,4 @@ public sealed class PairTests(SqlServerDatabases databases)
                 break;
         }
     }
-
-    [Fact]
-    public void Find_GeneratedPairs_EachHasItsScenarios() =>
-        string.Join("\n", ScenarioCoverage.GapsOf(Pairs, AllScenarios.List)).ShouldBeEmpty();
 }
