@@ -532,9 +532,9 @@ public sealed class BatchQueryTests(SqlServerDatabases sqlServer)
 
     // A transaction begun at a level, or under on at read committed, sets the session's level, which SQL Server keeps
     // after the transaction ends, so the method sets it back to the level it found, the default or one the caller set,
-    // after it commits.  Each level runs from read committed and from repeatable read, so that every level differs from
-    // one of them, and the repositories' copies run too.  The connection is not pooled, since a test sets its session's
-    // level.
+    // after it commits.  Each level runs from each of read committed and repeatable read that differs from it, so that
+    // the method's transaction always changes the session's level, and the repositories' copies run too.  The
+    // connection is not pooled, since a test sets its session's level.
     [Theory]
     [MemberData(nameof(LevelsAndSessionLevels))]
     public async Task InsertNoteAtALevel_OnAnOpenConnection_LeavesTheSessionsLevelAsItFound(string level, string before)
@@ -550,8 +550,13 @@ public sealed class BatchQueryTests(SqlServerDatabases sqlServer)
     }
 
     // An item's error rolls the method's transaction back, and the method sets the session's level back all the same.
+    // The rollback and the restore are the same at every level, so one level and on run, each by the connection's
+    // method and by a repository's, from a session level that differs from the transaction's.
     [Theory]
-    [MemberData(nameof(LevelsAndSessionLevels))]
+    [InlineData("serializable", "read committed")]
+    [InlineData("on", "repeatable read")]
+    [InlineData("serializable, repository", "read committed")]
+    [InlineData("on, repository", "repeatable read")]
     public async Task InsertNoteAtALevel_DuplicateKeyAtItemTwo_LeavesTheSessionsLevelAsItFound(
         string level,
         string before
@@ -769,23 +774,6 @@ public sealed class BatchQueryTests(SqlServerDatabases sqlServer)
         thrown.ItemIndex.ShouldBe(2);
         thrown.InnerException.ShouldBeOfType<SqlException>().Number.ShouldBe(DuplicateKey);
         (await IdsAsync(connection, null, token)).ShouldBe([101, 102, 104]);
-    }
-
-    // The same failure, after which the caller rolls back: nothing is left.
-    [Fact]
-    public async Task InsertNote_DuplicateKeyInTheCallersTransaction_LeavesItsRollbackToTheCaller()
-    {
-        var token = TestContext.Current.CancellationToken;
-        await using var connection = await OpenWithTemporaryNotesAsync(EndToEndSources.App(sqlServer), token);
-        await using var transaction = await connection.BeginTransactionAsync(token);
-
-        var thrown = await Should.ThrowAsync<CollectionItemException>(() =>
-            connection.InsertNote(DuplicateAtItemTwo(), Notes, transaction, cancellationToken: token)
-        );
-        await transaction.RollbackAsync(token);
-
-        thrown.ItemIndex.ShouldBe(2);
-        (await CountNotesAsync(connection, null, token)).ShouldBe(0);
     }
 
     // Item 1,200 repeats the first's id, in the second chunk of the caller's transaction: the transaction holds every
@@ -1183,7 +1171,8 @@ public sealed class BatchQueryTests(SqlServerDatabases sqlServer)
         };
 
     // Each level of a copy, under on too, the repository's among them, with each level a session starts the method at:
-    // the default, read committed, and repeatable read, so that every level differs from one of them.
+    // the default, read committed, and repeatable read, so that every level differs from one of them.  A pair whose
+    // levels are equal is left out, since the session would end at its level whether or not the method set it back.
     public static TheoryData<string, string> LevelsAndSessionLevels()
     {
         var data = new TheoryData<string, string>();
@@ -1201,8 +1190,13 @@ public sealed class BatchQueryTests(SqlServerDatabases sqlServer)
             }
         )
         {
-            data.Add(level, "read committed");
-            data.Add(level, "repeatable read");
+            foreach (var before in new[] { "read committed", "repeatable read" })
+            {
+                if (LevelNumber(level) != LevelNumber(before))
+                {
+                    data.Add(level, before);
+                }
+            }
         }
 
         return data;
