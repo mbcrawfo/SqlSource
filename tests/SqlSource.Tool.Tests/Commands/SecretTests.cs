@@ -125,6 +125,8 @@ public sealed class SecretTests : IDisposable
         result.Error.ShouldContain("error SQLSRC224: The database 'postgres' could not be opened\n");
         ServerLinesOf(result).ShouldBe(["    server: Npgsql could not reach the server: ConnectionRefused"]);
         result.Error.ShouldNotContain("    step: ");
+        // The run prints each part of the value as "***", so without one the failure held none, its help included.
+        result.Error.ShouldNotContain("***");
         result.Out.ShouldNotContain("127.0.0.1");
         result.Out.ShouldNotContain("sqlsrc_unreached");
         result.Error.ShouldNotContain("127.0.0.1");
@@ -163,7 +165,8 @@ public sealed class SecretTests : IDisposable
         ShouldHold(result, "224");
         result.Error.ShouldContain("error SQLSRC224: The database 'mssql' could not be opened\n");
         const string TimedOut = "^    server: Msg 258, Level 20, State 0: the connection to the server timed out$";
-        const string Refused = "^    server: (.*: )?SqlClient could not reach the server(: ConnectionRefused)?$";
+        const string Refused = "^    server: SqlClient could not reach the server$";
+        const string RefusedOnMacOS = "^    server: (.*: )?SqlClient could not reach the server(: ConnectionRefused)?$";
         var expected = Refused;
         if (OperatingSystem.IsWindows())
         {
@@ -171,11 +174,13 @@ public sealed class SecretTests : IDisposable
         }
         else if (OperatingSystem.IsMacOS())
         {
-            expected = $"{TimedOut}|{Refused}";
+            expected = $"{TimedOut}|{RefusedOnMacOS}";
         }
 
         ServerLinesOf(result).ShouldHaveSingleItem().ShouldMatch(expected);
         result.Error.ShouldNotContain("    step: ");
+        // The run prints each part of the value as "***", so without one the failure held none, its help included.
+        result.Error.ShouldNotContain("***");
         result.Out.ShouldNotContain("127.0.0.1");
         result.Error.ShouldNotContain("127.0.0.1");
         var log = await File.ReadAllTextAsync(
