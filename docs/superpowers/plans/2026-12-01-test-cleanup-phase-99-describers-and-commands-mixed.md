@@ -18,9 +18,12 @@
 
 ### Task 0: The guard's "before" half
 
-- [ ] Run times of `tests/DatabaseTests/Postgres`, `tests/DatabaseTests/SqlServer` and `tests/SqlSource.Tool.Tests`, the last with coverage.
-- [ ] Mutation of both scopes with `DOTNET_Thread_DefaultStackSize=4000000`, since the manager's `fix-mutation` is not on `main` yet, into `artifacts/test-cleanup/phase-99/<scope>/before`.  A report that holds `RuntimeError` mutants is not used as it is.
-- [ ] `kills` for each test the phase changes or removes.
+- [x] Run times, on `e1537bc0`, see "The guard's results".
+- [x] Coverage of `tests/SqlSource.Tool.Tests`: 1,393 of 1,414 lines of the 16 files of `tool-root`, and 4,416 of 4,776 of the 37 files of `tool-describing-sqlserver`.
+- [x] Mutation into `artifacts/test-cleanup/phase-99/<scope>/before`, with `DOTNET_Thread_DefaultStackSize=4000000` in the shell, since `fix-mutation` was not on `main`.
+  - `tool-root`: 518 killed, 0 survived, 132 timeouts, 0 `RuntimeError`, 1 h 34 min.
+  - `tool-describing-sqlserver`: 2,340 killed, 344 survived, 37 timeouts, 167 not covered, 0 `RuntimeError`, 10 min.
+- [x] `kills` on them: see the table in "The guard's results".
 
 ### Task 1: Apply the findings
 
@@ -33,20 +36,60 @@
 - Modify: `docs/tech-debt/TD-0034-redaction-of-a-describers-text-has-holes.md`, `docs/tech-debt/TD-0089-theories-that-branch-on-their-row.md`
 - Modify: `docs/superpowers/specs/2026-11-13-test-cleanup-epic-design.md` (row 99's state)
 
-- [ ] **Step 1 (F-Commands-2-07, delete):** remove `SecretTests.Run_SecretTypedAfterDatabase_IsNeverPrinted`.
-- [ ] **Step 2 (F-Commands-2-06, fold):** drop the `"1"` row and the debug branch of `SecretTests.Run_DescriberThatReturnsTheValue_PrintsTheMarkInEachPlace` and make it a fact; `TD-0089` names two tests over `debug`.
-- [ ] **Step 3 (F-SqlServer-1-01, loosen):** compare `DriverVersion` with the loaded SqlClient's informational version without the commit.
-- [ ] **Step 4 (F-SqlServer-1-02, demote):** `SqlServerDescriberTests.OpenAsync_ConnectionStringRefusedBeforeOpening_IsSqlsrc224WithTheFixedLine` opens through a `CapturingExchange` and asserts the capture, the step, the arguments and the failure's texts, then the container test is removed.
-- [ ] **Step 5 (F-SqlServer-1-03, demote, with its condition):** `SecretTests.Run_SqlServerDescriberThatCannotOpen_...` asserts the exact server line for the operating system, then the container test is removed.
-- [ ] **Step 6 (F-engines-03, demote, with its condition):** `SecretTests.Run_PostgresDescriberThatCannotOpen_...` gets a username that is in neither the output, the log nor the capture, and asserts the one server line and no step, then the container test is removed.
-- [ ] **Step 7:** `TD-0034`, which says the container tests check an unreachable host, and the comment of `ConnectionErrorsTests` say where each is tested now.
-- [ ] **Step 8:** by hand, with the source changed and put back: each strengthened or loosened assertion fails for the fault it is for.
-- [ ] **Step 9:** set the phase's row of the epic outline to `done`, and run `./format.sh`.
+- [x] **Step 1 (F-Commands-2-07, delete):** remove `SecretTests.Run_SecretTypedAfterDatabase_IsNeverPrinted`.
+- [x] **Step 2 (F-Commands-2-06, fold):** drop the `"1"` row and the debug branch of `SecretTests.Run_DescriberThatReturnsTheValue_PrintsTheMarkInEachPlace` and make it a fact; `TD-0089` names two tests over `debug`.
+- [x] **Step 3 (F-SqlServer-1-01, loosen):** compare `DriverVersion` with the loaded SqlClient's informational version without the commit.
+- [x] **Step 4 (F-SqlServer-1-02, demote):** `SqlServerDescriberTests.OpenAsync_ConnectionStringRefusedBeforeOpening_IsSqlsrc224WithTheFixedLine` opens through a `CapturingExchange` and asserts the capture, the step, the arguments and the failure's texts, then the container test is removed.
+- [x] **Step 5 (F-SqlServer-1-03, demote, with its condition):** `SecretTests.Run_SqlServerDescriberThatCannotOpen_...` asserts the exact server line for the operating system, then the container test is removed.
+- [x] **Step 6 (F-engines-03, demote, with its condition):** `SecretTests.Run_PostgresDescriberThatCannotOpen_...` gets a username that is in neither the output, the log nor the capture, and asserts the one server line and no step, then the container test is removed.
+- [x] **Step 7:** `TD-0034`, which says the container tests check an unreachable host, and the comment of `ConnectionErrorsTests` say where each is tested now.
+- [x] **Step 8:** by hand, with the source changed and put back: each strengthened or loosened assertion fails for the fault it is for.
+- [x] **Step 9:** set the phase's row of the epic outline to `done`, and run `./format.sh`.
 
 ### Task 2: The guard's "after" half
 
-- [ ] Mutation of both scopes, `compare`, `kills`, coverage, run times, and the floor images.
+- [x] **Step 1:** Mutation, on `8bc6c3a2`, which merges `main` at `e29928c3`; that changes nothing in either scope's source or tests.
+  - `tool-root`: 519 killed, 0 survived, 131 timeouts, 0 `RuntimeError`, 1 h 57 min.  `compare`: 650 detected before, 650 still detected, 0 lost, 0 not comparable.  `UsageCheck.cs:123:25` goes from Timeout to Killed, and no test of the phase covers it.
+  - `tool-describing-sqlserver`, first run: 2,340 killed, 341 survived, 34 timeouts, 170 not covered, 3 `RuntimeError`.  `compare`: 2,377 detected before, 2,374 still detected, 0 lost, 3 not comparable, all of `Describing/SqlServer/Proofs/ExpressionProofs.Operators.cs`: `21:29` (`-1` to `+1`), `23:16` (`at < 0` to `at > 0`) and `23:100` (`at + 3` to `at - 3`), each Timeout before and "The test host crashed or became unreachable" after.
+  - The same scope, second run: 2,340 killed, 344 survived, 35 timeouts, 167 not covered, 2 `RuntimeError`; 0 lost, 2 not comparable, `21:29` and `23:100`.
+  - The tests of the phase cover none of the three, before or after.  By hand each mutant ends the scope's tests with `Stack overflow` in `ExpressionProofs.Primary` and `AtTimeZone`, and the same run with no mutant passes 1,901 tests.  Why a run reports a timeout or a crash for one of them was not found.
+  - In the first run three mutants of `SqlClientRunListener.cs` (`122:13`, `137:13`, `140:9`) go from Survived to NoCoverage and back in the second.  They are no part of `compare`'s detected mutants, and no test of the phase covers them.
+- [x] **Step 2:** `kills` after: see the table.
+- [x] **Step 3:** Coverage, two runs.  The first gave 1,392 lines of `tool-root`, with `Cli.cs:123`, the closing brace of `Cli.Run`, uncovered; the second, on the same build, gave 1,393, as before.  `tool-describing-sqlserver` was 4,416 in both.  The phase changes no source and no test that calls `Cli.Run`; why the line flips was not found.
+- [x] **Step 4:** Run times, and the floor images.
+- [ ] **Step 5:** The pull request gives the change, the guard's results, each removed test beside its cover and the run times.
+
+## By hand
+
+With the source changed and put back, the changed tests fail for: a step set on `SQLSRC224` (16 of 16 cases), another database named by it (16), a second server line (16), the text of `WAIT_TIMEOUT` (the SQL Server test, on Windows), Npgsql's text (the PostgreSQL test) and a commit kept in the driver's version (the loosened test).  A control with no change passes.  The two `SecretTests` had first not named the database, which the two container tests held as the failure's argument, so each asserts it now.  The SQL Server case was run eight times on Windows and passed each time.  Its form for Linux is CI's, and that for macOS is the nightly's.
 
 ## The guard's results
 
-Filled in by Tasks 0 and 2.
+| Test | `kills` before | `kills` after |
+|----|----|----|
+| `SecretTests.Run_SecretTypedAfterDatabase_IsNeverPrinted` | 2 kills, 0 alone, 66 timeouts | removed |
+| `SecretTests.Run_DescriberThatReturnsTheValue_PrintsTheMarkInEachPlace` | 2 rows, 42 kills, 0 alone, 62 timeouts | 1 row, 42 kills, 0 alone, 62 timeouts |
+| `SecretTests.Run_SqlServerDescriberThatCannotOpen_PrintsSqlsrc224AndNothingOfTheValue` | 82 kills, 0 alone, 72 timeouts | 82 kills, 0 alone, 71 timeouts |
+| `SecretTests.Run_PostgresDescriberThatCannotOpen_PrintsSqlsrc224AndNothingOfTheValue` | 75 kills, 0 alone, 71 timeouts | 75 kills, 0 alone, 70 timeouts |
+| `SqlServerDescriberTests.OpenAsync_ConnectionStringRefusedBeforeOpening_IsSqlsrc224WithTheFixedLine` | 19 kills, 4 alone, 3 survivors | 19 kills, 4 alone, 3 survivors |
+
+| Finding | Removed | Named cover |
+|----|----|----|
+| F-SqlSource.Tool.Tests.Commands-2-07 | `SecretTests.Run_SecretTypedAfterDatabase_IsNeverPrinted` | `SummaryTests.Run_DatabaseFarFromEveryDatabase_IsNamedByItsPosition` |
+| F-SqlSource.Tool.Tests.Commands-2-06 | the row `"1"` of `SecretTests.Run_DescriberThatReturnsTheValue_PrintsTheMarkInEachPlace` | its `null` row, now the fact; `SecretTests.Run_DescriberThatThrowsWithTheValue_PrintsTheMarkInItsPlace` |
+| F-DatabaseTests.SqlServer-1-02 | `SessionTests.OpenAsync_UnreadableConnectionString_IsSqlsrc224WithTheFixedLine` | `SqlServerDescriberTests.OpenAsync_ConnectionStringRefusedBeforeOpening_IsSqlsrc224WithTheFixedLine` |
+| F-DatabaseTests.SqlServer-1-03 | `SessionTests.OpenAsync_UnreachableHost_IsSqlsrc224WithNoPartOfTheValue` | `SecretTests.Run_SqlServerDescriberThatCannotOpen_PrintsSqlsrc224AndNothingOfTheValue` |
+| F-engines-03 | `SessionTests.OpenAsync_UnreachableHost_IsSqlsrc224WithAFixedTextAndTheSocketsError` | `SecretTests.Run_PostgresDescriberThatCannotOpen_PrintsSqlsrc224AndNothingOfTheValue` |
+
+| Run | Image | Tests | Run time |
+|----|----|----|----|
+| `tests/DatabaseTests/Postgres`, before | default | 2,218 | 1 m 40 s |
+| `tests/DatabaseTests/Postgres`, after | default | 2,217 | 1 m 49 s |
+| `tests/DatabaseTests/Postgres`, after, on `8bc6c3a2` | `postgres:14.24` | 2,217 | 1 m 33 s |
+| `tests/DatabaseTests/SqlServer`, before | default | 2,160 | 6 m 07 s |
+| `tests/DatabaseTests/SqlServer`, after | default | 2,158 | 5 m 42 s |
+| `tests/DatabaseTests/SqlServer`, after, on `8bc6c3a2` | `mcr.microsoft.com/mssql/server:2017-CU31-GDR19-ubuntu-18.04` | 2,158 | 4 m 29 s |
+| `tests/SqlSource.Tool.Tests`, before, with coverage | | 9,037 | 6 m 26 s |
+| `tests/SqlSource.Tool.Tests`, after, with coverage, two runs | | 9,035 | 5 m 41 s, 5 m 17 s |
+
+Every run in the table passed, and those that name no commit are of `e1537bc0`, the after runs with the findings applied.  The halves were not measured under the same conditions: another session's tests may have run on the machine during any of them, so no difference in time is shown to be the change's.
