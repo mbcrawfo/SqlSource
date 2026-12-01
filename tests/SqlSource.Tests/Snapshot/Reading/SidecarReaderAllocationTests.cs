@@ -16,18 +16,17 @@ public sealed class SidecarReaderAllocationTests
 
     // What reading the version of a keyless entry may add to a read.  An entry without describerRevision is read from
     // its toolVersion, which sidecars of 0.2.1 and 0.2.2 all are, so that work must not allocate.  It adds nothing:
-    // Allocations.Added measured 0, in Debug and in Release, alone, under coverage and beside threads that collect.
+    // PairedAllocations.Added measured 0, in Debug and in Release, alone and under coverage.
     private const int KeylessBudgetInBytesPerEntry = 16;
 
     [Fact]
     public void Read_UsersExample_AllocatesWithinItsBudget()
     {
+        const int Iterations = 20;
         var text = SidecarExamples.Read(SidecarExamples.Users);
         SidecarReader.Read(text).Sidecar.ShouldNotBeNull().Queries.Count.ShouldBe(4);
 
-        var allocated = Allocations.Of(() => SidecarReader.Read(text)) / (double)Allocations.Iterations;
-
-        (allocated / text.Length).ShouldBeLessThan(BudgetInBytesPerCharacter);
+        (AllocatedPerRead(text, Iterations) / text.Length).ShouldBeLessThan(BudgetInBytesPerCharacter);
     }
 
     [Fact]
@@ -43,8 +42,25 @@ public sealed class SidecarReaderAllocationTests
         entries.Count.ShouldBe(4);
         entries.ShouldAllBe(static entry => entry.DescriberRevision == 1);
 
-        var extra = Allocations.Added(() => SidecarReader.Read(keyless), () => SidecarReader.Read(keyed));
+        var extra = PairedAllocations.Added(() => SidecarReader.Read(keyless), () => SidecarReader.Read(keyed));
 
         extra.ShouldBeLessThan(entries.Count * KeylessBudgetInBytesPerEntry);
+    }
+
+    // The first reads pay for one-off work: JIT compilation and static initialisers.
+    private static double AllocatedPerRead(string text, int iterations)
+    {
+        for (var iteration = 0; iteration < iterations; iteration++)
+        {
+            _ = SidecarReader.Read(text);
+        }
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var iteration = 0; iteration < iterations; iteration++)
+        {
+            _ = SidecarReader.Read(text);
+        }
+
+        return (GC.GetAllocatedBytesForCurrentThread() - before) / (double)iterations;
     }
 }

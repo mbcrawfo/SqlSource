@@ -145,10 +145,15 @@ public sealed class EndToEndTests
         // The first call creates the delegate that the method then keeps.
         var expected = TokenQueries.Search("id, name", "users", "name LIKE @pattern");
 
-        TokenQueries.Search("id, name", "users", "name LIKE @pattern").ShouldBe(expected);
-        Allocations
-            .Of(static () => TokenQueries.Search("id, name", "users", "name LIKE @pattern"))
-            .ShouldBe(Allocations.Of(() => new string('x', expected.Length)));
+        var start = GC.GetAllocatedBytesForCurrentThread();
+        var sql = TokenQueries.Search("id, name", "users", "name LIKE @pattern");
+        var afterCall = GC.GetAllocatedBytesForCurrentThread();
+        var sameLength = new string('x', sql.Length);
+        var afterString = GC.GetAllocatedBytesForCurrentThread();
+
+        sql.ShouldBe(expected);
+        sameLength.Length.ShouldBe(sql.Length);
+        (afterCall - start).ShouldBe(afterString - afterCall);
     }
 
     [Fact]

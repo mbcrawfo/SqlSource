@@ -58,12 +58,12 @@ public sealed class SqlFileParserAllocationTests
         CheckParses(withParams, SqlDialect.Ansi);
         CheckParses(plain, SqlDialect.Ansi);
 
-        var added = Allocations.Added(
+        var added = PairedAllocations.Added(
             () => SqlFileParser.Parse(withParams, "Queries.sql", SqlDialect.Ansi),
             () => SqlFileParser.Parse(plain, "Queries.sql", SqlDialect.Ansi)
         );
 
-        (added / (double)Queries).ShouldBeLessThan(BudgetInBytesPerQueryForAParam);
+        (added / Queries).ShouldBeLessThan(BudgetInBytesPerQueryForAParam);
     }
 
     // The bytes that one parse of the file allocates, as an average over a number of parses.
@@ -71,7 +71,8 @@ public sealed class SqlFileParserAllocationTests
     {
         CheckParses(text, dialect);
 
-        return Allocations.Of(() => SqlFileParser.Parse(text, "Queries.sql", dialect)) / (double)Allocations.Iterations;
+        return PooledAllocations.Of(() => SqlFileParser.Parse(text, "Queries.sql", dialect))
+            / (double)PooledAllocations.Iterations;
     }
 
     private static void CheckParses(string text, SqlDialect dialect)

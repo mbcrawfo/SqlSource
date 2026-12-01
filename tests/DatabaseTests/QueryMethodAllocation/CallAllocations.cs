@@ -34,7 +34,7 @@ namespace SqlSource.DatabaseTests.QueryMethodAllocation;
 //
 // A synchronous method makes its calls, the driver's reads among them, on the thread that calls it, so a call of one is
 // measured by GC.GetAllocatedBytesForCurrentThread, which counts that thread alone, and no other thread's allocations
-// fall in it, though a background collection they bring on can add up to 8 KB to the count.  The driver still takes one
+// fall in it, though a concurrent collection they bring on can add up to 8 KB to the count.  The driver still takes one
 // of its paths on each call, so the two are compared by the commonest difference of a pair as well, and a measure skips
 // under coverage too, since the margins were measured without it.
 internal static class CallAllocations

@@ -457,7 +457,7 @@ public sealed class SqlListPlacesTests
 
     // The reading of places keeps its depths and the place of each use in arrays rented from the pool, so it adds
     // the result's array alone to what Find allocates without it: here 22 depths, more than the 16 slots of the first
-    // array the pool gives.  Allocations says why a measure is the least of a few.
+    // array the pool gives.  PooledAllocations says why a measure is the least of a few.
     [Fact]
     public void Find_WithPlaces_AllocatesThePlacesAlone()
     {
@@ -470,10 +470,10 @@ public sealed class SqlListPlacesTests
         var rules = SqlDialectRules.SqlServer;
         var lexemes = SqlLexer.Lex(sql, rules).Lexemes;
 
-        var without = Allocations.Of(() => SqlListUses.Find(sql, lexemes, 0, lexemes.Count, rules));
-        var with = Allocations.Of(() => SqlListUses.Find(sql, lexemes, 0, lexemes.Count, rules, out _));
+        var without = PooledAllocations.Of(() => SqlListUses.Find(sql, lexemes, 0, lexemes.Count, rules));
+        var with = PooledAllocations.Of(() => SqlListUses.Find(sql, lexemes, 0, lexemes.Count, rules, out _));
 
-        (with - without).ShouldBe(Allocations.Of(static () => new SqlListPlace[3]));
+        (with - without).ShouldBe(PooledAllocations.Of(static () => new SqlListPlace[3]));
     }
 
     private static ImmutableArray<SqlListPlace> PlacesOf(string sql)

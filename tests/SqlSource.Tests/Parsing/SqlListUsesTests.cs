@@ -9,6 +9,8 @@ namespace SqlSource.Tests.Parsing;
 
 public sealed class SqlListUsesTests
 {
+    private const int Iterations = 20;
+
     [Theory]
     [InlineData("postgres", "id IN @ids", new[] { "List" })]
     [InlineData("postgres", "id not in @ids", new[] { "NegatedList" })]
@@ -228,13 +230,25 @@ public sealed class SqlListUsesTests
 
         SqlListUses.Find(Sql, lexemes, 0, lexemes.Count, rules).IsEmpty.ShouldBeTrue();
 
-        Allocations.Of(() => SqlListUses.Find(Sql, lexemes, 0, lexemes.Count, rules)).ShouldBe(0);
+        // The first calls pay for one-off work: JIT compilation and static initialisers.
+        for (var iteration = 0; iteration < Iterations; iteration++)
+        {
+            _ = SqlListUses.Find(Sql, lexemes, 0, lexemes.Count, rules);
+        }
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var iteration = 0; iteration < Iterations; iteration++)
+        {
+            _ = SqlListUses.Find(Sql, lexemes, 0, lexemes.Count, rules);
+        }
+
+        (GC.GetAllocatedBytesForCurrentThread() - before).ShouldBe(0);
     }
 
     // The reading of conditions keeps its frames and where each use waits in arrays rented from the pool, so Find
     // allocates its result alone: once the pool holds them, a flat query and one of 21 frames, more than the 16 slots
     // of the first array, allocate what three uses do.  No parenthesis, whose depth the reading of NOT keeps in a list.
-    // Allocations says why a measure is the least of a few.
+    // PooledAllocations says why a measure is the least of a few.
     [Fact]
     public void Find_QueryWithLists_AllocatesItsUsesAlone()
     {
@@ -248,7 +262,7 @@ public sealed class SqlListUsesTests
             + string.Concat(Enumerable.Repeat(" END", 10))
             + " FROM t WHERE b IN @b IS FALSE AND c IN @b";
         var rules = SqlDialectRules.PostgreSql;
-        var uses = Allocations.Of(static () => Build(3));
+        var uses = PooledAllocations.Of(static () => Build(3));
 
         Allocated(Flat, rules).ShouldBe(uses);
         Allocated(nested, rules).ShouldBe(uses);
@@ -288,6 +302,6 @@ public sealed class SqlListUsesTests
     {
         var lexemes = SqlLexer.Lex(sql, rules).Lexemes;
 
-        return Allocations.Of(() => SqlListUses.Find(sql, lexemes, 0, lexemes.Count, rules));
+        return PooledAllocations.Of(() => SqlListUses.Find(sql, lexemes, 0, lexemes.Count, rules));
     }
 }
