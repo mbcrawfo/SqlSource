@@ -27,11 +27,14 @@ internal static class MethodsScenarios
             var host = typeof(MethodQueriesExtensions);
 
             // The writes, each on a copy of the seed.
-            foreach (var method in new[] { "TouchAccount", "TouchAccountQuietly", "RenameInCte" })
+            foreach (
+                var method in new[] { "TouchAccount", "TouchAccountCallerOpens", "TouchAccountQuietly", "RenameInCte" }
+            )
             {
                 object parameters = method switch
                 {
                     "TouchAccount" => new TouchAccountArgs(1),
+                    "TouchAccountCallerOpens" => new TouchAccountCallerOpensArgs(1),
                     "TouchAccountQuietly" => new TouchAccountQuietlyArgs(1),
                     _ => new RenameInCteArgs(1),
                 };

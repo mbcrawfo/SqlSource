@@ -6,7 +6,7 @@ using Npgsql;
 
 namespace SqlSource.DatabaseTests.Postgres.EndToEnd;
 
-// The six repositories of Queries/Repository.sql, whose header sets the output repository: each gets the file's
+// The seven repositories of Queries/Repository.sql, whose header sets the output repository: each gets the file's
 // queries as instance methods, asynchronous and synchronous, and the interface I<its name>, and differs only in where
 // its methods take a connection.
 
@@ -59,6 +59,25 @@ internal sealed partial class FactoryRepository(NpgsqlDataSource? dataSource)
         var connection = dataSource.OpenConnection();
         SyncConnections.Add(connection);
         SyncTokens.Add(cancellationToken);
+        return connection;
+    }
+}
+
+// A pair of factories that hand over a connection they did not open, which a method under open-connection=off refuses
+// and disposes.  It keeps the connections for a test to look at.
+[SqlSourceGenerate(Source = "Queries/Repository.sql")]
+internal sealed partial class ClosedFactoryRepository(NpgsqlDataSource dataSource)
+{
+    public List<NpgsqlConnection> Connections { get; } = [];
+
+    [SqlSourceConnection]
+    private Task<NpgsqlConnection> CreateAsync() => Task.FromResult(Create());
+
+    [SqlSourceConnection]
+    private NpgsqlConnection Create()
+    {
+        var connection = dataSource.CreateConnection();
+        Connections.Add(connection);
         return connection;
     }
 }

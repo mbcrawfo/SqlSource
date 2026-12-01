@@ -40,7 +40,8 @@ internal static class GeneratorParameterList
         | GeneratorParameters.ListPadding
         | GeneratorParameters.CollectionMethod
         | GeneratorParameters.Transaction
-        | GeneratorParameters.MethodType;
+        | GeneratorParameters.MethodType
+        | GeneratorParameters.OpenConnection;
 
     /// <summary>
     /// The parameters that are on or off and are on when no level says otherwise.  Their definitions say so too, and a
@@ -50,7 +51,8 @@ internal static class GeneratorParameterList
         GeneratorParameters.TokenValidation
         | GeneratorParameters.TableModels
         | GeneratorParameters.ArrayPool
-        | GeneratorParameters.ListPadding;
+        | GeneratorParameters.ListPadding
+        | GeneratorParameters.OpenConnection;
 
     /// <summary>
     /// Each parameter, in the order of its flag: the definition at index <c>i</c> is the flag <c>1 &lt;&lt; i</c>.  The
@@ -83,6 +85,7 @@ internal static class GeneratorParameterList
             0
         ),
         new GeneratorParameterDefinition("method-type", GeneratorParameters.MethodType, ["async", "sync", "both"], 0),
+        GeneratorParameterDefinition.Switch("open-connection", GeneratorParameters.OpenConnection, onByDefault: true),
     ];
 
     /// <summary>The definition of <paramref name="parameter" />, one flag.</summary>

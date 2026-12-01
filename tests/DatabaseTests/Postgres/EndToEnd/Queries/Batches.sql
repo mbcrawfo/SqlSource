@@ -352,3 +352,52 @@ LEFT JOIN
     ON true
 WHERE a.id = @accountId
 RETURNING id, account_id, body;
+
+-- name: InsertNoteCallerOpens -> one
+-- summary: InsertNote under open-connection=off.
+-- generator: open-connection=off
+-- input-model: NoteToAdd
+-- output-model: BatchNote
+INSERT INTO notes (id, account_id, kind, body, written_at) OVERRIDING SYSTEM VALUE
+SELECT
+    @id,
+    id,
+    'call',
+    @body,
+    now()
+FROM accounts
+WHERE id = @accountId
+RETURNING id, account_id, body;
+
+-- name: InsertNoteCallerOpensSync -> one
+-- summary: InsertNote under open-connection=off, by a synchronous method.
+-- generator: open-connection=off method-type=sync
+-- input-model: NoteToAdd
+-- output-model: BatchNote
+INSERT INTO notes (id, account_id, kind, body, written_at) OVERRIDING SYSTEM VALUE
+SELECT
+    @id,
+    id,
+    'call',
+    @body,
+    now()
+FROM accounts
+WHERE id = @accountId
+RETURNING id, account_id, body;
+
+-- name: InsertNoteInRepositoryCallerOpens -> one
+-- summary: InsertNoteInRepository under open-connection=off.
+-- generator: open-connection=off
+-- output: repository
+-- input-model: NoteToAdd
+-- output-model: BatchNote
+INSERT INTO notes (id, account_id, kind, body, written_at) OVERRIDING SYSTEM VALUE
+SELECT
+    @id,
+    id,
+    'call',
+    @body,
+    now()
+FROM accounts
+WHERE id = @accountId
+RETURNING id, account_id, body;

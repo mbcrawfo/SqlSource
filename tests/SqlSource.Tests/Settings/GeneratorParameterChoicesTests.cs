@@ -52,6 +52,7 @@ public sealed class GeneratorParameterChoicesTests
                         | GeneratorParameters.TableModels
                         | GeneratorParameters.ArrayPool
                         | GeneratorParameters.ListPadding
+                        | GeneratorParameters.OpenConnection
                 )
             );
 

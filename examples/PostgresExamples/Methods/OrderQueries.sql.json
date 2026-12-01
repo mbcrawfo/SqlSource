@@ -334,6 +334,30 @@
           "computed": false
         }
       ]
+    },
+    "ShipOrder": {
+      "hash": "dd112b49bf2148e9cf02a5d185f67b4bc5a8e35f1e5190e97d14d50b804d4e24",
+      "describerRevision": 1,
+      "toolVersion": "0.2.2",
+      "database": "postgres",
+      "engine": "postgres",
+      "serverVersion": "18.6",
+      "resultKind": "none",
+      "parameters": [
+        {
+          "name": "orderId",
+          "ordinal": 0,
+          "type": {
+            "name": "integer",
+            "bindName": "integer",
+            "kind": "base",
+            "schema": "pg_catalog",
+            "internalName": "int4"
+          },
+          "nullable": null,
+          "typeSource": "inferred"
+        }
+      ]
     }
   }
 }

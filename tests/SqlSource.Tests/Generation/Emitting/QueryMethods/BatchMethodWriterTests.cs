@@ -5,6 +5,7 @@ using SqlSource.Generation.Emitting.QueryMethods;
 using SqlSource.Generation.Emitting.QueryMethods.CollectionMethods;
 using SqlSource.Generation.Methods;
 using SqlSource.Generation.Models;
+using SqlSource.Generation.Repositories;
 using SqlSource.Parsing.Tokens;
 using SqlSource.Settings;
 using SqlSource.Testing.Generator;
@@ -19,6 +20,14 @@ namespace SqlSource.Tests.Generation.Emitting.QueryMethods;
 public sealed class BatchMethodWriterTests
 {
     private const MethodSynchrony Synchronous = MethodSynchrony.Synchronous;
+
+    // The refusal of a connection that is not open, under open-connection=off.
+    private const string ConnectionCheck =
+        "    if ((connection.State & global::System.Data.ConnectionState.Open) == 0)\n"
+        + "    {\n"
+        + "        throw new global::System.InvalidOperationException("
+        + "\"The connection given to the query 'GetUser' is not open; its state is \" + connection.State + \".\");\n"
+        + "    }\n";
 
     // GetUser, a record of two columns in a list, as its collection method is planned.
     private static readonly QueryMethod Batch = QueryMethodWriterTests.GetUser with
@@ -254,6 +263,97 @@ public sealed class BatchMethodWriterTests
         );
         IndexOf(text, "if (!items.MoveNext())").ShouldBeLessThan(IndexOf(text, "OpenAsync("));
         IndexOf(text, "if (!items.MoveNext())").ShouldBeLessThan(IndexOf(text, "BeginTransactionAsync("));
+    }
+
+    // Under open-connection=off an empty collection is refused a connection that is not open too, so that a missing
+    // open shows before there is data.
+    [Theory]
+    [InlineData(nameof(DatabaseEngine.PostgreSql))]
+    [InlineData(nameof(DatabaseEngine.SqlServer))]
+    public void Append_OpenConnectionOff_ChecksBeforeTheEmptyReturn(string engineName)
+    {
+        var engine = System.Enum.Parse<DatabaseEngine>(engineName);
+
+        var text = Write(Batch with { Engine = engine, OpensConnection = false });
+
+        text.ShouldContain(ConnectionCheck);
+        IndexOf(text, ConnectionCheck).ShouldBeLessThan(IndexOf(text, "parameters.GetEnumerator()"));
+        if (engine == DatabaseEngine.SqlServer)
+        {
+            IndexOf(text, ConnectionCheck).ShouldBeLessThan(IndexOf(text, "if (transaction is not null && "));
+        }
+
+        CountOf(text, "ConnectionState.Open").ShouldBe(1);
+    }
+
+    [Fact]
+    public void Append_OpenConnectionOffBorrowed_ChecksBeforeTheEmptyReturn()
+    {
+        var text = Write(WithSource(ConnectionSourceKind.Borrowed, CandidateMember.Property));
+
+        IndexOf(text, "var connection = this._dataSource ?? ").ShouldBeLessThan(IndexOf(text, ConnectionCheck));
+        IndexOf(text, ConnectionCheck).ShouldBeLessThan(IndexOf(text, "parameters.GetEnumerator()"));
+        CountOf(text, "ConnectionState.Open").ShouldBe(1);
+        CountOf(text, "var connection = ").ShouldBe(1);
+    }
+
+    // A check before the empty return would call the factory, and so open a connection only to look at it.
+    [Fact]
+    public void Append_OpenConnectionOffFactory_ChecksAfterTheEmptyReturn()
+    {
+        var text = Write(WithSource(ConnectionSourceKind.Factory, CandidateMember.Method));
+
+        IndexOf(text, "parameters.GetEnumerator()").ShouldBeLessThan(IndexOf(text, "return [];"));
+        IndexOf(text, "return [];").ShouldBeLessThan(IndexOf(text, "var connection = this._dataSource() ?? "));
+        IndexOf(text, "await using var connectionScope = ").ShouldBeLessThan(IndexOf(text, ConnectionCheck));
+        IndexOf(text, ConnectionCheck).ShouldBeLessThan(IndexOf(text, "BeginTransactionAsync("));
+        CountOf(text, "var connection = ").ShouldBe(1);
+        CountOf(text, "ConnectionState.Open").ShouldBe(1);
+    }
+
+    [Theory]
+    [InlineData(nameof(TransactionMode.On), nameof(MethodSynchrony.Asynchronous))]
+    [InlineData(nameof(TransactionMode.On), nameof(MethodSynchrony.Synchronous))]
+    [InlineData(nameof(TransactionMode.Off), nameof(MethodSynchrony.Asynchronous))]
+    [InlineData(nameof(TransactionMode.Off), nameof(MethodSynchrony.Synchronous))]
+    public void Append_OpenConnectionOff_NeverOpensOrCloses(string modeName, string synchronyName)
+    {
+        var mode = System.Enum.Parse<TransactionMode>(modeName);
+
+        var text = Write(
+            Batch with
+            {
+                OpensConnection = false,
+                Batch = new BatchCall(mode),
+                Synchrony = System.Enum.Parse<MethodSynchrony>(synchronyName),
+            }
+        );
+
+        ShouldNotOpen(text);
+        // A transaction of its own is the one thing a PostgreSQL method has a finally for.
+        CountOf(text, "    finally\n").ShouldBe(mode == TransactionMode.Off ? 0 : 1);
+    }
+
+    // The level is the session's, which the caller keeps, so it is restored though the connection stays open.
+    [Theory]
+    [InlineData(nameof(MethodSynchrony.Asynchronous))]
+    [InlineData(nameof(MethodSynchrony.Synchronous))]
+    public void Append_OpenConnectionOffSqlServerOwnTransaction_StillRestoresTheSessionsLevel(string synchronyName)
+    {
+        var method = Batch with
+        {
+            Engine = DatabaseEngine.SqlServer,
+            OpensConnection = false,
+            Synchrony = System.Enum.Parse<MethodSynchrony>(synchronyName),
+        };
+
+        var text = Write(method);
+
+        ShouldNotOpen(text);
+        text.ShouldContain("\n    var isolationLevel = 0;\n    try\n    {\n        if (ownsTransaction)\n");
+        text.ShouldContain("\n    }\n    finally\n    {\n        if (isolationLevel != 0)\n");
+        text.ShouldEndWith("            }\n        }\n    }\n}\n");
+        Write(method with { Batch = new BatchCall(TransactionMode.Off) }).ShouldNotContain("    finally\n");
     }
 
     // The method begins its own transaction unless the caller gave one or an ambient one is open, decided before the
@@ -1012,6 +1112,21 @@ public sealed class BatchMethodWriterTests
             Shape = shape,
             Output = shape is ResultShape.None or ResultShape.RowCount ? null : Batch.Output,
         };
+
+    // The collection method of a repository under open-connection=off, with a source of the kind.
+    private static QueryMethod WithSource(ConnectionSourceKind kind, CandidateMember member) =>
+        Repository(Batch) with
+        {
+            Source = TestModels.Source(kind, member),
+            OpensConnection = false,
+        };
+
+    private static void ShouldNotOpen(string text)
+    {
+        text.ShouldNotContain("wasClosed");
+        text.ShouldNotContain("connection.Open");
+        text.ShouldNotContain("connection.Close");
+    }
 
     private static int IndexOf(string text, string part)
     {

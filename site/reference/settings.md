@@ -84,7 +84,7 @@ A place that a row does not list cannot hold that setting.  **Default** is the v
 | [Output](#setting-output) | `output` | `-- output:` | yes | yes | | | `repository` |
 | [Database](#setting-database) | `database` | `-- database:` | yes | yes | | | The name of the file's dialect |
 | [Dialect](#setting-dialect) | `dialect` | `-- dialect:` | yes | no | | | `ansi` |
-| [Generator parameters](generator-parameters.md#setting-generator-parameters) | `generatorParameters` | `-- generator:` | yes | yes | | | `token-validation`, `table-models`, `array-pool`, `list-padding` and `transaction` on, `method-type` `async`, the others off |
+| [Generator parameters](generator-parameters.md#setting-generator-parameters) | `generatorParameters` | `-- generator:` | yes | yes | | | `token-validation`, `table-models`, `array-pool`, `list-padding`, `transaction` and `open-connection` on, `method-type` `async`, the others off |
 | [Input and output model suffix](models.md#setting-model-suffix) | `inputModelSuffix`, `outputModelSuffix` | `-- input-model-suffix:`, `-- output-model-suffix:` | yes | no | | | `Params` and `Dto` |
 | [Model namespace](models.md#setting-model-namespace) | `modelNamespace` | `-- model-namespace:` | yes | no | | | The namespace of the type |
 | [Input and output model type](models.md#setting-model-type) | `inputModelType`, `outputModelType` | `-- input-model-type:`, `-- output-model-type:` | yes | yes | | | `sealed record` |

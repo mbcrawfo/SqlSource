@@ -20,5 +20,6 @@ internal static class GeneratorParameterNames
         "collection-method",
         "transaction",
         "method-type",
+        "open-connection",
     ];
 }

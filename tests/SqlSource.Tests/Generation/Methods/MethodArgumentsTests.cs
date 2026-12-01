@@ -231,6 +231,21 @@ public sealed class MethodArgumentsTests
     }
 
     [Theory]
+    [InlineData(false, "The connection to run the query on.  It must be open.")]
+    [InlineData(true, "The connection to run the query on.  It must be open when the loop starts.")]
+    public void Of_OpenConnectionOff_DocumentsThatTheReceiverMustBeOpen(bool streams, string expected)
+    {
+        var method = Emitting.QueryMethods.QueryMethodWriterTests.GetUser with
+        {
+            OpensConnection = false,
+            Shape = streams ? ResultShape.Many : ResultShape.One,
+            Collection = CollectionKind.IAsyncEnumerable,
+        };
+
+        Enumerate(MethodArguments.Of(method, []))[0].DocumentationXml.ShouldBe(expected);
+    }
+
+    [Theory]
     [InlineData(nameof(MemberLocation.ExtensionClass), "this ")]
     [InlineData(nameof(MemberLocation.Class), "")]
     public void AppendDeclaration_TokenNamedAwait_IsVerbatim(string locationName, string receiverPrefix)

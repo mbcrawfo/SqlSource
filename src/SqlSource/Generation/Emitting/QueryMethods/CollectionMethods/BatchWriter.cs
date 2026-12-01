@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis.CSharp;
 using SqlSource.Generation.Methods;
+using SqlSource.Generation.Repositories;
 using SqlSource.Settings;
 
 namespace SqlSource.Generation.Emitting.QueryMethods.CollectionMethods;
@@ -13,7 +14,9 @@ namespace SqlSource.Generation.Emitting.QueryMethods.CollectionMethods;
 /// reading of its result sets.  Its own transaction is committed after the last chunk, rolled back when anything
 /// throws, and disposed.  Under <see cref="ExecutionCapabilities.RestoresSessionIsolation" /> the session's isolation
 /// level is read before the transaction begins and set back in the <c>finally</c> that closes the connection, which
-/// <see cref="CommandWriter.AppendClose" /> writes.
+/// <see cref="CommandWriter.AppendClose" /> writes.  A method that requires an open connection,
+/// <see cref="QueryMethod.RequiresOpenConnection" />, refuses another one before it looks for items, unless a factory
+/// gives it, and has that <c>try</c> for the restore alone.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -46,8 +49,18 @@ internal static class BatchWriter
         var locals = context.Locals;
         var batch = locals.Batch!;
         var ownsTransaction = context.Method.Batch!.Transaction != TransactionMode.Off;
-        var tryIndent = GeneratedText.Deeper(indent);
+        var restoresIsolation = context.Capabilities.Has(ExecutionCapabilities.RestoresSessionIsolation);
+        var requiresOpen = context.Method.RequiresOpenConnection;
+        var hasTry = !requiresOpen || restoresIsolation;
+        var tryIndent = hasTry ? GeneratedText.Deeper(indent) : indent;
         var loopIndent = ownsTransaction ? GeneratedText.Deeper(tryIndent) : tryIndent;
+        // A factory is called only for a collection with items, since it opens a connection.
+        var isFactory = context.Method.Source?.Kind == ConnectionSourceKind.Factory;
+        if (requiresOpen && !isFactory)
+        {
+            AppendRequiredConnection(in context, indent);
+        }
+
         if (context.Capabilities.Has(ExecutionCapabilities.RefusesCompletedTransaction))
         {
             ExecutionCapabilityWriter.AppendCompletedTransactionCheck(in context, indent);
@@ -69,7 +82,6 @@ internal static class BatchWriter
             CommandWriter.AppendSql(in context, indent);
         }
 
-        var restoresIsolation = context.Capabilities.Has(ExecutionCapabilities.RestoresSessionIsolation);
         if (ownsTransaction)
         {
             AppendOwnsTransaction(in context, indent);
@@ -80,7 +92,23 @@ internal static class BatchWriter
             ExecutionCapabilityWriter.AppendIsolationLevelDeclaration(in context, indent);
         }
 
-        CommandWriter.AppendOpen(in context, indent);
+        if (!requiresOpen)
+        {
+            CommandWriter.AppendOpen(in context, indent);
+        }
+        else
+        {
+            if (isFactory)
+            {
+                AppendRequiredConnection(in context, indent);
+            }
+
+            if (hasTry)
+            {
+                CommandWriter.AppendTry(builder, indent);
+            }
+        }
+
         if (restoresIsolation)
         {
             ExecutionCapabilityWriter.AppendIsolationLevelRead(in context, tryIndent);
@@ -105,7 +133,22 @@ internal static class BatchWriter
             AppendRollback(in context, tryIndent);
         }
 
-        CommandWriter.AppendClose(in context, indent);
+        if (hasTry)
+        {
+            CommandWriter.AppendClose(in context, indent);
+        }
+    }
+
+    // The connection of a method that requires an open one: a repository's from its source, and the refusal of one
+    // that is not open.
+    private static void AppendRequiredConnection(in QueryMethodContext context, string indent)
+    {
+        if (context.Method.Source is { } source)
+        {
+            CommandWriter.AppendAcquire(in context, source, indent);
+        }
+
+        CommandWriter.AppendConnectionCheck(in context, indent);
     }
 
     // Whether the method begins its own transaction: it has none of the caller's, given or ambient.  A repository's

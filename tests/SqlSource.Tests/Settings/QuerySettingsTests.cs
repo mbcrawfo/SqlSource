@@ -30,12 +30,14 @@ public sealed class QuerySettingsTests
                     | GeneratorParameters.TableModels
                     | GeneratorParameters.ArrayPool
                     | GeneratorParameters.ListPadding
+                    | GeneratorParameters.OpenConnection
             )
         );
         settings.KeepComments.ShouldBeFalse();
         settings.ValidateTokens.ShouldBeTrue();
         settings.UseArrayPool.ShouldBeTrue();
         settings.PadsLists.ShouldBeTrue();
+        settings.OpensConnection.ShouldBeTrue();
         settings.CollectionMethod.ShouldBeFalse();
         settings.Transaction.ShouldBe(TransactionMode.On);
     }
@@ -92,6 +94,12 @@ public sealed class QuerySettingsTests
         QuerySettings
             .Resolve(TestModels.ParametersOff(GeneratorParameters.ListPadding), Keep)
             .PadsLists.ShouldBeFalse();
+
+    [Fact]
+    public void Resolve_OpenConnectionOff_LeavesTheConnectionToTheCaller() =>
+        QuerySettings
+            .Resolve(TestModels.ParametersOff(GeneratorParameters.OpenConnection), Keep)
+            .OpensConnection.ShouldBeFalse();
 
     [Fact]
     public void Over_EachMember_ComesFromThisLevelWhenItHasOne()

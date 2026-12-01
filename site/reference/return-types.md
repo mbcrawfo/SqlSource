@@ -102,7 +102,7 @@ The method takes the arguments that every [query method](connection-methods.md#m
 The rules of the call:
 
 - **The call checks the arguments and runs nothing.**  The method throws at the call when `connection` or `parameters` is null.  It also throws at the call when the text of a token is blank, unless [`token-validation=off`](tokens.md#token-validation) is in effect.
-- **The query runs when the loop asks for the first row, not at the call.**  Then the method opens the connection, reads the values of the `parameters` model and sends the query.  A repository method also gets its connection from its source then.
+- **The query runs when the loop asks for the first row, not at the call.**  Then the method opens the connection if it is closed, reads the values of the `parameters` model and sends the query.  A repository method also gets its connection from its source then.
 - **Each loop over the result runs the query again**, with the values that the `parameters` model holds then.
 - **An enumerator that is disposed before it asks for a row opens nothing.**
 - **On SQL Server, a transaction that has completed is refused when the loop asks for the first row**, not at the call.  The connection is not opened.  See [what a method reads and throws](databases/sqlserver/query-methods.md#method-results).
@@ -110,6 +110,7 @@ The rules of the call:
 The rules of the connection:
 
 - **The connection stays open until the loop ends.**  A closed connection is opened for the loop, and closed again when the loop ends.  An open connection stays open.
+- **Under [`open-connection=off`](generator-parameters.md#gp-open-connection), the loop throws `InvalidOperationException` when it asks for the first row, if the connection that your code gives is not open.**  The method never opens that connection.
 - **The loop ends in one of these ways**: it finishes, it reaches a `break`, its body throws an exception, or the enumerator is disposed.
 - **A repository method holds the connection it got for the whole loop.**  It disposes the connection when the loop ends, unless it borrowed it.
 - **While the loop runs, the connection is busy with the query.**  So the driver refuses another command on it in the loop's body:

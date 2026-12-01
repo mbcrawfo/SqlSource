@@ -6,7 +6,7 @@ using Microsoft.Data.SqlClient;
 
 namespace SqlSource.DatabaseTests.SqlServer.EndToEnd;
 
-// The five repositories of Queries/Repository.sql, whose header sets the output repository: each gets the file's
+// The six repositories of Queries/Repository.sql, whose header sets the output repository: each gets the file's
 // queries as instance methods, asynchronous and synchronous, and the interface I<its name>, and differs only in where
 // its methods take a connection.
 // SqlClient has no data source, so a SQL Server repository has none.
@@ -63,6 +63,28 @@ internal sealed partial class FactoryRepository(string? appConnectionString)
         SyncTokens.Add(cancellationToken);
         connection.Disposed += (_, _) => SyncDisposed.Add(connection);
         connection.Open();
+        return connection;
+    }
+}
+
+// A pair of factories that hand over a connection they did not open, which a method under open-connection=off refuses
+// and disposes.  It keeps the connections, with those whose Disposed event has been raised, for a test to look at.
+[SqlSourceGenerate(Source = "Queries/Repository.sql")]
+internal sealed partial class ClosedFactoryRepository(string appConnectionString)
+{
+    public List<SqlConnection> Connections { get; } = [];
+
+    public List<SqlConnection> Disposed { get; } = [];
+
+    [SqlSourceConnection]
+    private Task<SqlConnection> CreateAsync() => Task.FromResult(Create());
+
+    [SqlSourceConnection]
+    private SqlConnection Create()
+    {
+        var connection = new SqlConnection(appConnectionString);
+        Connections.Add(connection);
+        connection.Disposed += (_, _) => Disposed.Add(connection);
         return connection;
     }
 }

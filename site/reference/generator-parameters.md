@@ -33,7 +33,7 @@ In the sample, the three queries of one file get these values:
 - **`transaction` also takes an isolation level**, such as `transaction=serializable`.
 - **`method-type` takes `async`, `sync` or `both`.**
 
-**The defaults.**  If no word reaches a query, the query gets the default of every parameter.  `token-validation`, `table-models`, `array-pool`, `list-padding` and `transaction` are on, `method-type` is `async`, and the others are off.
+**The defaults.**  If no word reaches a query, the query gets the default of every parameter.  `token-validation`, `table-models`, `array-pool`, `list-padding`, `transaction` and `open-connection` are on, `method-type` is `async`, and the others are off.
 
 | Parameter | Default |
 |----|----|
@@ -47,6 +47,7 @@ In the sample, the three queries of one file get these values:
 | [`collection-method`](#gp-collection-method) | off |
 | [`transaction`](#gp-transaction) | on |
 | [`method-type`](#gp-method-type) | async |
+| [`open-connection`](#gp-open-connection) | on |
 | [`default`](#gp-default) | |
 
 **A word** is `name`, `name=value` or `name=default`:
@@ -214,6 +215,24 @@ The rules:
 - **A query's [collection method](collection-methods.md#collection-methods) follows `method-type` in the same way.**  So does a repository's [interface](repositories.md#repository-interface), which has a member for each method.
 - **`method-type` changes nothing at the output `models` or `sql`.**
 - **`method-type` takes no `on`, so the word `method-type` alone is [SQLSRC111](../diagnostics.md#sqlsrc111).**  Write one of its values.
+
+<a id="gp-open-connection"></a>
+
+### `open-connection`
+
+For example, `"generatorParameters": ["open-connection=off"]` in a settings file makes the methods of its folder refuse a connection that your code did not open.  The values of `open-connection` are `on` and `off`, and its default is `on`.
+
+- **If it is on, a method opens a closed connection, and closes it again.**  See [the connection](connection-methods.md#method-connection).
+- **With `open-connection=off`, a method throws `InvalidOperationException` if the connection that your code gives is not open.**  The message names the query and the state of the connection.  The method never opens that connection.
+- **Your code gives the connection in one of these cases:**
+  - The output of the query is `methods`, and the connection is an argument of the method.
+  - The [connection source](repository-connections.md#repository-connection) of the repository is a borrowed connection.
+  - The connection source is a method that returns a connection.  The repository method disposes that connection, also when it throws.
+- **`open-connection` changes nothing for a connection string or a data source.**  The repository method makes and opens that connection itself.
+- **A connection is open if its `State` has the flag `ConnectionState.Open`.**  A connection that is `Closed`, `Connecting` or `Broken` is not open.
+- **A method that [streams its rows](return-types.md#streaming-rows) throws when the loop asks for the first row.**
+- **A [collection method](collection-methods.md#collection-methods) throws for an empty collection too.**  If the connection source is a method that returns a connection, an empty collection returns without a call of that method.
+- **On SQL Server, a closed connection is reported before a completed transaction.**  A connection that closes completes its transaction.
 
 <a id="gp-default"></a>
 
