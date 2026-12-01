@@ -1,0 +1,34 @@
+{
+  "fileName": "ShipmentRepository.sql",
+  "settings": [
+    "{\n  \"$schema\": \"https://raw.githubusercontent.com/mbcrawfo/SqlSource/main/schemas/settings-v1.schema.json\",\n  // No settings file above this folder applies to the project.\n  \"root\": true,\n  // The dialect of every query of the project.\n  \"dialect\": \"mssql\",\n  \"typeOverrides\": {\n    // Every date is a DateOnly, which Dapper reads through DateOnlyHandler.\n    \"date\": \"System.DateOnly\",\n  },\n  \"columnTypes\": {\n    // order_lines.order_id is an OrderId, by its short name, in every query that reads it.\n    \"order_lines.order_id\": \"OrderId\",\n  },\n  \"libraryTypes\": {\n    // SQL Server turns a library on only when asked, so the project turns on NodaTime, NetTopologySuite and\n    // System.Text.Json, whose types only the methods of Methods/ get.  The type override above still wins over NodaTime\n    // for every date, which stays a DateOnly.\n    \"nodaTime\": \"on\",\n    \"netTopologySuite\": \"on\",\n    \"json\": \"on\",\n  },\n}\n"
+  ],
+  "input": "-- The queries of the shipments, at the default output, repository, whose methods run on a connection that\n-- ShipmentRepository borrows.  The header's open-connection=off makes each throw when that connection is not open, so\n-- that the code that gave it is the only code that opens it.\n-- generator: open-connection=off\n\n-- name: ListUnshippedOrders\n-- summary: The orders that have not shipped, in the order of their ids.\nSELECT\n    id,\n    user_id\nFROM orders\nWHERE shipped_on IS NULL\nORDER BY id;\n",
+  "expected": {
+    "startDialect": "mssql",
+    "startOptions": [],
+    "dialect": "mssql",
+    "options": [],
+    "lexemes": [
+      ["LineComment", 0, 106],
+      ["Text", 106, 107],
+      ["LineComment", 107, 225],
+      ["Text", 225, 226],
+      ["LineComment", 226, 287],
+      ["Text", 287, 288],
+      ["LineComment", 288, 321],
+      ["Text", 321, 323],
+      ["LineComment", 323, 351],
+      ["Text", 351, 352],
+      ["LineComment", 352, 424],
+      ["Text", 424, 502]
+    ],
+    "spans": [
+      { "kind": "markerComment", "start": 288, "end": 321, "name": null, "default": null },
+      { "kind": "markerComment", "start": 323, "end": 351, "name": null, "default": null },
+      { "kind": "markerComment", "start": 352, "end": 424, "name": null, "default": null }
+    ],
+    "error": null,
+    "hasOtherErrors": false
+  }
+}

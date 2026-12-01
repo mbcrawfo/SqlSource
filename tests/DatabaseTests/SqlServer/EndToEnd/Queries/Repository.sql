@@ -5,7 +5,8 @@
 --
 -- A copy named with Sync after its original is the original under method-type=sync, which gives it a synchronous
 -- method that takes its connection from the type's synchronous source, and GetNoteBoth is GetNote under both, which
--- gives it the two.
+-- gives it the two.  A copy named with CallerOpens is the original under open-connection=off, whose method opens no
+-- connection of the user's.
 
 -- name: GetNote -> one-optional
 -- summary: The note that an id names, or null.
@@ -93,3 +94,40 @@ WHERE id = @id;
 UPDATE dbo.notes
 SET body = body
 WHERE id = @id;
+
+-- name: GetNoteCallerOpens -> one-optional
+-- summary: GetNote under open-connection=off.
+-- generator: open-connection=off
+-- output-model: RepositoryNote
+SELECT
+    id,
+    account_id,
+    body,
+    remind_at
+FROM dbo.notes
+WHERE id = @id;
+
+-- name: GetNoteCallerOpensSync -> one-optional
+-- summary: GetNote under open-connection=off, by a synchronous method.
+-- generator: open-connection=off method-type=sync
+-- output-model: RepositoryNote
+SELECT
+    id,
+    account_id,
+    body,
+    remind_at
+FROM dbo.notes
+WHERE id = @id;
+
+-- name: ListNotesCallerOpens
+-- summary: ListNotes under open-connection=off.
+-- generator: open-connection=off
+-- collection-type: IAsyncEnumerable
+-- output-model: RepositoryNote
+SELECT
+    id,
+    account_id,
+    body,
+    remind_at
+FROM dbo.notes
+ORDER BY id;

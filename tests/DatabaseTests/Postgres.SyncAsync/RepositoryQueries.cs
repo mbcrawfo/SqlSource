@@ -5,7 +5,8 @@ using Npgsql;
 
 namespace SqlSource.DatabaseTests.Postgres.SyncAsync;
 
-// The repositories of Queries/Repository.sql, one for each source kind, each serving the synchronous methods and the
+// The repositories of Queries/Repository.sql, one for each source kind and one of factories whose connection is closed,
+// each serving the synchronous methods and the
 // asynchronous ones.
 
 [SqlSourceGenerate(Source = "obj/Mirror/EndToEnd/Queries/Repository.sql")]
@@ -24,6 +25,17 @@ internal sealed partial class FactoryRepository(NpgsqlDataSource dataSource)
 
     [SqlSourceConnection]
     private NpgsqlConnection Open() => dataSource.OpenConnection();
+}
+
+// A pair of factories that hand over a connection they did not open.
+[SqlSourceGenerate(Source = "obj/Mirror/EndToEnd/Queries/Repository.sql")]
+internal sealed partial class ClosedFactoryRepository(NpgsqlDataSource dataSource)
+{
+    [SqlSourceConnection]
+    private Task<NpgsqlConnection> CreateAsync() => Task.FromResult(dataSource.CreateConnection());
+
+    [SqlSourceConnection]
+    private NpgsqlConnection Create() => dataSource.CreateConnection();
 }
 
 [SqlSourceGenerate(Source = "obj/Mirror/EndToEnd/Queries/Repository.sql")]

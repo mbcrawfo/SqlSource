@@ -29,6 +29,14 @@ internal static partial class QueryMethodCorpus
     private const string MethodTypeBoth = /*lang=json,strict*/
         """{"generatorParameters": ["method-type=both"]}""";
 
+    // The settings of the -caller-opens scenarios, over the project's settings file: a method opens no connection that
+    // the user's code gives it.
+    private const string OpenConnectionOff = /*lang=json,strict*/
+        """{"generatorParameters": ["open-connection=off"]}""";
+
+    private const string OpenConnectionOffMethodTypeBoth = /*lang=json,strict*/
+        """{"generatorParameters": ["open-connection=off", "method-type=both"]}""";
+
     // The scenarios that every engine runs.  Cases reads it, so both stay in this part, where their order is kept.
     public static IReadOnlyList<CorpusScenario> Shared { get; } =
     [
@@ -45,7 +53,7 @@ internal static partial class QueryMethodCorpus
         new("lists-no-padding", ListsWithoutPadding),
         new("repository-connection-string", engine => RepositoryOfConnectionString(engine, settings: null)),
         new("repository-data-source", engine => RepositoryOfDataSource(engine, settings: null)),
-        new("repository-factory", RepositoryOfFactory),
+        new("repository-factory", engine => RepositoryOfFactory(engine, settings: null)),
         new("repository-borrowed", engine => RepositoryOfBorrowed(engine, settings: null)),
         new(
             "public-exceptions",
@@ -69,6 +77,20 @@ internal static partial class QueryMethodCorpus
         new("repository-pair-both", engine => RepositoryOfPair(engine, MethodTypeBoth)),
         new("collection-method-sync", engine => CollectionMethod(engine, MethodTypeSync)),
         new("collection-method-both", engine => CollectionMethod(engine, MethodTypeBoth, withStream: true)),
+        new("shapes-caller-opens", engine => Shapes(engine, properties: null, OpenConnectionOff)),
+        new("collections-caller-opens", engine => Collections(engine, OpenConnectionOff)),
+        new(
+            "repository-factory-caller-opens",
+            engine => RepositoryOfFactory(engine, OpenConnectionOff, collectionMethod: true)
+        ),
+        new(
+            "repository-borrowed-caller-opens",
+            engine => RepositoryOfBorrowed(engine, OpenConnectionOff, collectionMethod: true)
+        ),
+        new(
+            "collection-method-caller-opens",
+            engine => CollectionMethod(engine, OpenConnectionOffMethodTypeBoth, withStream: true)
+        ),
     ];
 
     public static IReadOnlyList<(string Name, CorpusEngine Engine, CorpusScenario Scenario)> Cases { get; } =

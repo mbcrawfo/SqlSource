@@ -689,6 +689,325 @@
           "typeSource": "inferred"
         }
       ]
+    },
+    "GetNoteCallerOpens": {
+      "hash": "e45ae6dd3ac8dcd3d2311451affc4d6acc7fb41ecf070a2fa2d64ac297cfa01c",
+      "describerRevision": 1,
+      "toolVersion": "0.2.2",
+      "database": "app",
+      "engine": "postgres",
+      "serverVersion": "18.6",
+      "resultKind": "rows",
+      "matchesTable": null,
+      "plan": "not-needed",
+      "tableMatch": "columns-differ",
+      "parameters": [
+        {
+          "name": "id",
+          "ordinal": 0,
+          "type": {
+            "name": "integer",
+            "bindName": "integer",
+            "kind": "base",
+            "schema": "pg_catalog",
+            "internalName": "int4"
+          },
+          "nullable": null,
+          "typeSource": "inferred"
+        }
+      ],
+      "columns": [
+        {
+          "ordinal": 0,
+          "name": "id",
+          "type": {
+            "name": "integer",
+            "kind": "base",
+            "schema": "pg_catalog",
+            "internalName": "int4"
+          },
+          "nullable": false,
+          "nullableSource": "catalog",
+          "origin": {
+            "schema": "public",
+            "table": "notes",
+            "column": "id"
+          },
+          "identity": true,
+          "computed": false
+        },
+        {
+          "ordinal": 1,
+          "name": "account_id",
+          "type": {
+            "name": "integer",
+            "kind": "base",
+            "schema": "pg_catalog",
+            "internalName": "int4"
+          },
+          "nullable": false,
+          "nullableSource": "catalog",
+          "origin": {
+            "schema": "public",
+            "table": "notes",
+            "column": "account_id"
+          },
+          "identity": false,
+          "computed": false
+        },
+        {
+          "ordinal": 2,
+          "name": "body",
+          "type": {
+            "name": "text",
+            "kind": "base",
+            "schema": "pg_catalog",
+            "internalName": "text"
+          },
+          "nullable": false,
+          "nullableSource": "catalog",
+          "origin": {
+            "schema": "public",
+            "table": "notes",
+            "column": "body"
+          },
+          "identity": false,
+          "computed": false
+        },
+        {
+          "ordinal": 3,
+          "name": "ref",
+          "type": {
+            "name": "public.note_ref",
+            "kind": "domain",
+            "schema": "public",
+            "internalName": "note_ref",
+            "base": {
+              "name": "bigint",
+              "kind": "base",
+              "schema": "pg_catalog",
+              "internalName": "int8"
+            }
+          },
+          "nullable": true,
+          "nullableSource": "catalog",
+          "origin": {
+            "schema": "public",
+            "table": "notes",
+            "column": "ref"
+          },
+          "identity": false,
+          "computed": false
+        }
+      ]
+    },
+    "GetNoteCallerOpensSync": {
+      "hash": "e45ae6dd3ac8dcd3d2311451affc4d6acc7fb41ecf070a2fa2d64ac297cfa01c",
+      "describerRevision": 1,
+      "toolVersion": "0.2.2",
+      "database": "app",
+      "engine": "postgres",
+      "serverVersion": "18.6",
+      "resultKind": "rows",
+      "matchesTable": null,
+      "plan": "not-needed",
+      "tableMatch": "columns-differ",
+      "parameters": [
+        {
+          "name": "id",
+          "ordinal": 0,
+          "type": {
+            "name": "integer",
+            "bindName": "integer",
+            "kind": "base",
+            "schema": "pg_catalog",
+            "internalName": "int4"
+          },
+          "nullable": null,
+          "typeSource": "inferred"
+        }
+      ],
+      "columns": [
+        {
+          "ordinal": 0,
+          "name": "id",
+          "type": {
+            "name": "integer",
+            "kind": "base",
+            "schema": "pg_catalog",
+            "internalName": "int4"
+          },
+          "nullable": false,
+          "nullableSource": "catalog",
+          "origin": {
+            "schema": "public",
+            "table": "notes",
+            "column": "id"
+          },
+          "identity": true,
+          "computed": false
+        },
+        {
+          "ordinal": 1,
+          "name": "account_id",
+          "type": {
+            "name": "integer",
+            "kind": "base",
+            "schema": "pg_catalog",
+            "internalName": "int4"
+          },
+          "nullable": false,
+          "nullableSource": "catalog",
+          "origin": {
+            "schema": "public",
+            "table": "notes",
+            "column": "account_id"
+          },
+          "identity": false,
+          "computed": false
+        },
+        {
+          "ordinal": 2,
+          "name": "body",
+          "type": {
+            "name": "text",
+            "kind": "base",
+            "schema": "pg_catalog",
+            "internalName": "text"
+          },
+          "nullable": false,
+          "nullableSource": "catalog",
+          "origin": {
+            "schema": "public",
+            "table": "notes",
+            "column": "body"
+          },
+          "identity": false,
+          "computed": false
+        },
+        {
+          "ordinal": 3,
+          "name": "ref",
+          "type": {
+            "name": "public.note_ref",
+            "kind": "domain",
+            "schema": "public",
+            "internalName": "note_ref",
+            "base": {
+              "name": "bigint",
+              "kind": "base",
+              "schema": "pg_catalog",
+              "internalName": "int8"
+            }
+          },
+          "nullable": true,
+          "nullableSource": "catalog",
+          "origin": {
+            "schema": "public",
+            "table": "notes",
+            "column": "ref"
+          },
+          "identity": false,
+          "computed": false
+        }
+      ]
+    },
+    "ListNotesCallerOpens": {
+      "hash": "7da19516fd131e8e1241f32fa054e94af3018d40312833b2250c88c2543dc9d6",
+      "describerRevision": 1,
+      "toolVersion": "0.2.2",
+      "database": "app",
+      "engine": "postgres",
+      "serverVersion": "18.6",
+      "resultKind": "rows",
+      "matchesTable": null,
+      "plan": "not-needed",
+      "tableMatch": "columns-differ",
+      "parameters": [],
+      "columns": [
+        {
+          "ordinal": 0,
+          "name": "id",
+          "type": {
+            "name": "integer",
+            "kind": "base",
+            "schema": "pg_catalog",
+            "internalName": "int4"
+          },
+          "nullable": false,
+          "nullableSource": "catalog",
+          "origin": {
+            "schema": "public",
+            "table": "notes",
+            "column": "id"
+          },
+          "identity": true,
+          "computed": false
+        },
+        {
+          "ordinal": 1,
+          "name": "account_id",
+          "type": {
+            "name": "integer",
+            "kind": "base",
+            "schema": "pg_catalog",
+            "internalName": "int4"
+          },
+          "nullable": false,
+          "nullableSource": "catalog",
+          "origin": {
+            "schema": "public",
+            "table": "notes",
+            "column": "account_id"
+          },
+          "identity": false,
+          "computed": false
+        },
+        {
+          "ordinal": 2,
+          "name": "body",
+          "type": {
+            "name": "text",
+            "kind": "base",
+            "schema": "pg_catalog",
+            "internalName": "text"
+          },
+          "nullable": false,
+          "nullableSource": "catalog",
+          "origin": {
+            "schema": "public",
+            "table": "notes",
+            "column": "body"
+          },
+          "identity": false,
+          "computed": false
+        },
+        {
+          "ordinal": 3,
+          "name": "ref",
+          "type": {
+            "name": "public.note_ref",
+            "kind": "domain",
+            "schema": "public",
+            "internalName": "note_ref",
+            "base": {
+              "name": "bigint",
+              "kind": "base",
+              "schema": "pg_catalog",
+              "internalName": "int8"
+            }
+          },
+          "nullable": true,
+          "nullableSource": "catalog",
+          "origin": {
+            "schema": "public",
+            "table": "notes",
+            "column": "ref"
+          },
+          "identity": false,
+          "computed": false
+        }
+      ]
     }
   }
 }

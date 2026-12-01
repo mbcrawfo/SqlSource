@@ -131,10 +131,11 @@ A [query method](query-methods.md#query-methods) has the same summary and remark
 - a line for each of its arguments;
 - a line for what it returns, but not for a [synchronous method](synchronous-methods.md#synchronous-methods) of the shape `none`, which returns nothing;
 - for the shapes `one` and `one-optional`, a line for the [exception](exceptions.md#unexpected-row-count) that it throws;
+- under [`open-connection=off`](generator-parameters.md#gp-open-connection), if your code gives the connection, a line for the `InvalidOperationException` that it throws when the connection is not open;
 - on SQL Server, a line for the `InvalidOperationException` that it throws when it is given a transaction that has [completed](databases/sqlserver/query-methods.md#method-results);
 - on SQL Server, for the shapes `one`, `one-optional` and `many`, a line for [`TransactionRolledBackException`](exceptions.md#transaction-rolled-back).
 
-A [collection method](collection-methods.md#collection-methods) has a line for [`CollectionItemException`](exceptions.md#collection-item-exception), and one for `UnexpectedRowCountException` under `one` and `one-optional`.  On SQL Server, a collection method also has the two SQL Server lines of a query method.  They are the line for the completed transaction's `InvalidOperationException`, and the line for `TransactionRolledBackException` under `one`, `one-optional` and `many`.  On SQL Server, a collection method that reads rows also has a line for the `InvalidOperationException` of a query that returns [more than one result set](databases/sqlserver/query-methods.md#collection-methods).
+A [collection method](collection-methods.md#collection-methods) has a line for [`CollectionItemException`](exceptions.md#collection-item-exception), and one for `UnexpectedRowCountException` under `one` and `one-optional`.  Under `open-connection=off`, it also has the line for a connection that is not open, as a query method has.  On SQL Server, a collection method also has the two SQL Server lines of a query method.  They are the line for the completed transaction's `InvalidOperationException`, and the line for `TransactionRolledBackException` under `one`, `one-optional` and `many`.  On SQL Server, a collection method that reads rows also has a line for the `InvalidOperationException` of a query that returns [more than one result set](databases/sqlserver/query-methods.md#collection-methods).
 
 The extension class of the methods has a summary that names the type.  So does a nested class that is `public` or `protected`.
 

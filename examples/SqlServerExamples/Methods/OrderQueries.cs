@@ -6,7 +6,7 @@ using SqlSource;
 namespace SqlServerExamples.Methods;
 
 // The queries of OrderQueries.sql, the file named for the class, whose markers put their methods on the class itself:
-// ListOrdersOfUser, FindOrder and ListOrdersByStatuses are public static methods, which any code calls as
+// ListOrdersOfUser, FindOrder, ListOrdersByStatuses and ShipOrder are public static methods, which any code calls as
 // OrderQueries.ListOrdersOfUserAsync(connection, ...), and CountOrderLines is a method of the private nested class Sql,
 // which only this class's own code calls.  The header's async-method-suffix puts Async at the end of each method's
 // name.  See site/reference/member-placement.md#setting-member-location and
@@ -44,5 +44,25 @@ public static partial class OrderQueries
             new ListOrdersByStatusesParams(notCancelled),
             cancellationToken: cancellationToken
         );
+    }
+
+    // A method of your own that runs in the caller's transaction, so the connection must be open.  ShipOrder's
+    // -- generator: open-connection=off makes its method throw InvalidOperationException when it is not, where another
+    // method would open it.  See site/reference/generator-parameters.md#gp-open-connection.
+    public static async Task<bool> ShipAsync(
+        DbConnection connection,
+        DbTransaction transaction,
+        int orderId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var shipped = await ShipOrderAsync(
+                connection,
+                new ShipOrderParams(orderId),
+                transaction,
+                cancellationToken: cancellationToken
+            )
+            .ConfigureAwait(false);
+        return shipped == 1;
     }
 }

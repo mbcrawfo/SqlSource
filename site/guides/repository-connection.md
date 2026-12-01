@@ -166,7 +166,7 @@ If the build reports SQLSRC028, no connection, or SQLSRC029, more than one, mark
 public partial class UserRepository([SqlSourceConnection] DbConnection connection);
 ```
 
-**What you get.**  Each method of `UserRepository` borrows `connection`.  It opens the connection if it is closed, and closes it again before it returns.  It never disposes it.
+**What you get.**  Each method of `UserRepository` borrows `connection`.  It opens the connection if it is closed, and closes it again before it returns.  Under [`open-connection=off`](../reference/generator-parameters.md#gp-open-connection), it throws instead.  It never disposes it.
 
 **The rules you need.**
 

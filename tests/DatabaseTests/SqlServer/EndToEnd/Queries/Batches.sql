@@ -675,3 +675,52 @@ SELECT
     SYSDATETIME()
 FROM dbo.accounts
 WHERE id = @accountId;
+
+-- name: InsertNoteCallerOpens -> one
+-- summary: InsertNote under open-connection=off.
+-- generator: open-connection=off
+-- input-model: NoteToAdd
+-- output-model: BatchNote
+INSERT INTO {{notes:dbo.notes}} (id, account_id, kind, body, written_at)
+OUTPUT INSERTED.id, INSERTED.account_id, INSERTED.body
+SELECT
+    @id,
+    id,
+    'call',
+    @body,
+    SYSDATETIME()
+FROM dbo.accounts
+WHERE id = @accountId;
+
+-- name: InsertNoteCallerOpensSync -> one
+-- summary: InsertNote under open-connection=off, by a synchronous method.
+-- generator: open-connection=off method-type=sync
+-- input-model: NoteToAdd
+-- output-model: BatchNote
+INSERT INTO {{notes:dbo.notes}} (id, account_id, kind, body, written_at)
+OUTPUT INSERTED.id, INSERTED.account_id, INSERTED.body
+SELECT
+    @id,
+    id,
+    'call',
+    @body,
+    SYSDATETIME()
+FROM dbo.accounts
+WHERE id = @accountId;
+
+-- name: InsertNoteInRepositoryCallerOpens -> one
+-- summary: InsertNoteInRepository under open-connection=off.
+-- generator: open-connection=off
+-- output: repository
+-- input-model: NoteToAdd
+-- output-model: BatchNote
+INSERT INTO {{notes:dbo.notes}} (id, account_id, kind, body, written_at)
+OUTPUT INSERTED.id, INSERTED.account_id, INSERTED.body
+SELECT
+    @id,
+    id,
+    'call',
+    @body,
+    SYSDATETIME()
+FROM dbo.accounts
+WHERE id = @accountId;

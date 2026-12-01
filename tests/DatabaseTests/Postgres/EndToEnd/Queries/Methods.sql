@@ -228,3 +228,15 @@ UNION ALL
     name
 FROM accounts
 WHERE id = 1);
+
+-- name: TouchAccountCallerOpens
+-- summary: TouchAccount under open-connection=off.
+-- generator: open-connection=off
+UPDATE accounts SET name = name
+WHERE id = @accountId;
+
+-- name: TouchAccountCallerOpensSync
+-- summary: TouchAccount under open-connection=off, by a synchronous method.
+-- generator: open-connection=off method-type=sync
+UPDATE accounts SET name = name
+WHERE id = @accountId;

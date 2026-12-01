@@ -94,6 +94,22 @@ internal static class MethodsScenarios
             );
             yield return Of(
                 host,
+                "TouchAccountCallerOpens",
+                ScenarioTag.Ordinary,
+                "open",
+                WritesOpen,
+                new TouchAccountCallerOpensArgs(1)
+            );
+            yield return Of(
+                host,
+                "TouchAccountCallerOpens",
+                ScenarioTag.Other,
+                "closed",
+                WritesClosed,
+                new TouchAccountCallerOpensArgs(1)
+            );
+            yield return Of(
+                host,
                 "SetAccountStatus",
                 ScenarioTag.Ordinary,
                 "open",

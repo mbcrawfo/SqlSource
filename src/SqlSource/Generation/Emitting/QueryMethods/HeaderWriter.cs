@@ -99,6 +99,16 @@ internal static class HeaderWriter
             );
         }
 
+        if (method.RequiresOpenConnection)
+        {
+            XmlDocWriter.AppendException(
+                builder,
+                indent,
+                "global::System.InvalidOperationException",
+                "The connection is not open."
+            );
+        }
+
         ListWriter.AppendDocumentation(in context, indent);
         ExecutionCapabilityWriter.AppendDocumentation(in context, indent);
     }

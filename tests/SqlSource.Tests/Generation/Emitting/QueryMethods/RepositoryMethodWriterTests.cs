@@ -507,6 +507,109 @@ public sealed class RepositoryMethodWriterTests
         text.ShouldContain("        var command = connection1.CreateCommand();\n");
     }
 
+    // Under open-connection=off a borrowed connection is refused when it is not open, after a source that is null,
+    // which has an exception of its own.
+    [Fact]
+    public void Append_OpenConnectionOffBorrowed_ChecksAfterTheSource()
+    {
+        var source = TestModels.Source(ConnectionSourceKind.Borrowed, CandidateMember.Property);
+
+        var text = WriteAsPlanned(Repository with { Source = source, OpensConnection = false });
+
+        text.ShouldContain(
+            "    const string sql = \"SELECT id, name FROM users WHERE id = @id\";\n"
+                + "    var connection = this._dataSource ?? "
+                + NullSource
+                + ";\n"
+                + ConnectionCheck("connection")
+                + "\n    var command = connection.CreateCommand();\n"
+        );
+        ShouldNotOpen(text);
+    }
+
+    // A factory's connection is the method's to dispose, so the check is inside the scope that disposes it.
+    [Theory]
+    [InlineData(
+        nameof(MethodSynchrony.Asynchronous),
+        true,
+        "await this._dataSource().ConfigureAwait(false)",
+        ConnectionScope
+    )]
+    [InlineData(nameof(MethodSynchrony.Asynchronous), false, "this._dataSource()", ConnectionScope)]
+    [InlineData(nameof(MethodSynchrony.Synchronous), false, "this._dataSource()", SyncConnectionScope)]
+    public void Append_OpenConnectionOffFactory_ChecksInsideTheDisposalScope(
+        string synchronyName,
+        bool isAsync,
+        string acquired,
+        string scope
+    )
+    {
+        var source = TestModels.Source(ConnectionSourceKind.Factory, CandidateMember.Method, isAsync: isAsync);
+
+        var text = WriteAsPlanned(
+            Repository with
+            {
+                Source = source,
+                OpensConnection = false,
+                Synchrony = Enum.Parse<MethodSynchrony>(synchronyName),
+            }
+        );
+
+        text.ShouldContain(acquired);
+        text.ShouldContain(NullSource + ";\n" + scope + ConnectionCheck("connection") + "\n    var command = ");
+        ShouldNotOpen(text);
+    }
+
+    // The method makes these connections itself, so no code of the user's could have opened them.
+    [Theory]
+    [InlineData(nameof(ConnectionSourceKind.ConnectionString))]
+    [InlineData(nameof(ConnectionSourceKind.DataSource))]
+    public void Append_OpenConnectionOffConnectionOfItsOwn_IsTheMethodUnderOn(string kindName)
+    {
+        var method = Repository with { Source = TestModels.Source(Enum.Parse<ConnectionSourceKind>(kindName)) };
+
+        WriteAsPlanned(method with { OpensConnection = false }).ShouldBe(WriteAsPlanned(method));
+    }
+
+    // The check reads the local of the connection, under the name it has.
+    [Fact]
+    public void Append_OpenConnectionOffSourceParameterNamedConnection_ChecksTheLocal()
+    {
+        var source = TestModels.Source(
+            ConnectionSourceKind.Borrowed,
+            CandidateMember.Parameter,
+            name: "connection",
+            access: "connection",
+            leadingName: "connection"
+        );
+
+        WriteAsPlanned(Repository with { Source = source, OpensConnection = false })
+            .ShouldContain(
+                "    var connection1 = connection ?? throw new global::System.InvalidOperationException("
+                    + "\"The connection source 'connection' of 'App.UserRepository' is null.\");\n"
+                    + ConnectionCheck("connection1")
+            );
+    }
+
+    // A stream gets its connection and refuses it when its loop starts.
+    [Fact]
+    public void Append_OpenConnectionOffStream_ChecksInsideTheIterator()
+    {
+        var text = WriteAsPlanned(
+            Repository with
+            {
+                Shape = ResultShape.Many,
+                Collection = CollectionKind.IAsyncEnumerable,
+                Source = TestModels.Source(ConnectionSourceKind.Borrowed, CandidateMember.Property),
+                OpensConnection = false,
+            }
+        );
+
+        text.IndexOf("ConnectionState.Open", StringComparison.Ordinal)
+            .ShouldBeGreaterThan(text.IndexOf("EnumeratorCancellation", StringComparison.Ordinal));
+        ShouldNotOpen(text);
+    }
+
     // The visibility is the placement's, and a repository's method is an instance method whatever it is.
     [Theory]
     [InlineData(nameof(Visibility.Public), "public async ")]
@@ -597,6 +700,27 @@ public sealed class RepositoryMethodWriterTests
         + "{\n"
         + indent
         + "}\n";
+
+    // The refusal of a connection that is not open, held by the local of the name, in the method's body.
+    private static string ConnectionCheck(string connection) =>
+        "    if (("
+        + connection
+        + ".State & global::System.Data.ConnectionState.Open) == 0)\n"
+        + "    {\n"
+        + "        throw new global::System.InvalidOperationException("
+        + "\"The connection given to the query 'GetUser' is not open; its state is \" + "
+        + connection
+        + ".State + \".\");\n"
+        + "    }\n";
+
+    private static void ShouldNotOpen(string text)
+    {
+        text.ShouldNotContain("wasClosed");
+        text.ShouldNotContain("Open(");
+        text.ShouldNotContain("OpenAsync(");
+        text.ShouldNotContain("Close(");
+        text.ShouldNotContain("CloseAsync(");
+    }
 
     // The method on the host it has, as a repository's method is planned.
     private static string WriteAsPlanned(QueryMethod method)
