@@ -71,6 +71,8 @@ The parser reads only `@name` today, in every dialect (`SqlDialectRules.Paramete
 ### The repository's own limits
 
 - **The root `AGENTS.md` is 15,121 of its 16,384 bytes.**  Its rule 5 names every pinned image of each engine, and a third engine's images will not fit there as written.
+- **`src/SqlSource.Tool/Describing/AGENTS.md` is 8,181 of its 8,192 bytes**, so a rule that another describer adds there needs room made first.
+- **Each describer has a revision** in `DescriberRevisions`, which a sidecar's entry is compared with to tell whether it is current ([describer revision](../../architecture/sidecar-format.md#describer-revision)).  `DescriberRevisions.Of` gives null for an engine it does not know, so a new engine adds its revision there and the `revision.json` of its fixtures.
 - **`tools/test-scopes.txt` names only `postgres`, `sqlserver`, `both` and `none`**, so its grammar and the script that reads it change with a third engine.
 - **The test bar is large.**  Each existing engine has, beside its describer, recorded fixtures, a realistic corpus with hand-written truth, end-to-end and oldest-driver projects, golden files, nightly jobs, an examples project, five site pages and a renaming vocabulary.  The [MySQL and MariaDB page](mysql-and-mariadb.md) estimates that the two engines over a shared core cost about 1.7 times one engine's tests between them (inferred).
 
