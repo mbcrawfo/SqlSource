@@ -28,6 +28,8 @@ public sealed class OpenConnectionTests(SqlServerDatabases sqlServer)
         + " (id int PRIMARY KEY, account_id int NOT NULL, kind varchar(10) NOT NULL, "
         + "body nvarchar(max) NOT NULL, written_at datetime2(3) NOT NULL)";
 
+    private const string CountOfNotes = "SELECT count(*) FROM " + TemporaryNotes;
+
     private static readonly CollectedAccount[] Accounts = [new(1, "alice"), new(2, "bob"), new(3, "carol")];
 
     private static readonly RepositoryNote[] Notes =
@@ -180,6 +182,7 @@ public sealed class OpenConnectionTests(SqlServerDatabases sqlServer)
         var rows = await connection.InsertNoteCallerOpens(Items(2), TemporaryNotes, cancellationToken: token);
 
         rows.ShouldBe([new BatchNote(FirstId, 1, "Note 0."), new BatchNote(FirstId + 1, 2, "Note 1.")]);
+        (await CountNotesAsync(connection, token)).ShouldBe(2);
         connection.State.ShouldBe(ConnectionState.Open);
     }
 
@@ -318,6 +321,7 @@ public sealed class OpenConnectionTests(SqlServerDatabases sqlServer)
         var rows = connection.InsertNoteCallerOpensSync(Items(2), TemporaryNotes);
 
         rows.ShouldBe([new BatchNote(FirstId, 1, "Note 0."), new BatchNote(FirstId + 1, 2, "Note 1.")]);
+        CountNotes(connection).ShouldBe(2);
         connection.State.ShouldBe(ConnectionState.Open);
     }
 
@@ -336,6 +340,7 @@ public sealed class OpenConnectionTests(SqlServerDatabases sqlServer)
         );
 
         rows.ShouldBe([new BatchNote(FirstId, 1, "Note 0."), new BatchNote(FirstId + 1, 2, "Note 1.")]);
+        (await CountNotesAsync(connection, token)).ShouldBe(2);
         connection.State.ShouldBe(ConnectionState.Open);
     }
 
@@ -425,6 +430,20 @@ public sealed class OpenConnectionTests(SqlServerDatabases sqlServer)
     {
         using var create = new SqlCommand(CreateNotes, connection);
         _ = create.ExecuteNonQuery();
+    }
+
+    // The rows the method committed: the method begins its own transaction, and one that it disposed uncommitted would
+    // have rolled them back.
+    private static async Task<long> CountNotesAsync(SqlConnection connection, CancellationToken token)
+    {
+        await using var count = new SqlCommand(CountOfNotes, connection);
+        return (int)await count.ExecuteScalarAsync(token);
+    }
+
+    private static long CountNotes(SqlConnection connection)
+    {
+        using var count = new SqlCommand(CountOfNotes, connection);
+        return (int)count.ExecuteScalar();
     }
 
     // The session's level, as sys.dm_exec_sessions numbers it: 4 is serializable.
