@@ -439,10 +439,10 @@ for file in "$ONLINE_QUERY" "$ONLINE_QUERY.json"; do
 done
 
 cd "$online"
-# dotnet keeps a cache under DOTNET_CLI_HOME, the user's home by default, of where each local tool of a version is,
-# and runs the tool it finds there: a package packed again with the same version, or one installed into another
-# temporary folder, would run in place of this one.  Each run of this script has a cache of its own.
-export DOTNET_CLI_HOME="$work_native/dotnet-home"
+# dotnet keeps a cache in its home, the user's by default, of where each local tool of a version is, and runs the tool
+# it finds there: a package packed again with the same version, or one installed into another temporary folder, would
+# run in place of this one.  Each run of this script has a home, and so a cache, of its own.
+use_dotnet_home "$work/dotnet-home"
 export DOTNET_NOLOGO=1
 dotnet new tool-manifest >"$work/online-manifest.log" 2>&1 ||
     online_fails 'could not create its tool manifest' "$work/online-manifest.log"
