@@ -31,8 +31,9 @@ internal static class ConnectionErrors
     public const string DatabaseRefused = "the server cannot open the database for the login";
 
     /// <summary>
-    /// An error at <c>open</c> with a <see cref="SocketException" /> in its chain, as
-    /// <see cref="ConnectionTexts.Unreachable" /> writes it.
+    /// A server at <c>open</c> that SqlClient could not reach: an error with a <see cref="SocketException" /> in its
+    /// chain, as <see cref="ConnectionTexts.Unreachable" /> writes it, one that <see cref="NativeLayerText" />
+    /// names, or one of a connection that was never made (<see cref="UnnamedText" />).
     /// </summary>
     public const string UnreachablePrefix = "SqlClient could not reach the server";
 
@@ -159,7 +160,7 @@ internal static class ConnectionErrors
 
         return ExceptionChain.Find<SocketException>(exception) is { } socket
             ? ConnectionTexts.Unreachable(UnreachablePrefix, socket)
-            : ConnectionTexts.SessionRefused;
+            : UnnamedText(exception.ClientConnectionId);
     }
 
     /// <summary>
@@ -171,7 +172,9 @@ internal static class ConnectionErrors
     /// The codes are those of <c>winerror.h</c>.  <c>WAIT_TIMEOUT</c> is a connect that ran out of time, and also a
     /// port where nothing listens, since the native layer retries a refused connection until the connect timeout ends:
     /// a probe of SqlClient 7.1.1 gave it for both.  A Winsock code is the <see cref="SocketError" /> of the same
-    /// number.
+    /// number, and the layer gives some failures of a socket as the code of <c>winerror.h</c> for the same condition.
+    /// <c>ERROR_FILE_NOT_FOUND</c>, <c>ERROR_BAD_NETPATH</c> and the others of a server that was not reached are not
+    /// read here: they name no reason, or, as <c>ERROR_NETNAME_DELETED</c>, are a lost connection's too.
     /// </remarks>
     internal static string? NativeLayerText(int errorNumber, int? win32Code)
     {
@@ -188,10 +191,37 @@ internal static class ConnectionErrors
             return CertificateRefused;
         }
 
-        return win32Code is >= FirstWinsockCode and <= LastWinsockCode && Enum.IsDefined((SocketError)win32Code.Value)
-            ? UnreachablePrefix + ": " + (SocketError)win32Code.Value
-            : null;
+        return SocketErrorOf(win32Code) is { } reason ? UnreachablePrefix + ": " + reason : null;
     }
+
+    // The SocketError of a Win32 code that names why the server could not be reached, or null for any other.
+    private static SocketError? SocketErrorOf(int? win32Code) =>
+        win32Code switch
+        {
+            1225 => SocketError.ConnectionRefused, // ERROR_CONNECTION_REFUSED
+            1231 => SocketError.NetworkUnreachable, // ERROR_NETWORK_UNREACHABLE
+            1232 => SocketError.HostUnreachable, // ERROR_HOST_UNREACHABLE
+            >= FirstWinsockCode and <= LastWinsockCode when Enum.IsDefined((SocketError)win32Code.Value) =>
+                (SocketError)win32Code.Value,
+            _ => null,
+        };
+
+    /// <summary>
+    /// The text at <c>open</c> of an error that nothing names: the server was not reached when SqlClient never made a
+    /// connection, and otherwise refused to open a session.
+    /// </summary>
+    /// <remarks>
+    /// SqlClient gives a connection its id as soon as it is made, before the handshake and the login, so an error with
+    /// no id is neither a refused login nor a lost session, whatever its number.  On Windows that is the only mark of
+    /// most servers that were not reached: a probe of SqlClient 7.1.1 gave no id, and the number <c>2</c>, <c>53</c>,
+    /// <c>64</c>, <c>87</c> or <c>1214</c>, or <c>-1</c> and no <see cref="Win32Exception" />, for a server named with
+    /// no port, a named instance, a named pipe, shared memory, LocalDB that is not installed, an unknown host with
+    /// <c>MultiSubnetFailover=True</c> and a server name it cannot use, and an id for every connection that was made
+    /// and closed.  The numbers give no reason: <c>53</c> is an unknown host and also an address that does not answer.
+    /// </remarks>
+    /// <param name="clientConnectionId">The exception's <see cref="SqlException.ClientConnectionId" />.</param>
+    internal static string UnnamedText(Guid clientConnectionId) =>
+        clientConnectionId == Guid.Empty ? UnreachablePrefix : ConnectionTexts.SessionRefused;
 
     // WAIT_TIMEOUT, and the range of the Winsock codes, WSABASEERR to the last of the WSA errors.
     private const int WaitTimeout = 258;
