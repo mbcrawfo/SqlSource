@@ -14,5 +14,6 @@ public sealed class RepositoryScriptsTests
 
         scripts.ShouldContain("pre-commit-validation.sh");
         scripts.ShouldContain("tools/check-package-install.sh");
+        scripts.ShouldContain("tools/platform.sh");
     }
 }
