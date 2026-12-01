@@ -20,7 +20,7 @@ internal static class DotnetHomes
         "use_dotnet_home() {",
         "    export DOTNET_ADD_GLOBAL_TOOLS_TO_PATH=0",
         "    export DOTNET_GENERATE_ASPNET_CERTIFICATE=0",
-        "    export DOTNET_CLI_HOME=\"$(native_path \"$1\")\"",
+        "    DOTNET_CLI_HOME=\"$(native_path \"$1\")\" && export DOTNET_CLI_HOME",
         "}",
     ];
 

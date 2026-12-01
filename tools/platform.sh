@@ -47,11 +47,11 @@ run_docker() {
 # Gives every later run of dotnet the folder as its home, in place of the user's.  The first run in a home writes
 # outside it too: on Windows it adds the home's tools folder to the Path of the user, where it stays after the folder
 # is deleted, and it creates the HTTPS development certificate of a user who has none.  Both are turned off first.
+# It fails when the folder cannot be converted: dotnet takes an empty home as none, and would use the user's.
 # DotnetHomesTests of tests/SqlSource.Repository.Tests/Validation/ fails when these lines change, and on another script
 # that names a home.
 use_dotnet_home() {
     export DOTNET_ADD_GLOBAL_TOOLS_TO_PATH=0
     export DOTNET_GENERATE_ASPNET_CERTIFICATE=0
-    # shellcheck disable=SC2155
-    export DOTNET_CLI_HOME="$(native_path "$1")"
+    DOTNET_CLI_HOME="$(native_path "$1")" && export DOTNET_CLI_HOME
 }

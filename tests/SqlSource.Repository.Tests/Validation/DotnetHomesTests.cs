@@ -13,7 +13,7 @@ public sealed class DotnetHomesTests
     private const string Helper = "tools/platform.sh";
     private const string PathOff = "    export DOTNET_ADD_GLOBAL_TOOLS_TO_PATH=0\n";
     private const string CertificateOff = "    export DOTNET_GENERATE_ASPNET_CERTIFICATE=0\n";
-    private const string Home = "    export DOTNET_CLI_HOME=\"$(native_path \"$1\")\"\n";
+    private const string Home = "    DOTNET_CLI_HOME=\"$(native_path \"$1\")\" && export DOTNET_CLI_HOME\n";
     private const string Function = "use_dotnet_home() {\n" + PathOff + CertificateOff + Home + "}\n";
 
     [Theory]
@@ -64,7 +64,16 @@ public sealed class DotnetHomesTests
     [InlineData("use_dotnet_home() {\n" + PathOff + CertificateOff + Home + PathOff + "}\n")]
     [InlineData("use_dotnet_home() {\n    return\n" + PathOff + CertificateOff + Home + "}\n")]
     [InlineData("use_dotnet_home() {\n    export DOTNET_ADD_GLOBAL_TOOLS_TO_PATH=1\n" + CertificateOff + Home + "}\n")]
-    [InlineData("use_dotnet_home() {\n" + PathOff + CertificateOff + "    export DOTNET_CLI_HOME=\"$HOME\"\n}\n")]
+    [InlineData("use_dotnet_home() {\n" + PathOff + CertificateOff + "    export DOTNET_CLI_HOME=\"$1\"\n}\n")]
+    [InlineData(
+        "use_dotnet_home() {\n" + PathOff + CertificateOff + "    export DOTNET_CLI_HOME=\"$(native_path \"$1\")\"\n}\n"
+    )]
+    [InlineData(
+        "use_dotnet_home() {\n"
+            + PathOff
+            + CertificateOff
+            + "    DOTNET_CLI_HOME=\"$(native_path \"$HOME\")\" && export DOTNET_CLI_HOME\n}\n"
+    )]
     [InlineData("if on_windows; then\n    use_dotnet_home() {\n" + PathOff + CertificateOff + Home + "}\nfi\n")]
     public void Violations_AnotherTextOfTheFunction_IsReported(string text) =>
         DotnetHomes
