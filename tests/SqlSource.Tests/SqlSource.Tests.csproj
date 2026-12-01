@@ -8,6 +8,11 @@
         <TargetFramework>net10.0</TargetFramework>
         <OutputType>Exe</OutputType>
         <IsPackable>false</IsPackable>
+        <!--
+            While a concurrent collection runs, GC.GetAllocatedBytesForCurrentThread can read up to 8 KB too high, even
+            for code that allocates nothing, so an allocation test fails now and then.
+        -->
+        <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="Bogus" />

@@ -27,6 +27,8 @@ public sealed class OldAndNewNamesTests
     [InlineData("UPDATE t SET v = 1 RETURNING WITH (OLD AS U&\"\\0061b\") ab.v", "old", "new", "ab")]
     [InlineData("UPDATE t SET v = 1 RETURNING WITH (OLD AS U&\"!0061c\" UESCAPE '!') ac.v", "old", "new", "ac")]
     [InlineData("UPDATE t SET v = 1 RETURNING WITH (OLD /* c */ AS -- c\n p) p.v", "old", "new", "p")]
+    // A reserved word may be a label after AS, so RETURNING may be the last token, with no WITH to look for after it.
+    [InlineData("UPDATE t SET v = 1 RETURNING old.v AS returning", "old", "new")]
     // Every list's names count together.
     [InlineData(
         "WITH x AS (UPDATE t SET v = 1 RETURNING WITH (OLD AS a) a.v) INSERT INTO s SELECT 1 FROM x "

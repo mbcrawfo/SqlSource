@@ -6,12 +6,14 @@ using Shouldly;
 using SqlSource.Tool.Describing.Describers;
 using SqlSource.Tool.Describing.Postgres;
 using SqlSource.Tool.Describing.Postgres.Walk;
+using SqlSource.Tool.Logging;
 using Xunit;
 using static SqlSource.Tool.Tests.PostgresPlans;
 
 namespace SqlSource.Tool.Tests.Describing.Postgres;
 
-// The texts the live functions make themselves.  What they do with a server is in tests/DatabaseTests/Postgres.
+// The texts the live functions make themselves, and what one refuses before it connects.  What they do with a server
+// is in tests/DatabaseTests/Postgres.
 public sealed class PostgresLiveTests
 {
     [Theory]
@@ -239,6 +241,18 @@ public sealed class PostgresLiveTests
             ConnectionErrors.UnreadableFile,
             new IOException("/secret/path")
         ).InnerException.ShouldBeNull();
+
+    // Port 1 proves that nothing connected: a connect would fail with the driver's own exception.
+    [Fact]
+    public async Task ExplainAsync_OutsideADescribe_Throws()
+    {
+        await using var connection = new PostgresConnection("Host=127.0.0.1;Port=1", NullRunLog.Instance);
+        var live = new PostgresLive(connection);
+
+        _ = await Should.ThrowAsync<InvalidOperationException>(() =>
+            live.ExplainAsync(new PostgresExplainRequest("sqlsource_1", 0, []), TestContext.Current.CancellationToken)
+        );
+    }
 
     [Fact]
     public async Task AnswerAsync_CallThatIsCancelled_Throws() =>

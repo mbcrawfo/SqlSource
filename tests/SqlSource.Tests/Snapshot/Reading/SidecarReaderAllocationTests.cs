@@ -15,7 +15,8 @@ public sealed class SidecarReaderAllocationTests
     private const double BudgetInBytesPerCharacter = 1.7;
 
     // What reading the version of a keyless entry may add to a read.  An entry without describerRevision is read from
-    // its toolVersion, which sidecars of 0.2.1 and 0.2.2 all are, so that work must not allocate.
+    // its toolVersion, which sidecars of 0.2.1 and 0.2.2 all are, so that work must not allocate.  It adds nothing:
+    // PairedAllocations.Added measured 0, in Debug and in Release, alone and under coverage.
     private const int KeylessBudgetInBytesPerEntry = 16;
 
     [Fact]
@@ -31,7 +32,6 @@ public sealed class SidecarReaderAllocationTests
     [Fact]
     public void Read_EntriesWithoutADescriberRevision_AllocateNoMoreThanEntriesWithOne()
     {
-        const int Iterations = 20;
         var keyed = SidecarExamples.Read(SidecarExamples.Users);
         var keyless = string.Join(
             "\n",
@@ -42,7 +42,7 @@ public sealed class SidecarReaderAllocationTests
         entries.Count.ShouldBe(4);
         entries.ShouldAllBe(static entry => entry.DescriberRevision == 1);
 
-        var extra = AllocatedPerRead(keyless, Iterations) - AllocatedPerRead(keyed, Iterations);
+        var extra = PairedAllocations.Added(() => SidecarReader.Read(keyless), () => SidecarReader.Read(keyed));
 
         extra.ShouldBeLessThan(entries.Count * KeylessBudgetInBytesPerEntry);
     }
