@@ -1,10 +1,12 @@
 using System;
 using System.Globalization;
+using System.IO;
+using System.IO.Pipes;
 using System.Net;
 using System.Net.Sockets;
-using System.Threading;
 using System.Threading.Tasks;
 using Shouldly;
+using SqlSource.Testing;
 using SqlSource.Tool.Describing.Describers;
 using SqlSource.Tool.Describing.SqlServer;
 using SqlSource.Tool.Testing;
@@ -17,6 +19,8 @@ namespace SqlSource.Tool.Tests.Describing.SqlServer;
 // reached, which needs no container, here and in SecretTests.
 public sealed class ConnectionErrorsTests
 {
+    private const string NotOpened = "The describer made no connection to the server of the test.";
+
     [Fact]
     public void Own_Text_IsOneRowOfNumberClassAndStateZero() =>
         ConnectionErrors
@@ -59,7 +63,7 @@ public sealed class ConnectionErrorsTests
         ConnectionErrors.NativeLayerText(number, win32).ShouldBe(text);
 
     // The codes of a server that was not reached, -1, 2, 53 and 64, name no reason, and 64 and 233 can be those of a
-    // session that was lost, so none decides a text by itself.
+    // session that was lost, so none decides a text by itself.  The last is a code of Winsock that has no SocketError.
     [Theory]
     [InlineData(18456, null)]
     [InlineData(4060, null)]
@@ -69,6 +73,7 @@ public sealed class ConnectionErrorsTests
     [InlineData(53, 53)]
     [InlineData(64, 64)]
     [InlineData(233, 233)]
+    [InlineData(10102, 10102)]
     public void NativeLayerText_OtherError_IsNull(int number, int? win32) =>
         ConnectionErrors.NativeLayerText(number, win32).ShouldBeNull();
 
@@ -83,11 +88,13 @@ public sealed class ConnectionErrorsTests
             .ShouldBe("the server refused to open a session");
 
     // A real open that makes no connection and for which SqlClient gives no reason.  On Windows a pipe that is not
-    // there is ERROR_FILE_NOT_FOUND, and a port of 0 ERROR_INVALID_PARAMETER.  The managed layer of Linux and macOS
-    // reads both as a server it cannot use, with no inner exception and the number 0, which prints none.
+    // there is ERROR_FILE_NOT_FOUND, a port of 0 ERROR_INVALID_PARAMETER, and the address 0.0.0.0
+    // ERROR_INVALID_NETNAME.  The managed layer of Linux and macOS cannot use these servers either, and gives no
+    // socket's error for them and the number 0, which prints none.
     [Theory]
     [InlineData(@"np:\\.\pipe\sqlsource-no-such-pipe", 2)]
     [InlineData("tcp:127.0.0.1,0", 87)]
+    [InlineData("0.0.0.0,1433", 1214)]
     public async Task OpenAsync_NoConnectionMade_IsTheUnreachableText(string server, int number)
     {
         var expected = OperatingSystem.IsWindows() ? Unreached(number) : "SqlClient could not reach the server";
@@ -98,13 +105,12 @@ public sealed class ConnectionErrorsTests
     }
 
     // The same for servers that only Windows has, or whose text the managed layer takes from a SocketException.  A
-    // named instance that no SQL Server Browser answers for has no code of Windows, and shared memory that is not
-    // there is ERROR_FILE_NOT_FOUND.  The address 0.0.0.0 is ERROR_INVALID_NETNAME, and one of the reserved range
-    // ERROR_NETWORK_UNREACHABLE, which names its reason.  None asks a name server, whose answer the network decides.
+    // named instance that no SQL Server Browser answers for has no code of Windows, shared memory that is not there is
+    // ERROR_FILE_NOT_FOUND, and an address of the reserved range ERROR_NETWORK_UNREACHABLE, which names its reason.
+    // None asks a name server, whose answer the network decides.
     [Theory]
     [InlineData(@"127.0.0.1\sqlsource-no-such", -1, "")]
     [InlineData(@"lpc:localhost\sqlsource-no-such", 2, "")]
-    [InlineData("0.0.0.0,1433", 1214, "")]
     [InlineData("240.0.0.1,1433", 1231, ": NetworkUnreachable")]
     public async Task OpenAsync_NoConnectionMadeOnWindows_IsTheUnreachableText(string server, int number, string reason)
     {
@@ -130,10 +136,37 @@ public sealed class ConnectionErrorsTests
             timeout: 30
         );
 
-        await CloseOneAsync(listener, TestContext.Current.CancellationToken);
+        _ = await Eventually.WithinAsync(CloseOneAsync(listener), NotOpened);
         const string Lost = ": SqlClient could not reach the server: Connection(Reset|Aborted)$";
         const string NoSession = "^the server refused to open a session$";
         (await opening).ShouldMatch(OperatingSystem.IsWindows() ? Lost : $"{Lost}|{NoSession}");
+    }
+
+    // The same on Windows for a code that only the connection's id tells from a server that was not reached: a pipe
+    // that is closed once it was opened is ERROR_PIPE_NOT_CONNECTED, 233.  SqlClient opens a pipe in message mode
+    // alone.
+    [Fact]
+    public async Task OpenAsync_PipeClosedByTheServer_IsTheRefusedSession()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("Only Windows has pipes in message mode.");
+            return;
+        }
+
+        var name = "sqlsource-" + Path.GetRandomFileName();
+        await using var pipe = new NamedPipeServerStream(
+            name,
+            PipeDirection.InOut,
+            1,
+            PipeTransmissionMode.Message,
+            PipeOptions.Asynchronous
+        );
+
+        var opening = ServerLineAsync(@"np:\\.\pipe\" + name, timeout: 30);
+
+        _ = await Eventually.WithinAsync(CloseOneAsync(pipe), NotOpened);
+        (await opening).ShouldBe("Msg 233, Level 20, State 0: the server refused to open a session");
     }
 
     // An error of the describer's own has no number, and its line is the text alone.
@@ -162,10 +195,18 @@ public sealed class ConnectionErrorsTests
         return opened.Failure.ShouldNotBeNull().ServerLines.ShouldHaveSingleItem();
     }
 
-    // Accepts one connection, reads the first of what it sends and closes it.
-    private static async Task CloseOneAsync(TcpListener listener, CancellationToken cancellationToken)
+    // Accepts one connection, reads the first of what it sends and closes it.  It returns how many bytes that was.
+    private static async Task<int> CloseOneAsync(TcpListener listener)
     {
-        using var client = await listener.AcceptTcpClientAsync(cancellationToken);
-        _ = await client.GetStream().ReadAsync(new byte[4096], cancellationToken);
+        using var client = await listener.AcceptTcpClientAsync(TestContext.Current.CancellationToken);
+        return await client.GetStream().ReadAsync(new byte[4096], TestContext.Current.CancellationToken);
+    }
+
+    private static async Task<int> CloseOneAsync(NamedPipeServerStream pipe)
+    {
+        await pipe.WaitForConnectionAsync(TestContext.Current.CancellationToken);
+        var read = await pipe.ReadAsync(new byte[4096], TestContext.Current.CancellationToken);
+        pipe.Disconnect();
+        return read;
     }
 }
