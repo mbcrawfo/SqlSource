@@ -11,7 +11,8 @@ namespace SqlSource.Repository.Tests.Documentation;
 // Every reference to a page of the site from outside the user documents: a path `site/<path>.md`, with or without an
 // anchor, and after `../` read from the folder of its file, and a URL of the published site.  It fails on a reference
 // that names no page, or an anchor that is not on the page, in any text file that git tracks but `docs/superpowers/`
-// (whose files record intent and are not kept current) and the user documents (`UserDocsLinksTests` follows those).
+// and `docs/research/` (whose files record intent or findings of a date and are not kept current) and the user
+// documents (`UserDocsLinksTests` follows those).
 // It does not read the tracked files of `.claude/`, nor those of any dot folder but `.github`: the brief decided so.
 // A path is compared with its exact case, as GitHub and a Linux build do, though the disk may ignore it.
 // A reference that names nothing is a broken reference: mend it.  Never add an exception to pass.
@@ -75,13 +76,14 @@ public sealed partial class InboundSiteReferenceTests
         ("tests/SqlSource.Tool.Tests/Expected.cs", "https://mbcrawfo.github.io/SqlSource/diagnostics.html#sqlsrc"),
     ];
 
-    // The references of the repository outside the user documents, `docs/superpowers/` and the whole-file exceptions,
-    // before the exceptions of one reference.
+    // The references of the repository outside the user documents, `docs/superpowers/`, `docs/research/` and the
+    // whole-file exceptions, before the exceptions of one reference.
     private static readonly IReadOnlyList<(string File, int Line, string Reference)> Found =
     [
         .. Walk(RepositoryRoot.Path())
             .Where(file =>
                 !file.StartsWith("docs/superpowers/", StringComparison.Ordinal)
+                && !file.StartsWith("docs/research/", StringComparison.Ordinal)
                 && !UserDocs.Files.Contains(file)
                 && !WholeFileExceptions.Contains(file)
             )
