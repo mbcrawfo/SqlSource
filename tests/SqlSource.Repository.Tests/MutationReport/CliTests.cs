@@ -8,7 +8,7 @@ using Xunit;
 
 namespace SqlSource.Repository.Tests.MutationReport;
 
-// The compare command, run in process on reports that Reports writes to a folder of the test's own.
+// The commands, run in process on reports that Reports writes to a folder of the test's own.
 public sealed class CliTests
 {
     [Fact]
@@ -54,6 +54,8 @@ public sealed class CliTests
     [InlineData("condemn", "one.json", "two.json")]
     [InlineData("static")]
     [InlineData("static", "one.json", "two.json")]
+    [InlineData("crashes")]
+    [InlineData("crashes", "one.json")]
     [InlineData("slices", "root")]
     [InlineData("slices", "root", "out")]
     [InlineData("slices", "root", "out", "--limit", "0", "tests")]
@@ -75,6 +77,7 @@ public sealed class CliTests
             Lines(
                 "Usage: compare <before.json> <after.json>",
                 "       static <report.json>",
+                "       crashes <report.json> <log> ...",
                 "       slices <repository root> <output folder> [--limit <lines>] [--exclude-from <file>] "
                     + "<folder> ...",
                 "       condense <repository root> <run folder> [--broad-from <file>]",
@@ -416,6 +419,238 @@ public sealed class CliTests
             error.ShouldStartWith($"Cannot read {other}: ");
             output.ShouldBeEmpty();
         });
+
+    [Fact]
+    public async Task RunAsync_CrashesOfAReportWithFew_NamesEachAndExitsZero() =>
+        await InFolderAsync(async folder =>
+        {
+            var report = WriteCrashes(folder, "report.json", crashed: 2, killed: 32);
+            var first = WriteLog(folder, "first.log", "[21:44:25 INF] Per-test coverage capture complete");
+            var second = WriteLog(folder, "second.log");
+
+            var (code, output, error) = await RunAsync("crashes", report, first, second);
+
+            error.ShouldBeEmpty();
+            code.ShouldBe(0);
+            output.ShouldBe(
+                Lines(
+                    "CRASHED A.cs:1:1 Boolean mutation -> true",
+                    "CRASHED A.cs:2:1 Boolean mutation -> true",
+                    "2 of 34 tested mutants crashed the test host"
+                )
+            );
+        });
+
+    [Fact]
+    public async Task RunAsync_CrashesOfAReportWithMany_NamesEachAndExitsOneSayingWhy() =>
+        await InFolderAsync(async folder =>
+        {
+            var report = WriteCrashes(folder, "report.json", crashed: 2, killed: 31);
+            var log = WriteLog(folder, "run.log");
+
+            var (code, output, error) = await RunAsync("crashes", report, log);
+
+            code.ShouldBe(1);
+            output.ShouldBe(
+                Lines(
+                    "CRASHED A.cs:1:1 Boolean mutation -> true",
+                    "CRASHED A.cs:2:1 Boolean mutation -> true",
+                    "2 of 33 tested mutants crashed the test host"
+                )
+            );
+            error.ShouldBe(
+                Lines("More than 6% of the tested mutants crashed the test host, so the report cannot be trusted.")
+            );
+        });
+
+    // The line is Stryker's own, of a run whose test overflowed the stack.
+    private const string LostCapture =
+        "[21:05:17 WRN] MtpRunner-6: Failed to capture per-test coverage for "
+        + "875786d8d9556f29bf68f8161093d3f9b0098096f9dbe2ccc44c48233c6ead95 after 2 attempts";
+
+    // Either of the script's two runs of Stryker can lose a capture, and a low share of crashed mutants does not
+    // excuse it.
+    [Theory]
+    [InlineData("first.log")]
+    [InlineData("second.log")]
+    public async Task RunAsync_CrashesOfALogOfALostCapture_NamesTheCrashedAndExitsOneSayingWhy(string lost) =>
+        await InFolderAsync(async folder =>
+        {
+            var report = WriteCrashes(folder, "report.json", crashed: 1, killed: 39);
+            _ = WriteLog(folder, "first.log", "[21:04:03 INF] Capture mutant coverage");
+            _ = WriteLog(folder, "second.log", "[21:04:03 INF] Capture mutant coverage");
+            var log = WriteLog(folder, lost, "[21:04:03 INF] Capture mutant coverage", LostCapture);
+
+            var (code, output, error) = await RunAsync(
+                "crashes",
+                report,
+                Path.Combine(folder, "first.log"),
+                Path.Combine(folder, "second.log")
+            );
+
+            code.ShouldBe(1);
+            output.ShouldBe(
+                Lines("CRASHED A.cs:1:1 Boolean mutation -> true", "1 of 40 tested mutants crashed the test host")
+            );
+            error.ShouldBe(
+                Lines(
+                    $"Stryker could not capture what a test covers, as {log} says, most likely since the test host "
+                        + "ended, so the report cannot be trusted."
+                )
+            );
+        });
+
+    // A run whose host ends whatever the mutant has every fault at once.
+    [Fact]
+    public async Task RunAsync_CrashesOfManyAndOfTwoLogsOfALostCapture_SaysEachReason() =>
+        await InFolderAsync(async folder =>
+        {
+            var report = WriteCrashes(folder, "report.json", crashed: 1, killed: 1);
+            var first = WriteLog(folder, "first.log", LostCapture);
+            var second = WriteLog(folder, "second.log", LostCapture);
+
+            var (code, output, error) = await RunAsync("crashes", report, first, second);
+
+            code.ShouldBe(1);
+            output.ShouldBe(
+                Lines("CRASHED A.cs:1:1 Boolean mutation -> true", "1 of 2 tested mutants crashed the test host")
+            );
+            error.ShouldBe(
+                Lines(
+                    $"Stryker could not capture what a test covers, as {first} says, most likely since the test host "
+                        + "ended, so the report cannot be trusted.",
+                    $"Stryker could not capture what a test covers, as {second} says, most likely since the test host "
+                        + "ended, so the report cannot be trusted.",
+                    "More than 6% of the tested mutants crashed the test host, so the report cannot be trusted."
+                )
+            );
+        });
+
+    [Theory]
+    [InlineData("report.json", "missing.log", "missing.log")]
+    [InlineData("missing.json", "run.log", "missing.json")]
+    public async Task RunAsync_CrashesOfAFileThatDoesNotExist_ExitsTwoAndNamesTheFile(
+        string report,
+        string log,
+        string missing
+    ) =>
+        await InFolderAsync(async folder =>
+        {
+            _ = WriteCrashes(folder, "report.json", crashed: 1, killed: 39);
+            _ = WriteLog(folder, "run.log");
+
+            var (code, output, error) = await RunAsync(
+                "crashes",
+                Path.Combine(folder, report),
+                Path.Combine(folder, log)
+            );
+
+            code.ShouldBe(2);
+            error.ShouldStartWith($"Cannot read {Path.Combine(folder, missing)}: ");
+            output.ShouldBeEmpty();
+        });
+
+    // A report of a run whose host crashed holds few kills, so a comparison would find few or none of them lost.
+    [Theory]
+    [InlineData(2, 0, "before.json")]
+    [InlineData(0, 2, "after.json")]
+    public async Task RunAsync_CompareOfAReportWithManyCrashes_ExitsTwoNamingIt(
+        int before,
+        int after,
+        string refused
+    ) =>
+        await InFolderAsync(async folder =>
+        {
+            var first = WriteCrashes(folder, "before.json", before, 33 - before);
+            var second = WriteCrashes(folder, "after.json", after, 33 - after);
+
+            var (code, output, error) = await RunAsync("compare", first, second);
+
+            code.ShouldBe(2);
+            error.ShouldBe(
+                Lines(
+                    $"Cannot compare {Path.Combine(folder, refused)}: 2 of 33 tested mutants crashed the test host, "
+                        + "more than 6%, so the report cannot be trusted."
+                )
+            );
+            output.ShouldBeEmpty();
+        });
+
+    [Fact]
+    public async Task RunAsync_KillsOfAReportWithManyCrashes_ExitsTwoNamingIt() =>
+        await InFolderAsync(async folder =>
+        {
+            var report = WriteKills(
+                folder,
+                Killed(3, "a1"),
+                new ReportMutant(5, 1, 5, 5, "RuntimeError", CoveredBy: ["a1"], KilledBy: [])
+            );
+
+            var (code, output, error) = await RunAsync("kills", report, "N.ATests.Reads");
+
+            code.ShouldBe(2);
+            error.ShouldBe(
+                Lines(
+                    $"Cannot list the kills of {report}: 1 of 2 tested mutants crashed the test host, more than 6%, "
+                        + "so the report cannot be trusted."
+                )
+            );
+            output.ShouldBeEmpty();
+        });
+
+    [Fact]
+    public async Task RunAsync_KillsOfAReportWithFewCrashes_ListsThem() =>
+        await InFolderAsync(async folder =>
+        {
+            var report = WriteKills(
+                folder,
+                [
+                    new ReportMutant(1, 1, 1, 5, "RuntimeError", CoveredBy: ["a1"], KilledBy: []),
+                    .. Enumerable.Range(2, 16).Select(line => Killed(line, "b1")),
+                ]
+            );
+
+            var (code, output, error) = await RunAsync("kills", report, "N.ATests.Reads");
+
+            error.ShouldBeEmpty();
+            code.ShouldBe(0);
+            output.ShouldBe(
+                Lines("N.ATests.Reads: 2 rows, 0 kills, 0 alone, 0 timeouts under it, 0 survivors under it")
+            );
+        });
+
+    [Fact]
+    public async Task RunAsync_CompareOfReportsWithFewCrashes_Compares() =>
+        await InFolderAsync(async folder =>
+        {
+            var before = WriteCrashes(folder, "before.json", crashed: 2, killed: 32);
+            var after = WriteCrashes(folder, "after.json", crashed: 2, killed: 32);
+
+            var (code, output, error) = await RunAsync("compare", before, after);
+
+            error.ShouldBeEmpty();
+            code.ShouldBe(0);
+            output.ShouldBe(Lines("32 detected before, 32 still detected, 0 lost, 0 not comparable"));
+        });
+
+    // A report whose first mutants crashed the host and whose others were killed, each on a line of its own, from 1.
+    private static string WriteCrashes(string folder, string name, int crashed, int killed) =>
+        Write(
+            folder,
+            name,
+            [
+                .. Enumerable
+                    .Range(1, crashed + killed)
+                    .Select(line => (line, line <= crashed ? "RuntimeError" : "Killed")),
+            ]
+        );
+
+    private static string WriteLog(string folder, string name, params string[] lines)
+    {
+        var path = Path.Combine(folder, name);
+        File.WriteAllLines(path, lines);
+        return path;
+    }
 
     // A report of three tests, the two rows of N.ATests.Reads and N.BTests.Reads, and of one file's mutants.
     private static string WriteKills(string folder, params ReportMutant[] mutants)
