@@ -17,6 +17,7 @@ public sealed class UserDocsLinksTests
     [
         "docs/tech-debt/",
         "docs/superpowers/",
+        "docs/research/",
         "docs/deferred/",
         "src/",
     ];
