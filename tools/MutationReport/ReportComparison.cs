@@ -51,28 +51,11 @@ internal static class ReportComparison
             }
         }
 
-        lost.Sort(ByPosition);
-        notComparable.Sort(ByPosition);
+        lost.Sort((left, right) => MutantKey.ByPosition(left.Key, right.Key));
+        notComparable.Sort((left, right) => MutantKey.ByPosition(left.Key, right.Key));
         return new Comparison(detected, lost, notComparable);
     }
 
     // A mutant whose tests ran out of time counts as detected, as Stryker's score counts it.
     private static bool IsDetected(MutantStatus status) => status is MutantStatus.Killed or MutantStatus.Timeout;
-
-    private static int ByPosition(Change left, Change right)
-    {
-        var (a, b) = (left.Key, right.Key);
-        var order = string.CompareOrdinal(a.File, b.File);
-        if (order == 0)
-        {
-            order = a.StartLine.CompareTo(b.StartLine);
-        }
-
-        if (order == 0)
-        {
-            order = a.StartColumn.CompareTo(b.StartColumn);
-        }
-
-        return order == 0 ? a.Ordinal.CompareTo(b.Ordinal) : order;
-    }
 }
