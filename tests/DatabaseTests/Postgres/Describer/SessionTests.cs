@@ -73,18 +73,6 @@ public sealed class SessionTests(PostgresDatabases postgres)
         ShouldNotName(failure, connection.Host, connection.Username, connection.Database);
     }
 
-    // The port 1 of this machine refuses at once.  The driver's message names the host and the port.
-    [Fact]
-    public async Task OpenAsync_UnreachableHost_IsSqlsrc224WithAFixedTextAndTheSocketsError()
-    {
-        var failure = await ShouldNotOpenAsync(
-            "Host=127.0.0.1;Port=1;Timeout=5;Username=sqlsrc_unreached;Password=" + Secrets.Marker
-        );
-
-        failure.ServerLines.ShouldBe(["Npgsql could not reach the server: ConnectionRefused"]);
-        ShouldNotName(failure, "127.0.0.1", "sqlsrc_unreached");
-    }
-
     // The server asks for a password and the string names a password file instead of a password: the driver reads
     // the file then, and for one that is not there it throws what is no NpgsqlException and quotes the path.  The
     // line is the tool's own.

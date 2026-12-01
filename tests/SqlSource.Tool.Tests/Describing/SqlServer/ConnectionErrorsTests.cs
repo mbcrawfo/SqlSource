@@ -6,7 +6,8 @@ using Xunit;
 namespace SqlSource.Tool.Tests.Describing.SqlServer;
 
 // The describer's own errors, and how every error is printed as a server line.  SqlException has no public
-// constructor, so what AtOpen and Of make of one is tested against the container.
+// constructor, so what AtOpen and Of make of one is tested against the container, and of a host that cannot be
+// reached, which needs no server, in SecretTests.
 public sealed class ConnectionErrorsTests
 {
     [Fact]
