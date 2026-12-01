@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Linq;
 using System.Reflection;
@@ -57,10 +58,12 @@ public sealed class SynchronousMethodTests(PostgresDatabases postgres)
     {
         using var source = EndToEndSources.App(postgres);
         using var connection = source.CreateConnection();
+        var states = new List<ConnectionState>();
+        connection.StateChange += (_, change) => states.Add(change.CurrentState);
 
         connection.TouchAccountQuietlySync(new TouchAccountQuietlySyncArgs(99));
 
-        connection.State.ShouldBe(ConnectionState.Closed);
+        states.ShouldBe([ConnectionState.Open, ConnectionState.Closed]);
     }
 
     [Fact]
