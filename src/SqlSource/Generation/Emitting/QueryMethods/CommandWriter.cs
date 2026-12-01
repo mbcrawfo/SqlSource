@@ -9,7 +9,9 @@ namespace SqlSource.Generation.Emitting.QueryMethods;
 /// Writes the body of a query's method that runs its command, the phase of <see cref="QueryMethodWriter" /> after
 /// <see cref="HeaderWriter" />: the refusal of a completed transaction, the SQL, for a repository's method the
 /// connection from its source, the opening of a closed connection, the command and the binding of its parameters, and
-/// the closing of the connection in a <c>finally</c>.  <see cref="RowsWriter" /> writes the execution between them.
+/// the closing of the connection in a <c>finally</c>.  Under <see cref="QueryMethod.RequiresOpenConnection" /> the
+/// refusal of a connection that is not open takes the place of the opening and the closing.
+/// <see cref="RowsWriter" /> writes the execution.
 /// </summary>
 internal static class CommandWriter
 {

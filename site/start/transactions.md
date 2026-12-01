@@ -136,7 +136,7 @@ public async Task<decimal> GetBalanceSlowly(int accountId, CancellationToken can
 
 ---
 
-The method is part of `AccountRepository`.  A method of `-- output: methods` opens a closed connection itself, and closes it again before it returns.  To make it refuse a closed connection, write [`open-connection=off`](../reference/generator-parameters.md#gp-open-connection).
+The method is part of `AccountRepository`.  A method of `-- output: methods` opens a closed connection itself, and closes it again before it returns.
 
 <a id="two-outputs"></a>
 

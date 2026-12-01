@@ -68,7 +68,7 @@ A repository method has the name of the query.  Under the [generator parameter](
 
 - **It takes no connection, no transaction and no command timeout.**  See [transactions and timeouts](#repository-transactions).
 - **It returns what [its shape](return-types.md#method-shapes) says**, as any query method does.
-- **It throws as [a method that takes a connection](connection-methods.md#method-signature) throws**, except for the checks of the connection and the transaction, which it does not take.  It throws `ArgumentNullException` for a null `parameters`.  For a list parameter, it throws `ArgumentException` and `InvalidOperationException`.
+- **It throws as [a method that takes a connection](connection-methods.md#method-signature) throws**, except for the null check of the connection and the checks of the transaction, as it takes neither.  It throws `ArgumentNullException` for a null `parameters`.  For a list parameter, it throws `ArgumentException` and `InvalidOperationException`.  Under [`open-connection=off`](generator-parameters.md#gp-open-connection), it throws `InvalidOperationException` if a borrowed connection, or the connection that a marked method returns, is not open.
 - **It is an instance method of the type, `public` by default, whatever the accessibility of the type.**  A public method of an internal type is internal in effect.
 - **[`visibility`](member-placement.md#setting-visibility) gives the method another accessibility.**  An example is `protected`, for the methods of an abstract base repository.  Its derived types then expose the methods as they choose.
 - **A method that is not `public` is left out of the interface.**
