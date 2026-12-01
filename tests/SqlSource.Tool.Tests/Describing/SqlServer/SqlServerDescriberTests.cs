@@ -4,6 +4,8 @@ using System.Threading.Tasks;
 using Microsoft.Data.SqlClient;
 using Shouldly;
 using SqlSource.Parsing;
+using SqlSource.Snapshot;
+using SqlSource.Tool.Describing.Capture;
 using SqlSource.Tool.Describing.Describers;
 using SqlSource.Tool.Describing.SqlServer;
 using SqlSource.Tool.Testing;
@@ -62,7 +64,8 @@ public sealed class SqlServerDescriberTests
     public void RewriteOf_ValueSqlClientCannotRead_IsNull(string connection) =>
         new SqlServerDescriber().RewriteOf(connection).ShouldBeNull();
 
-    // Each is refused before anything is opened, with the describer's own line and nothing of SqlClient's text.
+    // Each is refused before anything is opened, with the describer's own line and nothing of SqlClient's text, which
+    // quotes a keyword it does not know and for some values the value.
     [Theory]
     [InlineData(";", "the connection string is empty")]
     [InlineData("  ", "the connection string is empty")]
@@ -116,15 +119,22 @@ public sealed class SqlServerDescriberTests
         string line
     )
     {
-        var opened = await new SqlServerDescriber().OpenAsync("app", connection, LiveExchange.Instance);
+        var capture = new DescribeCapture(SidecarValues.Engine.SqlServer);
+
+        var opened = await new SqlServerDescriber().OpenAsync(
+            "app",
+            connection,
+            new CapturingExchange(LiveExchange.Instance, capture)
+        );
 
         opened.Value.ShouldBeNull();
         var failure = opened.Failure.ShouldNotBeNull();
         failure.Descriptor.Id.ShouldBe("SQLSRC224");
+        failure.Arguments.ShouldBe(["app"]);
+        failure.Step.ShouldBeNull();
         failure.ServerLines.ShouldBe([line]);
-        failure
-            .Arguments.Concat(failure.ServerLines)
-            .ShouldAllBe(text => !text.Contains(Secrets.Marker, StringComparison.Ordinal));
+        Failures.TextsOf(failure).ShouldAllBe(text => !text.Contains(Secrets.Marker, StringComparison.Ordinal));
+        CaptureJson.Write(capture).ShouldNotContain(Secrets.Marker);
     }
 
     // SqlClient supports LocalDB on Windows alone, and elsewhere throws a PlatformNotSupportedException as it opens.

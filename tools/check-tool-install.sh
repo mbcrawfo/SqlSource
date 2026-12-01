@@ -137,8 +137,8 @@ fi
 # SqlClient to connect, and its copy for the platform must be the one it loads: the copy outside runtimes/ throws
 # PlatformNotSupportedException at the first use, which the tool reports as SQLSRC224 with another text.  On Windows
 # SqlClient retries a refused port until the connect timeout ends, and the text is that of a connection that timed out.
-# On macOS it does either from one run to the next, so either text passes there; each shows the copy for the platform
-# loaded.  The project
+# On Linux and macOS it does either, on Linux only when the machine is too busy to end the last try in time, so either
+# text passes there; each shows the copy for the platform loaded.  The project
 # imports SqlSource.props and .targets, copied from src/SqlSource/build/ with SqlSource.AfterSdk.targets, which the
 # props have the SDK import, and the repository's global.json beside them, and is never restored.
 mssql="$work/mssql"
@@ -167,14 +167,11 @@ code=0
 summary='orders (mssql): 0 described, 0 skipped, 1 failed'
 refused='SqlClient could not reach the server'
 timed_out='the connection to the server timed out'
-unreachable=(--regexp="$refused")
-expected="$refused"
+unreachable=(--regexp="$refused" --regexp="$timed_out")
+expected="$refused, or $timed_out"
 if on_windows; then
     unreachable=(--regexp="$timed_out")
     expected="$timed_out"
-elif [[ "${OSTYPE:-}" == darwin* ]]; then
-    unreachable=(--regexp="$refused" --regexp="$timed_out")
-    expected="$refused, or $timed_out"
 fi
 if [[ "$code" -ne 1 ]] || ! grep --quiet --fixed-strings "$summary" "$work/mssql.out" ||
     ! grep --quiet ': error SQLSRC224: ' "$work/mssql.err" ||

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Dapper;
@@ -32,7 +33,7 @@ public sealed class SessionTests(SqlServerDatabases sqlServer)
         var server = session.Server;
         server.Version.ShouldBe(SqlServerContainer.ImageBuilds[EngineImage.SqlServer.Image]);
         server.Driver.ShouldBe("Microsoft.Data.SqlClient");
-        server.DriverVersion.ShouldNotBeNull().ShouldStartWith("7.1.1");
+        server.DriverVersion.ShouldBe(LoadedSqlClientVersion());
         // A new database takes the compatibility level of its server's major: 140 on 2017, 150 on 2019 and so on.
         server.Settings.ShouldBe([
             new ServerSetting("compatibility_level", (sqlServer.Major * 10).ToString(CultureInfo.InvariantCulture)),
@@ -80,35 +81,6 @@ public sealed class SessionTests(SqlServerDatabases sqlServer)
         ]);
     }
 
-    // The port 1 of this machine refuses at once.  SqlClient's message names the host and the port.  On Linux SqlClient
-    // gives the socket's error as Success, which names no reason, and the error the number 0, so the line is the fixed
-    // text alone there.  On Windows SqlClient retries a refused port until the connect timeout ends and reports
-    // WAIT_TIMEOUT, 258, which is the text of a connection that timed out.  On macOS it does either from one run to the
-    // next, so either line passes there.
-    [Fact]
-    public async Task OpenAsync_UnreachableHost_IsSqlsrc224WithNoPartOfTheValue()
-    {
-        var connection = new SqlConnectionStringBuilder(
-            "Data Source=127.0.0.1,1;Connect Timeout=3;Encrypt=False;Password=" + Secrets.Marker
-        );
-
-        var failure = await ShouldNotOpenAsync(connection);
-
-        const string TimedOut = "^Msg 258, Level 20, State 0: the connection to the server timed out$";
-        const string Refused = @"(^|: )SqlClient could not reach the server(: ConnectionRefused)?$";
-        var expected = Refused;
-        if (OperatingSystem.IsWindows())
-        {
-            expected = TimedOut;
-        }
-        else if (OperatingSystem.IsMacOS())
-        {
-            expected = $"{TimedOut}|{Refused}";
-        }
-
-        failure.ServerLines.ShouldHaveSingleItem().ShouldMatch(expected);
-    }
-
     // The container's certificate is its own and signed by no authority this machine trusts, so a string that asks for
     // encryption and does not trust the certificate fails the TLS handshake.
     [Fact]
@@ -125,19 +97,6 @@ public sealed class SessionTests(SqlServerDatabases sqlServer)
         failure
             .ServerLines.ShouldHaveSingleItem()
             .ShouldEndWith(": the server's certificate is not trusted, or the TLS handshake failed");
-    }
-
-    // SqlClient's text for a keyword it does not know quotes the keyword, and for some values the value.
-    [Fact]
-    public async Task OpenAsync_UnreadableConnectionString_IsSqlsrc224WithTheFixedLine()
-    {
-        var connection = "Data Source=127.0.0.1,1;Password=" + Secrets.Marker + ";Nonsense=" + Secrets.Marker;
-
-        var (opened, capture) = await Sessions.OpenCapturedAsync(connection);
-
-        var failure = ShouldNotHaveOpened(opened, connection);
-        failure.ServerLines.ShouldBe([ConnectionErrors.UnreadableConnectionString]);
-        CaptureJson.Write(capture).ShouldNotContain(Secrets.Marker);
     }
 
     // A run that is cancelled while it opens a session ends as a cancellation, never as an answer of "open", and the
@@ -462,6 +421,13 @@ public sealed class SessionTests(SqlServerDatabases sqlServer)
             );
         return failure;
     }
+
+    // The informational version of the SqlClient that the test has loaded, without the commit after the "+".
+    private static string LoadedSqlClientVersion() =>
+        typeof(SqlConnection)
+            .Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()
+            .ShouldNotBeNull()
+            .InformationalVersion.Split('+')[0];
 
     // Asks the server as the live exchange does, and keeps the token each call was given, in order.
     private static HookedExchange TokenExchange(List<CancellationToken> tokens) =>

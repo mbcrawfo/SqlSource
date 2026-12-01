@@ -40,7 +40,7 @@ A theory is clearest when its rows share one arrangement and one set of assertio
   - `SqlSource.Tool.Tests/Bundles/Renaming/SqlServer/SqlServerErrorRenamingTests.cs`, `RenameAsync_AnAliasOfAColumnOfTheServers_IsRenamed` (`first`) and `RenameAsync_AColumnOfTheServersUnderItsOwnName_KeepsTheServersNames` (`variant`);
   - `SqlSource.Tool.Tests/Commands/DiagnoseTests.cs`, `Diagnose_AnotherFileWithAnErrorOfThePlan_WritesTheBundleAndLogsTheError` (`latin1`) and `Diagnose_AnErrorThatMayChangeTheQuery_IsPrintedAndWritesNoBundle` (`at`);
   - `SqlSource.Tool.Tests/Commands/OnlineRunTests.cs`, `Run_AutoWithAVariableTwoDatabasesShare_IsSqlsrc214AndNotOffline` (`inDotEnv`);
-  - `SqlSource.Tool.Tests/Commands/SecretTests.cs`, three tests over `debug` and `Diagnose_ConnectionStringWherePathsStand_IsNeverPrintedOrLogged` (`fromVariable`), and `SqlSource.Tool.Tests/Describing/DatabaseRunsFaultTests.cs`, `Run_DescriberThatThrows_IsAFaultWithoutTheConnection` (`debug`);
+  - `SqlSource.Tool.Tests/Commands/SecretTests.cs`, two tests over `debug` and `Diagnose_ConnectionStringWherePathsStand_IsNeverPrintedOrLogged` (`fromVariable`), and `SqlSource.Tool.Tests/Describing/DatabaseRunsFaultTests.cs`, `Run_DescriberThatThrows_IsAFaultWithoutTheConnection` (`debug`);
   - `SqlSource.Tool.Tests/Commands/Watch/WatchChangeTests.cs`, `Watch_RestoreIntoAnArtifactsFolder_RunsTheManifestTarget` (`repository`);
   - `SqlSource.Tool.Tests/Commands/Watch/WatchDuringAPassTests.cs`, `Watch_SaveDuringTheFirstPass_GivesOneMorePassThatDescribesIt` (`polls`);
   - `SqlSource.Tool.Tests/Commands/Watch/WatchFailureTests.cs`, `Watch_PollingVariable_PollsEachFolderOnlyWhenItAsksTo` (`value`);

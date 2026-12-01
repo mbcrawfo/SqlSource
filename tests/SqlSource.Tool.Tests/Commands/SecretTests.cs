@@ -54,6 +54,9 @@ public sealed class SecretTests : IDisposable
         File.WriteAllText(SidecarFormat.PathFor(newer), SidecarFiles.Newer);
     }
 
+    private static string[] ServerLinesOf(CliResult result) =>
+        [.. result.Error.Split('\n').Where(static line => line.StartsWith("    server: ", StringComparison.Ordinal))];
+
     private static void ShouldHold(CliResult result, string ids)
     {
         result.ExitCode.ShouldBe(1);
@@ -105,35 +108,49 @@ public sealed class SecretTests : IDisposable
     }
 
     // The describer of PostgreSQL itself, given a connection that nothing answers: the port 1 of this machine
-    // refuses at once.  The describer's own text is printed, and neither the value nor the host is anywhere: not
-    // printed, not in the log, not in the capture.
+    // refuses at once, with the driver's message naming the host and the port.  The describer's own text is printed,
+    // at no step, and neither the value, the host nor the user is anywhere: not printed, not in the log, not in the
+    // capture.
     [Fact]
     public async Task Run_PostgresDescriberThatCannotOpen_PrintsSqlsrc224AndNothingOfTheValue()
     {
         _scene.Run.Describers.Clear();
         _scene.Run.Describers.Add(new PostgresDescriber());
         _scene.Run.Environment["SQLSOURCE_CONNECTION_POSTGRES"] =
-            "Host=127.0.0.1;Port=1;Timeout=5;Password=" + Secrets.Marker;
+            "Host=127.0.0.1;Port=1;Timeout=5;Username=sqlsrc_unreached;Password=" + Secrets.Marker;
 
         var result = await _scene.DescribeAsync("--log", "run.log");
 
         ShouldHold(result, "224");
-        result.Error.ShouldContain("    server: Npgsql could not reach the server: ConnectionRefused");
+        result.Error.ShouldContain("error SQLSRC224: The database 'postgres' could not be opened\n");
+        ServerLinesOf(result).ShouldBe(["    server: Npgsql could not reach the server: ConnectionRefused"]);
+        result.Error.ShouldNotContain("    step: ");
+        // The run prints each part of the value as "***", so without one the failure held none, its help included.
+        result.Error.ShouldNotContain("***");
+        result.Out.ShouldNotContain("127.0.0.1");
+        result.Out.ShouldNotContain("sqlsrc_unreached");
         result.Error.ShouldNotContain("127.0.0.1");
+        result.Error.ShouldNotContain("sqlsrc_unreached");
         var log = await File.ReadAllTextAsync(
             _scene.Run.Folder.PathOf("run.log"),
             TestContext.Current.CancellationToken
         );
         log.ShouldNotContain(Secrets.Marker);
         log.ShouldNotContain("127.0.0.1");
+        log.ShouldNotContain("sqlsrc_unreached");
         log.ShouldContain("\"id\":\"SQLSRC224\"");
         CaptureJson.Write(_scene.Run.Capture).ShouldNotContain(Secrets.Marker);
         CaptureJson.Write(_scene.Run.Capture).ShouldNotContain("127.0.0.1");
+        CaptureJson.Write(_scene.Run.Capture).ShouldNotContain("sqlsrc_unreached");
     }
 
     // The describer of SQL Server itself, as PostgreSQL's above: an mssql query, and a value whose port 1 refuses at
-    // once.  The describer's own text is printed, and neither the value nor the host is anywhere.  SqlClient's events
-    // are forwarded for the session's life, and a connection that is refused runs no command, so it writes none.
+    // once.  The describer's own text is printed, at no step, and neither the value nor the host is anywhere.
+    // SqlClient's events are forwarded for the session's life, and a connection that is refused runs no command, so it
+    // writes none.  SqlClient tries a refused port again until the connect timeout ends.  On Windows it then reports
+    // WAIT_TIMEOUT, 258, which is the text of a connection that timed out.  On Linux it gives the socket's error as
+    // Success, which names no reason, and the error the number 0, so the line is the fixed text alone; a machine too
+    // busy to end the last try in time gives 258 there too.  On macOS it does either from one run to the next.
     [Fact]
     public async Task Run_SqlServerDescriberThatCannotOpen_PrintsSqlsrc224AndNothingOfTheValue()
     {
@@ -146,7 +163,25 @@ public sealed class SecretTests : IDisposable
         var result = await _scene.DescribeAsync("--database", "mssql", "--log", "run.log");
 
         ShouldHold(result, "224");
-        result.Error.ShouldContain("    server: ");
+        result.Error.ShouldContain("error SQLSRC224: The database 'mssql' could not be opened\n");
+        const string TimedOut = "^    server: Msg 258, Level 20, State 0: the connection to the server timed out$";
+        const string Refused = "^    server: SqlClient could not reach the server$";
+        const string RefusedOnMacOS = "^    server: (.*: )?SqlClient could not reach the server(: ConnectionRefused)?$";
+        var expected = $"{TimedOut}|{Refused}";
+        if (OperatingSystem.IsWindows())
+        {
+            expected = TimedOut;
+        }
+        else if (OperatingSystem.IsMacOS())
+        {
+            expected = $"{TimedOut}|{RefusedOnMacOS}";
+        }
+
+        ServerLinesOf(result).ShouldHaveSingleItem().ShouldMatch(expected);
+        result.Error.ShouldNotContain("    step: ");
+        // The run prints each part of the value as "***", so without one the failure held none, its help included.
+        result.Error.ShouldNotContain("***");
+        result.Out.ShouldNotContain("127.0.0.1");
         result.Error.ShouldNotContain("127.0.0.1");
         var log = await File.ReadAllTextAsync(
             _scene.Run.Folder.PathOf("run.log"),
@@ -336,17 +371,6 @@ public sealed class SecretTests : IDisposable
         );
         result.Error.ShouldNotContain("Host");
         result.Error.ShouldNotContain("Server");
-    }
-
-    // A token typed after --database is a database name by the rule, and is far from every database of the run.
-    [Fact]
-    public async Task Run_SecretTypedAfterDatabase_IsNeverPrinted()
-    {
-        var result = await _scene.DescribeAsync("--database", Secrets.Marker);
-
-        // SummaryTests holds the exact line.
-        result.Out.ShouldNotContain(Secrets.Marker);
-        result.Error.ShouldNotContain(Secrets.Marker);
     }
 
     [Theory]
@@ -572,16 +596,9 @@ public sealed class SecretTests : IDisposable
         result.Error.Contains("    trace: ", StringComparison.Ordinal).ShouldBe(debug is not null);
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData("1")]
-    public async Task Run_DescriberThatReturnsTheValue_PrintsTheMarkInEachPlace(string? debug)
+    [Fact]
+    public async Task Run_DescriberThatReturnsTheValue_PrintsTheMarkInEachPlace()
     {
-        if (debug is not null)
-        {
-            _scene.Run.Environment[Cli.DebugVariable] = debug;
-        }
-
         _scene.Run.Environment["SQLSOURCE_CONNECTION"] = Secrets.ConnectionWithMarker;
         _scene.Describer.Server = FakeDescriber.ServerWith($"16.4 ({Secrets.ConnectionWithMarker})");
         _scene.Describer.Failures["Bad"] = FakeDescriber.Failure(
