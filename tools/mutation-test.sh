@@ -115,9 +115,10 @@ build_report_tool
 cd "$root/$project"
 
 # Runs Stryker, and writes what it prints to the file that the first argument names as well.  The variable is the size
-# of a thread's stack, in hex, and so 64 MB where the default is 1.5 MB.  Stryker compiles every mutant of a method
-# into it, and the stack frame of some is then so large that a deep recursion of a test ends the test host, under each
-# mutant that the test is run for.  Only this name of the variable has an effect: DOTNET_DefaultStackSize has none.
+# of a thread's stack, in hex, and so 64 MB where the default is 1.5 MB on Windows and usually 8 MB on Linux.  Stryker
+# compiles every mutant of a method into it, and the stack frame of some is then so large that a deep recursion of a
+# test ends the test host, under each mutant that the test is run for.  Only this name of the variable has an effect:
+# DOTNET_DefaultStackSize has none.
 run_stryker() {
     local log="$1"
     shift

@@ -12,8 +12,8 @@ internal sealed record HostCrashes(IReadOnlyList<MutantKey> Mutants, int Tested)
     // scope, which tests 18.  tools/README.md has the reports it was chosen from.
     public const int MostPercent = 6;
 
-    // What Stryker logs when the host ends while it captures which mutants a test reaches.  It is Stryker's text, so
-    // a new version of Stryker may change it.
+    // What Stryker logs when two attempts to capture which mutants a test reaches fail, with the exception of the
+    // second, nearly always since the host ended.  It is Stryker's text, so a new version of Stryker may change it.
     public const string LostCapture = "Failed to capture per-test coverage";
 
     public bool AreTooMany => Mutants.Count * 100L > Tested * (long)MostPercent;

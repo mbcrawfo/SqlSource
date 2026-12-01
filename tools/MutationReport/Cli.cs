@@ -170,7 +170,7 @@ internal static class Cli
     }
 
     // Prints the mutants that ended the test host.  0: the report can be used.  1: it cannot, since they are too many
-    // or a log, the output of a run of Stryker, says that the run lost the host while it captured coverage.
+    // or a log, the output of a run of Stryker, says that the run could not capture what a test covers.
     private static async Task<int> CrashesAsync(string path, string[] logs, TextWriter output, TextWriter error)
     {
         var mutants = await ReadAsync(path, error).ConfigureAwait(false);
@@ -205,8 +205,12 @@ internal static class Cli
         await output.WriteLineAsync(Count(crashes)).ConfigureAwait(false);
         foreach (var log in lost)
         {
-            var capture = $"Stryker lost its test host while it captured coverage, as {log} says";
-            await error.WriteLineAsync($"{capture}, so the report cannot be trusted.").ConfigureAwait(false);
+            await error
+                .WriteLineAsync(
+                    $"Stryker could not capture what a test covers, as {log} says, most likely since the test host "
+                        + "ended, so the report cannot be trusted."
+                )
+                .ConfigureAwait(false);
         }
 
         if (crashes.AreTooMany)

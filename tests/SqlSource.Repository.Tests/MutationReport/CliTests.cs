@@ -463,21 +463,23 @@ public sealed class CliTests
             );
         });
 
-    // Either of the script's two runs of Stryker can lose the host, and the share of crashed mutants does not excuse
-    // it.  The line is Stryker's own, of a run whose test overflowed the stack.
+    // The line is Stryker's own, of a run whose test overflowed the stack.
+    private const string LostCapture =
+        "[21:05:17 WRN] MtpRunner-6: Failed to capture per-test coverage for "
+        + "875786d8d9556f29bf68f8161093d3f9b0098096f9dbe2ccc44c48233c6ead95 after 2 attempts";
+
+    // Either of the script's two runs of Stryker can lose a capture, and a low share of crashed mutants does not
+    // excuse it.
     [Theory]
     [InlineData("first.log")]
     [InlineData("second.log")]
-    public async Task RunAsync_CrashesOfALogWhoseRunLostItsHost_NamesTheCrashedAndExitsOneSayingWhy(string lost) =>
+    public async Task RunAsync_CrashesOfALogOfALostCapture_NamesTheCrashedAndExitsOneSayingWhy(string lost) =>
         await InFolderAsync(async folder =>
         {
-            const string Lost =
-                "[21:05:17 WRN] MtpRunner-6: Failed to capture per-test coverage for "
-                + "875786d8d9556f29bf68f8161093d3f9b0098096f9dbe2ccc44c48233c6ead95 after 2 attempts";
             var report = WriteCrashes(folder, "report.json", crashed: 1, killed: 39);
             _ = WriteLog(folder, "first.log", "[21:04:03 INF] Capture mutant coverage");
             _ = WriteLog(folder, "second.log", "[21:04:03 INF] Capture mutant coverage");
-            var log = WriteLog(folder, lost, "[21:04:03 INF] Capture mutant coverage", Lost);
+            var log = WriteLog(folder, lost, "[21:04:03 INF] Capture mutant coverage", LostCapture);
 
             var (code, output, error) = await RunAsync(
                 "crashes",
@@ -492,8 +494,34 @@ public sealed class CliTests
             );
             error.ShouldBe(
                 Lines(
-                    $"Stryker lost its test host while it captured coverage, as {log} says, "
-                        + "so the report cannot be trusted."
+                    $"Stryker could not capture what a test covers, as {log} says, most likely since the test host "
+                        + "ended, so the report cannot be trusted."
+                )
+            );
+        });
+
+    // A run whose host ends whatever the mutant has every fault at once.
+    [Fact]
+    public async Task RunAsync_CrashesOfManyAndOfTwoLogsOfALostCapture_SaysEachReason() =>
+        await InFolderAsync(async folder =>
+        {
+            var report = WriteCrashes(folder, "report.json", crashed: 1, killed: 1);
+            var first = WriteLog(folder, "first.log", LostCapture);
+            var second = WriteLog(folder, "second.log", LostCapture);
+
+            var (code, output, error) = await RunAsync("crashes", report, first, second);
+
+            code.ShouldBe(1);
+            output.ShouldBe(
+                Lines("CRASHED A.cs:1:1 Boolean mutation -> true", "1 of 2 tested mutants crashed the test host")
+            );
+            error.ShouldBe(
+                Lines(
+                    $"Stryker could not capture what a test covers, as {first} says, most likely since the test host "
+                        + "ended, so the report cannot be trusted.",
+                    $"Stryker could not capture what a test covers, as {second} says, most likely since the test host "
+                        + "ended, so the report cannot be trusted.",
+                    "More than 6% of the tested mutants crashed the test host, so the report cannot be trusted."
                 )
             );
         });
