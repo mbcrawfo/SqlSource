@@ -3,12 +3,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace SqlSource.Repository.Tests.Validation;
+namespace SqlSource.Repository;
 
-/// <summary>
-/// The shell scripts of the repository, by their paths from its root, with <c>/</c> between folders.
-/// </summary>
-internal static class RepositoryScripts
+// The shell scripts of the repository, by their paths from its root, with `/` as the separator.
+public static class RepositoryScripts
 {
     private const string AgentWorktrees = ".claude/worktrees";
 
@@ -37,15 +35,15 @@ internal static class RepositoryScripts
                 yield return RelativePath(root, file.FullName);
             }
 
-            foreach (var child in folder.EnumerateDirectories())
-            {
-                if (
+            var children = folder
+                .EnumerateDirectories()
+                .Where(child =>
                     !SkippedFolders.Contains(child.Name, StringComparer.Ordinal)
                     && RelativePath(root, child.FullName) != AgentWorktrees
-                )
-                {
-                    pending.Push(child);
-                }
+                );
+            foreach (var child in children)
+            {
+                pending.Push(child);
             }
         }
     }
