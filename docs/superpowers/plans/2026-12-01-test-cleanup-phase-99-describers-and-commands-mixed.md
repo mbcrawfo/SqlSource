@@ -4,7 +4,7 @@
 
 **Goal:** Apply the six findings of the describers' `SessionTests` and of `SecretTests`: delete a secret test its cover repeats, fold a debug row that changes nothing, loosen a check of the SqlClient pin, and demote three container tests that reach no server.
 
-**Architecture:** Test changes only.  The guard is the `tool-root` and `tool-describing-sqlserver` mutation scopes and their coverage, with covers and run time for five findings.
+**Architecture:** Test changes only, but for the script and the documents of R2-F2 and R2-F3, which the owner's answer added (Task 2, Step 6).  The guard is the `tool-root` and `tool-describing-sqlserver` mutation scopes and their coverage, with covers and run time for five findings.
 
 **Tech Stack:** C#, xUnit v3, Shouldly, Testcontainers (PostgreSQL, SQL Server), Stryker.NET through `tools/mutation-test.sh`.
 
@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Change only the tests the findings name, and the documents and comments that they make wrong.
+- Change only the tests the findings name, and the documents and comments that they make wrong; and, by the owner's answer to p99 Q4 and Q5, one condition of `tools/check-tool-install.sh`, with its line in `tools/README.md`, and the three places that say where SqlClient's `258` is given.
 - The phase sets only its own row of the epic outline's table.
 - Checked on `e1537bc0`: every test the findings name is there under its name, and so is every cover.  One has changed since the review: `SessionTests.OpenAsync_UnreachableHost_IsSqlsrc224WithNoPartOfTheValue` of SQL Server now has a Windows form of its line, `Msg 258, Level 20, State 0: the connection to the server timed out` (#373), and accepts either line on macOS (#382).  The finding still holds, since the test still reaches no server.  Its moved assertion takes those forms, which is the verifier's condition as the code now answers it.
 
@@ -60,7 +60,8 @@
 - [x] **Step 4:** Run times, and the floor images.
 - [x] **Step 5:** The review's first round, on `b3a6d717`, after the runs above.  Its findings add assertions to the two `SecretTests` and change nothing else that the runs measured: R1-F1, by the owner's answer to p99 Q3, "1, no mark", neither test's error holds `***`, since the run prints each part of the value as it and the removed container tests read the failure's help before that; R1-F2, the Linux line is the fixed text alone, and the pattern with a prefix and a suffix is macOS's.  Both guard runs were made before these edits and were not repeated.
   - By hand: with the value, or the password, put into the open failure's help, both tests fail, and they pass without it.  In a Linux container (`mcr.microsoft.com/dotnet/sdk:10.0.401`) the SQL Server test passes, and fails when `SqlServerErrors.ServerLines` prints `Msg 0` before the text.
-- [ ] **Step 6:** The pull request gives the change, the guard's results, each removed test beside its cover and the run times.
+- [x] **Step 6:** The review's second round, on `0f3bea99`, verified both.  Its R2-F1: a busy Linux machine gives `Msg 258` for a refused port as well, so the Linux line is the timed-out line or the exact refused one, which the comment of the test says.  A probe of SqlClient 7.1.1 with `Connect Timeout=1` on 2 CPUs of a Linux container gave `Msg 0` in 96 of 96 opens with no load and `Msg 258` in 96 of 96 beside 32 and beside 64 busy threads.  The test itself, beside 32 loops, did not fail here in 8 runs (4 of 8 in the reviewer's).  The exact refused line still fails for the `Msg 0` prefix.  The two outside findings were the owner's to decide, and the answer to p99 Q4 and Q5 was "A for both": they are fixed here.  R2-F2: `tools/check-tool-install.sh` takes either text on Linux, as on macOS.  R2-F3: `site/diagnostics.md`, `docs/architecture/sqlserver-describer.md` and the comment of `ConnectionErrors.cs` say that a busy Linux machine gives `258` too.
+- [ ] **Step 7:** The pull request gives the change, the guard's results, each removed test beside its cover and the run times.
 
 ## By hand
 

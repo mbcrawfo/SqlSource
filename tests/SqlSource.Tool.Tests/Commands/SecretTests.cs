@@ -147,10 +147,10 @@ public sealed class SecretTests : IDisposable
     // The describer of SQL Server itself, as PostgreSQL's above: an mssql query, and a value whose port 1 refuses at
     // once.  The describer's own text is printed, at no step, and neither the value nor the host is anywhere.
     // SqlClient's events are forwarded for the session's life, and a connection that is refused runs no command, so it
-    // writes none.  On Linux SqlClient gives the socket's error as Success, which names no reason, and the error the
-    // number 0, so the line is the fixed text alone there.  On Windows SqlClient retries a refused port until the
-    // connect timeout ends and reports WAIT_TIMEOUT, 258, which is the text of a connection that timed out.  On macOS
-    // it does either from one run to the next, so either line passes there.
+    // writes none.  SqlClient tries a refused port again until the connect timeout ends.  On Windows it then reports
+    // WAIT_TIMEOUT, 258, which is the text of a connection that timed out.  On Linux it gives the socket's error as
+    // Success, which names no reason, and the error the number 0, so the line is the fixed text alone; a machine too
+    // busy to end the last try in time gives 258 there too.  On macOS it does either from one run to the next.
     [Fact]
     public async Task Run_SqlServerDescriberThatCannotOpen_PrintsSqlsrc224AndNothingOfTheValue()
     {
@@ -167,7 +167,7 @@ public sealed class SecretTests : IDisposable
         const string TimedOut = "^    server: Msg 258, Level 20, State 0: the connection to the server timed out$";
         const string Refused = "^    server: SqlClient could not reach the server$";
         const string RefusedOnMacOS = "^    server: (.*: )?SqlClient could not reach the server(: ConnectionRefused)?$";
-        var expected = Refused;
+        var expected = $"{TimedOut}|{Refused}";
         if (OperatingSystem.IsWindows())
         {
             expected = TimedOut;
