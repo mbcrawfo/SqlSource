@@ -15,9 +15,10 @@ namespace SqlSource.DatabaseTests.SqlServer.EndToEnd;
 
 // The run-time arguments of the generated methods on SQL Server, through MethodQueries' methods, and
 // CancellationQueries' for the read, on the seed of "app": the transaction, which SqlClient requires of a command on a
-// connection that has one, commandTimeout, and the exception of a token cancelled before the call, while the command
-// runs and during the read, each passed on as SqlClient raises it.  Then the connection rule: the method opens a closed
-// connection and closes it again, however it ends, and leaves an open one open, with its transaction.
+// connection that has one, and the exception of a token cancelled before the call, while the command runs and during
+// the read, each passed on as SqlClient raises it.  Then the connection rule: the method opens a closed connection and
+// closes it again, however it ends, and leaves an open one open, with its transaction.  SynchronousMethodTests holds
+// commandTimeout's timeout, the asynchronous method's beside the synchronous one's.
 [Collection(UsesSqlServer.Name)]
 public sealed class RunTimeArgumentTests(SqlServerDatabases sqlServer)
 {
@@ -90,38 +91,6 @@ public sealed class RunTimeArgumentTests(SqlServerDatabases sqlServer)
             },
             token
         );
-    }
-
-    // The method's update of bob waits on the row's lock until the command timeout ends it.  The connection has no
-    // command timeout of its own, so only the call's ends the wait, and it is disposed after the lock, so that a call
-    // that outlasts the wait ends before its connection does.
-    [Fact]
-    public async Task TouchAccount_RowLockedPastACommandTimeoutOfOneSecond_ThrowsTheTimeout()
-    {
-        var token = TestContext.Current.CancellationToken;
-        await using var connection = EndToEndSources.AppWithoutCommandTimeout(sqlServer);
-        await using var lockOfBob = await LockOfBob.TakeAsync(sqlServer, token);
-
-        var thrown = await Should.ThrowAsync<SqlException>(() =>
-            Eventually.WithinAsync(
-                connection.TouchAccount(new TouchAccountArgs(2), commandTimeout: 1, cancellationToken: token),
-                "The update outlasted its command timeout of one second."
-            )
-        );
-
-        thrown.Number.ShouldBe(-2);
-        thrown.Message.ShouldStartWith("Execution Timeout Expired.");
-    }
-
-    // SqlClient sends the server an attention, and raises the server's error, not an OperationCanceledException:
-    // CancelledWhileItRunsAsync asserts it.
-    [Fact]
-    public async Task TouchAccount_TokenCancelledWhileItWaitsOnALock_ThrowsSqlException()
-    {
-        await using var connection = EndToEndSources.AppWithoutCommandTimeout(sqlServer);
-        await connection.OpenAsync(TestContext.Current.CancellationToken);
-
-        await CancelledWhileItRunsAsync(connection, null);
     }
 
     // On a closed connection the method's OpenAsync sees the token, and on an open one its ExecuteReaderAsync.
@@ -236,7 +205,8 @@ public sealed class RunTimeArgumentTests(SqlServerDatabases sqlServer)
 
     // Runs TouchAccount on bob while LockOfBob holds his row, and cancels its token once a second connection sees the
     // method's session waiting on the lock, so that the cancel always falls while the command runs, then asserts
-    // SqlClient's exception.  It is an update, which waits before the command answers: a SELECT sends its columns
+    // SqlClient's exception: SqlClient sends the server an attention, and raises the server's error, not an
+    // OperationCanceledException.  It is an update, which waits before the command answers: a SELECT sends its columns
     // first, and waits in the read of its first row, whose cancel is a TaskCanceledException.  An open connection's
     // session is its ServerProcessId; a closed one, which the method opens, is of its own pool, and its session is the
     // one of its program_name.  The connection has no command timeout, so only the cancel ends the wait, and the call
