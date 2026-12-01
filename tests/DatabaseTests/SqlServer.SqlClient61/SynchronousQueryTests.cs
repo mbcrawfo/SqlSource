@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Data;
 using Microsoft.Data.SqlClient;
 using Shouldly;
@@ -27,15 +28,31 @@ public sealed class SynchronousQueryTests(AppContainer app)
         transaction.Rollback();
     }
 
+    [Fact]
+    public void SetAccountStatusSync_InATransaction_UpdatesTheRow()
+    {
+        using var connection = new SqlConnection(app.ConnectionString);
+        connection.Open();
+        using var transaction = connection.BeginTransaction();
+
+        connection.SetAccountStatusSync(new SetAccountStatusSyncArgs("suspended", 1), transaction);
+
+        StatusOfAlice(connection, transaction).ShouldBe("suspended");
+        connection.State.ShouldBe(ConnectionState.Open);
+        transaction.Rollback();
+    }
+
     // No account has the id, so the update writes nothing, with no transaction to roll back.
     [Fact]
     public void SetAccountStatusSync_NoRowOnAClosedConnection_IsClosedAgain()
     {
         using var connection = new SqlConnection(app.ConnectionString);
+        var states = new List<ConnectionState>();
+        connection.StateChange += (_, change) => states.Add(change.CurrentState);
 
         connection.SetAccountStatusSync(new SetAccountStatusSyncArgs("suspended", 99));
 
-        connection.State.ShouldBe(ConnectionState.Closed);
+        states.ShouldBe([ConnectionState.Open, ConnectionState.Closed]);
     }
 
     [Fact]
@@ -70,5 +87,11 @@ public sealed class SynchronousQueryTests(AppContainer app)
 
         accounts.ShouldBe([new ListAccountsWhereSyncDto(1, "alice"), new ListAccountsWhereSyncDto(2, "bob")]);
         connection.State.ShouldBe(ConnectionState.Closed);
+    }
+
+    private static string StatusOfAlice(SqlConnection connection, SqlTransaction transaction)
+    {
+        using var select = new SqlCommand("SELECT status FROM dbo.accounts WHERE id = 1", connection, transaction);
+        return (string)select.ExecuteScalar();
     }
 }

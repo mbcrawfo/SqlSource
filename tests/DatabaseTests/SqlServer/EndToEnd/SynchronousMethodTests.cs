@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Linq;
 using System.Reflection;
@@ -81,10 +82,12 @@ public sealed class SynchronousMethodTests(SqlServerDatabases sqlServer)
     public void SetAccountStatusSync_NoRowOnAClosedConnection_IsClosedAgain()
     {
         using var connection = EndToEndSources.App(sqlServer);
+        var states = new List<ConnectionState>();
+        connection.StateChange += (_, change) => states.Add(change.CurrentState);
 
         connection.SetAccountStatusSync(new SetAccountStatusSyncArgs("suspended", 99));
 
-        connection.State.ShouldBe(ConnectionState.Closed);
+        states.ShouldBe([ConnectionState.Open, ConnectionState.Closed]);
     }
 
     [Fact]
