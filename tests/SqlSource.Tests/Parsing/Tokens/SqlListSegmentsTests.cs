@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis.Text;
 using Shouldly;
@@ -12,8 +11,6 @@ namespace SqlSource.Tests.Parsing.Tokens;
 // Each use of a list is a segment of its own, in both forms of a query's SQL, with its text as written.
 public sealed class SqlListSegmentsTests
 {
-    private const int Iterations = 20;
-
     private static readonly SqlDialectChoice SqlServer = new(SqlDialect.SqlServer, SqlDialectOptions.None);
 
     [Fact]
@@ -191,19 +188,11 @@ public sealed class SqlListSegmentsTests
         split.ShouldBe(segments);
         split[0].ShouldBeSameAs(segments[0]);
 
-        // The first calls pay for one-off work: JIT compilation and static initialisers.
-        for (var iteration = 0; iteration < Iterations; iteration++)
-        {
-            _ = SqlListSegments.Split(segments, EquatableArray<SqlTokenOccurrence>.Empty, sql, uses, [], parameters);
-        }
-
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        for (var iteration = 0; iteration < Iterations; iteration++)
-        {
-            _ = SqlListSegments.Split(segments, EquatableArray<SqlTokenOccurrence>.Empty, sql, uses, [], parameters);
-        }
-
-        (GC.GetAllocatedBytesForCurrentThread() - before).ShouldBe(0);
+        Allocations
+            .Of(() =>
+                SqlListSegments.Split(segments, EquatableArray<SqlTokenOccurrence>.Empty, sql, uses, [], parameters)
+            )
+            .ShouldBe(0);
     }
 
     // A query without the word IN has no list, and its one literal is the parse's own.

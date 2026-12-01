@@ -1,4 +1,3 @@
-using System;
 using System.Linq;
 using System.Threading;
 using Shouldly;
@@ -237,7 +236,6 @@ public sealed class SettingsFileSetTests
     public void ChainOf_PathFarBelowItsNearestFile_AllocatesNothing()
     {
         // The generator looks up the chain of every .sql file, and the nested class of every type, on each change.
-        const int Iterations = 20;
         const string Path = "app/Queries/One/Two/Three/Four/a.sql";
         var set = Set(
             ("/sqlsource.json", "{}"),
@@ -250,14 +248,7 @@ public sealed class SettingsFileSetTests
         );
         set.ChainOf(Path).Level.Output.ShouldBe(OutputKind.Sql);
 
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        for (var iteration = 0; iteration < Iterations; iteration++)
-        {
-            _ = set.ChainOf(Path);
-            _ = set.ChainOf("elsewhere/Deep/b.sql");
-        }
-
-        (GC.GetAllocatedBytesForCurrentThread() - before).ShouldBe(0);
+        Allocations.Of(() => (set.ChainOf(Path), set.ChainOf("elsewhere/Deep/b.sql"))).ShouldBe(0);
     }
 
     [Fact]

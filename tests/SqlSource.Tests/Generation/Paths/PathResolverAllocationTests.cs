@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -27,28 +26,17 @@ public sealed class PathResolverAllocationTests
     [InlineData(null, 1)]
     public void Resolve_ProjectWithManyOtherFiles_AllocatesWithinItsBudget(string? source, int files)
     {
-        const int Iterations = 20;
         var type = TestModels.Type(source);
         var paths = CreatePaths();
         PathResolver
             .Resolve(type, paths, isSupportedFramework: true, unsupportedLanguageVersion: null)
             .Files.Count.ShouldBe(files);
 
-        // The first calls pay for one-off work: JIT compilation and static initialisers.
-        for (var iteration = 0; iteration < Iterations; iteration++)
-        {
-            _ = PathResolver.Resolve(type, paths, isSupportedFramework: true, unsupportedLanguageVersion: null);
-        }
+        var allocated = Allocations.Of(() =>
+            PathResolver.Resolve(type, paths, isSupportedFramework: true, unsupportedLanguageVersion: null)
+        );
 
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        for (var iteration = 0; iteration < Iterations; iteration++)
-        {
-            _ = PathResolver.Resolve(type, paths, isSupportedFramework: true, unsupportedLanguageVersion: null);
-        }
-
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-
-        (allocated / Iterations).ShouldBeLessThan(BudgetInBytes);
+        (allocated / Allocations.Iterations).ShouldBeLessThan(BudgetInBytes);
     }
 
     // The type's own files, 1,000 files in folders below its folder, which sort among its own, and 2,000 migration

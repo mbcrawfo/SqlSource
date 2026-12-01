@@ -21,17 +21,17 @@ public sealed class SidecarReaderAllocationTests
     [Fact]
     public void Read_UsersExample_AllocatesWithinItsBudget()
     {
-        const int Iterations = 20;
         var text = SidecarExamples.Read(SidecarExamples.Users);
         SidecarReader.Read(text).Sidecar.ShouldNotBeNull().Queries.Count.ShouldBe(4);
 
-        (AllocatedPerRead(text, Iterations) / text.Length).ShouldBeLessThan(BudgetInBytesPerCharacter);
+        var allocated = Allocations.Of(() => SidecarReader.Read(text)) / (double)Allocations.Iterations;
+
+        (allocated / text.Length).ShouldBeLessThan(BudgetInBytesPerCharacter);
     }
 
     [Fact]
     public void Read_EntriesWithoutADescriberRevision_AllocateNoMoreThanEntriesWithOne()
     {
-        const int Iterations = 20;
         var keyed = SidecarExamples.Read(SidecarExamples.Users);
         var keyless = string.Join(
             "\n",
@@ -42,25 +42,8 @@ public sealed class SidecarReaderAllocationTests
         entries.Count.ShouldBe(4);
         entries.ShouldAllBe(static entry => entry.DescriberRevision == 1);
 
-        var extra = AllocatedPerRead(keyless, Iterations) - AllocatedPerRead(keyed, Iterations);
+        var extra = Allocations.Added(() => SidecarReader.Read(keyless), () => SidecarReader.Read(keyed));
 
         extra.ShouldBeLessThan(entries.Count * KeylessBudgetInBytesPerEntry);
-    }
-
-    // The first reads pay for one-off work: JIT compilation and static initialisers.
-    private static double AllocatedPerRead(string text, int iterations)
-    {
-        for (var iteration = 0; iteration < iterations; iteration++)
-        {
-            _ = SidecarReader.Read(text);
-        }
-
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        for (var iteration = 0; iteration < iterations; iteration++)
-        {
-            _ = SidecarReader.Read(text);
-        }
-
-        return (GC.GetAllocatedBytesForCurrentThread() - before) / (double)iterations;
     }
 }
