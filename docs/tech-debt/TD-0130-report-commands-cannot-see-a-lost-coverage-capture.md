@@ -10,7 +10,7 @@ The only trace of a lost capture is a line of Stryker's log, and the commands ar
 
 ## Impact
 
-Low.  The script fails such a run, and `measure.sh` marks its scope `failed`, which `condense` refuses.  What is left is a person who compares the report of a run that they saw fail, or a report of a run made without the script.  In such a run Stryker does not know what the test of the lost capture reaches and runs it against every mutant, so each mutant it ends the host on is `RuntimeError` whatever the other tests find.
+Low.  The script fails such a run, and `measure.sh` then writes the file `failed` in its scope's folder, which `condense` refuses.  What is left is `compare` and `kills` on any report of such a run, whatever the run exited with, and `condense` on a scope's folder with no file `failed`: one that the script filled without `measure.sh`, one measured before the script had the check, or one made without the script.  In such a run Stryker does not know what the test of the lost capture reaches and runs it against every mutant, so each mutant it ends the host on is `RuntimeError` whatever the other tests find.
 
 ## Proposed fix
 

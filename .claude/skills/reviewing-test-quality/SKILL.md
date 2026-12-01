@@ -62,7 +62,7 @@ With no name after `mutation` or `tests`, every scope or every project that is r
 dotnet $D condense . "$R" --broad-from $S/broad-tests.txt
 ```
 
-It writes `$R/evidence/<slice>.md` for each slice, `gaps.md` and `database-only-lines.md`, and refuses a scope that failed, whose run tested a static mutant or whose mutants [crashed the test host](../../../tools/README.md#when-the-test-host-crashes).  Read one evidence file whole before any agent is sent: a section that is wrong there is wrong in all of them.  [broad-tests.txt](broad-tests.txt) is data that a run may correct: a test that checks a whole output at once and is not in it is added, the evidence is condensed again, and `run-notes.md` says so.
+It writes `$R/evidence/<slice>.md` for each slice, `gaps.md` and `database-only-lines.md`, and refuses a scope that failed, whose run tested a static mutant or with [too many mutants that crashed the test host](../../../tools/README.md#when-the-test-host-crashes).  Read one evidence file whole before any agent is sent: a section that is wrong there is wrong in all of them.  [broad-tests.txt](broad-tests.txt) is data that a run may correct: a test that checks a whole output at once and is not in it is added, the evidence is condensed again, and `run-notes.md` says so.
 
 ## Stages 3 and 4: review and verify
 
