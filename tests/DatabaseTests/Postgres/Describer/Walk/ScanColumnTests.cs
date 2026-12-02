@@ -1,7 +1,7 @@
 using System.Threading.Tasks;
 using Xunit;
 
-namespace SqlSource.DatabaseTests.Postgres.Describer;
+namespace SqlSource.DatabaseTests.Postgres.Describer.Walk;
 
 // A column of no origin through a scan of another plan, whose place in that plan the plan does not show: the queries
 // that try to make the walk answer not null for a column that holds NULL.  Each runs too, over rows with a NULL in

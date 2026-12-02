@@ -20,7 +20,7 @@ The test review of 2026-11-13 ran a mutation test of every scope of `src/SqlSour
 
 [`TotalFunctions.cs`](../../src/SqlSource.Tool/Describing/Postgres/Walk/Expressions/TotalFunctions.cs), the four `PlanExpression*.cs` beside it and [`ExpressionProofs.Calls.cs`](../../src/SqlSource.Tool/Describing/SqlServer/Proofs/ExpressionProofs.Calls.cs) have no gap that could answer a nullable column not null.  A run of their folders' tests on 2026-11-22 leaves 184 mutants undetected, each read:
 
-- **79 are in `TotalFunctions.cs`**, in the code that builds its table once, in a static initialiser, where a mutation run cannot switch them on.  `Catalog_TotalFunctions_ArePgCatalogsOwn` in [`CatalogPinTests.cs`](../../tests/DatabaseTests/Postgres/Describer/CatalogPinTests.cs) is their guard, since only a server's catalog can say what a row must hold: it failed on each of seven such changes made by hand, to a name, a result, a C function, a row left out and the mixed integers.
+- **79 are in `TotalFunctions.cs`**, in the code that builds its table once, in a static initialiser, where a mutation run cannot switch them on.  `Catalog_TotalFunctions_ArePgCatalogsOwn` in [`CatalogPinTests.cs`](../../tests/DatabaseTests/Postgres/Describer/Walk/CatalogPinTests.cs) is their guard, since only a server's catalog can say what a row must hold: it failed on each of seven such changes made by hand, to a name, a result, a C function, a row left out and the mixed integers.
 - **105 are in the other five files**, and change no answer, make the reader prove less, or change only which name is asked of the server.  Those in the operand of a test are among them, since `IS NULL` is never `NULL` whatever its operand.
 
 ## Five files the command tests reach

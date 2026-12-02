@@ -8,7 +8,7 @@ using static SqlSource.Tool.Tests.PostgresPlans;
 namespace SqlSource.Tool.Tests.Describing.Postgres.Walk.Expressions;
 
 // The closed table of the names of pg_catalog whose every overload is never NULL under its condition.
-// tests/DatabaseTests/Postgres/Describer/CatalogPinTests.cs holds every overload to the catalog of 14 and 18.
+// tests/DatabaseTests/Postgres/Describer/Walk/CatalogPinTests.cs holds every overload to the catalog of 14 and 18.
 public sealed class CatalogOverloadsTests
 {
     [Fact]

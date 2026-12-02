@@ -1,7 +1,7 @@
 using System.Threading.Tasks;
 using Xunit;
 
-namespace SqlSource.DatabaseTests.Postgres.Describer;
+namespace SqlSource.DatabaseTests.Postgres.Describer.Walk;
 
 // A plan asked with partition pruning: a constant of the partition key prunes at planning, and a parameter or a stable
 // function when the executor starts, which asks the plan again without pruning.  Each query tries to make the walk

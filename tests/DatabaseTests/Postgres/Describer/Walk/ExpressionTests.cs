@@ -5,7 +5,7 @@ using Shouldly;
 using Xunit;
 using static SqlSource.Tool.Testing.NullabilityAnswers;
 
-namespace SqlSource.DatabaseTests.Postgres.Describer;
+namespace SqlSource.DatabaseTests.Postgres.Describer.Walk;
 
 // A column of no origin answered from the plan, against a real server: the forms the plan shows cannot be NULL, and
 // the shapes where the same text can be, which keep no-origin.

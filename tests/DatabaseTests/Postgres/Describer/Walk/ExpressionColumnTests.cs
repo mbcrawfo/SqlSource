@@ -1,7 +1,7 @@
 using System.Threading.Tasks;
 using Xunit;
 
-namespace SqlSource.DatabaseTests.Postgres.Describer;
+namespace SqlSource.DatabaseTests.Postgres.Describer.Walk;
 
 // A column of no origin whose proof reads more of the plan than its own entry: an aggregate whose GROUP BY the WHERE
 // fixes, an uncorrelated subquery, a COALESCE over a FULL JOIN, a set operation's expression, the total functions,

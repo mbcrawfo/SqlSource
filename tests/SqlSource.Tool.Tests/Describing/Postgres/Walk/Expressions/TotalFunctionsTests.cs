@@ -6,8 +6,8 @@ using Xunit;
 namespace SqlSource.Tool.Tests.Describing.Postgres.Walk.Expressions;
 
 // The closed tables of the operators, functions and aggregates of pg_catalog that never return NULL for arguments that
-// are not, looked up by their exact argument types.  tests/DatabaseTests/Postgres/Describer/CatalogPinTests.cs holds
-// each row to the catalog of 14 and 18.
+// are not, looked up by their exact argument types.  tests/DatabaseTests/Postgres/Describer/Walk/CatalogPinTests.cs
+// holds each row to the catalog of 14 and 18.
 public sealed class TotalFunctionsTests
 {
     [Theory]

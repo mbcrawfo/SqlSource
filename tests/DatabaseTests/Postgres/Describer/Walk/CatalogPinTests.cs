@@ -9,7 +9,7 @@ using SqlSource.Tool.Describing.Postgres.Walk;
 using SqlSource.Tool.Describing.Postgres.Walk.Expressions;
 using Xunit;
 
-namespace SqlSource.DatabaseTests.Postgres.Describer;
+namespace SqlSource.DatabaseTests.Postgres.Describer.Walk;
 
 // What the describer's tables of pg_catalog hold, pinned against a real server's catalog: the families of casts of
 // SetOperationTypes, the built-in types, the total functions and aggregates, the overloads and the types that carry a
