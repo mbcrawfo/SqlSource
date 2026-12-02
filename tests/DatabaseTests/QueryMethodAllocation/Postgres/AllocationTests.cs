@@ -72,14 +72,36 @@ public sealed partial class AllocationTests(PostgresApp postgres)
     // difference.
     private const int Pairs = 500;
 
-    private const string GetAccountNameSql = "SELECT id, name\nFROM accounts\nWHERE id = @accountId;";
+    [SqlOf(
+        "../Postgres/EndToEnd/Queries/Accounts.sql",
+        "GetAccountName",
+        "GetAccountNameUnpooled",
+        "GetAccountNameSync",
+        "GetAccountNameUnpooledSync"
+    )]
+    private const string GetAccountNameSql = "SELECT\n    id,\n    name\nFROM accounts\nWHERE id = @accountId;";
 
-    private const string StreamAccountsSql = "SELECT id, name FROM accounts ORDER BY id;";
+    [SqlOf("../Postgres/EndToEnd/Queries/Streaming.sql", "StreamAccounts")]
+    private const string StreamAccountsSql = "SELECT\n    id,\n    name\nFROM accounts\nORDER BY id;";
 
+    [SqlOf(
+        "../Postgres/EndToEnd/Queries/Accounts.sql",
+        "ListAccounts",
+        "ListAccountsUnpooled",
+        "ListAccountsSync",
+        "ListAccountsUnpooledSync"
+    )]
     private const string ListAccountsSql = "SELECT *\nFROM accounts\nORDER BY id;";
 
+    [SqlOf(
+        "../Postgres/EndToEnd/Queries/Accounts.sql",
+        "ListClosedBefore",
+        "ListClosedBeforeUnpooled",
+        "ListClosedBeforeSync",
+        "ListClosedBeforeUnpooledSync"
+    )]
     private const string ListClosedBeforeSql =
-        "SELECT id, name, closed_at\nFROM accounts\n"
+        "SELECT\n    id,\n    name,\n    closed_at\nFROM accounts\n"
         + "WHERE @closedBefore IS NULL OR closed_at < @closedBefore\nORDER BY id;";
 
     // The count of the few-hundred-rows test: past the buffer's first size of 16, where a list's growth arrays matter.
@@ -119,7 +141,28 @@ public sealed partial class AllocationTests(PostgresApp postgres)
     // when the pool saves more and never lowered to make a change pass.
     private const long LeastImmutableArraySavingInBytesPerCall = 8_000;
 
-    private const string NumbersSql = "SELECT n FROM generate_series(1, @count) AS n ORDER BY n;";
+    [SqlOf(
+        "../Postgres/EndToEnd/Queries/RowBuffers.sql",
+        "NumbersAsArray",
+        "NumbersAsArraySync",
+        "NumbersAsList",
+        "NumbersAsListSync",
+        "NumbersAsIList",
+        "NumbersAsIListSync",
+        "NumbersAsICollection",
+        "NumbersAsICollectionSync",
+        "NumbersAsImmutableArray",
+        "NumbersAsImmutableArraySync",
+        "NumbersNoPoolAsList",
+        "NumbersNoPoolAsListSync",
+        "NumbersNoPoolAsIList",
+        "NumbersNoPoolAsIListSync",
+        "NumbersNoPoolAsICollection",
+        "NumbersNoPoolAsICollectionSync",
+        "NumbersNoPoolAsImmutableArray",
+        "NumbersNoPoolAsImmutableArraySync"
+    )]
+    private const string NumbersSql = "SELECT n FROM generate_series(1, @count) AS n\nORDER BY n;";
 
     // The count of the numbers queries of the pairs below: three rows, as the accounts queries read.
     private const int CountedRows = 3;

@@ -49,8 +49,15 @@ namespace SqlSource.DatabaseTests.QueryMethodAllocation.SqlServer;
 public sealed partial class AllocationTests(SqlServerApp sqlServer)
 {
     // The SQL of SearchAccounts, as the generated method sends it.
+    [SqlOf(
+        "../SqlServer/EndToEnd/Queries/Shapes.sql",
+        "SearchAccounts",
+        "SearchAccountsUnpooled",
+        "SearchAccountsSync",
+        "SearchAccountsUnpooledSync"
+    )]
     private const string SearchAccountsSql =
-        "SELECT id, name\nFROM dbo.accounts\nWHERE name LIKE @name OR id = @accountId\nORDER BY id;";
+        "SELECT\n    id,\n    name\nFROM dbo.accounts\nWHERE name LIKE @name OR id = @accountId\nORDER BY id;";
 
     // The first calls pay for one-off work: JIT compilation, the driver's static state, the pool's connection and the
     // server's plan of the query.  Fifty of each were enough on both images when the counts were set: the calls after
@@ -88,9 +95,11 @@ public sealed partial class AllocationTests(SqlServerApp sqlServer)
     private const long LeastBytesPerCall = 1024;
 
     // The SQL of StreamAccounts, as the generated method sends it.
-    private const string StreamAccountsSql = "SELECT id, name\nFROM dbo.accounts\nORDER BY id;";
+    [SqlOf("../SqlServer/EndToEnd/Queries/Streaming.sql", "StreamAccounts")]
+    private const string StreamAccountsSql = "SELECT\n    id,\n    name\nFROM dbo.accounts\nORDER BY id;";
 
     // The SQL of InsertNodaValues and GetNodaValues of NodaTime.sql, as the generated methods send it.
+    [SqlOf("../SqlServer/EndToEnd/NodaTime/Queries/NodaTime.sql", "InsertNodaValues", "InsertNodaValuesSync")]
     private const string InsertNodaValuesSql =
         "INSERT INTO dbo.noda_values (\n"
         + "    id, date_value, time_value, datetime2_value, datetime_value, smalldatetime_value, "
@@ -98,13 +107,35 @@ public sealed partial class AllocationTests(SqlServerApp sqlServer)
         + "    @id, @dateValue, @timeValue, @datetime2Value, @datetimeValue, @smalldatetimeValue, "
         + "@datetimeoffsetValue\n);";
 
+    [SqlOf("../SqlServer/EndToEnd/NodaTime/Queries/NodaTime.sql", "GetNodaValues", "GetNodaValuesSync")]
     private const string GetNodaValuesSql =
-        "SELECT id, date_value, time_value, datetime2_value, datetime_value, smalldatetime_value, "
-        + "datetimeoffset_value\nFROM dbo.noda_values\nWHERE id = @id;";
+        "SELECT\n    id,\n    date_value,\n    time_value,\n    datetime2_value,\n    datetime_value,\n"
+        + "    smalldatetime_value,\n    datetimeoffset_value\nFROM dbo.noda_values\nWHERE id = @id;";
 
     // The SQL of the numbers queries of RowBuffers.sql, as the generated methods send it.
+    [SqlOf(
+        "../SqlServer/EndToEnd/Queries/RowBuffers.sql",
+        "NumbersAsArray",
+        "NumbersAsArraySync",
+        "NumbersAsList",
+        "NumbersAsListSync",
+        "NumbersAsIList",
+        "NumbersAsIListSync",
+        "NumbersAsICollection",
+        "NumbersAsICollectionSync",
+        "NumbersAsImmutableArray",
+        "NumbersAsImmutableArraySync",
+        "NumbersNoPoolAsList",
+        "NumbersNoPoolAsListSync",
+        "NumbersNoPoolAsIList",
+        "NumbersNoPoolAsIListSync",
+        "NumbersNoPoolAsICollection",
+        "NumbersNoPoolAsICollectionSync",
+        "NumbersNoPoolAsImmutableArray",
+        "NumbersNoPoolAsImmutableArraySync"
+    )]
     private const string NumbersSql =
-        "WITH digits (v) AS (SELECT v FROM (VALUES (0), (1), (2), (3), (4), (5), (6), (7), (8), (9)) AS d (v))\n"
+        "WITH digits (v) AS (SELECT v FROM (VALUES (0), (1), (2), (3), (4), (5), (6), (7), (8), (9)) AS d(v))\n"
         + "SELECT n\nFROM (\n    SELECT d1.v + 10 * d2.v + 100 * d3.v + 1000 * d4.v + 1 AS n\n    FROM digits AS d1\n"
         + "    CROSS JOIN digits AS d2\n    CROSS JOIN digits AS d3\n    CROSS JOIN digits AS d4\n) AS numbers\n"
         + "WHERE n <= @count\nORDER BY n;";
