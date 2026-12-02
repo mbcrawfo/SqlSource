@@ -445,7 +445,10 @@ public sealed class RunLogRedactionTests : IDisposable
             value,
             false,
             false,
-            value
+            value,
+            false,
+            value,
+            true
         );
 
     // The answers of "columns" and "table" in each of their three shapes: rows, the describe's error rows, and the
@@ -477,6 +480,7 @@ public sealed class RunLogRedactionTests : IDisposable
                 "sourceTable",
                 "sourceColumn",
                 "sourceType",
+                "computedDefinition",
             }
         )
         {
