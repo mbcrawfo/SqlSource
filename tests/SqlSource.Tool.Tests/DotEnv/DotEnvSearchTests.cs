@@ -259,6 +259,24 @@ public sealed class DotEnvSearchTests : IDisposable
         notRead.ShouldBe([projectEnv, _folder.PathOf("repo/src/Web/.env")]);
     }
 
+    // As every path of a run, the file read is compared ignoring case, so a path typed in another case than its folder
+    // on disk, which macOS and Windows open, is the file the run read.
+    [Fact]
+    public void NotRead_ReadFileSpelledInAnotherCase_IsNotNamed()
+    {
+        _ = _folder.CreateFolder("repo/.git");
+        _ = _folder.WriteFile("repo/src/Api/.env", $"{KeyA}=Host=api\n");
+
+        var notRead = DotEnvSearch.NotRead(
+            _folder.PathOf("repo"),
+            _folder.PathOf("repo/src/API/.env"),
+            [_folder.PathOf("repo/src/Api")],
+            ToolHost.ReadText
+        );
+
+        notRead.ShouldBeEmpty();
+    }
+
     [Fact]
     public void NotRead_EnvInAFolderBetween_IsNamedOnce()
     {

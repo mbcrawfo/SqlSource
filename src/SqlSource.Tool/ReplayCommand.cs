@@ -4,12 +4,11 @@ using System.CommandLine;
 using System.CommandLine.Help;
 using System.IO;
 using System.Linq;
-using System.Text.Encodings.Web;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using SqlSource.Snapshot;
 using SqlSource.Tool.Bundles;
+using SqlSource.Tool.Describing.Capture;
 using SqlSource.Tool.Reporting;
 
 namespace SqlSource.Tool;
@@ -45,11 +44,6 @@ internal static class ReplayCommand
     public const string Name = "replay";
 
     private const string BundleArgument = "bundle";
-
-    private static readonly JsonSerializerOptions EntryOptions = new()
-    {
-        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-    };
 
     /// <summary>
     /// The command as <see cref="Cli" /> runs it: it always reads <c>SQLSOURCE_LOG</c>, writes its errors as they are,
@@ -271,7 +265,7 @@ internal static class ReplayCommand
         var queries =
             JsonNode.Parse(text)?["queries"]
             ?? throw new InvalidOperationException("The sidecar of an entry has no queries.");
-        return queries.ToJsonString(EntryOptions);
+        return queries.ToJsonString(JsonFile.ValueOptions);
     }
 
     /// <summary>

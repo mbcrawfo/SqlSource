@@ -38,18 +38,12 @@ internal static class CaptureJson
     /// <summary>The key of a call's answer, what was answered.</summary>
     public const string AnswerKey = "answer";
 
-    // A key is escaped as a request is written, so that a request with no null member has its own text for a key.
-    private static readonly JsonWriterOptions KeyOptions = new()
-    {
-        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-    };
-
     /// <summary>
     /// How every request and every answer is written: camel-case names, every member, a null one included, and
     /// no indentation.  Read-only, since a change to it would change every fixture.
     /// </summary>
     public static JsonSerializerOptions Options { get; } =
-        ReadOnly(
+        JsonFile.ReadOnly(
             new()
             {
                 PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -57,14 +51,6 @@ internal static class CaptureJson
                 Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
             }
         );
-
-    // The options made read-only.  A bare MakeReadOnly() throws when no TypeInfoResolver is set; this one sets the
-    // reflection-based resolver, the one the serializer would have used on its first call.
-    private static JsonSerializerOptions ReadOnly(JsonSerializerOptions options)
-    {
-        options.MakeReadOnly(populateMissingResolver: true);
-        return options;
-    }
 
     /// <summary>A request or an answer as a capture keeps it.</summary>
     public static JsonElement ToElement<T>(T value) => JsonSerializer.SerializeToElement(value, Options);
@@ -88,8 +74,9 @@ internal static class CaptureJson
     /// </remarks>
     public static string KeyOf(JsonElement element)
     {
+        // A key is escaped as a request is written, so that a request with no null member has its own text for a key.
         using var stream = new MemoryStream();
-        using (var json = new Utf8JsonWriter(stream, KeyOptions))
+        using (var json = new Utf8JsonWriter(stream, JsonFile.CompactOptions))
         {
             WriteKey(json, element);
         }

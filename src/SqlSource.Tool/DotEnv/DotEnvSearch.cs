@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using SqlSource.Diagnostics;
+using SqlSource.Tool.Projects;
 using SqlSource.Tool.Reporting;
 using Path = System.IO.Path;
 
@@ -121,6 +122,7 @@ internal static class DotEnvSearch
     /// The <c>.env</c> files the run did not read, though a project's own may be meant: each that exists, in a folder
     /// from a project's folder up to, and not including, the unit's folder or one of its ancestors, other than
     /// <paramref name="read" />.  Each path is once, in the order found.  A project in the unit's folder has none.
+    /// Paths are compared ignoring case, as <see cref="RunProjects.PathComparer" /> compares every path of a run.
     /// </summary>
     public static ImmutableArray<string> NotRead(
         string unitFolder,
@@ -129,9 +131,9 @@ internal static class DotEnvSearch
         Func<string, string?> readTextFile
     )
     {
-        var comparer = PathComparer;
+        var comparer = RunProjects.PathComparer;
         var unitAndAbove = new HashSet<string>(comparer);
-        for (var folder = Normalize(unitFolder); folder is not null; folder = Path.GetDirectoryName(folder))
+        for (var folder = FolderPath.Normalize(unitFolder); folder is not null; folder = Path.GetDirectoryName(folder))
         {
             _ = unitAndAbove.Add(folder);
         }
@@ -140,7 +142,7 @@ internal static class DotEnvSearch
         foreach (var projectFolder in projectFolders)
         {
             for (
-                var folder = Normalize(projectFolder);
+                var folder = FolderPath.Normalize(projectFolder);
                 folder is not null && !unitAndAbove.Contains(folder);
                 folder = Path.GetDirectoryName(folder)
             )
@@ -156,9 +158,6 @@ internal static class DotEnvSearch
         return [.. found];
     }
 
-    private static StringComparer PathComparer =>
-        OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
-
     // A file exists when the host reads it, or fails to: a file that cannot be read is still one the run did not use.
     private static bool Exists(string path, Func<string, string?> readTextFile)
     {
@@ -171,6 +170,4 @@ internal static class DotEnvSearch
             return true;
         }
     }
-
-    private static string Normalize(string folder) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
 }

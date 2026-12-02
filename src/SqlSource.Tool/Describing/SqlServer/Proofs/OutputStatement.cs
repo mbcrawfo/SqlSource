@@ -99,25 +99,13 @@ internal sealed record OutputStatement(
     /// </remarks>
     public static OutputStatement? Read(IReadOnlyList<TsqlToken> tokens)
     {
-        var at = tokens.Count > 0 && tokens[0].IsSymbol(";") ? 1 : 0;
-        var end = tokens.Count;
-        if (end > at && tokens[end - 1].IsSymbol(";"))
+        if (SelectStatement.ReadPrologue(tokens) is not { } prologue)
         {
-            end--;
+            return null;
         }
 
-        var withStart = at;
-        var ctes = new List<CommonTableExpression>();
-        if (at < end && tokens[at].Is("WITH"))
-        {
-            at = SelectStatement.ReadWith(tokens, at, end, ctes);
-            if (at < 0)
-            {
-                return null;
-            }
-        }
-
-        var statement = new TokenRange(at, end);
+        var statement = prologue.Statement;
+        var at = statement.Start;
         if (statement.IsEmpty || !SelectBody.IsBalanced(tokens, statement))
         {
             return null;
@@ -130,7 +118,7 @@ internal sealed record OutputStatement(
             return null;
         }
 
-        var shape = new Shape(new TokenRange(withStart, at), ctes, statement, level, output);
+        var shape = new Shape(prologue.With, prologue.Ctes, statement, level, output);
         if (tokens[at].Is("UPDATE"))
         {
             return ReadChange(tokens, shape, OutputKind.Update);

@@ -50,7 +50,9 @@ internal static class SolutionReader
             .. solution
                 .SolutionProjects.Select(project => project.FilePath)
                 // A project of another language is not the generator's.
-                .Where(static path => Path.GetExtension(path).Equals(".csproj", StringComparison.OrdinalIgnoreCase))
+                .Where(static path =>
+                    Path.GetExtension(path).Equals(RunUnitFinder.ProjectExtension, StringComparison.OrdinalIgnoreCase)
+                )
                 // A .sln writes a path with "\" on every system.  The library gives it with the separator of this
                 // one today, and nothing promises that.
                 .Select(path => Path.GetFullPath(path.Replace('\\', Path.DirectorySeparatorChar), directory))

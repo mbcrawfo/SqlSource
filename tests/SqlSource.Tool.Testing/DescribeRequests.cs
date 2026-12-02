@@ -46,7 +46,7 @@ internal static class DescribeRequests
         var read = SqlDialectName.TryParse(dialect, out var choice)
             ? choice.Dialect
             : throw new ArgumentException($"'{dialect}' is no dialect.", nameof(dialect));
-        return new DescribeRequest(query.Name, SampleSql.Build(query, read), query.Parameters);
+        return SampleSql.RequestOf(query, read);
     }
 
     // A request whose parameters are those the test gives, in its order, whatever the SQL holds.

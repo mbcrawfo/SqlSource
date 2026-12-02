@@ -1,6 +1,8 @@
 using System;
 using System.IO;
 using System.Linq;
+using SqlSource.Generation.Paths;
+using SqlSource.Tool.Projects;
 
 namespace SqlSource.Tool;
 
@@ -13,10 +15,8 @@ internal static class PathToken
     // The extensions of what the tool's paths name, so that a mistyped project, query or log is still named.
     private static readonly string[] KnownExtensions =
     [
-        ".sln",
-        ".slnx",
-        ".csproj",
-        ".sql",
+        .. RunUnitFinder.Extensions,
+        SqlPath.SqlExtension,
         ".env",
         ".log",
         ".json",

@@ -127,11 +127,7 @@ public sealed class DiagnoseBundlesTests
         DescribeFailure? failure = null;
         await using (session)
         {
-            var query = planned.Query;
-            var described = await session.DescribeAsync(
-                new DescribeRequest(query.Name, SampleSql.Build(query, file.Dialect), query.Parameters),
-                token
-            );
+            var described = await session.DescribeAsync(SampleSql.RequestOf(planned.Query, file.Dialect), token);
             if (described.Succeeded)
             {
                 entry = EntryBuilder.Build(planned, file.Dialect, database, session.Server, described.Value);

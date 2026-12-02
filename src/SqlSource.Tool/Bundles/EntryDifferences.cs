@@ -2,10 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Text.Encodings.Web;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using SqlSource.Snapshot;
+using SqlSource.Tool.Describing.Capture;
 
 namespace SqlSource.Tool.Bundles;
 
@@ -35,11 +34,6 @@ internal static class EntryDifferences
 
     // Any revision: a bundle made by a tool of an earlier one is replayed by this tool's.
     private const int DescriberRevision = 1;
-
-    private static readonly JsonSerializerOptions ValueOptions = new()
-    {
-        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-    };
 
     /// <summary>The differences in the order of the file, or none when the two entries are written the same.</summary>
     public static IReadOnlyList<string> Of(SidecarEntry expected, SidecarEntry replayed)
@@ -139,5 +133,5 @@ internal static class EntryDifferences
         $"{path}: {expected} -> {replayed}";
 
     // A value as JSON on one line: the writer escapes a line break in a string.
-    private static string Text(JsonNode? value) => value?.ToJsonString(ValueOptions) ?? "null";
+    private static string Text(JsonNode? value) => value?.ToJsonString(JsonFile.ValueOptions) ?? "null";
 }
