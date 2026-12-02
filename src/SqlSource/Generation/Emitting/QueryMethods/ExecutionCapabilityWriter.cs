@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis.CSharp;
+using SqlSource.Generation.Emitting.QueryMethods.Lists;
 using SqlSource.Generation.Methods;
 
 namespace SqlSource.Generation.Emitting.QueryMethods;

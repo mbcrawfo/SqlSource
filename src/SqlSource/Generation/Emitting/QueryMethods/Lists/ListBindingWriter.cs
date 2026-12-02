@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using SqlSource.Generation.Methods;
 using SqlSource.Generation.Models;
 
-namespace SqlSource.Generation.Emitting.QueryMethods;
+namespace SqlSource.Generation.Emitting.QueryMethods.Lists;
 
 /// <summary>
 /// Writes the binding of a list of a query's method: each value through the engine's <see cref="ParameterBinder" />,

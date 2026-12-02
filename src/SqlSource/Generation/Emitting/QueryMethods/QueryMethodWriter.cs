@@ -1,5 +1,6 @@
 using System.Text;
 using SqlSource.Generation.Emitting.QueryMethods.CollectionMethods;
+using SqlSource.Generation.Emitting.QueryMethods.Lists;
 using SqlSource.Generation.Methods;
 using SqlSource.Settings;
 

@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using Microsoft.CodeAnalysis.CSharp;
-using SqlSource.Generation.Emitting.QueryMethods;
+using SqlSource.Generation.Emitting.QueryMethods.Lists;
 using SqlSource.Generation.Placement;
 using SqlSource.Parsing.Tokens;
 using SqlSource.Settings;

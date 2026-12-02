@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using SqlSource.Generation.Emitting.QueryMethods.CollectionMethods;
+using SqlSource.Generation.Emitting.QueryMethods.Lists;
 using SqlSource.Generation.Methods;
 using SqlSource.Generation.Repositories;
 

@@ -4,7 +4,7 @@ using System.Text;
 using Microsoft.CodeAnalysis.CSharp;
 using SqlSource.Parsing.Tokens;
 
-namespace SqlSource.Generation.Emitting.QueryMethods;
+namespace SqlSource.Generation.Emitting.QueryMethods.Lists;
 
 /// <summary>
 /// Writes each use of a list in the SQL that a query's method builds with <c>string.Create</c>, for
