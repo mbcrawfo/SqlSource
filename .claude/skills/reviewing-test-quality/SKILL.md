@@ -92,7 +92,7 @@ tools/mutation-test.sh compare "$R/mutation/<scope>/reports/mutation-report.json
 A candidate is left out by `!=` and its full name, which the summary line of `kills` gives: `!~` would also leave out every test whose name starts with it.
 
 - Nothing `LOST` confirms every candidate.
-- For each mutant `LOST`, run `dotnet $D kills` in the scope's first report for each candidate: a candidate that killed it, or had it as a timeout under it, is refuted.  The others are confirmed.
+- For each mutant `LOST`, run `dotnet $D kills` in the scope's first report for each candidate: a candidate that killed it, or had it as a timeout under it, is refuted, unless the check by hand of [tools/README.md](../../../tools/README.md#noise-in-a-comparison) shows the mutant is not lost, which `run-notes.md` then names.  The others are confirmed.
 - A mutant `LOST` that no candidate killed or reached is a kill that did not repeat, [which happens](../../../tools/README.md#noise-in-a-comparison): name it in `run-notes.md`, by file, place and mutator, and hold nothing against a candidate for it.  In the pilot two of 2,052 were.
 - `NOT COMPARABLE` is read by the lead: a mutant that was killed and now times out is a doubt, and the candidates that reached it stay unsettled.
 
