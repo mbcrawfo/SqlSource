@@ -180,8 +180,10 @@ internal sealed class SqlServerConnection(string connectionString, IRunLog log) 
     /// <description>
     /// <c>MultiSubnetFailover=True</c> with a host whose name has more than 64 addresses: the same method throws an
     /// <see cref="InvalidOperationException" />, provoked on Linux with 65 entries for one name in <c>/etc/hosts</c>,
-    /// and read in SqlClient's source for Windows.  It is caught when its type is exactly that one and the value sets
-    /// <c>MultiSubnetFailover</c> over TCP, and the answer is <see cref="ConnectionErrors.TooManyAddresses" />.
+    /// and read in SqlClient's source for Windows.  It is caught when that method threw it
+    /// (<see cref="RefusedByTheNetworkLayer" />), since a peer that answers the pre-login with a packet SqlClient
+    /// cannot read gives an exception of the same type from elsewhere, its type is exactly that one and the value
+    /// sets <c>MultiSubnetFailover</c> over TCP, and the answer is <see cref="ConnectionErrors.TooManyAddresses" />.
     /// </description>
     /// </item>
     /// <item>
@@ -265,10 +267,22 @@ internal sealed class SqlServerConnection(string connectionString, IRunLog log) 
     /// anything else: a <see cref="PlatformNotSupportedException" />; an <see cref="ArgumentException" /> for a value
     /// with <c>MultiSubnetFailover=True</c> over another protocol than TCP, for one whose <c>Authentication</c> needs
     /// a provider that SqlClient does not have, and for one with <c>MultiSubnetFailover=True</c> and a named
-    /// instance, in that order; and an <see cref="InvalidOperationException" /> for one with
-    /// <c>MultiSubnetFailover=True</c> over TCP.  See <see cref="OpenAsync" />.
+    /// instance, in that order; and an <see cref="InvalidOperationException" /> of SqlClient's network layer
+    /// (<see cref="RefusedByTheNetworkLayer" />) for one with <c>MultiSubnetFailover=True</c> over TCP.  See
+    /// <see cref="OpenAsync" />.
     /// </summary>
     internal static string? OwnTextAtOpen(Exception exception, SqlConnectionStringBuilder builder) =>
+        OwnTextAtOpen(exception, RefusedByTheNetworkLayer(exception), builder);
+
+    /// <summary>
+    /// <see cref="OwnTextAtOpen(Exception, SqlConnectionStringBuilder)" />, given whether the network layer threw the
+    /// exception, which a test cannot make SqlClient do for every refusal.
+    /// </summary>
+    internal static string? OwnTextAtOpen(
+        Exception exception,
+        bool refusedByTheNetworkLayer,
+        SqlConnectionStringBuilder builder
+    ) =>
         exception switch
         {
             PlatformNotSupportedException => ConnectionErrors.UnsupportedOnThisPlatform,
@@ -283,11 +297,22 @@ internal sealed class SqlServerConnection(string connectionString, IRunLog log) 
                 when builder.MultiSubnetFailover && builder.DataSource.Contains('\\', StringComparison.Ordinal) =>
                 ConnectionErrors.MultiSubnetFailoverWithNamedInstance,
             InvalidOperationException
-                when exception.GetType() == typeof(InvalidOperationException)
+                when refusedByTheNetworkLayer
+                    && exception.GetType() == typeof(InvalidOperationException)
                     && builder.MultiSubnetFailover
                     && !NamesAnotherProtocolThanTcp(builder.DataSource) => ConnectionErrors.TooManyAddresses,
             _ => null,
         };
+
+    /// <summary>
+    /// Whether SqlClient's <c>TdsParser.ProcessSNIError</c> threw the exception, as it throws each refusal of
+    /// <c>MultiSubnetFailover</c> that its network layer reports.  SqlClient throws an
+    /// <see cref="InvalidOperationException" /> of the same type for a peer that answers the pre-login with a packet
+    /// it cannot read (<c>TdsParser.ConsumePreLoginHandshake</c>), whatever the settings, so only where it was thrown
+    /// tells the two apart.  A test provokes the refusal of <c>np:</c>, which holds this name.
+    /// </summary>
+    internal static bool RefusedByTheNetworkLayer(Exception exception) =>
+        exception.TargetSite is { Name: "ProcessSNIError", DeclaringType.Name: "TdsParser" };
 
     /// <summary>
     /// Whether a <c>Data Source</c> names a server that SqlClient reaches by another protocol than TCP, in any way that

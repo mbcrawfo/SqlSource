@@ -1,4 +1,8 @@
 using System;
+using System.Net;
+using System.Net.Sockets;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.Data.SqlClient;
 using Shouldly;
 using SqlSource.Tool.Describing.SqlServer;
@@ -10,7 +14,8 @@ namespace SqlSource.Tool.Tests.Describing.SqlServer;
 // before it opens.  The refusal of a missing provider of authentication comes only from a server that asks for a
 // federated token, which only Azure does, so the exception is built here as SqlClient builds it: an ArgumentException
 // with no parameter's name.  SqlClient's refusals of MultiSubnetFailover are built as TdsParser.ProcessSNIError throws
-// them, an ArgumentException or an InvalidOperationException; SqlServerDescriberTests provokes the named pipe's.
+// them, an ArgumentException or an InvalidOperationException; the named pipe's is provoked here and in
+// SqlServerDescriberTests, and so is an InvalidOperationException from elsewhere, through a listener on loopback.
 public sealed class SqlServerConnectionTests
 {
     private const string ProviderMissing = "Cannot find an authentication provider for 'ActiveDirectoryDefault'.";
@@ -76,6 +81,7 @@ public sealed class SqlServerConnectionTests
     [InlineData("np:x", "")]
     [InlineData("x", "MultiSubnetFailover=True")]
     [InlineData("tcp:x,1", "MultiSubnetFailover=True")]
+    [InlineData(@"x\inst", "")]
     public void OwnTextAtOpen_ArgumentExceptionThatNoSettingExplains_IsNone(string dataSource, string settings) =>
         SqlServerConnection.OwnTextAtOpen(new ArgumentException("a bug"), Builder(dataSource, settings)).ShouldBeNull();
 
@@ -102,12 +108,13 @@ public sealed class SqlServerConnectionTests
     [Theory]
     [InlineData("x")]
     [InlineData("tcp:x,1")]
-    public void OwnTextAtOpen_InvalidOperationExceptionForMultiSubnetFailoverOverTcp_IsTheFixedText(
+    public void OwnTextAtOpen_InvalidOperationExceptionOfTheNetworkLayerForMultiSubnetFailoverOverTcp_IsTheFixedText(
         string dataSource
     ) =>
         SqlServerConnection
             .OwnTextAtOpen(
                 new InvalidOperationException(TooManyAddresses),
+                refusedByTheNetworkLayer: true,
                 Builder(dataSource, "MultiSubnetFailover=True")
             )
             .ShouldBe("SqlClient does not accept MultiSubnetFailover for a server with more than 64 addresses");
@@ -115,20 +122,90 @@ public sealed class SqlServerConnectionTests
     [Theory]
     [InlineData("x", "")]
     [InlineData("np:x", "MultiSubnetFailover=True")]
-    public void OwnTextAtOpen_InvalidOperationExceptionThatNoSettingExplains_IsNone(
+    public void OwnTextAtOpen_InvalidOperationExceptionOfTheNetworkLayerThatNoSettingExplains_IsNone(
         string dataSource,
         string settings
     ) =>
         SqlServerConnection
-            .OwnTextAtOpen(new InvalidOperationException("a bug"), Builder(dataSource, settings))
+            .OwnTextAtOpen(
+                new InvalidOperationException("a bug"),
+                refusedByTheNetworkLayer: true,
+                Builder(dataSource, settings)
+            )
+            .ShouldBeNull();
+
+    // A peer that answers the pre-login with a packet SqlClient cannot read gives the same type from elsewhere.
+    [Fact]
+    public void OwnTextAtOpen_InvalidOperationExceptionFromElsewhereWithMultiSubnetFailover_IsNone() =>
+        SqlServerConnection
+            .OwnTextAtOpen(
+                new InvalidOperationException("Internal connection fatal error. Error state: 18"),
+                refusedByTheNetworkLayer: false,
+                Builder("x", "MultiSubnetFailover=True")
+            )
             .ShouldBeNull();
 
     // An exception of a type derived from InvalidOperationException is not the one SqlClient throws for the addresses.
     [Fact]
     public void OwnTextAtOpen_DerivedInvalidOperationExceptionWithMultiSubnetFailover_IsNone() =>
         SqlServerConnection
-            .OwnTextAtOpen(new ObjectDisposedException("a bug"), Builder("x", "MultiSubnetFailover=True"))
+            .OwnTextAtOpen(
+                new ObjectDisposedException("a bug"),
+                refusedByTheNetworkLayer: true,
+                Builder("x", "MultiSubnetFailover=True")
+            )
             .ShouldBeNull();
+
+    // SqlClient refuses np: with MultiSubnetFailover on every platform, before anything is sent, so this holds the
+    // name of the method that throws each of its refusals of MultiSubnetFailover.
+    [Fact]
+    public async Task RefusedByTheNetworkLayer_SqlClientsRefusalOfANamedPipe_IsTrue()
+    {
+        await using var connection = new SqlConnection("Data Source=np:127.0.0.1;MultiSubnetFailover=True");
+
+        var exception = await Should.ThrowAsync<ArgumentException>(
+            connection.OpenAsync(TestContext.Current.CancellationToken)
+        );
+
+        SqlServerConnection.RefusedByTheNetworkLayer(exception).ShouldBeTrue();
+    }
+
+    // A peer that answers the pre-login with a packet SqlClient cannot read: SqlClient throws an
+    // InvalidOperationException, "Internal connection fatal error", which no setting explains, so it stays a bug.
+    [Fact]
+    public async Task OwnTextAtOpen_SqlClientsExceptionForAnUnreadablePreLogin_IsNone()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        var builder = new SqlConnectionStringBuilder(
+            $"Data Source=tcp:127.0.0.1,{port};MultiSubnetFailover=True;User ID=u;Password=p;Encrypt=Optional;"
+                + "Pooling=false"
+        );
+        await using var connection = new SqlConnection(builder.ConnectionString);
+        var opening = connection.OpenAsync(TestContext.Current.CancellationToken);
+
+        using var peer = await AnswerWithAnUnreadablePreLoginAsync(listener, TestContext.Current.CancellationToken);
+        var exception = await Should.ThrowAsync<InvalidOperationException>(opening);
+
+        exception.GetType().ShouldBe(typeof(InvalidOperationException));
+        SqlServerConnection.RefusedByTheNetworkLayer(exception).ShouldBeFalse();
+        SqlServerConnection.OwnTextAtOpen(exception, builder).ShouldBeNull();
+    }
+
+    // Answers the first connection's pre-login with a header of 8 bytes and no options, and gives the connection back
+    // open, for the caller to close once SqlClient has read the answer.
+    private static async Task<TcpClient> AnswerWithAnUnreadablePreLoginAsync(
+        TcpListener listener,
+        CancellationToken token
+    )
+    {
+        var client = await listener.AcceptTcpClientAsync(token);
+        var stream = client.GetStream();
+        _ = await stream.ReadAsync(new byte[4096], token);
+        await stream.WriteAsync(new byte[] { 4, 1, 0, 8, 0, 0, 1, 0 }, token);
+        return client;
+    }
 
     // Only open throws it, and only for a value SqlClient read, so its type is enough.
     [Theory]
