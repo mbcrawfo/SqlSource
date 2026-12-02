@@ -52,7 +52,7 @@ CREATE TABLE dbo.accounts (
     owner dbo.[User] NOT NULL
 );
 
--- A table with an AFTER trigger, for the result sets of sub-phase 6.2.
+-- A table with an AFTER trigger, on which SQL Server refuses an OUTPUT without INTO with 334 and 11501.
 CREATE TABLE dbo.trig (
     id int NOT NULL PRIMARY KEY,
     v int NOT NULL
