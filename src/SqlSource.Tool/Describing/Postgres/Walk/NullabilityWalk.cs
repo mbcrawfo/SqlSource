@@ -30,7 +30,8 @@ internal sealed record WalkedColumn(
 /// <param name="Plan"><c>walked</c>, or <c>unavailable</c> when the walk had no plan it could use.</param>
 /// <param name="Reason">
 /// Why it is <c>unavailable</c>, one of <see cref="WalkReasons" />, or null; for a plan that was <c>walked</c>,
-/// <c>output-differs</c> when its expressions were not read.
+/// <c>output-differs</c> when its expressions were not read, and <c>grouping-sets</c> when only a whole <c>count</c>
+/// or <c>GROUPING(...)</c> was read.
 /// </param>
 /// <param name="Nodes">The nodes that were visited, none when there was no plan to read.</param>
 /// <param name="Columns">Every column of the result, in order.</param>
@@ -554,8 +555,8 @@ internal static partial class NullabilityWalk
 
     // The plans of a walk, with what the walk is asked: the root's, and the plan of each scan of another plan, each
     // walked as a plan of its own.
-    // A column through a scan is resolved by its origin, as the class's remarks say.  A column with an origin is a
-    // plain reference to that column in the subquery, so its entry of the child plan's Output is among the
+    // A column through a scan is resolved by its origin, as NullabilityWalk's remarks say.  A column with an origin is
+    // a plain reference to that column in the subquery, so its entry of the child plan's Output is among the
     // references to a relation instance of the origin's table and column; when every such reference agrees, the
     // column is what they are.
     private sealed class Plans(PlanInstancesCache cache, WalkScope scope)

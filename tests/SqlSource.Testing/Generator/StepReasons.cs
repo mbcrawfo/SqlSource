@@ -165,7 +165,8 @@ internal static class StepReasons
     private static bool Reaches(IncrementalGeneratorRunStep run, string step) =>
         run.Name == step || run.Inputs.Any(input => Reaches(input.Source, step));
 
-    // A method output is its hint name, its source and whether it uses the row buffer.
+    // The name of the file of a type's methods, from a value of MethodsInput, TypeMethods or MethodOutput, whose
+    // value is its hint name, its source and whether it uses the row buffer.
     private static string MethodsFileOf(object value) =>
         value switch
         {

@@ -206,7 +206,8 @@ public sealed class SynchronousRepositoryTests
             .ShouldBe([("GetUser", MethodSynchrony.Synchronous), ("GetUserAsync", MethodSynchrony.Asynchronous)]);
     }
 
-    // The four methods in part 2's order, each with its member of the interface.
+    // The four methods, the query's synchronous and asynchronous ones and then its collection methods in the same
+    // order, each with its member of the interface.
     [Fact]
     public void Run_MethodTypeBothCollectionMethod_WritesFourMethodsAndFourMembers()
     {
@@ -609,7 +610,8 @@ public sealed class SynchronousRepositoryTests
         run.Sources[MethodsFile].ShouldContain(" " + name + "()\n");
     }
 
-    // Every method's cancellation token would hide the parameter, whatever the method-type.
+    // The name cancellationToken, which every asynchronous method takes, is refused whatever the method-type, even
+    // under sync, where no method takes it.
     [Fact]
     public void Run_MethodTypeSyncSourceParameterNamedCancellationToken_ReportsSqlsrc036()
     {

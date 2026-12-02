@@ -39,7 +39,8 @@ public sealed class TransitivePackageAssembliesTests
     public void Of_SameNamesInAnotherOrder_AreEqual() =>
         TransitivePackageAssemblies.Of("B|A|C").ShouldBe(TransitivePackageAssemblies.Of("C|A|B|b"));
 
-    // Each of the four escapes the targets write is decoded, and %2523 is a name's own %23.
+    // Three of the four escapes the targets write are decoded, %3B, %7C in either case and %25, the fourth, %23, in
+    // Of_Entries_AreDecodedSortedAndDistinct; and %2523 is a name's own %23, decoded once.
     [Theory]
     [InlineData("A%3BB", "A;B")]
     [InlineData("A%7CB", "A|B")]

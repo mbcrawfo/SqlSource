@@ -4,7 +4,7 @@ namespace SqlSource.Settings;
 
 /// <summary>
 /// The generator parameters a level can name: switches, each on or off, and <see cref="Transaction" /> and
-/// <see cref="MethodType" />, which take one of several words.  Most switches are off by default;
+/// <see cref="MethodType" />, which take one of several words.  Half the switches are off by default;
 /// <see cref="TokenValidation" />, <see cref="TableModels" />, <see cref="ArrayPool" />, <see cref="ListPadding" /> and
 /// <see cref="OpenConnection" /> are on, and <see cref="GeneratorParameterList.Defaults" /> names them.
 /// </summary>

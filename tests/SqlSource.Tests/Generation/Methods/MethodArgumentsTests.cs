@@ -80,8 +80,7 @@ public sealed class MethodArgumentsTests
         MethodArguments.Of(method, []).TakesConnection.ShouldBeFalse();
     }
 
-    // A collection method takes the items in the place of the input, with the input's name, and no new name
-    // is reserved.
+    // A collection method takes the items in the place of the input, with the input's name.
     [Fact]
     public void Of_BatchMethod_TakesTheItemsAsParameters()
     {

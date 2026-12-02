@@ -49,8 +49,8 @@ public sealed class NodaTimeQueryTests(PostgresDatabases postgres)
 
     private static readonly Period Period2 = Period.FromDays(10);
 
-    // A value in every column, the ranges [a,b), the multiranges of two ranges, and two elements in every array, with a
-    // NULL element in interval[], the one array whose element type can hold null.
+    // A value in every column, the ranges [a,b), the multiranges of two ranges, and two values in every array, with a
+    // NULL element between the two of interval[], the one array whose element type can hold null.
     private static readonly InsertNodaValuesArgs EveryValue = new(
         Id: 101,
         TimestamptzValue: Instant1,

@@ -32,7 +32,7 @@ internal sealed record ReportFile(string Path, string Source, params ReportMutan
 internal sealed record ReportTestFile(string Path, params (string Id, string Name)[] Tests);
 
 // Writes a mutation report as Stryker writes one, for the tests of tools/MutationReport, with the lists of the tests
-// that cover and kill each mutant, which the readers skip.
+// that cover and kill each mutant, which KillMatrixReader reads and the other readers skip.
 internal static class Reports
 {
     private static readonly string[] CoveredBy = ["t1", "t2"];

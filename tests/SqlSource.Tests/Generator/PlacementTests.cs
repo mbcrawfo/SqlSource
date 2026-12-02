@@ -302,8 +302,8 @@ public sealed class PlacementTests
         methods.ShouldContain("        public static partial class Other\n");
     }
 
-    // Two methods of one name in two classes do not clash: the method of Get on the type, which async-method-suffix
-    // names GetAsync, and the method of GetAsync in the extension class.
+    // Two methods of one name in two classes do not clash: the method of Get on the type or in its class Sql, which
+    // async-method-suffix names GetAsync, and the method of GetAsync in the extension class.
     [Theory]
     [InlineData("class", "    partial class Sample\n    {\n")]
     [InlineData("nested-class", "        private static partial class Sql\n        {\n")]

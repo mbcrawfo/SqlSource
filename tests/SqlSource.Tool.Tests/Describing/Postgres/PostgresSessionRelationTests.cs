@@ -87,7 +87,8 @@ public sealed class PostgresSessionRelationTests
         AnswersOf(description).ShouldBe([NotNullCatalog, NotNullExpression]);
     }
 
-    // A "partitions" that fails is logged and never reported: the Append is read as a set operation.
+    // A "partitions" that fails is never reported (PostgresEventsRelationTests holds its event): the Append is read as
+    // a set operation.
     [Fact]
     public async Task DescribeAsync_PartitionsThatFails_ReadsTheAppendAsASetOperation()
     {

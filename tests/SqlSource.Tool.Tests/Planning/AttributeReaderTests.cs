@@ -53,7 +53,7 @@ public sealed class AttributeReaderTests : IDisposable
         return AttributeReader.Read(Manifest(langVersion, constants, Source), TestContext.Current.CancellationToken);
     }
 
-    // The file is written in Windows-1252, which is not UTF-8 once it holds a letter outside ASCII.
+    // The file is written in Latin-1, which is not UTF-8 once it holds a letter outside ASCII.
     private ProjectClaims ReadLatin1(string source)
     {
         _ = _folder.CreateFolder("App/Repo");

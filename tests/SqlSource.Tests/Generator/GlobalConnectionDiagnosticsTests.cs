@@ -12,8 +12,8 @@ using OutputKind = SqlSource.Settings.OutputKind;
 namespace SqlSource.Tests.Generator;
 
 // The marks of the project's global connections that can never give one, each reported once at its mark by the stage
-// that finds them, however many repositories there are, and none at all.  Each run is under postgres on Npgsql 10, at
-// Repository.
+// that finds them, however many repositories there are, and none at all.  Each run is at Repository, and each run with
+// a repository is under postgres on Npgsql 10.
 public sealed class GlobalConnectionDiagnosticsTests
 {
     private static readonly SqlFile UsersFile = new(

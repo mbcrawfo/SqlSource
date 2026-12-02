@@ -7,8 +7,8 @@ namespace SqlSource.Generation.Repositories;
 /// <summary>
 /// Decides which member gives a repository's methods their connection for each database its repository queries use,
 /// one member or a pair of which one returns a task, from the candidates of its <see cref="RepositoryShape" />, with
-/// <c>SQLSRC028</c> to <c>SQLSRC034</c> and <c>SQLSRC036</c> for what it cannot decide.  Every problem but
-/// <c>SQLSRC031</c> leaves the databases it is about without a connection.
+/// <c>SQLSRC028</c> to <c>SQLSRC034</c>, <c>SQLSRC036</c> and <c>SQLSRC039</c> for what it cannot decide.  Every
+/// problem but <c>SQLSRC031</c> leaves the databases it is about without a connection.
 /// </summary>
 internal static partial class ConnectionResolver
 {

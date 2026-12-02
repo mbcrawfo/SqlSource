@@ -659,7 +659,7 @@ public sealed class SettingsFileReaderTests
         ]);
     }
 
-    // The member moves and the level stays equal, so that a step that reads the level alone is not run again.
+    // The member moves and the level's library types stay equal, so that a step that reads them alone is not run again.
     [Fact]
     public void Read_LibraryTypesWithAMovedMember_LeavesTheLevelEqual()
     {

@@ -73,7 +73,7 @@ public static class Cli
     /// </summary>
     /// <param name="args">The command line, without the name of the program.</param>
     /// <returns>
-    /// <c>0</c> on success, <c>1</c> when an error was reported, a wrong command line included, and <c>2</c> when
+    /// <c>0</c> on success, <c>1</c> when an error was written, a wrong command line included, and <c>2</c> when
     /// <c>describe --check</c> found a difference, or <c>replay</c> an answer that is not the bundle's, and nothing
     /// failed.
     /// </returns>

@@ -8,8 +8,8 @@ namespace SqlSource.DatabaseTests.SqlServer;
 // fixtures are DescriberFixtures of the harness.
 internal static class RepositoryPaths
 {
-    // The end-to-end project's folder EndToEnd/: the folders of the databases "app" and "billing", and Queries/, from
-    // EndToEndEngine.
+    // The end-to-end project's folder EndToEnd/: the folders of the databases "app", "billing" and "user_clr", and
+    // Queries/, from EndToEndEngine.
     public static string EndToEnd => EndToEndEngine.SqlServer.Folder;
 
     public static string EndToEndProject { get; } =

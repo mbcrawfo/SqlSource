@@ -13,8 +13,9 @@ namespace SqlSource.Tests.Generator;
 
 // The methods that read and bind through converters, compiled against each driver the generator supports, as
 // MethodCompileTests compiles those without: a column and a parameter converted from and to a value type and a
-// reference type, nullable and not, in a query of each shape, on PostgreSQL arrays converted element by element, of
-// elements written nullable too, and as a whole, and on SqlClient a vector read and bound through one.
+// reference type, nullable and not, in a query of many, one, one-optional and rowcount, on PostgreSQL arrays converted
+// element by element, of elements written nullable too, and as a whole, and on SqlClient a vector read and bound
+// through one.
 // The compilation reports every warning wave, so the converted code compiles with no error and no warning in what is
 // generated.  Each run is at Methods.
 public sealed class ConverterCompileTests

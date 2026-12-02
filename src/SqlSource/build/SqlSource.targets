@@ -153,8 +153,8 @@
 
         The search is three targets.  SqlSourceListSettingsFiles lists the files and the project's folders,
         SqlSourceFindProjectLinks finds the links among the folders, once for each, and SqlSourceFindSettingsFiles,
-        which a build hooks and the others depend on, adds the files, once for each.  A path goes through a property
-        on its way into a property function, since metadata would be text inside it, cut short by a quote.
+        which a build hooks and which depends on the other two, adds the files, once for each.  A path goes through a
+        property on its way into a property function, since metadata would be text inside it, cut short by a quote.
 
         It runs in a target, and not where this file is imported, so that a .sql file that a target adds is searched
         above too.  In a build it runs just before CoreCompile, from SqlSource.AfterSdk.targets, after every target of

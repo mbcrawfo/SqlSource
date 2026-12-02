@@ -51,7 +51,8 @@ internal sealed class ReplayLines(IRunLog inner, TextWriter output, bool verbose
         output.WriteLine(Cli.LinePrefix + OneLine.Of(line.ToString()));
     }
 
-    // The name without the engine of a describer that the tool has, and a dot.
+    // Whether the event is a decision: its name, without the engine of a describer that the tool has and a dot, is
+    // one of Decisions.
     private static bool IsDecision(string name)
     {
         var bare = name;

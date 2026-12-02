@@ -142,7 +142,6 @@ public sealed class PostgresEventsTests
         Member(members, "durationMs").ShouldBe((LogValue)3L);
     }
 
-    // A spellings call that failed has its error in the place of the rows.
     [Fact]
     public void Spellings_ErrorOfTheServer_WritesItInThePlaceOfTheRows()
     {
@@ -177,7 +176,6 @@ public sealed class PostgresEventsTests
             );
     }
 
-    // A types call that failed has its error in the place of the rows.
     [Fact]
     public async Task DescribeAsync_TypesThatFails_WritesItsErrorInThePlaceOfTheRows()
     {

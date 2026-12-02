@@ -1120,7 +1120,7 @@ public sealed class SqlFileParserParameterTests
             .MethodErrors.ShouldBe([RefusedEmpty(TextSpans.Of(text, "@ids"), "@ids", place)]);
     }
 
-    // SQL Server takes the subquery in a windowed aggregate, and the one NULL of a list that no NOT reaches anywhere.
+    // SQL Server takes the subquery in a windowed aggregate.
     [Theory]
     [InlineData("SELECT SUM(CASE WHEN s NOT IN @ids THEN 1 END) OVER (PARTITION BY g) AS c FROM t")]
     [InlineData("SELECT SUM(x) OVER (PARTITION BY CASE WHEN s NOT IN @ids THEN 1 END) AS c FROM t")]
@@ -1129,6 +1129,8 @@ public sealed class SqlFileParserParameterTests
             .ShouldHaveSingleItem()
             .MethodErrors.ShouldBeEmpty();
 
+    // SQL Server takes the one NULL of a list that no NOT reaches anywhere, and the subquery outside an aggregate, a
+    // GROUP BY or an OUTPUT clause.
     [Theory]
     [InlineData("SELECT COUNT(IIF(id IN @ids, 1, NULL)) AS c FROM t")]
     [InlineData("SELECT COUNT(*) AS c FROM t GROUP BY CASE WHEN id IN @ids THEN 1 END")]

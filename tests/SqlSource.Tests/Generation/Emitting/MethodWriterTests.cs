@@ -291,9 +291,9 @@ public sealed class MethodWriterTests
         );
     }
 
-    // The same names as Run_TokenWithAnAwkwardName_Compiles of GeneratedSourceMethodTests, at the newest C#.  This is
-    // not in Generator/: that folder also compiles on Roslyn 4.14.0 and hands the compiler C# 12 at most, and a
-    // consumer on .NET 10 compiles the generated code as C# 14, where field and extension are contextual keywords.
+    // The names of Run_TokenWithAnAwkwardName_Compiles of GeneratedSourceMethodTests, and extension, at the newest C#.
+    // This is not in Generator/: that folder also compiles on Roslyn 4.14.0 and hands the compiler C# 12 at most, and
+    // a consumer on .NET 10 compiles the generated code as C# 14, where field and extension are contextual keywords.
     // The original theory stays there as the Roslyn floor's check.
     [Theory]
     [InlineData("span")]
@@ -408,9 +408,9 @@ public sealed class MethodWriterTests
         run.ShouldBeClean();
     }
 
-    // The same names as the token of a query's method under Methods, at the newest C#, as
-    // Run_TokenWithAnAwkwardNameInAQueryMethod_Compiles of GeneratedSourceMethodTests runs them at C# 12, under
-    // method-type=async and sync.
+    // The names of the token of a query's method under Methods that
+    // Run_TokenWithAnAwkwardNameInAQueryMethod_Compiles of GeneratedSourceMethodTests runs at C# 12, and extension, at
+    // the newest C#, under method-type=async and sync.
     [Theory]
     [InlineData("span")]
     [InlineData("state")]

@@ -31,7 +31,8 @@ internal static class JsonScenarios
         )
         """;
 
-    // A JSON null in every column but camel, whose converter refuses it.
+    // A JSON null in every column but camel, whose converter refuses it, and plain_meta, which stays a SQL NULL for
+    // GetPlainMeta's "a NULL" scenario.
     private const string InsertJsonNulls = """
         INSERT INTO dbo.json_values (
             id, element, document, node, obj, arr, settings_meta, header_meta, tags, marker_meta

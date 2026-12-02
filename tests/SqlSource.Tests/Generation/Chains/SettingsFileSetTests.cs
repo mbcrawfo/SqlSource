@@ -236,7 +236,7 @@ public sealed class SettingsFileSetTests
     [Fact]
     public void ChainOf_PathFarBelowItsNearestFile_AllocatesNothing()
     {
-        // The generator looks up the chain of every .sql file, and the nested class of every type, on each change.
+        // The generator looks up the chain of every .sql file, twice, on each change.
         const int Iterations = 20;
         const string Path = "app/Queries/One/Two/Three/Four/a.sql";
         var set = Set(

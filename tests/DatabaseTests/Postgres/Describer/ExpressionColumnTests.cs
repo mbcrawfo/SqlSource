@@ -4,9 +4,9 @@ using Xunit;
 namespace SqlSource.DatabaseTests.Postgres.Describer;
 
 // A column of no origin whose proof reads more of the plan than its own entry: an aggregate whose GROUP BY the WHERE
-// fixes, an uncorrelated subquery, a COALESCE over a FULL JOIN and a set operation's expression.  Each query tries to
-// make the walk answer not null for a column that holds NULL, and runs over rows with a NULL in every column that may
-// hold one.
+// fixes, an uncorrelated subquery, a COALESCE over a FULL JOIN, a set operation's expression, the total functions,
+// grouping sets, a VALUES statement and a window aggregate.  Each query tries to make the walk answer not null for a
+// column that holds NULL, and runs over rows with a NULL in every column that may hold one.
 [Collection(UsesPostgres.Name)]
 public sealed class ExpressionColumnTests(PostgresDatabases postgres)
 {

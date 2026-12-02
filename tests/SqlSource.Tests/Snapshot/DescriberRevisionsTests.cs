@@ -53,7 +53,8 @@ public sealed class DescriberRevisionsTests
     public void OfUnrevised_ToolVersionBeforeItOrUnreadable_IsZero(string toolVersion) =>
         DescriberRevisions.OfUnrevised(toolVersion).ShouldBe(0);
 
-    // The entries as the reader makes them: the revision of the tool that wrote one decides whether it is current.
+    // The entries as the reader makes them: the version of the tool that wrote one gives its revision, which decides
+    // whether it is current.
     [Theory]
     [InlineData("0.2.0", false)]
     [InlineData("0.2.1", true)]

@@ -16,19 +16,22 @@ namespace SqlSource.Tool.Describing.SqlServer;
 /// the connection's value from every string.  A member is added and never renamed.  Every event has the name of the
 /// query as its first member, <c>query</c>.  The event of a call has then the SQL the call sent as <c>sql</c> and the
 /// declarations it sent as <c>params</c>, or for <c>table</c>, whose text is the tool's, the <c>schema</c> and
-/// <c>table</c> it describes, and last <c>durationMs</c>.  A row is a map of every member of the record, named as the
-/// capture names it.  An error is the list of every error of the exception, in its order, each a map of <c>number</c>,
+/// <c>table</c> it describes, and last <c>durationMs</c>.  A row is a map of the members of its record, named as the
+/// capture names them, but a column row's <c>computedDefinition</c> and <c>isSparseColumnSet</c>, which no event
+/// writes (TD-0133).  An error is the list of every error of the exception, in its order, each a map of <c>number</c>,
 /// <c>class</c>, <c>state</c> and <c>message</c>; an error of the describer's own
 /// (<see cref="ConnectionErrors.Own" />), such as a connection found closed or a connection string it refuses, has 0
 /// for each number.  <c>open</c> has no event of its own: the run's <c>database.open</c> records what the session knows
 /// of its server, the four settings included.  A describe writes <c>declared</c> for each declared parameter, in the
 /// list's order, then <c>parameters</c>, then <c>probe</c> for each probe, one or two for each copy of a reused
-/// parameter whose copies' types differ, then <c>columns</c>; and for a statement with rows, <c>operands</c> when a
-/// proof of a column needs the server, then <c>column</c> for each column in order, then <c>table</c> when every
-/// column has an origin in one table, then <c>table-match</c>.  An event is written only when its call was made or its
-/// step was reached, so a describe that fails writes nothing after the step that failed.  When <c>parameters</c> fails
-/// with 11501, <c>columns</c> follows it, asked with the declarations alone, and nothing after.  When <c>columns</c>
-/// refuses a query with no parameter with syntax errors alone, <c>batch</c> follows it, and nothing after.
+/// parameter whose copies' types differ, then <c>columns</c>; and for a statement with rows, <c>operands</c> for each
+/// call the proofs of the columns make, then <c>origins</c> when a column of a CLR type answered not null is read from
+/// a view or an inline function, then <c>table</c> for each table of <c>ColumnProofs.ProofTables</c>, then
+/// <c>column</c> for each column in order, then <c>table</c> when every column has an origin in one table the proofs
+/// did not ask for, then <c>table-match</c>.  An event is written only when its call was made or its step was reached,
+/// so a describe that fails writes nothing after the step that failed.  When <c>parameters</c> fails with 11501,
+/// <c>columns</c> follows it, asked with the declarations alone, and nothing after.  When <c>columns</c> refuses a
+/// query with no parameter with syntax errors alone, <c>batch</c> follows it, and nothing after.
 /// </remarks>
 internal static class SqlServerEvents
 {

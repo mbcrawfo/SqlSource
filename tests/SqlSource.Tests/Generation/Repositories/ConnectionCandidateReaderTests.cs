@@ -629,7 +629,8 @@ public sealed class ConnectionCandidateReaderTests
         shape.Candidates.Count.ShouldBe(isCandidate ? 1 : 0);
     }
 
-    // The build writes no call of a destructor or a generic method, so no overload takes one: each is still reported.
+    // The build writes no call of a destructor, a generic method or a method that takes an argument other than a token,
+    // so no overload takes one: each is still reported.
     [Theory]
     [InlineData("~RepositoryBase() { }", "private int Finalize(int retries = 3) => retries;")]
     [InlineData("protected NpgsqlConnection Open<T>() => null!;", "private int Open(int retries = 3) => retries;")]

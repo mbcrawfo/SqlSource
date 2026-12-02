@@ -216,7 +216,7 @@ public sealed class WalkTests(PostgresDatabases postgres)
             NullableOuterJoin,
         ]);
 
-    // The tool leaves the database as it found it: no statement, and the settings as "open" read them.
+    // The tool leaves the database as it found it: no statement, and plan_cache_mode as "open" read it.
     [Fact]
     public async Task DescribeAsync_GatedQuery_LeavesNoStatementAndThePlanCacheModeAsOpenReadIt()
     {

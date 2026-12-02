@@ -6,8 +6,9 @@ using static SqlSource.DatabaseTests.Postgres.SyncAsync.Scenarios.Calls;
 
 namespace SqlSource.DatabaseTests.Postgres.SyncAsync.Scenarios;
 
-// Queries/Locations.sql: the query in each place its markers put a method, the private one among them, each with an
-// id that names no account.
+// Queries/Locations.sql: the query in each place its markers put a method, the private one among them, open and closed
+// with an account's id, and closed with an id that names no account, which the connection's method also runs in a
+// transaction.
 internal static class LocationsScenarios
 {
     private static readonly (Type Host, string Method)[] Places =

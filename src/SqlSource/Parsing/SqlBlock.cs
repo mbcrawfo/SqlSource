@@ -75,9 +75,9 @@ internal sealed record SqlBlock(
     public TextSpan? VisibilityMarker { get; init; }
 
     /// <summary>
-    /// The names the query's SQL declares as local variables, as written, without their prefix, in order, which are
-    /// none of its <see cref="Parameters" />.  A name may be here twice.  Empty when the dialect has none or the query
-    /// declares none.
+    /// The names the query's SQL declares as local variables, then those its <c>-- variable:</c> markers give, as
+    /// written, without their prefix, in order, which are none of its <see cref="Parameters" />.  A name may be here
+    /// twice.  Empty when the query has none.
     /// </summary>
     public EquatableArray<string> DeclaredVariables { get; init; }
 

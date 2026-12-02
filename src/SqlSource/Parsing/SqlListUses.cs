@@ -71,7 +71,8 @@ internal static partial class SqlListUses
         // A quoted region.
         Quoted,
 
-        // Anything else that is not white space: a quoted region, or a character that is not a name character.
+        // Anything else that is not white space: one character that is neither a name character, an operator
+        // character nor one of the above, such as "." or ";".
         Other,
     }
 

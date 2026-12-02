@@ -71,7 +71,7 @@ public sealed partial class DiagnosticsDocumentTests
 
     // Under its title each section says what reports its error: the build reports the generator's descriptors, the
     // tool its own, and a "both" line is right for either, since the tool reports some of the generator's and the build
-    // two of the tool's.  Which of the 28 sections say "both" is the reviewer's to check, not this test's.
+    // two of the tool's.  Which sections say "both" is the reviewer's to check, not this test's.
     [Fact]
     public void Document_EachSection_SaysWhoReportsIt()
     {

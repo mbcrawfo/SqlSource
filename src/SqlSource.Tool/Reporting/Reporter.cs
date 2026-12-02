@@ -34,7 +34,8 @@ namespace SqlSource.Tool.Reporting;
 /// An error may be <see cref="ReportWithoutWriting">reported without being written</see>, as the build's run does for
 /// an error that the compiler reports too: it has every effect of an error but its line, so the run deletes nothing
 /// after it, and the exit code does not count it, since a build reads a non-zero exit code with no error line as a
-/// tool that failed.  <c>diagnose</c> reports so an error of the plan at another <c>.sql</c> file than its query's.
+/// tool that failed.  <c>diagnose</c> reports so an error of the plan at another <c>.sql</c> file than its query's,
+/// and a describer's refusal, which its bundle holds.
 /// </para>
 /// </remarks>
 /// <param name="error">Where the errors are written.</param>
@@ -98,8 +99,8 @@ internal sealed class Reporter(TextWriter error, RunTrace? trace = null, bool on
     }
 
     /// <summary>
-    /// What the run says of itself beside its errors.  <c>Cli</c> makes the reporter of a <c>describe</c> that runs
-    /// with the run's, which has its log when there is one.  A reporter that was given none says nothing.
+    /// What the run says of itself beside its errors.  <c>Cli</c> makes the reporter of a command that runs with the
+    /// run's, which has its log when there is one.  A reporter that was given none says nothing.
     /// </summary>
     public RunTrace Trace { get; } = trace ?? new RunTrace(NullRunLog.Instance);
 
@@ -107,7 +108,8 @@ internal sealed class Reporter(TextWriter error, RunTrace? trace = null, bool on
 
     /// <summary>
     /// Reports an error that is not written: it is counted and logged as any is, and its line is left out because
-    /// another reports it, as the compiler does an error of the generator's own that the run found in the same file.
+    /// something else holds it: the compiler, for an error of the generator's own that the run found in the same file,
+    /// or <c>diagnose</c>'s bundle.
     /// </summary>
     public void ReportWithoutWriting(ToolDiagnostic diagnostic) => Report(diagnostic, write: false);
 

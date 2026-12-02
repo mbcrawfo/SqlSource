@@ -129,7 +129,8 @@ public sealed class PollingFolderWatcherTests
         scene.Seen.ShouldBe([Created(path)]);
     }
 
-    // The assets file below a bin or .git folder of obj is passed over, as WatchSet ignores it.
+    // The assets file below a bin or .git folder of obj, or below an obj folder of bin, is passed over, as WatchSet
+    // ignores it.
     [Theory]
     [InlineData("src/App/obj/bin/project.assets.json")]
     [InlineData("src/App/obj/.git/project.assets.json")]
@@ -188,7 +189,9 @@ public sealed class PollingFolderWatcherTests
         scene.Seen.ShouldBe([Deleted(queries)]);
     }
 
-    // A folder of any name: artifacts, watched alone above an assets folder artifacts/obj/App, sees obj deleted.
+    // A watch of the folder alone raises a folder of any name made in it, bin, obj and .git among them, so that
+    // artifacts, watched alone above an assets folder artifacts/obj/App, sees obj come and go.  This test checks only
+    // that the folder's creation is raised.
     [Theory]
     [InlineData("bin")]
     [InlineData("obj")]

@@ -228,7 +228,7 @@ public sealed class PostgresSessionPlanTests
         (string? Plan, string? Error, PostgresRelationName[]? Relations)
     > PlansThatCannotBeUsedRows = new(StringComparer.Ordinal)
     {
-        // The server gave no plan: the error is logged and never reported.
+        // The server gave no plan: the error is never reported (PostgresEventsPlanTests holds its event).
         { "no-plan-and-an-error", (null, "canceling statement due to statement timeout", null) },
         // The text is no plan.
         { "text-that-is-no-json", ("not json", null, null) },

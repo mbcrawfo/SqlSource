@@ -176,7 +176,8 @@ public sealed class StreamingQueryTests(SqlServerDatabases sqlServer)
     }
 
     // The connection is opened by the first MoveNextAsync and not by GetAsyncEnumerator, so an enumerator that is
-    // disposed before it has moved has opened nothing and has nothing to close.
+    // disposed before it has moved leaves the closed connection closed.  The test reads the state after the disposal
+    // alone, which an open followed by a close would leave the same.
     [Fact]
     public async Task StreamAccounts_DisposedBeforeTheFirstRow_OpensNothing()
     {

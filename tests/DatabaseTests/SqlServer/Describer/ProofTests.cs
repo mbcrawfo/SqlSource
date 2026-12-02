@@ -1171,9 +1171,9 @@ public sealed class ProofTests(SqlServerDatabases sqlServer)
     // SUM of two ints over one group and an int's arithmetic that overflow are NULL, and so are COALESCE, GREATEST
     // and LEAST whose one argument that is not NULL overflows the conversion to their type, a date function whose
     // operand overflows the conversion to a date, LAG whose default overflows its value's type, and a CASE that
-    // replaces a NULL with a value that overflows the column's type; with ANSI_WARNINGS on, whatever ARITHABORT says,
-    // and as SqlClient connects, each is an error.  The settings are made on a connection of the test's own, outside
-    // the pool, so that no other test reads them.
+    // replaces a NULL with a value that overflows the column's type; with ANSI_WARNINGS on and ARITHABORT off, and as
+    // SqlClient connects, each is an error.  The settings are made on a connection of the test's own, outside the
+    // pool, so that no other test reads them.
     [Theory]
     [InlineData(0, "SELECT CAST(300 AS tinyint)", 220)]
     [InlineData(0, "SELECT SUM(x) FROM (VALUES (1, 2147483647), (1, 2147483647)) AS v (g, x) GROUP BY g", 8115)]
@@ -1278,11 +1278,12 @@ public sealed class ProofTests(SqlServerDatabases sqlServer)
             },
         };
 
-    // The cases of the review, each NULL in some row that the statement changes: a SET that writes the filtered
-    // column, by any spelling, trailing spaces too; a target that is a view, a CTE or a derived table whose x is the
-    // table's b under another name; a filter on another source's column of the same name; a pseudo-table inside an
-    // expression; a MERGE, whose inserted is NULL in a row it deletes; and an assignment of a sparse column set,
-    // which writes every sparse column its XML leaves out, s1 among them, though no assignment names s1.
+    // The statements that try to break a proof of an OUTPUT column, each NULL in some row that the statement changes: a
+    // SET that writes the filtered column, by any spelling, trailing spaces too; a target that is a view, a CTE or a
+    // derived table whose x is the table's b under another name; a filter on another source's column of the same name;
+    // a pseudo-table inside an expression; a MERGE, whose inserted is NULL in a row it deletes; and an assignment of a
+    // sparse column set, which writes every sparse column its XML leaves out, s1 among them, though no assignment names
+    // s1.
     public static TheoryData<string> BreakingOutputs =>
         [
             "UPDATE dbo.proof_sparse SET cs = '<s2>1</s2>' OUTPUT inserted.s1 WHERE s1 IS NOT NULL",
@@ -1342,7 +1343,7 @@ public sealed class ProofTests(SqlServerDatabases sqlServer)
             (await OutputRowsAsync(sql)).Nulls.ShouldBeGreaterThan(0, sql);
         });
 
-    // Cases of the review that no row can show NULL, so the describe alone is held: a target named by its table and
+    // Statements with OUTPUT that no row can show NULL, so the describe alone is held: a target named by its table and
     // not by the alias of the FROM, which this server binds to the alias's rows, though the reader cannot tell it from
     // another instance of the table, and a SET that adds to the filtered column, whose rows the filter keeps from NULL.
     [Theory]

@@ -11,9 +11,9 @@ using Xunit;
 
 namespace SqlSource.Tool.Tests.Watching;
 
-// The one test that starts the real FileSystemWatcher.  macOS and Linux raise different kinds for the same write, and
-// macOS may name the folder through /private, so it looks for the file by its name under the folder and accepts any
-// kind but Deleted.
+// The one test of this project that starts the real FileSystemWatcher.  macOS and Linux raise different kinds for the
+// same write, and macOS may name the folder through /private, so it looks for the file by its name under the folder and
+// accepts any kind but Deleted.
 public sealed class SystemFolderWatcherTests
 {
     [Fact]

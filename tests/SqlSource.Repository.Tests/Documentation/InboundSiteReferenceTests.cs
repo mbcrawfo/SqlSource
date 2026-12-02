@@ -13,7 +13,7 @@ namespace SqlSource.Repository.Tests.Documentation;
 // that names no page, or an anchor that is not on the page, in any text file that git tracks but `docs/superpowers/`
 // and `docs/research/` (whose files record intent or findings of a date and are not kept current) and the user
 // documents (`UserDocsLinksTests` follows those).
-// It does not read the tracked files of `.claude/`, nor those of any dot folder but `.github`: the brief decided so.
+// It does not read the tracked files of `.claude/`, nor those of any dot folder but `.github`.
 // A path is compared with its exact case, as GitHub and a Linux build do, though the disk may ignore it.
 // A reference that names nothing is a broken reference: mend it.  Never add an exception to pass.
 // The exceptions are these four and no other:
@@ -103,8 +103,9 @@ public sealed partial class InboundSiteReferenceTests
             .Select(found => $"{found.File}:{found.Line}: {found.Reference}: {found.Problem}")
             .ShouldBeEmpty();
 
-    // Fails when the scan finds no reference to `site/diagnostics.md`, in each form, or when an exception no longer
-    // matches a string of its file: a scan that finds nothing would pass, and an exception must not outlive its string.
+    // Fails when the scan finds no reference to `site/diagnostics.md` written from the root, or none to its page on the
+    // published site, or when an exception no longer matches a string of its file: a scan that finds nothing would
+    // pass, and an exception must not outlive its string.
     [Fact]
     public void References_OfTheRepository_AreFound()
     {

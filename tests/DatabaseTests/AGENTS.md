@@ -19,11 +19,12 @@
 
 - **Format a query with `./format.sh sql`, or `tools/sqlfluff.sh -- fix <path>`, before `tools/describe-end-to-end.sh` describes it**, since formatting changes its hash and makes a sidecar described before it stale.
 - **SQL that a test exists for keeps its form**: a sqlfluff finding on it gets `-- noqa: <rule>` with the reason on the line above, or the rule goes in `exclude_rules` of the root `.sqlfluff` when test SQL breaks it widely.  A project that edits a query by its text is in `.sqlfluffignore`.
+- **Moving or renaming a `.sql` file writes the templater's corpus again**, which holds a case at each `.sql` file's path: run `TemplatingCorpusTests` of `tests/SqlSource.Tests` with `SQLSOURCE_UPDATE_TEMPLATER_CORPUS=1`, and change the links of `Postgres.Npgsql8`, `SqlServer.SqlClient61` and `QueryMethodAllocation` that name the file, in the same change ([the corpus](../README.md#the-templaters-corpus)).
 
 ## References
 
 - **`Postgres.Npgsql8` and `SqlServer.SqlClient61` reference `src/SqlSource`, `tests/SqlSource.Repository` and `TestHarness` alone**, since they pin the oldest supported driver: a reference to the tool, to `tests/SqlSource.Tool.Testing` or to the engine's describer project is a package downgrade.
-- **`TestHarness` references `src/SqlSource`, `tests/SqlSource.Repository` and `tests/SqlSource.Testing` alone**, with no driver, no Dapper and nothing of the tool, so every project here, the driver-floor ones included, references it; a helper that needs a driver stays in the project.
+- **`TestHarness` references `src/SqlSource`, `tests/SqlSource.Repository` and `tests/SqlSource.Testing` alone**, with no driver, no Dapper and nothing of the tool, so every project here but `SqlServer.ClrType`, the driver-floor ones included, references it; a helper that needs a driver stays in the project.
 - **`SqlServer.ClrType` references nothing of the repository, and only `SqlServer` references it**, both its net10.0 build and its net48 build, which `SqlServer.csproj` embeds as `ServerClrType.dll`, since SQL Server loads only .NET Framework's assemblies.
 - **`Postgres` and `SqlServer` reference `tests/SqlSource.Tool.Testing` too**, for the describer, fixture and realistic-corpus helpers, and are the two projects the tool's fixtures and corpora are recorded through.
 - **`QueryMethodAllocation` references `src/SqlSource`, `TestHarness`, the current Npgsql and Microsoft.Data.SqlClient, and NodaTime**, and nothing of the tool, and links its queries from the two describer projects.

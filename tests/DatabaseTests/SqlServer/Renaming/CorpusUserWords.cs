@@ -13,7 +13,6 @@ namespace SqlSource.DatabaseTests.SqlServer.Renaming;
 // SQL Server defines is the engine's, and is in SqlServerVocabulary or in EngineRowNames.
 internal static class CorpusUserWords
 {
-    // The user's words in their natural spelling, sorted.
     private static readonly string[] Spelled =
     [
         "a",

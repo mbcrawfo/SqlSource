@@ -9,10 +9,6 @@ namespace SqlSource.DatabaseTests.SqlServer.SyncAsync;
 // reason, in the order they are applied.
 internal static class KnownDifferences
 {
-    // site/reference/connection-methods.md, "Give the method the transaction": SqlClient refuses a command on a
-    // connection with a pending transaction that the command was not given, from both methods, and names the call that
-    // refused it, so the asynchronous method's message says BeginExecuteReader where the synchronous one's says
-    // ExecuteReader, or ExecuteScalar, since SqlClient runs ExecuteScalarAsync through BeginExecuteReader.
     public static KnownDifference SqlClientPendingTransactionMessage { get; } =
         new(
             nameof(SqlClientPendingTransactionMessage),

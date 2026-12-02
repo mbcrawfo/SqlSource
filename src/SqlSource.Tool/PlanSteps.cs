@@ -245,7 +245,8 @@ internal static class PlanSteps
     /// and <c>diagnose</c> read it here.
     /// </summary>
     /// <param name="usage">
-    /// The command line, whose <c>--env-file</c> <see cref="DescribeCommand.CheckUsage" /> has held to a path.
+    /// The command line, whose <c>--env-file</c> <see cref="DescribeCommand.CheckUsage" />, or <c>diagnose</c>'s own,
+    /// has held to a path.
     /// </param>
     /// <param name="unitFolder">The folder of the run's unit.</param>
     /// <param name="host">The working folder, which a relative path is from.</param>

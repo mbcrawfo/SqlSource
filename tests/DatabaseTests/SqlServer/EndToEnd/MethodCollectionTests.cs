@@ -9,9 +9,9 @@ using Xunit;
 namespace SqlSource.DatabaseTests.SqlServer.EndToEnd;
 
 // Each of the ten collection types of a many query, set by the project's settings file, the file header of each of two
-// files and a query's marker, the last on the copies of ListCollectedAccounts in Claimed.sql, run through the methods
-// of the classes of CollectionQueries.cs on the seed of "app".  Each test reads the type the method returns, the
-// collection that holds the rows, and the rows.
+// files, and a query's marker on the copies of ListCollectedAccounts in Claimed.sql and on two queries of
+// ByMarkers.sql, run through the methods of the classes of CollectionQueries.cs on the seed of "app".  Each test reads
+// the type the method returns, the collection that holds the rows, and the rows.
 [Collection(UsesSqlServer.Name)]
 public sealed class MethodCollectionTests(SqlServerDatabases sqlServer)
 {

@@ -217,7 +217,7 @@ public sealed class TestSlicesTests
     [InlineData(5000)]
     public void Cut_AnyTree_PutsEveryFileInExactlyOneSliceWithinTheLimit(int limit)
     {
-        // Forty-two files at three depths, of 7 to 620 lines, some of them halves of a partial class.
+        // Forty-two files at three depths, of 13 to 448 lines, five of them parts of one partial class.
         string[] folders = ["", "A/", "A/X/", "A/Y/", "B/", "B/X/", "C/"];
         var files = Enumerable
             .Range(0, 42)

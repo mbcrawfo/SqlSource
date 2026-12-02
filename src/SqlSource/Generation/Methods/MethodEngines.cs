@@ -3,7 +3,8 @@ using System;
 namespace SqlSource.Generation.Methods;
 
 /// <summary>
-/// The engines that a type has a query of whose output is <c>Methods</c>, which need their driver (<c>SQLSRC273</c>).
+/// The engines that a type has a query of whose output has a method, <c>Methods</c> or <c>Repository</c>, which need
+/// their driver (<c>SQLSRC273</c>).
 /// </summary>
 [Flags]
 internal enum MethodEngines

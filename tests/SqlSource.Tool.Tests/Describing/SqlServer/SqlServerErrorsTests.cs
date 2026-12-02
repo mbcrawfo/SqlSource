@@ -69,7 +69,7 @@ public sealed class SqlServerErrorsTests
         failure.Arguments.ShouldBe(["@p", Query]);
     }
 
-    // "@pp" holds "@p" and is not it: a name counts only as a whole token.
+    // "@pp" is no parameter of the list, so the error names the first undeclared parameter.
     [Fact]
     public void Parameters_MessageNamesNoParameterOfTheList_NamesTheFirstUndeclared()
     {

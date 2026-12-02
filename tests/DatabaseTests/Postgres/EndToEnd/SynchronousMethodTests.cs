@@ -246,9 +246,9 @@ public sealed class SynchronousMethodTests(PostgresDatabases postgres)
         XminOf(connection, null, 1).ShouldBe(before);
     }
 
-    // Both updates wait on the row's lock, which outlasts the test, and Npgsql cancels each command when its timeout
-    // passes: the synchronous method throws what the asynchronous one does, with the same inner exception and SQL
-    // state.  The source has no command timeout of its own, so only the call's ends the wait.  The synchronous call
+    // Both updates wait on the row's lock, which is held until the test ends, and Npgsql cancels each command when its
+    // timeout passes: the synchronous method throws what the asynchronous one does, with the same inner exception and
+    // SQL state.  The source has no command timeout of its own, so only the call's ends the wait.  The synchronous call
     // runs on the thread pool, so that the test's wait for it has a limit.  The connections are disposed after the
     // lock, so that a call that outlasts the wait ends before its connection does.
     [Fact]

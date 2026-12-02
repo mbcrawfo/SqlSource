@@ -8,12 +8,13 @@ namespace SqlSource.DatabaseTests.Postgres.Describer;
 // alone, made by SQL that can be run again, and is never dropped beyond what its own text replaces: the container is
 // thrown away, and the fixtures are recorded in one of their own.  So a class that runs it first makes the same object
 // as any other would.  An object that changes what another test sees while it exists, public."numeric", the schema
-// "user", the schema shadow of ShadowCount and ShadowOperators, the aggregate pg_catalog.count(text) of CatalogCount,
-// the operator pg_catalog.* of CatalogOperator, the schema zz of OperatorsAfterTheCatalog, the schema
-// shadowing_operators of ShadowingOperators, the schema shadowing_equals of ShadowingEquals, the schema null_equals of
-// NullEquals, describer_canary,
-// command_widgets, the schemas command_old and command_new, error_path_widgets, session_gone and transaction_kept, is
-// made by its test and dropped in a finally.
+// "user", the schema shadow of ShadowCount, ShadowOperators and ShadowPrefixOperators, the aggregate
+// pg_catalog.count(text) of CatalogCount, the operator pg_catalog.* of CatalogOperator, the schema zz of
+// OperatorsAfterTheCatalog, the schema shadowing_operators of ShadowingOperators, the schema shadowing_equals of
+// ShadowingEquals and the schema null_equals of NullEquals, is made by its test and dropped in a finally, and so are
+// the schemas pruning, scan_columns and written of Pruning, ScanColumns and Written, describer_canary, command_widgets,
+// the schemas command_old and command_new, error_path_widgets, session_gone, transaction_kept, walk_old_view and
+// public.td_ordered.
 internal static class ScratchSchema
 {
     /// <summary>
@@ -124,9 +125,10 @@ internal static class ScratchSchema
         """;
 
     /// <summary>
-    /// Drops the schema <c>shadow</c> with what <see cref="ShadowCount" /> and <see cref="ShadowOperators" /> made in
-    /// it.  Every test that runs either runs this in a finally: while <c>shadow</c> holds a <c>count</c> or a
-    /// <c>*</c>, the describer reads no <c>count(x)</c> and no range intersection of any other test.
+    /// Drops the schema <c>shadow</c> with what <see cref="ShadowCount" />, <see cref="ShadowOperators" /> and
+    /// <see cref="ShadowPrefixOperators" /> made in it.  Every test that runs any of them runs this in a finally: while
+    /// <c>shadow</c> holds a <c>count</c> or a <c>*</c>, the describer reads no <c>count(x)</c> and no range
+    /// intersection of any other test.
     /// </summary>
     public const string DropShadow = "DROP SCHEMA IF EXISTS shadow CASCADE";
 
@@ -529,7 +531,7 @@ internal static class ScratchSchema
     /// <summary>
     /// <c>fp_parted</c>, partitioned by <c>kind</c>, whose columns are NOT NULL, into <c>fp_parted_1</c>, empty, and
     /// the foreign partition <c>fp_parted_2</c> over <c>fp_remote</c>, whose one row, of id 1, holds <c>NULL</c> in
-    /// <c>v</c>.
+    /// <c>v</c>.  Made by ColumnTests and ShadowingOperatorsCallTests.
     /// </summary>
     public static string ForeignPartitions(NpgsqlConnectionStringBuilder connection) =>
         $$"""
@@ -558,7 +560,8 @@ internal static class ScratchSchema
 
     /// <summary>
     /// <c>ir_target</c>, whose <c>id</c> is NOT NULL, with a DO INSTEAD rule on INSERT that writes <c>NULL</c> into
-    /// the id of <c>ir_other</c> and returns that row.  Both are empty: a test that inserts rolls back.
+    /// the id of <c>ir_other</c> and returns that row.  Both are empty: a test that inserts rolls back.  Made by
+    /// ColumnTests and ShadowingOperatorsCallTests.
     /// </summary>
     public const string InsteadRule = """
         CREATE TABLE IF NOT EXISTS ir_target (id integer NOT NULL, x integer);
@@ -673,7 +676,8 @@ internal static class ScratchSchema
     /// enum <c>user_clash</c>, made after the enum <c>_user_clash</c> took the name its array would have, and the enum
     /// <c>user_later</c>, made before the enum <c>_user_later</c>, which takes its array's name and makes the server
     /// rename that array: the server names each array otherwise.  And <c>user_types</c>, an empty table with a column
-    /// of each and of an array of each.  Made by ColumnTests and NpgsqlCheckTests.
+    /// of the range, of its multirange, of its domain and of an array of it, and a column of an array of each of the
+    /// others but <c>_user_clash</c> and <c>_user_later</c>.  Made by ColumnTests and NpgsqlCheckTests.
     /// </summary>
     public const string UserTypes = """
         DO $do$

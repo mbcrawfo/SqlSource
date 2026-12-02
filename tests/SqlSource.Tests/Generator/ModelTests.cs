@@ -17,8 +17,9 @@ using OutputKind = SqlSource.Settings.OutputKind;
 namespace SqlSource.Tests.Generator;
 
 // The models of each type that claims a query: which a query has, their names, namespace, accessibility, shape, order
-// and documentation, as the files the generator adds show them.  Each run is at Models under postgres on Npgsql 10,
-// with an entry written for each query's current hash, and every model must compile without a warning.
+// and documentation, as the files the generator adds show them.  Each run is at Models under postgres on Npgsql 10
+// unless it says otherwise, with an entry written for each query's current hash, and every model must compile without
+// a warning.
 public sealed class ModelTests
 {
     private const string OtherPath = "/app/Repo/Other.sql";

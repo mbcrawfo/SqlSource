@@ -2,7 +2,7 @@
 
 Problems that were identified and not resolved, and intentional choices known to be sub-optimal.  Each active item is fully documented in its own file, linked from the ID column.  When an item is resolved, its row is removed and its file deleted in the same PR as the fix.
 
-Next id: `TD-0132`
+Next id: `TD-0139`
 
 ## Active items
 
@@ -43,6 +43,13 @@ Next id: `TD-0132`
 | [TD-0128](TD-0128-describer-revision-guard-sees-only-the-fixtures.md) | Open | 2026-11-29 | Low | The describer revision guard fingerprints only the fixture cases, so a describer change that no case shows passes it and leaves an old entry current |
 | [TD-0130](TD-0130-report-commands-cannot-see-a-lost-coverage-capture.md) | Open | 2026-12-01 | Low | `compare`, `condense` and `kills` of `tools/MutationReport` take the report of a mutation run that lost a capture of coverage for a good one, when 6% of its tested mutants or fewer crashed the test host |
 | [TD-0131](TD-0131-two-mutation-runs-of-one-tree-disagree.md) | Open | 2026-12-02 | Medium | Two mutation runs of one tree report different kills: Stryker tests a worker's mutants in one test host, so state a type builds once is built under whichever mutant is active and stays for the mutants after it; and mutants whose tests outlast their allowance, recurse without end or read memory left unfilled end differently from run to run |
+| [TD-0132](TD-0132-duplicated-and-oversized-code-in-src.md) | Open | 2026-12-02 | Medium | `src/` copies constants, version helpers, describe requests, converter builders, run-unit extensions and JSON options in several places, keeps two over-long members and two dead ones, and compares `.env` paths with a comparer of its own |
+| [TD-0133](TD-0133-sql-server-column-event-leaves-out-two-members.md) | Open | 2026-12-02 | Low | The SQL Server describer's events log a column row without its `ComputedDefinition` and `IsSparseColumnSet` |
+| [TD-0134](TD-0134-generated-summary-of-a-rolled-back-transaction-leaves-out-a-database-error.md) | Open | 2026-12-02 | Low | The generated summary of `TransactionRolledBackException` leaves out that a database error can roll the transaction back |
+| [TD-0135](TD-0135-duplicated-test-code-and-tests-that-check-less-than-they-said.md) | Open | 2026-12-02 | Low | Test helpers and arrangements are copied across classes and projects, some conventions differ, and 45 tests check less than their comment said |
+| [TD-0136](TD-0136-a-generator-test-changes-the-environment-outside-a-serial-collection.md) | Open | 2026-12-02 | Low | A test of `SqlSource.Tests` sets an environment variable of the test process outside a collection that runs alone |
+| [TD-0137](TD-0137-a-relative-root-is-absolute-on-windows-ci.md) | Open | 2026-12-02 | Low | The test of a relative root of `Condenser` passes an absolute path on Windows CI, where the working and temporary folders are on different drives |
+| [TD-0138](TD-0138-allocation-tests-compare-against-sql-the-generator-no-longer-sends.md) | Open | 2026-12-02 | Medium | 8 of the 10 hand-written SQL constants of the allocation tests differ from the text the generated methods send |
 
 ## Columns
 

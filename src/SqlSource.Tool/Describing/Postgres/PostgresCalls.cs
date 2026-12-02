@@ -69,7 +69,8 @@ internal sealed record PostgresPrepareAnswer(IReadOnlyList<long>? ParameterTypes
 /// <summary>The request of <c>deallocate</c>: the statement to free.</summary>
 internal sealed record PostgresDeallocateRequest(string Statement);
 
-/// <summary>Null when the statement was freed.  An error here is logged and never reported.</summary>
+/// <summary>The answer of <c>deallocate</c>.  An error here is logged and never reported.</summary>
+/// <param name="Error">What the server said, or null when the statement was freed.</param>
 internal sealed record PostgresDeallocateAnswer(PostgresServerError? Error);
 
 /// <summary>The request of <c>types</c>.</summary>

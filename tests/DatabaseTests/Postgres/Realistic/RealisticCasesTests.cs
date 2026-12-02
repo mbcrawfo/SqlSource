@@ -11,7 +11,8 @@ public sealed class RealisticCasesTests
     private const string KnownCase = "aggregate-cte-left-joined";
 
     // The cases of the corpus, by the names of their folders alone, so that a case.json that is wrong fails the rows
-    // of its own case.  Every theory over the corpus takes them.
+    // of its own case.  Every theory over the corpus takes them but RealisticRenamingTests', which builds the same
+    // rows.
     public static TheoryData<string> Cases => [with(RealisticCases.Corpus.Names)];
 
     [Fact]

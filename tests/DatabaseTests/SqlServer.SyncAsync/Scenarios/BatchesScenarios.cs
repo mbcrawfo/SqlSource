@@ -11,11 +11,11 @@ namespace SqlSource.DatabaseTests.SqlServer.SyncAsync.Scenarios;
 // on a copy of the seed and the reads on the seed.  An insert is given SqlServerDatabases.BatchNotes by its token,
 // which has no identity, so that it writes the id it is given.  A collection method runs with no items, with one full
 // chunk, with a second chunk of one item, with a failure in its second chunk, and in the caller's transaction; an
-// insert's failure is item 1,500 repeating the first item's id, and a read's, which no input can make fail on the
-// server, a null item.  Each transaction copy also fails under XACT_ABORT ON, on a session of its own, which rolls back
-// the transaction on the server, and the copies at an isolation level record the session's level after the call.  The
-// errors of the queries that return other result sets, a conversion that ends the batch, a later error that rolls
-// back the caller's transaction, and a completed transaction are run as the end-to-end tests run them.  The
+// insert's failure is its 1,500th item, at index 1,499, repeating the first item's id, and a read's, which no input can
+// make fail on the server, a null item.  Each transaction copy also fails under XACT_ABORT ON, on a session of its own,
+// which rolls back the transaction on the server, and the copies at an isolation level record the session's level after
+// the call.  The errors of the queries that return other result sets, a conversion that ends the batch, a later error
+// that rolls back the caller's transaction, and a completed transaction are run as the end-to-end tests run them.  The
 // repository's methods are BatchQueries' own, on the connection the scenario gives, and take no transaction.
 internal static class BatchesScenarios
 {
@@ -687,7 +687,8 @@ internal static class BatchesScenarios
         return items;
     }
 
-    // Notes whose last, item 1,500, in the second chunk, repeats the first's id, which the primary key refuses.
+    // Notes whose last, the 1,500th at index 1,499, in the second chunk, repeats the first's id, which the primary key
+    // refuses.
     private static NoteToAdd[] LaterFailure()
     {
         var items = Notes(LaterFailureCount);

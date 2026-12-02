@@ -434,7 +434,7 @@ public sealed class SecretTests : IDisposable
     }
 
     // Where a path stands: the unit, a .sql file, and the value of --project.  The error says where, and nothing else,
-    // and neither does the log, which holds the token by its position.
+    // and the log holds nothing of the token.
     [Theory]
     [InlineData("203", new[] { Secrets.ConnectionWithMarker })]
     [InlineData("212", new[] { Secrets.ConnectionWithMarker + ".sql" })]
@@ -453,8 +453,8 @@ public sealed class SecretTests : IDisposable
         log.ShouldContain("\"run.start\"");
     }
 
-    // A password typed alone where a path stands holds neither "=" nor ";".  The error names its position, and the log
-    // holds the mark.
+    // A password typed alone where a path stands holds neither "=" nor ";".  The error names its position;
+    // Run_PasswordWhereAPathStandsWithLog_IsTheMarkInTheLog checks that the log holds the mark in its place.
     [Theory]
     [InlineData("203", "The path at position 2", new[] { Secrets.Marker })]
     [InlineData("207", "The path at position 3", new[] { "--project", Secrets.Marker })]

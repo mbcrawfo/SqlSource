@@ -189,7 +189,7 @@ public sealed class SqlServerSessionProofTests
     }
 
     // A set operator's column of a CLR type answered not null asks each branch's item, and keeps the server's answer
-    // when both are stored columns of a CLR type; a branch of a string makes it nullable.
+    // when both are stored columns of a CLR type; a branch of another type makes it nullable.
     [Theory]
     [InlineData(true, false, SidecarValues.NullableSource.Server)]
     [InlineData(false, true, SidecarValues.NullableSource.Heuristic)]
@@ -260,7 +260,7 @@ public sealed class SqlServerSessionProofTests
         described.Value.ShouldNotBeNull().TableMatch.ShouldBe(SidecarValues.TableMatch.Matched);
     }
 
-    // "origins" that fails, or whose rows are not the columns, leaves the column nullable, and the describe goes on.
+    // "origins" whose connection was lost leaves the column nullable, and the describe goes on.
     [Fact]
     public async Task DescribeAsync_OriginsFails_NullableAndGoesOn()
     {
@@ -410,7 +410,8 @@ public sealed class SqlServerSessionProofTests
 
     // An UPDATE's inserted.nickname that the WHERE keeps asks "table" for the target, dbo.users, after "columns", and
     // the match takes that answer and asks no second time: it keeps the proof when the table lists the column and has
-    // no sparse column set, and proves nothing when it has one or failed.
+    // no sparse column set, and proves nothing when it has one; a "table" that failed fails the query, since the match
+    // needs that table.
     [Theory]
     [InlineData("plain", false)]
     [InlineData("column set", true)]

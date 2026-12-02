@@ -6,6 +6,8 @@
 - **The tests of the `Fixtures/` and `Realistic/` harnesses of `tests/SqlSource.Tool.Testing` mirror their folder here**, in `Fixtures/` and `Realistic/`; the tests of its other helpers stay at the root.
 - **The split classes share their cases through a static helper, and no base class**: `PostgresSession*`, `PostgresEvents*`, `NullabilityWalk*`, `SqlServerSession*` and `SqlServerEvents*` through theirs, and `DatabaseRuns*` through `DatabaseRunsScene`, composed as `DescribeScene` is ([the helpers](../README.md#the-projects)).
 
+- **A new or renamed folder directly under this project, or a renamed namespace or class that a filter of `.claude/skills/reviewing-test-quality/scopes.txt` or a line of its `broad-tests.txt` names, changes those files in the same commit**, or `SkillDataTests` of `tests/SqlSource.Repository.Tests` fails.
+
 ## Processes and the environment
 
 - **No test of the tool waits for a time to pick an order, or changes the test process unseen.**

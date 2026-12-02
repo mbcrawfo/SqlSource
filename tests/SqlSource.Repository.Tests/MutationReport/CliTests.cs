@@ -652,7 +652,8 @@ public sealed class CliTests
         return path;
     }
 
-    // A report of three tests, the two rows of N.ATests.Reads and N.BTests.Reads, and of one file's mutants.
+    // A report of three tests, N.ATests.Reads of two rows, N.BTests.Reads and M.BTests.Reads, and of one file's
+    // mutants.
     private static string WriteKills(string folder, params ReportMutant[] mutants)
     {
         var path = Path.Combine(folder, "report.json");

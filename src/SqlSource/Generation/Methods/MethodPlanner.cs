@@ -20,20 +20,21 @@ namespace SqlSource.Generation.Methods;
 /// <summary>
 /// Decides which queries of one type get a method, and what each method is written from, with the problems of those
 /// that cannot have one: <c>SQLSRC123</c> for a method that cannot take or return its internal models,
-/// <c>SQLSRC272</c>, <c>SQLSRC274</c>, <c>SQLSRC275</c> and <c>SQLSRC298</c>, the errors of a query's SQL that are
-/// only a method's (<see cref="SqlQuery.MethodErrors" />), and, from
-/// <see cref="ConversionPlanner" />, <c>SQLSRC279</c>, <c>SQLSRC280</c>, and <c>SQLSRC277</c> and <c>SQLSRC278</c> for
-/// a converter of a referenced assembly.  It also reports <c>SQLSRC281</c> for a library that is on for a query and
+/// <c>SQLSRC272</c>, <c>SQLSRC274</c>, <c>SQLSRC275</c> and <c>SQLSRC298</c>, the errors of a query's SQL that are only
+/// a method's (<see cref="SqlQuery.MethodErrors" />), and, from <see cref="ConversionPlanner" />, <c>SQLSRC279</c>,
+/// <c>SQLSRC280</c> and <c>SQLSRC283</c>, and <c>SQLSRC277</c> and <c>SQLSRC278</c> for a converter of a referenced
+/// assembly.  <c>SQLSRC297</c> reports an isolation level that a collection method's database does not have, and costs
+/// the query only its collection methods.  It also reports <c>SQLSRC281</c> for a library that is on for a query and
 /// that the project cannot use, which leaves the query its method, with the base map's types: at a marker as a
 /// diagnostic, and for a settings file as a <see cref="SettingsFileLibraryUse" />, which is located at the end.  A
 /// query that uses a library older than its floor gets no method and keeps the problems it has: the project gets
 /// <c>SQLSRC282</c> from the libraries that the type's queries use.  A type with a query whose output is
-/// <see cref="OutputKind.Repository" /> gets the problems of its connection, <c>SQLSRC028</c> to <c>SQLSRC034</c>, from
-/// <see cref="ConnectionResolver" />, and such a query gets an instance method on the type only when its database has a
-/// connection, each method from the source of its synchrony: a synchronous one has none when the database's one
-/// source returns a task, which is <c>SQLSRC299</c> and costs the query that method alone.  Such a type gets its
-/// interface unless it is off, <c>SQLSRC037</c> reports that its name is no identifier, or <c>SQLSRC035</c> that it is
-/// taken.
+/// <see cref="OutputKind.Repository" /> gets the problems of its connection, <c>SQLSRC028</c> to <c>SQLSRC034</c>,
+/// <c>SQLSRC036</c> and <c>SQLSRC039</c>, from <see cref="ConnectionResolver" />, and such a query gets an instance
+/// method on the type only when its database has a connection, each method from the source of its synchrony: a
+/// synchronous one has none when the database's one source returns a task, which is <c>SQLSRC299</c> and costs the
+/// query that method alone.  Such a type gets its interface unless it is off, <c>SQLSRC037</c> reports that its name is
+/// no identifier, or <c>SQLSRC035</c> that it is taken.
 /// </summary>
 internal static class MethodPlanner
 {

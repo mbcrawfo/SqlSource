@@ -64,7 +64,8 @@ internal static class ModelRuns
     public static GeneratorRun Run(SqlFile file, SidecarEntry[] entries, string? settings) =>
         Run(Source, [file, Sidecars.Of(file, entries)], settings);
 
-    // Every run compiles, with no warning in the generated code, whatever its diagnostics.
+    // The file with its sidecar of these entries, run on Source, which fails the test unless it compiles with no
+    // warning in the generated code, whatever its diagnostics.
     public static GeneratorRun CleanRun(SqlFile file, params SidecarEntry[] entries)
     {
         var run = Run(file, entries);

@@ -258,7 +258,8 @@ internal static partial class NullabilityWalk
             return ValueAt(node, ordinal, type);
         }
 
-        // INTERSECT: an input that proves it; EXCEPT: its left input.  Below another set operation, every input.
+        // INTERSECT: an input that proves it; EXCEPT: its left input.  Below another set operation or a printed cast,
+        // where the type is not the column's, every input.
         private bool SetOpAt(PlanNode node, int ordinal, long type, Reach reach, int depth)
         {
             var intersect = node.Command is SetOperationCommands.Intersect or SetOperationCommands.IntersectAll;

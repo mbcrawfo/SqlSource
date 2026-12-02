@@ -67,7 +67,8 @@
         <ProjectReference Include="../../SqlSource.Tool.Testing/SqlSource.Tool.Testing.csproj" />
         <!--
             The CLR type of a user's own assembly: its net10.0 build, which SqlClient reads and sends the type through,
-            and its net48 build, which UserClrType gives the server from the resource that EmbedServerClrType makes.
+            and its net48 build, which UserClrDatabase gives the server from the resource that EmbedServerClrType
+            makes.
         -->
         <ProjectReference Include="../SqlServer.ClrType/SqlServer.ClrType.csproj" />
         <ProjectReference

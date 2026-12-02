@@ -206,7 +206,7 @@ public sealed class SqlListSegmentsTests
         (GC.GetAllocatedBytesForCurrentThread() - before).ShouldBe(0);
     }
 
-    // A query without the word IN has no list, and its one literal is the parse's own.
+    // A query without the word IN has no list, and its SQL is one literal.
     [Fact]
     public void Split_QueryWithoutAList_IsOneLiteral() =>
         Blocks("-- name: Q\nSELECT 1 WHERE a = @a OR @a IS NULL;\n")

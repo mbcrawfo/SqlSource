@@ -1,6 +1,6 @@
 namespace SqlSource.DatabaseTests.SqlServer.EndToEnd;
 
-// What StreamingQueryTests and StreamingBatchTests both read.
+// What StreamingQueryTests, StreamingBatchTests and SynchronousMethodTests read.
 internal static class StreamingRows
 {
     // The seed's three accounts.

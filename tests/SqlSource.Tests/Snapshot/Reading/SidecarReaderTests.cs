@@ -46,7 +46,8 @@ public sealed class SidecarReaderTests
         + "}";
 
     // One entry, on one line, with every key the reader reads: of the file, of an entry, of a parameter, of a column
-    // and of an origin.  _WARNING and $schema, which it ignores, are left out.
+    // and of an origin, but an entry's describerRevision, which the reader takes from its toolVersion when absent.
+    // _WARNING and $schema, which it ignores, are left out.
     // Its types are a base and an array, with no bindName, length, precision or scale, and no key of another kind.
     // Each test changes one thing in it.
     private const string Valid = "{'formatVersion': 1, 'toolVersion': '1.2.3', 'queries': {'Q': " + EntryJson + "}}";
@@ -307,8 +308,8 @@ public sealed class SidecarReaderTests
     public void Read_TopLevelKeyRemoved_IsMissingKeyAtTheFirstBrace(string text, string key) =>
         ShouldBeMalformed(Q(text), SidecarErrorKind.MissingKey, "{", 1, key);
 
-    // An entry's tool version decides whether it is current, so a reader cannot do without it, and a sidecar that
-    // an earlier build of the tool wrote has none, so is malformed.
+    // An entry's tool version gives its revision when it has no describerRevision, so a reader cannot do without it,
+    // and a sidecar that an earlier build of the tool wrote has none, so is malformed.
     [Fact]
     public void Read_EntryWithoutToolVersion_IsMissingKey() =>
         ShouldBeMalformed(

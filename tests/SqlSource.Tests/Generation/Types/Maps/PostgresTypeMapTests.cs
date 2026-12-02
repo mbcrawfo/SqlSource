@@ -147,7 +147,8 @@ public sealed class PostgresTypeMapTests
             false,
             "public._foo"
         ),
-        // Only a composite or a range is refused: _record, the one such name of a server, keeps its answer.
+        // Only a composite, a range or a multirange is refused: _record, the one such name of a server, keeps its
+        // answer.
         ["base type _record of pg_catalog"] = new(ModelRuns.Catalog("_record"), "!CastToText", false, "_record"),
         ["pseudo-type _record of pg_catalog"] = new(
             ModelRuns.Catalog("_record", "pseudo"),

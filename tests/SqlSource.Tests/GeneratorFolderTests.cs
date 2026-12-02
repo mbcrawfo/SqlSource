@@ -8,7 +8,7 @@ using Xunit;
 namespace SqlSource.Tests;
 
 // The rules of Generator/AGENTS.md that a test can check: tests/SqlSource.Tests.RoslynFloor compiles every .cs file of
-// Generator/ again, so each is a test class, and each says so on its first line.
+// Generator/ again, so each file's name ends in Tests.cs, as a test class's does, and each says so on its first line.
 public sealed class GeneratorFolderTests
 {
     private static readonly string GeneratorTests = RepositoryRoot.Path("tests", "SqlSource.Tests", "Generator");
@@ -18,7 +18,6 @@ public sealed class GeneratorFolderTests
         "// Shared: tests/SqlSource.Tests.RoslynFloor compiles this file again, on Roslyn 4.14.0.  "
         + "See AGENTS.md beside it.";
 
-    // tests/SqlSource.Tests.RoslynFloor compiles every file of Generator/; a helper there would be compiled twice.
     [Fact]
     public void GeneratorFolder_Files_AreAllTestClasses() =>
         Directory

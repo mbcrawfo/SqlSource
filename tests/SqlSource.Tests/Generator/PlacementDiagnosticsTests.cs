@@ -292,8 +292,8 @@ public sealed class PlacementDiagnosticsTests
 
     // A derived type of another assembly reaches a type nested as protected or protected internal, with no level
     // around it internal, private or private protected, and so a public or protected method of it, which would take
-    // the type's internal models (CS0051).  The type's own visibility, a nested class's and one written in the header
-    // each give the error at the place that SQLSRC123 is reported at.
+    // the type's internal models (CS0051).  Whether the type's own accessibility or a nested class's makes it
+    // reachable, the error is at the query's own -- visibility: marker.
     [Theory]
     [InlineData("protected", "", "class", "public", "(3,1)-(3,22)")]
     [InlineData("protected", "", "class", "protected", "(3,1)-(3,25)")]

@@ -190,7 +190,8 @@ public sealed class DescribeRunTests : IDisposable
             );
     }
 
-    // The file's own version is that of its last write: its entries are current, and only the file is written.
+    // The file's own version is that of its last write, not of its entries: its entries are current, so nothing is
+    // described and the file is not written again.
     [Fact]
     public async Task Run_SidecarOfAnotherToolVersionWithCurrentEntries_IsLeftAsItIsWithNothingDescribed()
     {

@@ -14,7 +14,7 @@ internal static class TypeModifiers
     /// <summary>The modifier of a type that has none, as the protocol and the catalog write it.</summary>
     public const int NoModifier = -1;
 
-    // varchar and bpchar store the length and VARHDRSZ.
+    // varchar and bpchar store the length and VARHDRSZ, and numeric its packed precision and scale and VARHDRSZ.
     private const int HeaderSize = 4;
 
     // numeric packs the precision above 16 bits and the scale in the low 11, as a signed number.

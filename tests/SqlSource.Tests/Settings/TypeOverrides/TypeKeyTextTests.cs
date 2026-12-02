@@ -132,7 +132,8 @@ public sealed class TypeKeyTextTests
         TypeKeyText.TextOf(part.AsSpan()).ToString().ShouldBe(text);
     }
 
-    // A NUL stays in the written part, which the escaped form cannot write, and is read back.
+    // A NUL, which the escaped form cannot write, is read back; WritePart_Text_IsQuotedWhenItNeedsIt shows it stays in
+    // the written part.
     [Fact]
     public void WritePart_TextWithANul_IsReadBackAsItsText() =>
         TypeKeyText.TextOf(TypeKeyText.WritePart("a\0\nb").AsSpan()).ToString().ShouldBe("a\0\nb");

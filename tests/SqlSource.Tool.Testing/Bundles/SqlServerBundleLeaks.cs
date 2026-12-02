@@ -31,7 +31,7 @@ internal static class SqlServerBundleLeaks
     // or a name kept from a row of the engine's.  It is found, ignoring case, where a string holds it as a whole token
     // by the engine's word rule, or anywhere in a string when it is no single word, as a literal of two words is: a
     // literal of one letter would otherwise be found in every word that holds the letter.  The strings searched are
-    // those whose rule is neither Fixed nor Closed, the entry's key among them, and query.sql.
+    // those whose rule is not Fixed, Closed or Drop, the entry's key among them, and query.sql.
     public static IReadOnlyList<string> Find(
         Bundle renamed,
         IEngineRenaming engine,
@@ -307,7 +307,7 @@ internal static class SqlServerBundleLeaks
         char.IsAsciiDigit(character) || engine.IsWordStart(character) || engine.IsWordPart(character);
 
     // Every string of the renamed bundle that the renaming renames, with its place as a refusal names it: query.sql,
-    // the capture's strings whose rule is neither Fixed nor Closed, and the entry's, its key among them.
+    // the capture's strings whose rule is not Fixed, Closed or Drop, and the entry's, its key among them.
     private static IEnumerable<(string Place, string Text)> PlacesOf(Bundle renamed, IEngineRenaming engine)
     {
         yield return (BundleFiles.Query, WithoutMarkerWords(renamed.Query));

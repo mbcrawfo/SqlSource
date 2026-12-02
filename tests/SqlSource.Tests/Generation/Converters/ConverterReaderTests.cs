@@ -12,7 +12,7 @@ namespace SqlSource.Tests.Generation.Converters;
 public sealed class ConverterReaderTests
 {
     // A C# 14 extension block is a type of its own, which the generated code cannot call a member of by name, so each
-    // marked method in it is SQLSRC277 and the query that would convert through it gets no method.
+    // marked method in it is SQLSRC277 and no generated code calls it.
     [Fact]
     public void Run_ConvertersInAnExtensionBlock_ReportsSqlsrc277AtEachMethod()
     {

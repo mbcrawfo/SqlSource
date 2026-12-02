@@ -59,7 +59,6 @@ public sealed class CachingOptionsTests
         AllReasons(result, TrackingNames.FileLevel).ShouldAllBe(IncrementalStepRunReason.Modified);
         AllReasons(result, TrackingNames.TypeQueries).ShouldAllBe(IncrementalStepRunReason.Modified);
 
-        // Both types were emitted again.  Only the one with a method came out different.
         Reasons<TypeOutput>(result, TrackingNames.TypeOutput, output => output.HintName)
             .ShouldBe(
                 new Dictionary<string, IncrementalStepRunReason>

@@ -6,9 +6,10 @@ using System.Linq;
 namespace SqlSource.Tool.Bundles.Renaming.SqlServer;
 
 /// <summary>
-/// The words that SQL Server holds, which no name of a user's schema may take: the keywords, the pseudo-columns, the
-/// global variables, the functions and types of the server, the schemas and the system databases.  Each list is kept
-/// in its natural spelling, sorted, and a spelling is looked up folded by <see cref="Contains" />.
+/// The words that SQL Server holds, kept verbatim wherever they are spelled, a user's name spelled as one too: the
+/// keywords, the words of hints and clauses, the pseudo-columns, the global variables, the functions and types of the
+/// server, the schemas, the system databases, the system procedure of dynamic SQL and the hidden row's name.  Each list
+/// is kept in its natural spelling, sorted, and a spelling is looked up folded by <see cref="Contains" />.
 /// </summary>
 internal static class SqlServerVocabulary
 {

@@ -35,7 +35,7 @@ public sealed class RepositoryMethodWriterTests
     // The scope that disposes a synchronous repository method's own connection.
     private const string SyncConnectionScope = "    using var connectionScope = connection;\n";
 
-    // The null source's exception, as a repository method of GetUserRepository writes it for its member.
+    // The null source's exception, as a repository method of App.UserRepository writes it for its member _dataSource.
     private const string NullSource =
         "throw new global::System.InvalidOperationException("
         + "\"The connection source '_dataSource' of 'App.UserRepository' is null.\")";

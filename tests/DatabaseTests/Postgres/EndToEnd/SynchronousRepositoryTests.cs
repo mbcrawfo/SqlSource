@@ -11,14 +11,15 @@ namespace SqlSource.DatabaseTests.Postgres.EndToEnd;
 // RepositoryQueries.cs as RepositoryQueryTests runs their asynchronous methods: each source reads GetNoteSync, a
 // synchronous method opening its connection by the source's own synchronous call, ListNotesSync reads every note into
 // a list, a stream having no synchronous method, and TouchNoteSync counts its row through the generated interface.
-// FactoryRepository marks a factory of each kind, and GetNoteBoth shows that its synchronous method calls the one that
-// returns no task, with the default token, and GetNoteBothAsync the other, each once and never the other's, and that
-// the connection the synchronous one gave is disposed after a return and after an exception.  A borrowed connection is
-// closed again after a return and after an UnexpectedRowCountException, and an open one is left open; a null source
-// throws the InvalidOperationException that names it before anything is opened; and a multiplexing data source
-// refuses a synchronous command, as it does one of a method on a connection, except in a transaction that the caller
-// began on a borrowed connection.  Every test is a plain method, as the analyzers refuse a synchronous call in an
-// asynchronous one that has an asynchronous twin.
+// FactoryRepository marks a factory of each kind: GetNoteBoth shows that its synchronous method calls the one that
+// returns no task, with the default token, and GetNoteBothAsync the other, each once and never the other's, and
+// GetNoteSync and FindNoteOfAccountSync show that the connection the synchronous factory gave is disposed after a
+// return and after an exception.  A borrowed connection is closed again after a return and after an
+// UnexpectedRowCountException, and an open one is left open; a null source throws the InvalidOperationException that
+// names it before anything is opened; and a multiplexing data source refuses a synchronous command, as it does one of
+// a method on a connection, except in a transaction that the caller began on a borrowed connection.  Every test that
+// calls a synchronous method is a plain method, as the analyzers refuse a synchronous call in an asynchronous one that
+// has an asynchronous twin.
 [Collection(UsesPostgres.Name)]
 public sealed class SynchronousRepositoryTests(PostgresDatabases postgres)
 {

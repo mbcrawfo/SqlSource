@@ -18,7 +18,6 @@ public sealed class RealisticCasesTests
     public void All_Cases_HoldAKnownCase() =>
         RealisticFolderChecks.ShouldHoldAKnownCase(RealisticCases.Corpus, KnownCase);
 
-    // Each case is checked apart, so that a broken one fails its own row.
     [Theory]
     [MemberData(nameof(Cases))]
     public void Folder_Case_HoldsItsFilesAlone(string name) =>

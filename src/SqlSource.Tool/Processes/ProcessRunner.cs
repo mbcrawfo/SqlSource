@@ -16,7 +16,7 @@ internal sealed class ProcessRunner : IProcessRunner
     // What both outputs are read as, with no byte order mark expected.
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
 
-    // How long a run that was cancelled waits for its program to end, once it has killed it.
+    // The default of WaitAfterKill.
     private static readonly TimeSpan KillWait = TimeSpan.FromSeconds(5);
 
     private readonly Action<Process> _kill;
