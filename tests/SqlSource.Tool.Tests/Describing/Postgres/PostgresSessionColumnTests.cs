@@ -318,9 +318,8 @@ public sealed class PostgresSessionColumnTests
         exchange.Unused.ShouldBeEmpty();
     }
 
-    // A type went between "tables" and "types": the answer lacks the row of a type that was asked for.  The first
-    // that has none is named, in the order of the request: the parameters, the columns, the origin attributes.  The
-    // script holds no "check", so none is asked.
+    // A type went between "tables" and "types": the answer lacks the row of the column's type.  The script holds no
+    // "check", so none is asked.
     [Fact]
     public async Task DescribeAsync_TypeOfAColumnThatTypesLacks_IsSqlsrc225AtResolveTypeAndAsksNoCheck()
     {

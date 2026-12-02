@@ -13,7 +13,8 @@ namespace SqlSource.Generation.Repositories;
 /// Reads the members of a repository, of its base types and of its primary constructor that can give its methods a
 /// connection, as <see cref="ConnectionCandidate" />s, and holds the rules of what a member gives that
 /// <see cref="HeldFactoryReader" /> and <see cref="GlobalConnections" /> share.  Only
-/// <see cref="RepositoryShapeReader" /> and those two call it, and it calls none of them.
+/// <see cref="RepositoryShapeReader" />, those two and <see cref="MemberHiding" /> call it, and of them it calls only
+/// <see cref="MemberHiding" />.
 /// </summary>
 internal static class ConnectionCandidateReader
 {

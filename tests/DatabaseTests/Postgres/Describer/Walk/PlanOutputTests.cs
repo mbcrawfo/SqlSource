@@ -8,7 +8,7 @@ using SqlSource.Tool.Describing.Postgres.Walk;
 using SqlSource.Tool.Describing.Postgres.Walk.Expressions;
 using Xunit;
 
-namespace SqlSource.DatabaseTests.Postgres.Describer;
+namespace SqlSource.DatabaseTests.Postgres.Describer.Walk;
 
 // What PostgreSQL 14 and 18 print in a plan's Output for each form PlanExpression reads, and for the texts near
 // them: a form is trusted only where a server is seen to print it so.  A row that fails on a server is a form the

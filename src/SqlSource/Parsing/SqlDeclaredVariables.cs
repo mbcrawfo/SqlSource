@@ -7,7 +7,8 @@ using SqlSource.Parsing.Quoting;
 namespace SqlSource.Parsing;
 
 /// <summary>
-/// The local variables that the SQL of one query declares, under a dialect that has them.
+/// The local variables of one query: those its SQL declares, under a dialect that has them, and those its
+/// <c>-- variable:</c> markers name, in any dialect.
 /// </summary>
 /// <remarks>
 /// A name is declared where it stands directly after the word <c>DECLARE</c>, or directly after a comma of the list

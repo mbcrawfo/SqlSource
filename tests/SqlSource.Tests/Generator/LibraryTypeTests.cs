@@ -21,9 +21,10 @@ namespace SqlSource.Tests.Generator;
 
 // The library map, step 4 of a column's type: below a -- column: marker, a column type and the type override, above the
 // base map, for a library that is on for the query by its level of markers and settings files, or by the engine's
-// default when none says.  Each run is under postgres on Npgsql 10, with an entry written for each query's current
-// hash, and NodaTime and its Npgsql plugin when it says so.  Typing runs once for a file, whatever the output of the
-// types that claim it, so a property of a library row keeps beside it the type it would have without the library.
+// default when none says.  Each run is under postgres on Npgsql 10, or, for a test of SQL Server, under mssql on
+// SqlClient 7, with an entry written for each query's current hash, and NodaTime and its Npgsql plugin when it says
+// so.  Typing runs once for a file, whatever the output of the types that claim it, so a property of a library row
+// keeps beside it the type it would have without the library.
 public sealed class LibraryTypeTests
 {
     private const string Instant = "global::NodaTime.Instant";

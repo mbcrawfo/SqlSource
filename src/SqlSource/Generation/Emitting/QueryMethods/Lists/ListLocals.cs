@@ -3,7 +3,7 @@ using System.Globalization;
 using SqlSource.Generation.Methods;
 using SqlSource.Parsing;
 
-namespace SqlSource.Generation.Emitting.QueryMethods;
+namespace SqlSource.Generation.Emitting.QueryMethods.Lists;
 
 /// <summary>
 /// The names of what a query's method declares for its lists, from its <see cref="LocalNames" />: each list's locals,

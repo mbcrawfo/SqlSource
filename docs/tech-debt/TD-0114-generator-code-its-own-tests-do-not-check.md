@@ -9,7 +9,7 @@ The eleven files with the most, 1,207 of those mutants, have been measured with 
 | File | Survived | No coverage | Gap |
 |----|----|----|----|
 | [`Generation/Methods/MethodsInput.cs`](../../src/SqlSource/Generation/Methods/MethodsInput.cs) | 1 | 54 | 55 |
-| [`Generation/Emitting/QueryMethods/ListCountWriter.cs`](../../src/SqlSource/Generation/Emitting/QueryMethods/ListCountWriter.cs) | 29 | 23 | 52 |
+| [`Generation/Emitting/QueryMethods/Lists/ListCountWriter.cs`](../../src/SqlSource/Generation/Emitting/QueryMethods/Lists/ListCountWriter.cs) | 29 | 23 | 52 |
 | [`Generation/Sidecars/SidecarChecker.cs`](../../src/SqlSource/Generation/Sidecars/SidecarChecker.cs) | 0 | 51 | 51 |
 | [`Generation/TargetTypeReader.cs`](../../src/SqlSource/Generation/TargetTypeReader.cs) | 0 | 51 | 51 |
 | [`Generation/Emitting/ModelEmitter.cs`](../../src/SqlSource/Generation/Emitting/ModelEmitter.cs) | 19 | 27 | 46 |

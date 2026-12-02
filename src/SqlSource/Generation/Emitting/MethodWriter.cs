@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using Microsoft.CodeAnalysis.CSharp;
-using SqlSource.Generation.Emitting.QueryMethods;
+using SqlSource.Generation.Emitting.QueryMethods.Lists;
 using SqlSource.Generation.Placement;
 using SqlSource.Parsing.Tokens;
 using SqlSource.Settings;
@@ -96,8 +96,8 @@ internal static class MethodWriter
     /// </param>
     /// <param name="tokens">The token names, as <see cref="GetTokens" /> gives them.</param>
     /// <param name="arguments">
-    /// How each token's argument is written, in the order of <paramref name="tokens" />: its name, or <c>@await</c>
-    /// in an asynchronous method, where <c>await</c> cannot be an identifier.
+    /// How each token's argument is written, in the order of <paramref name="tokens" />: its name, or, in a query's
+    /// method, <c>@await</c> for <c>await</c>, as <see cref="Methods.MethodArguments.SpellTokens" /> writes it.
     /// </param>
     /// <param name="span">The name of the lambda's span, which no token has.</param>
     /// <param name="state">The name of the lambda's state, which no token has.</param>

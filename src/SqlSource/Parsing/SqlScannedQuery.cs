@@ -11,8 +11,9 @@ namespace SqlSource.Parsing;
 /// <param name="Occurrences">Where each token is in the SQL, in order.</param>
 /// <param name="Tokens">The query's tokens, each name once.</param>
 /// <param name="Variables">
-/// The names the SQL declares as local variables, or null when the dialect has none, the SQL has no parameter or it
-/// declares none.
+/// The names the SQL declares as local variables, then those its <c>-- variable:</c> markers give, or null when there
+/// are none: the dialect has no declared variables, or the SQL has no parameter or declares none, and no marker names
+/// one.
 /// </param>
 /// <param name="Uses">
 /// What each parameter of the SQL is used as, in the order of <see cref="SqlBlockText.Parameters" />, or empty when no

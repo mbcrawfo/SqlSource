@@ -84,7 +84,7 @@ public sealed class CachingTypeTests
         TypesOf(result, "app/Users/Users.sql").Queries.ShouldBeEmpty();
     }
 
-    // The same edit under mssql: Users has no entry now, and Orders is not typed again.
+    // The same edit under mssql: the entry of Users is stale, so Users has no types now, and Orders is not typed again.
     [Fact]
     public void Run_SqlFileEditedUnderMssql_TypesOnlyThatFile()
     {
@@ -263,7 +263,8 @@ public sealed class CachingTypeTests
     }
 
     // The C# type of a -- param: marker is no part of the hash, so an edit of it checks the sidecar again to an equal
-    // value, and types Users again with the new type.  Orders' check and types are taken from the previous run.
+    // value, and types Users again with the new type.  Orders' check is taken from the previous run, and its types are
+    // worked out again and come out equal.
     [Fact]
     public void Run_ParamMarkersCSharpTypeEdited_ChecksTheSameEntryAndTypesTheFileAgain()
     {
@@ -319,8 +320,8 @@ public sealed class CachingTypeTests
             .Text.ShouldBe("global::MyApp.OtherId");
     }
 
-    // An edit of the settings file of Users' folder that swaps the two column types it names: the mapped types are
-    // equal, and Orders, which the file does not reach, gathers an equal input and is not typed again.
+    // An edit of the settings file of Users' folder that swaps the two column types it names: Orders, which the file
+    // does not reach, gathers an equal input and is not typed again.
     [Fact]
     public void Run_ColumnTypesOfAFolderFileEdited_RetypesOnlyThatFoldersFile()
     {

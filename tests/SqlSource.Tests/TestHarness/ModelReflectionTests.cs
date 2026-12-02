@@ -128,7 +128,6 @@ public sealed class ModelReflectionTests
     // A model of a row and of the input model that wrote it alike: a value, an array and a reference that can be null.
     private sealed record Written(int Id, int[]? Values, string? Note);
 
-    // The types below are read by reflection alone.
     [SuppressMessage(
         "Performance",
         "CA1812:Avoid uninstantiated internal classes",
@@ -170,8 +169,8 @@ public sealed class ModelReflectionTests
         public string? D { get; init; }
     }
 
-    // One model of each shape.  The rules about a class that nothing makes are set aside, since the tests read them by
-    // reflection alone.
+    // One model of each shape.  The rules about a class that nothing makes are set aside, since the tests read the
+    // shapes by reflection and make only SealedRecordModel.
     [SuppressMessage(
         "Performance",
         "CA1812:Avoid uninstantiated internal classes",

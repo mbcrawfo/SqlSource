@@ -7,9 +7,10 @@ using SqlSource.Tool.Watching;
 
 namespace SqlSource.Tool.Testing;
 
-// A host for a test that calls a part of the tool and not the whole command: its output and its errors go nowhere,
-// and a file it makes is made on disk, as the released tool makes it.  Its clock stands still, unless the test brings
-// one.  Its descriptions of .NET and of the system are its own, so a test of the log can fix them.
+// A host for a test, and the one CliRun builds a whole command's on: its output and its errors go nowhere unless the
+// test or CliRun replaces them, and a file it makes is made on disk, as the released tool makes it.  Its clock stands
+// still, unless the test brings one.  Its descriptions of .NET and of the system are its own, so a test of the log can
+// fix them.
 internal static class Hosts
 {
     public const string Runtime = ".NET of the test";

@@ -2,7 +2,7 @@ using System.Globalization;
 using SqlSource.Generation.Methods;
 using SqlSource.Settings;
 
-namespace SqlSource.Generation.Emitting.QueryMethods;
+namespace SqlSource.Generation.Emitting.QueryMethods.Lists;
 
 /// <summary>
 /// Writes what a query's method does for its lists, which send one parameter for each value: the documentation of the

@@ -5,7 +5,7 @@
 A theory is clearest when its rows share one arrangement and one set of assertions.  The theories whose row chose between two sets of assertions or two arrangements by an `if` and `else` were split into facts, or into theories whose rows share their arrangement and assertions.  These remain, found on 2026-11-17 by scanning every `[Theory]` of `tests/` for an `if`, `switch` or `?:` whose condition names one of its parameters, or a local taken from one or deconstructed from a value that does, and reading each theory the scan found.  Paths are under `tests/`.
 
 - A branch that adds or swaps a step or an assertion for some rows only:
-  - `DatabaseTests/Postgres/Describer/PlanOutputTests.cs`, `Explain_PolymorphicFormsOfTheMajor_PrintAsEach` (`parameterType`) and `Explain_FullJoinCoalesce_IsComputedAtTheJoin` (`mergeJoin`);
+  - `DatabaseTests/Postgres/Describer/Walk/PlanOutputTests.cs`, `Explain_PolymorphicFormsOfTheMajor_PrintAsEach` (`parameterType`) and `Explain_FullJoinCoalesce_IsComputedAtTheJoin` (`mergeJoin`);
   - `DatabaseTests/Postgres/EndToEnd/AllTypesQueryTests.cs` and `DatabaseTests/Postgres.Npgsql8/AllTypesQueryTests.cs`, `Int4Array_EachKindOfSequence_RoundTrips` (`ordered`);
   - `DatabaseTests/Postgres/EndToEnd/` and `DatabaseTests/SqlServer/EndToEnd/`, `RepositoryQueryTests.GetNote_EachSource_ReadsTheRow` and `SynchronousRepositoryTests.GetNoteSync_EachSource_ReadsTheRow` (`source`);
   - `DatabaseTests/Postgres/Renaming/` and `DatabaseTests/SqlServer/Renaming/`, `RealisticRenamingTests.RenameAsync_Case_ReplaysWithTheOriginalsProvenanceAndLeaksNothing` and `RealisticRenamingTests.RenameAsync_RealisticCase_ReplaysToItsRenamedAnswerAndLeaksNothing` (`name`);

@@ -13,8 +13,8 @@ using Xunit;
 
 namespace SqlSource.Tool.Tests;
 
-// A bundle replayed as replay runs it, for the tests of Bundles/: its capture, its engine, its plan, its describer and
-// its run, each step required to succeed.
+// A bundle replayed as replay runs it: its capture, its engine, its plan, its describer and its run, each step
+// required to succeed.
 internal static class BundleReplays
 {
     // The SQLSTATE and the message of the PostgreSQL that cannot tell the type of a parameter.

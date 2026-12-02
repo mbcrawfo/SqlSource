@@ -316,7 +316,7 @@ public sealed class MethodCompileTests
     // A repository of each kind of connection source, for each engine: a connection string from a primary-constructor
     // parameter and from a method, which takes the token or not, a data source of the driver's type and of
     // DbDataSource, a factory that returns its connection and one that returns a task of it, and a borrowed connection,
-    // through an instance member, a static member of a generic type and a parameter.  Each claims a postgres file and
+    // through a static member of a generic type and a primary-constructor parameter.  Each claims a postgres file and
     // an mssql file of a query that reads one row, one of many and one that streams.
     [Fact]
     public void Run_RepositoryOfEachKind_CompilesWithoutWarnings()

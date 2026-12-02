@@ -13,8 +13,8 @@ using OutputKind = SqlSource.Settings.OutputKind;
 namespace SqlSource.Tests.Generator;
 
 // The method of each query whose output is Methods: where it goes, how it is named, and which models it reads and
-// binds.  Each run is at Methods under postgres on Npgsql 10, with an entry written for each query's current hash, and
-// every method must compile without a warning.
+// binds.  Each run is at Methods under postgres on Npgsql 10 unless it says otherwise, with an entry written for each
+// query's current hash, and every method must compile without a warning.
 public sealed class MethodTests
 {
     private static readonly SqlFile Users = new(

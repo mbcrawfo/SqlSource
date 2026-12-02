@@ -69,8 +69,8 @@ public sealed partial class ColumnProofsOutputTests
         JOIN due AS d ON d.order_id = o.id;
         """;
 
-    // The statements of the review that assign the column set cs of dbo.t, whose sparse column s1 is NULL afterwards
-    // in a row the WHERE kept.
+    // Statements that assign the column set cs of dbo.t, whose sparse column s1 is NULL afterwards in a row the WHERE
+    // kept.
     private const string SparseSetXml = "UPDATE dbo.t SET cs = '<s2>1</s2>' OUTPUT inserted.s1 WHERE s1 IS NOT NULL";
     private const string SparseSetNull = "UPDATE dbo.t SET cs = NULL OUTPUT inserted.s1 WHERE s1 IS NOT NULL";
     private const string SparseSetFromAlias =
@@ -430,11 +430,10 @@ public sealed partial class ColumnProofsOutputTests
         Nullability(proofs.Apply(Answers(false, false))).ShouldBe([(true, SidecarValues.NullableSource.Server)]);
     }
 
-    // The cases of the review: a target that is not the aliased instance, a SET that writes the filtered column by any
-    // spelling, a target that is a view, a CTE or a derived table, a MERGE, a filter on another source's column, and a
-    // pseudo-table inside an expression.  Then a computed column, the other pseudo-table, a source named as one, and
-    // filters that keep nothing.  Every operand the server is asked is answered not null and stored, and nothing is
-    // proved.
+    // A target that is not the aliased instance, a SET that writes the filtered column by any spelling, a target that
+    // is a CTE or a derived table, a MERGE, a filter on another source's column, and a pseudo-table inside an
+    // expression.  Then the other pseudo-table, a source named as one, and filters that keep nothing.  Every operand
+    // the server is asked is answered not null and stored, and nothing is proved.
     [Theory]
     [InlineData("UPDATE dbo.t SET a = 1 OUTPUT inserted.b FROM dbo.t AS o WHERE o.b IS NOT NULL")]
     [InlineData("UPDATE t SET a = 1 OUTPUT inserted.b FROM dbo.t AS o WHERE o.b IS NOT NULL")]

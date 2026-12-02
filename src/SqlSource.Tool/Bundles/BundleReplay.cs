@@ -22,7 +22,7 @@ namespace SqlSource.Tool.Bundles;
 
 /// <summary>
 /// Replays a bundle: its one query planned as a run plans it, and described by its engine's describer from its
-/// capture, with no database.  <c>replay</c> and the renaming's proof share it.
+/// capture, with no database.  <c>replay</c>, <c>diagnose --scrub</c> and the renaming's proof share it.
 /// </summary>
 /// <remarks>
 /// <para>

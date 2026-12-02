@@ -21,7 +21,7 @@ internal static class FileOutcomes
     /// <c>--project</c>, <c>--database</c> or a <c>.sql</c> path may not: a run on a part does not know what the
     /// rest needs of a file.  Nor may a run that has reported an error before this step: the plan drops a setting
     /// it cannot read and a claim it cannot read, so a file can look as if it needs no entry only because of the
-    /// error.
+    /// error.  Nor may an offline run, as a run that reported <c>SQLSRC213</c> would not.
     /// </param>
     /// <param name="overwriteNewer">
     /// Whether <c>--overwrite-newer</c> was given.  Without it a sidecar with an entry of a higher revision is left

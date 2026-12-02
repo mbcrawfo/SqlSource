@@ -4,8 +4,8 @@ using System.Linq;
 namespace SqlSource.Tool.Describing.SqlServer.Proofs;
 
 // The type walk: the proof that a value is of no CLR type, which COALESCE, ISNULL, GREATEST, LEAST, CAST, CONVERT, LAG,
-// LEAD and the CASE that guards a column need of their arguments (ExpressionProofs.Calls.cs,
-// ExpressionProofs.Operators.cs).
+// LEAD, the CASE that guards a column and the value an UPDATE's SET writes need of their arguments
+// (ExpressionProofs.Calls.cs, ExpressionProofs.OneValue.cs, ExpressionProofs.Operators.cs, ExpressionProofs.cs).
 internal sealed partial class ExpressionProofs
 {
     // The proof that a value is of no CLR type, from its form where that tells, by asking the server otherwise.  A

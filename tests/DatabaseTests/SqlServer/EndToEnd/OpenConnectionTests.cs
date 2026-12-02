@@ -393,7 +393,10 @@ public sealed class OpenConnectionTests(SqlServerDatabases sqlServer)
     }
 
     // The method begins a transaction of its own at read committed and sets the session's level back after it, though
-    // the connection stays open.  The connection is not pooled, so the level ends with its session.
+    // the connection stays open.  The test reads the session's level, serializable, after the call alone, which a
+    // transaction that left the level alone would leave the same; the level the transaction runs at is shown by
+    // InsertNoteAtALevel_OnAnOpenConnection_LeavesTheSessionsLevelAsItFound of BatchQueryTests.  The connection is not
+    // pooled, so the level ends with its session.
     [Fact]
     public async Task InsertNoteCallerOpens_OpenConnection_RestoresTheSessionsIsolationLevel()
     {

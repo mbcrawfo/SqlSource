@@ -9,10 +9,10 @@ namespace SqlSource.DatabaseTests.SqlServer.EndToEnd.Types;
 // project compiles no file of another: the mirrored queries name it.  A change to the original changes this copy.
 //
 // The C# type that ListAccountIdsCancellingOnRead of Queries/Cancellation.sql reads its int as, by its type override,
-// so that RunTimeArgumentTests can cancel a token between two rows: the generated method gives each row's int to
-// FromDatabase, which cancels Source, and the ReadAsync of the next row sees the token cancelled.  Source is held for
-// each async flow: the generated method runs in the flow of the test that set it, and a test run beside it sees its
-// own, or none.
+// so that the end-to-end project's RunTimeArgumentTests can cancel a token between two rows, though no scenario here
+// sets Source: the generated method gives each row's int to FromDatabase, which cancels Source, and the ReadAsync of
+// the next row sees the token cancelled.  Source is held for each async flow: the generated method runs in the flow of
+// the test that set it, and a test run beside it sees its own, or none.
 internal readonly record struct CancelOnRead(int Value)
 {
     private static readonly AsyncLocal<CancellationTokenSource?> FlowSource = new();

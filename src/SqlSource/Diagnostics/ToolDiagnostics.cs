@@ -10,8 +10,8 @@ namespace SqlSource.Diagnostics;
 /// that the release tracking and the tests of <c>site/diagnostics.md</c> cover them with the generator's own.
 /// </summary>
 /// <remarks>
-/// Adding, removing or changing one also changes <c>AnalyzerReleases.Unshipped.md</c> and
-/// <c>site/diagnostics.md</c>.
+/// Adding, removing or changing one also changes <see cref="All" />, <c>AnalyzerReleases.Unshipped.md</c>,
+/// <c>site/diagnostics.md</c> and <c>site/reference/errors.md</c>.
 /// </remarks>
 internal static class ToolDiagnostics
 {

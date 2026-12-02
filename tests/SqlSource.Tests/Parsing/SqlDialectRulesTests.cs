@@ -198,8 +198,6 @@ public sealed class SqlDialectRulesTests
         rules.IsNameCharacter('\u20AC').ShouldBe(!sqlServer);
     }
 
-    // T-SQL reads a variable's name by its rule for names: a combining mark, a format character, a letter number, a
-    // connector, "$", "#" and "@" included.  The others take letters, digits and "_".
     // SQL Server reads the zero-width space as a space; every other dialect reads it as part of a word.
     [Theory]
     [InlineData("SqlServer", true)]
@@ -215,6 +213,8 @@ public sealed class SqlDialectRulesTests
         rules.IsSpace('a').ShouldBeFalse();
     }
 
+    // T-SQL reads a variable's name by its rule for names: a combining mark, a format character, a letter number, a
+    // connector, "$", "#" and "@" included.  The others take letters, digits and "_".
     [Theory]
     [InlineData("Ansi", false)]
     [InlineData("SqlServer", true)]

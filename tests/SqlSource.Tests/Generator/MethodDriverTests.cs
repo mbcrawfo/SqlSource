@@ -13,7 +13,8 @@ using OutputKind = SqlSource.Settings.OutputKind;
 namespace SqlSource.Tests.Generator;
 
 // The driver a query's method needs: without it, SQLSRC273 once for the project and engine; below the floor,
-// SQLSRC247 or SQLSRC267.  Either way the models are emitted and no method is.  Each run is at Methods.
+// SQLSRC247 or SQLSRC267.  Either way the models are emitted and no method is.  Each run is at Methods, but the
+// repository's, which is at Repository.
 public sealed class MethodDriverTests
 {
     private static readonly SqlFile Users = new(

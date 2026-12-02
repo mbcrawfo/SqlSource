@@ -31,13 +31,14 @@ namespace SqlSource.Tool.Describing.SqlServer;
 /// A parameter is declared when its marker gives a type: a <c>-- param: @p null</c> with no type is inferred.
 /// </para>
 /// <para>
-/// A query's columns are those of its first result set as <c>sys.dm_exec_describe_first_result_set</c> describes it
-/// in browse mode 2, under the declarations of every parameter (<see cref="SqlServerColumns" />).  The server's
-/// nullability is kept, except where a proof of the query's text, with the server's answer in <c>operands</c> about
-/// the operands the proof needs, shows a column cannot be <c>NULL</c> (<see cref="ColumnProofs" />).  When every column
-/// comes from one table or view, the server's description of <c>SELECT *</c> from it is what the result is matched
-/// against (<see cref="SqlServerTableMatcher" />).  There is no plan walk, so an entry with rows records <c>plan</c>
-/// as <c>skipped</c>.
+/// A query's columns are those of its first result set as <c>sys.dm_exec_describe_first_result_set</c> describes it in
+/// browse mode 2, under the declarations of every parameter (<see cref="SqlServerColumns" />).  The server's
+/// nullability is kept, except where <see cref="ColumnProofs" /> changes it: a column is not null where the catalog, or
+/// a proof of the query's text with the server's answers in <c>operands</c> and <c>table</c>, shows it cannot be
+/// <c>NULL</c>, and nullable where the server answers a column of a CLR type not null that may hold the type's Null,
+/// which <c>origins</c> may rule out.  When every column comes from one table or view, the server's description of
+/// <c>SELECT *</c> from it is what the result is matched against (<see cref="SqlServerTableMatcher" />).  There is no
+/// plan walk, so an entry with rows records <c>plan</c> as <c>skipped</c>.
 /// </para>
 /// <para>
 /// The function compiles a text as the body of a parameterized batch, where a statement that must begin its batch,

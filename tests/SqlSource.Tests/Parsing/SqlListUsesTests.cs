@@ -135,7 +135,8 @@ public sealed class SqlListUsesTests
     [InlineData("postgres", "position('@' IN lower(@email))", new[] { "Value" })]
     [InlineData("postgres", "(id IN @ids)", new[] { "List" })]
     [InlineData("postgres", "@ids IS NULL OR id IN @ids", new[] { "NullTest", "List" })]
-    // No "in" anywhere, so no use is a list and every use reads as a value: a null test matters only of a list.
+    // A null test matters only of a list: with no list use, every use reads as a value, and beside one it is a null
+    // test.
     [InlineData("postgres", "@ids is not null", new[] { "Value" })]
     [InlineData("postgres", "id IN @ids OR @ids is not null", new[] { "List", "NullTest" })]
     [InlineData("postgres", "@ids ISNULL", new[] { "Value" })]

@@ -321,7 +321,8 @@ public sealed class SettingLevelTests
     // GetUser of Users as a constant of Sample.
     private const string GetUserConstant = "public const string GetUser = \"SELECT id FROM users WHERE id = @id;\";\n";
 
-    // Users, the level of the settings given, and an entry of GetUser, run at the default output.
+    // Users, the level of the settings given, and an entry of GetUser, run at methods, the output MethodRuns gives the
+    // project.
     private static GeneratorRun RunPlacement(LevelSettings settings)
     {
         var files = settings.Files(Users);

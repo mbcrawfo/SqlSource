@@ -9,11 +9,11 @@ using SqlSource.DatabaseTests.TestHarness.SyncAsync;
 
 namespace SqlSource.Tests.TestHarness.SyncAsync;
 
-// A database without a server, for the tests of PairRunner: every command returns one row of one column, TableValue of
-// the read's number, and the text of each is written to Commands, as are "BEGIN" and "ROLLBACK" for a transaction, and
-// to Executions with the connection and the transaction it ran on.  Its data source is DbDataSource's own, whose
-// commands refuse a connection, as Npgsql's do.  It overrides none of the asynchronous members, which call the
-// synchronous ones, so that it declares no pair that MethodPairs.Find would find.
+// A database without a server, for the tests of PairRunner: every read returns one row of one column, TableValue of the
+// read's number, and the text of each command is written to Commands, as are "BEGIN", "COMMIT" and "ROLLBACK" for a
+// transaction, and to Executions with the connection and the transaction it ran on.  Its data source is DbDataSource's
+// own, whose commands refuse a connection, as Npgsql's do.  It overrides none of the asynchronous members, which call
+// the synchronous ones, so that it declares no pair that MethodPairs.Find would find.
 internal sealed class FakeDatabase : IEngine
 {
     public List<string> Commands { get; } = [];

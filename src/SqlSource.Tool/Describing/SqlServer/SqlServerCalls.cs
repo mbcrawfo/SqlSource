@@ -196,11 +196,12 @@ internal sealed record SqlServerDeclaredRow(
 internal sealed record SqlServerDescribeError(int Number, int Type, string Message);
 
 /// <summary>
-/// The request of <c>columns</c> and of <c>operands</c>: <c>sys.dm_exec_describe_first_result_set</c> of a text in
-/// browse mode 2 under declarations.
+/// The request of <c>columns</c>, <c>operands</c> and <c>origins</c>: <c>sys.dm_exec_describe_first_result_set</c>
+/// of a text under declarations, in browse mode 2, or 1 for <c>origins</c>.
 /// </summary>
 /// <param name="Sql">
-/// The query's SQL as written for <c>columns</c>, or the text of <c>OperandsQuery</c> for <c>operands</c>.
+/// The query's SQL as written for <c>columns</c> and <c>origins</c>, or the text of <c>OperandsQuery</c> for
+/// <c>operands</c>.
 /// </param>
 /// <param name="Params">
 /// The declarations of the parameters, each at its described type, <c>@a int, @b nvarchar(50)</c>, or the declared
@@ -217,8 +218,8 @@ internal sealed record SqlServerColumnsRequest(string Sql, string? Params);
 internal sealed record SqlServerTableRequest(string Schema, string Table);
 
 /// <summary>
-/// The columns of the first result set that <c>columns</c>, <c>operands</c> or <c>table</c> described, or what the
-/// server found wrong with its text.
+/// The columns of the first result set that <c>columns</c>, <c>operands</c>, <c>origins</c> or <c>table</c>
+/// described, or what the server found wrong with its text.
 /// </summary>
 /// <param name="Rows">
 /// Every row of the describe, the hidden ones included, in the order of their ordinals, when the server found no
@@ -233,8 +234,9 @@ internal sealed record SqlServerColumnsAnswer(
 );
 
 /// <summary>
-/// A row of <c>sys.dm_exec_describe_first_result_set</c> in browse mode 2: one column of a result set.  The members
-/// are named as the function names its columns, but <see cref="SourceType" />, which is the tool's own.
+/// A row of <c>sys.dm_exec_describe_first_result_set</c> in browse mode 2, or 1 for <c>origins</c>: one column of a
+/// result set.  The members are named as the function names its columns, but <see cref="SourceType" />,
+/// <see cref="PersistedNotNull" /> and <see cref="ComputedDefinition" />, which are the tool's own.
 /// </summary>
 /// <param name="IsHidden">
 /// Whether the browse mode added the column: mode 2 adds one, <c>ROWSTAT</c>, which no query returns.

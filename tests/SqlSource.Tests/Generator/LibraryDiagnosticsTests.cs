@@ -470,7 +470,8 @@ public sealed class LibraryDiagnosticsTests
         run.Sources["App.ListAtsDto-Model.g.cs"].ShouldContain("(global::NodaTime.Instant At);");
     }
 
-    // The same project on NodaTime 3.1.9, the floor, reports nothing and has its methods.
+    // A project on NodaTime 3.1.9, the floor, with NodaTime on for a query that reads and finds by a date, reports
+    // nothing and has its method.
     [Fact]
     public void Run_NodaTimeAtTheFloor_ReportsNothing()
     {

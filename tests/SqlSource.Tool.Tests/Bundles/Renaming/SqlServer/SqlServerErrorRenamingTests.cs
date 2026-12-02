@@ -750,7 +750,7 @@ public sealed partial class SqlServerErrorRenamingTests
         return [.. node.AsArray().Select(static row => row!["message"]!.GetValue<string>())];
     }
 
-    // The first copy of the parameter that the SQL holds: "@before_1".
+    // The name of the first copy of the parameter that the SQL holds, without its @: "before_1" of "@before_1".
     private static string FirstCopyIn(string sql, string parameter)
     {
         var at = sql.IndexOf("@" + parameter + "_", StringComparison.Ordinal);

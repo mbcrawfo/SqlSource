@@ -16,8 +16,8 @@ namespace SqlSource.Tests.Generator;
 
 // The models that two queries or two types share by their full name, the differences that keep them apart
 // (SQLSRC257), the names that cannot be used (SQLSRC258), a property named as its model (SQLSRC256) and a type that is
-// not public in a public model (SQLSRC251).  Each run is at Models under postgres on Npgsql 10, with an entry written
-// for each query's current hash.
+// not public in a public model (SQLSRC251).  Each run is at Models, unless it says otherwise, under postgres on Npgsql
+// 10, with an entry written for each query's current hash.
 public sealed class SharedModelTests
 {
     private const string APath = "/app/Repo/A.sql";
@@ -613,8 +613,8 @@ public sealed class SharedModelTests
         );
     }
 
-    // The namespace of the second model has four parts, and the model is the second of them: neither the first part,
-    // which is its own, nor the whole namespace is the other model.
+    // The first model, Data.Rows, is the first two parts of the second model's namespace, Data.Rows.More: neither the
+    // first part, which is the first model's own namespace, nor the whole namespace is the first model.
     [Fact]
     public void Run_ModelNamedAsAMiddlePartOfAnotherModelsNamespace_IsSqlsrc258ForBoth()
     {

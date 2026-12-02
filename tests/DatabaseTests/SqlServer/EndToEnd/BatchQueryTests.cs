@@ -87,7 +87,8 @@ public sealed class BatchQueryTests(SqlServerDatabases sqlServer)
         await ShouldBeInNoTransactionAsync(connection, token);
     }
 
-    // An empty collection returns before the method opens the connection.
+    // An empty collection returns no rows and leaves the closed connection closed.  The test reads the state after the
+    // call alone, which an open followed by a close would leave the same.
     [Fact]
     public async Task InsertNote_Empty_ReturnsEmptyAndLeavesTheConnectionClosed()
     {

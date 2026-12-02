@@ -6,7 +6,7 @@ using SqlSource.Snapshot;
 using Xunit;
 using static SqlSource.Tool.Testing.NullabilityAnswers;
 
-namespace SqlSource.DatabaseTests.Postgres.Describer;
+namespace SqlSource.DatabaseTests.Postgres.Describer.Walk;
 
 // What the walk answers against a real server for a column of a set operation, from the branches the operation
 // returns rows of, and the shapes that keep it unknown.  The set operations are pinned for PostgreSQL 14 and 18 alone:

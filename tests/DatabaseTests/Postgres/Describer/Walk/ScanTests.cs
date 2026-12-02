@@ -5,7 +5,7 @@ using SqlSource.Snapshot;
 using Xunit;
 using static SqlSource.Tool.Testing.NullabilityAnswers;
 
-namespace SqlSource.DatabaseTests.Postgres.Describer;
+namespace SqlSource.DatabaseTests.Postgres.Describer.Walk;
 
 // What the walk answers against a real server through a scan: a column through a scan of another plan, a partitioned
 // table, a foreign table and a root that is not the scan, and an expression the walk follows to the node that computes

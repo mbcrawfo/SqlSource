@@ -38,7 +38,8 @@ internal static class EndToEndSources
     }
 
     // "app" as App sets it up, with Multiplexing=true, which Npgsql refuses synchronous commands on outside a
-    // transaction: SynchronousMethodTests pins what its synchronous methods do on it.
+    // transaction: SynchronousMethodTests, SynchronousBatchTests and SynchronousRepositoryTests pin what the
+    // synchronous methods do on it.
     public static NpgsqlDataSource AppMultiplexing(PostgresDatabases postgres)
     {
         var builder = new NpgsqlDataSourceBuilder(postgres.ConnectionStringOf(PostgresDatabases.AppDatabase));

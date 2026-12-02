@@ -5,7 +5,7 @@ using SqlSource.Snapshot;
 using SqlSource.Tool.Testing;
 using Xunit;
 
-namespace SqlSource.DatabaseTests.Postgres.Describer;
+namespace SqlSource.DatabaseTests.Postgres.Describer.Walk;
 
 // A view's column, read from the entry the plan prints for it.  Each query tries to make the walk answer not null for a
 // column that holds NULL, and runs over rows with a NULL in every column that may hold one.

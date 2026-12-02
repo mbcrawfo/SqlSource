@@ -39,7 +39,8 @@ internal static class BatchesScenarios
 
     private static readonly Setup WritesInTransaction = Writes with { Transaction = CallerTransaction.Begun };
 
-    // The inserts of the connection, the insert of the repository, and the query of each that returns one row.
+    // The inserts whose methods extend the connection, each given its query's method and its collection method by
+    // InsertScenarios; the repository's two are listed in All.
     private static readonly string[] Inserts =
     [
         "InsertNote",

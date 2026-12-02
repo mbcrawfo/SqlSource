@@ -11,12 +11,12 @@ namespace SqlSource.Tool.Describing.SqlServer.Proofs;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A row of a CTE is a row of one of its branches, so a column is not null when every branch proves its item at
-/// that place.  Each branch is proved as a <c>SELECT</c> of its own, by <see cref="ExpressionProofs" /> over its own
-/// <c>FROM</c> and <c>WHERE</c>, with one <c>operands</c> call behind the <c>WITH</c> clause cut after its CTE: the
-/// branch sees only the CTEs before its own and its own, so a later CTE of the name of a table it reads must not hide
-/// that table.  Its lone leaf is asked, since what <c>columns</c> answered is the query's column, read from the CTE,
-/// and not the branch's item.
+/// A row of a CTE is a row of one of its branches, so a column is not null when every branch proves its item at that
+/// place.  Each branch is proved as a <c>SELECT</c> of its own, by <see cref="ExpressionProofs" /> over its own
+/// <c>FROM</c> and <c>WHERE</c>, with an <c>operands</c> call for each scope of its operands behind the <c>WITH</c>
+/// clause cut after its CTE: the branch sees only the CTEs before its own and its own, so a later CTE of the name of a
+/// table it reads must not hide that table.  Its lone leaf is asked, since what <c>columns</c> answered is the query's
+/// column, read from the CTE, and not the branch's item.
 /// </para>
 /// <para>
 /// A recursive member reads the CTE's own rows, and a column it reads is a <see cref="Proof.CteColumn" /> of the same
@@ -50,7 +50,8 @@ internal sealed class CteProofs
         new(new Dictionary<int, IReadOnlyDictionary<int, IReadOnlyList<Proof>>>(), []);
 
     /// <summary>
-    /// The <c>operands</c> calls to make, in order, one for each branch that has operands, after the query's own.
+    /// The <c>operands</c> calls to make, in order, one for each scope of each branch that has operands, after the
+    /// query's own.
     /// </summary>
     public IReadOnlyList<ColumnProofs.OperandQuery> OperandQueries { get; }
 

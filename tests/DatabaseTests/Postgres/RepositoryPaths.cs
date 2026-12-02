@@ -8,7 +8,7 @@ namespace SqlSource.DatabaseTests.Postgres;
 // fixtures are DescriberFixtures of the harness.
 internal static class RepositoryPaths
 {
-    // The end-to-end project's folder EndToEnd/: the folders of the databases "app" and "billing", and Queries/.
+    // The end-to-end project's folder EndToEnd/: the folders of the databases "app", "billing" and "gis", and Queries/.
     public static string EndToEnd => EndToEndEngine.Postgres.Folder;
 
     public static string EndToEndProject { get; } =

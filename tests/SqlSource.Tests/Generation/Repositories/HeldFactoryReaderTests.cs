@@ -1017,8 +1017,8 @@ public sealed class HeldFactoryReaderTests
         candidate.Holder.ShouldNotBeNull().TypeName.ShouldBe("DatabaseFactory");
     }
 
-    // A holder of a struct, or of a type parameter constrained to one, can never be null; a Nullable<T> of a struct, a
-    // class, an interface and a type parameter that may be a class can.
+    // A holder of a struct, or of a type parameter constrained to one, can never be null; a Nullable<T> of a struct, an
+    // interface and a type parameter that may be a class can.
     [Theory]
     [InlineData("UserRepository(DatabaseFactory dbf)", false)]
     [InlineData("UserRepository<T>(T dbf) where T : struct, IDatabaseFactory", false)]
@@ -1985,10 +1985,9 @@ public sealed class HeldFactoryReaderTests
 
     // A call through the class names the member that hides the implementation of the marked interface member, which
     // is then reached through the interface, as an explicit one is: a new method of its signature, a new member of its
-    // name that can be invoked, a new property over a property, a new member two classes down, a new member over an
-    // override of it, and a holder of a type parameter that the class constrains, alone or with the interface.  An
-    // interface's default that a class member of its name hides is reached so too, though the interface constrains
-    // the type parameter.  The candidate is the interface's member, located at the implementation.
+    // name that can be invoked, a new member two classes down, a new member over an override of it, and a holder of a
+    // type parameter that the class constrains, alone or with the interface.  The candidate is the interface's member,
+    // marked as it is.
     [Theory]
     [InlineData(
         "public class FactoryBase : IDatabaseFactory { public DbConnection Open() => null!; }\n"

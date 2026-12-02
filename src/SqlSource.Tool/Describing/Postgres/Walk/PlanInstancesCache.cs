@@ -7,8 +7,8 @@ namespace SqlSource.Tool.Describing.Postgres.Walk;
 /// walk reads as a plan of its own, a scan's, a subquery's <c>SubPlan</c> or a set operation's input.
 /// </summary>
 /// <remarks>
-/// Built from the tree and the answer of <c>partitions</c> alone, which are all <see cref="PlanInstances" /> reads,
-/// and used by <see cref="NullabilityWalk.Run" />.
+/// Built from the tree, the answer of <c>partitions</c> and whether join reduction is distrusted, which are all
+/// <see cref="PlanInstances" /> reads, and used by <see cref="NullabilityWalk.Run" />.
 /// </remarks>
 /// <param name="tree">The root of the whole plan, where the <c>InitPlan</c> of a CTE is looked for.</param>
 /// <param name="partitions">

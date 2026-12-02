@@ -123,8 +123,9 @@ public sealed class RenderingTests
         Rendering.Of(left).ShouldNotBe(Rendering.Of(right));
     }
 
-    // A generic value's own ToString writes its contents by theirs, so it is rendered by its properties, each through
-    // the library, which keeps a DateTime's Kind and every digit that ToString drops.
+    // A generic value's own ToString writes its contents by theirs, so it is rendered by its properties, each as
+    // Rendering renders a value: through the library, which keeps the digits that ToString drops, and a DateTime with
+    // its Kind.
     [Fact]
     public void Of_GenericTypeWithItsOwnToString_RendersItsProperties()
     {

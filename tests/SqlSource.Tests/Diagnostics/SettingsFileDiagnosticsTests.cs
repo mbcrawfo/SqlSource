@@ -139,8 +139,8 @@ public sealed class SettingsFileDiagnosticsTests
             .ShouldBe("'int4: int?' is not a valid value of typeOverrides");
     }
 
-    // A column type written as an object that is not one is quoted by its key, or by its key and type when it has a
-    // type string, and the message says what the form takes; a string member that is not valid keeps its message.
+    // A column type written as an object that is not one is quoted by its key when its members are wrong, or by its key
+    // and type when only its type is not valid, and the message says what the form takes.
     [Theory]
     [InlineData( /*lang=json,strict*/
         """{ "columnTypes": { "orders.metadata": { "type": "X", "extra": 1 } } }""",

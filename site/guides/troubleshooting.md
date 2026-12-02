@@ -84,6 +84,7 @@ Find the message of the exception in this list.  Each entry gives the cause, wha
 - **Sidecars for the files of a type whose `[SqlSourceGenerate]` is an attribute of your own.**  The tool knows the attribute by its name, not its namespace.  See [an attribute of your own named `SqlSourceGenerate`](../reference/attributes.md#limit-attribute-of-the-same-name).
 - **A settings file or a `.sql` file is ignored when the project is built through a symbolic link.**  A path through a link and the real path reach different settings files.  See [a build through a symbolic link](../reference/settings-file.md#limit-symbolic-link).
 - **SQLSRC241 for a `.sql` file that a build target of your own adds.**  The tool leaves out a file that a target adds while the build runs.  See [a file added by a target](../reference/msbuild.md#limit-file-added-by-a-target).
+- **SQLSRC213 says that the run did not read the `.env` file that `--env-file` names, on macOS.**  The path was spelled in another case than its folder on disk.  See [a `.env` path in another case](../reference/connections.md#limit-env-file-case).
 - **SQLSRC209 on MySQL, SQLite, Oracle or another database.**  Only PostgreSQL and SQL Server queries can be described, so give the file the output `sql`.  See [Use MySQL, SQLite, Oracle or another database](other-databases.md).
 - **SQLSRC241 or SQLSRC244 after you pull.**  A query changed, and its sidecar was not described with it.  Run `dotnet sqlsource describe` and commit the sidecars.  See [Describing again](../reference/sidecars.md#describing-again).
 

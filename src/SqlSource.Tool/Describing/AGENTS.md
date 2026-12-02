@@ -11,7 +11,7 @@
 ## Filters
 
 - **A filter narrows what a run may read and change, as well as what it describes** ([writing or checking](../../../docs/architecture/tool.md#writing-or-checking)).  `tests/SqlSource.Tool.Tests/Commands/FilterRunTests.cs` holds it, and `CheckFilterTests.cs` beside it holds that `--check` reports what `describe` with the same filters changes.
-- **A sidecar is deleted only in a run with no `--project`, no `--database` and no `.sql` path, in which the reporter holds nothing when `DescribeRun` decides the outcomes.**  A newer tool's (unless `--overwrite-newer`), or one the system will not open, is never deleted.
+- **A sidecar is deleted only in a run with no `--project`, `--database`, `.sql` path or offline database, whose reporter holds nothing when `DescribeRun` decides the outcomes.**  A newer tool's (unless `--overwrite-newer`), or one the system will not open, is never deleted.
 
 ## Databases and connections
 

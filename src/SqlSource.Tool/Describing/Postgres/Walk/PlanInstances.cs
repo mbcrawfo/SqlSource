@@ -6,8 +6,9 @@ using System.Linq;
 namespace SqlSource.Tool.Describing.Postgres.Walk;
 
 /// <summary>
-/// The <c>reason</c> of <c>postgres.walk</c>: why a walk had no plan it could use, or, as <c>output-differs</c> on a
-/// <c>walked</c> plan, why its expressions were not read.
+/// The <c>reason</c> of <c>postgres.walk</c>: why a walk had no plan it could use, or, on a <c>walked</c> plan, why it
+/// read less than the whole plan: <c>output-differs</c> when its expressions were not read, <c>grouping-sets</c> when
+/// only a whole <c>count</c> or <c>GROUPING(...)</c> was.
 /// </summary>
 internal static class WalkReasons
 {

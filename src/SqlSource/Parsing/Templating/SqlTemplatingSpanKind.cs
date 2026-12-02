@@ -1,8 +1,8 @@
 namespace SqlSource.Parsing.Templating;
 
 /// <summary>
-/// What a span of a <see cref="SqlTemplatingPlan" /> is.  The order of the members is the order of two spans that
-/// start at one place.
+/// What a span of a <see cref="SqlTemplatingPlan" /> is.  The order of the members is the order of two non-empty
+/// spans that start at one place; a query's end, which is empty, comes before them.
 /// </summary>
 internal enum SqlTemplatingSpanKind
 {

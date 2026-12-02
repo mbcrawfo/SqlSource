@@ -367,7 +367,8 @@ public sealed class BundleReplayTests
         error.Arguments.ToArray().ShouldBe(["expected.json holds 2 entries, and a bundle's holds one"]);
     }
 
-    // The expected answer of a newer sidecar format is a bundle of a newer tool, as a folder without bundle.json says.
+    // The expected answer of a newer sidecar format is a bundle of a newer tool, since a folder may have no
+    // bundle.json to say so.
     [Fact]
     public void ExpectedOf_SidecarOfANewerFormat_IsSqlsrc289()
     {

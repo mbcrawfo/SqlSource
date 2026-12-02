@@ -148,7 +148,6 @@ public sealed class PostgresEventsRelationTests
         Member(members, "durationMs").ShouldBe((LogValue)4L);
     }
 
-    // A relations call that failed has its error in the place of the rows.
     [Fact]
     public void Relations_ErrorOfTheServer_WritesItInThePlaceOfTheRows()
     {

@@ -3,7 +3,7 @@ using System.Text;
 using Microsoft.CodeAnalysis.CSharp;
 using SqlSource.Generation.Methods;
 
-namespace SqlSource.Generation.Emitting.QueryMethods;
+namespace SqlSource.Generation.Emitting.QueryMethods.Lists;
 
 /// <summary>
 /// Writes, beside the checks of a query method's arguments, the count of each list it sends, its size, padded under

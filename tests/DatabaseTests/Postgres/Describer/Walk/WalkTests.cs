@@ -10,7 +10,7 @@ using SqlSource.Tool.Testing;
 using Xunit;
 using static SqlSource.Tool.Testing.NullabilityAnswers;
 
-namespace SqlSource.DatabaseTests.Postgres.Describer;
+namespace SqlSource.DatabaseTests.Postgres.Describer.Walk;
 
 // The nullability walk against a real server: what only a planner can show, and what a describe leaves behind.
 // The matrix of join shapes is the fixture cases named walk-*, which FixtureCasesTests describes here.
@@ -216,7 +216,7 @@ public sealed class WalkTests(PostgresDatabases postgres)
             NullableOuterJoin,
         ]);
 
-    // The tool leaves the database as it found it: no statement, and the settings as "open" read them.
+    // The tool leaves the database as it found it: no statement, and plan_cache_mode as "open" read it.
     [Fact]
     public async Task DescribeAsync_GatedQuery_LeavesNoStatementAndThePlanCacheModeAsOpenReadIt()
     {

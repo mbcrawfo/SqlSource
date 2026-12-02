@@ -193,7 +193,7 @@ public sealed class NullabilityWalkSubPlanTests
         AnswersOf(RunInitPlan(value, BuiltInTypes.Int8, parameters, InitPlan(name)))
             .ShouldBe([UnknownNoOrigin, UnknownNoOrigin]);
 
-    // An InitPlan prints an EXISTS and an ARRAY as a scalar subquery: a boolean or an array is in no family.
+    // An InitPlan prints an EXISTS as a scalar subquery: a boolean, like a jsonb, is in no family.
     [Theory]
     [InlineData(BuiltInTypes.Bool)]
     [InlineData(BuiltInTypes.Jsonb)]

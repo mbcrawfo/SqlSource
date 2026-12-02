@@ -164,7 +164,8 @@ internal static partial class SqlListUses
         // A reserved word of a clause or a statement.
         private const WordTraits Clause = WordTraits.EndsNot | WordTraits.BeforeName;
 
-        // The words after which the word OUTPUT is a name: a join, or a word that tests or compares it.
+        // The words before which the word OUTPUT is a name: a join or a table hint after an alias, or a word that tests
+        // or compares it.
         private static readonly string[] NameFollowers =
         [
             "JOIN",

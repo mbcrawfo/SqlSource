@@ -22,8 +22,9 @@ namespace SqlSource.Generation.Types.MappedTypes;
 /// <see cref="Compilation.GetTypesByMetadataName" />, as a namespace of its first k parts and a type nested in the
 /// rest, <c>A.B+C`1</c>, from k = n - 1 down to 0, so that the longest namespace wins and a nested type is found; a
 /// part with arguments is never a namespace's.  Of several types, the project's own wins, then the one of a
-/// reference that the project can see, and several that it can see are ambiguous.  The arguments are resolved the
-/// same way, and of two failures in a name, the first in the order of <see cref="MappedTypeStatus" /> is the name's.
+/// reference that the project can see, and several that it can see are ambiguous.  A name whose own type is not
+/// found, or is ambiguous, has that failure, its arguments unread.  Once it is found, the arguments are resolved the
+/// same way, and of two failures in the name, the first in the order of <see cref="MappedTypeStatus" /> is the name's.
 /// </para>
 /// <para>
 /// A short name, of one part without <c>global::</c>, is looked up by <see cref="ShortNameIndex" />, for the

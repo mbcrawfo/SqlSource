@@ -249,7 +249,6 @@ public sealed class PostgresEventsColumnTests
         Member(check, "differs").ShouldBe((LogValue)"canceling statement due to user request");
     }
 
-    // A columns call that failed has its error in the place of the columns.
     [Fact]
     public async Task DescribeAsync_ColumnsThatFails_WritesItsErrorInThePlaceOfTheColumns()
     {

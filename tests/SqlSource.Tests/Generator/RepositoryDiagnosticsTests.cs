@@ -12,8 +12,10 @@ using OutputKind = SqlSource.Settings.OutputKind;
 namespace SqlSource.Tests.Generator;
 
 // The problems of a repository's connection: a type whose repository queries have no member to give it one
-// (SQLSRC028), a static type, which has no instance to call them on (SQLSRC034), and the types that have none.  Each
-// run is under postgres on Npgsql 10, at Repository but for the type whose queries are all methods.
+// (SQLSRC028), a static type, which has no instance to call them on (SQLSRC034), a connection parameter that a method's
+// argument hides (SQLSRC036), and the types that have none; and the default visibility of a repository method on a type
+// reachable as protected (SQLSRC123).  Each run is under postgres on Npgsql 10, at Repository but for the type whose
+// queries are all methods.
 public sealed class RepositoryDiagnosticsTests
 {
     private const string MethodsFile = "App.Sample-Methods.g.cs";
@@ -350,7 +352,7 @@ public sealed class RepositoryDiagnosticsTests
     // The default visibility of a repository method is public, which a derived type of another assembly reaches on a
     // type nested as protected or protected internal, or in one, so the method could not take the type's internal
     // models (CS0051).  The query that writes no visibility is refused at its name, or at its member-location marker,
-    // its method alone left out.
+    // and no method is written.
     [Theory]
     [InlineData("", "protected", "", "App.Outer.Sample", "(1,10)-(1,17)")]
     [InlineData("", "protected internal", "", "App.Outer.Sample", "(1,10)-(1,17)")]

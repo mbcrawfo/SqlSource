@@ -137,9 +137,9 @@ internal sealed class ColumnProofs
     }
 
     /// <summary>
-    /// The <c>operands</c> calls to make, in order, one for each branch whose proofs need the server, then those of
-    /// <see cref="CteProofs" />; none when no proof does.  The answers, joined in this order, are what
-    /// <see cref="Apply" /> reads.
+    /// The <c>operands</c> calls to make, in order: for each branch whose proofs need the server, one for each scope of
+    /// its operands (<c>OperandsQuery.Calls</c>), then those of <see cref="CteProofs" />; none when no proof does.  The
+    /// answers, joined in this order, are what <see cref="Apply" /> reads.
     /// </summary>
     public IReadOnlyList<OperandQuery> OperandQueries { get; }
 

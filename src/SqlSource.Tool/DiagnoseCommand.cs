@@ -17,10 +17,9 @@ namespace SqlSource.Tool;
 /// </summary>
 /// <remarks>
 /// Its project, connections, <c>.env</c>, configuration, <c>--verbose</c> and <c>--log</c> are those of
-/// <see cref="SharedOptions" />,
-/// which <c>describe</c> takes too, read by the same rules.  <c>--out</c> is required with both forms, and
-/// <c>--scrub</c> takes no other option.  A value of <c>--out</c> is held to the rule of <c>--log</c>, so the path it
-/// gives is always printed.
+/// <see cref="SharedOptions" />, which <c>describe</c> takes too, read by the same rules.  <c>--out</c> is required
+/// with both forms, and <c>--scrub</c> takes no other option.  A value of <c>--out</c> is held to the rule of
+/// <c>--log</c>, and is named by its position when it may not be printed.
 /// </remarks>
 internal static class DiagnoseCommand
 {
@@ -56,8 +55,7 @@ internal static class DiagnoseCommand
 
     public static Command Create()
     {
-        // The rules of SharedOptions hold, and --project, --connection, --verbose, --log, --env-file and
-        // --configuration are the ones of SharedOptions, with their names and their rules.
+        // The rules of SharedOptions hold: every option is declared so that UsageCheck reads it right.
         var path = new Argument<string>(PathArgument)
         {
             Description =

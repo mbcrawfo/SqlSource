@@ -12,8 +12,8 @@ using static SqlSource.Testing.Generator.ModelRuns;
 namespace SqlSource.Tests.Generator;
 
 // The properties of each query's models, their names and nullability, and the errors of their names, read from what
-// the step of the models gave.  Each run is at Models under postgres on Npgsql 10, with an entry written for each
-// query's current hash.
+// the step of the models gave.  Each run is at Models under postgres on Npgsql 10, or for an mssql file on SqlClient 7,
+// with an entry written for each query's current hash.
 public sealed class ModelNameTests
 {
     // The name of GetUser in Users.

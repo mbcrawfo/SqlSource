@@ -227,7 +227,8 @@ public sealed class CondenserTests : IDisposable
         Evidence("P-1.md").ShouldContain("- `ATests.Waits`: 1 row, skipped; not measured: in no scope's run\n");
     }
 
-    // Review focus 5: the kills of a scope whose run failed, or that tested a static mutant, are not real.
+    // Review focus 5 of docs/superpowers/plans/2026-11-12-reviewing-test-quality-skill.md: the kills of a scope whose
+    // run failed, or that tested a static mutant, are not real.
     [Fact]
     public async Task RunAsync_ScopeThatFailed_ExitsTwoNamingIt()
     {
@@ -322,7 +323,8 @@ public sealed class CondenserTests : IDisposable
             )
         );
 
-    // Review focus 1.
+    // Review focus 1 of docs/superpowers/plans/2026-11-12-reviewing-test-quality-skill.md: two scopes that test one
+    // mutant would have its kills counted twice, so the run fails and names its file.
     [Fact]
     public async Task RunAsync_ScopesThatTestOneMutant_ExitsTwoNamingTheFile()
     {

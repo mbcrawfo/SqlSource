@@ -21,7 +21,7 @@ How the walk reads a plan is [the plan walk](../../../../../docs/architecture/po
 ## Expressions
 
 - **A column of no origin is answered from its entry of the root's `Output` as an expression, or not at all** ([expressions](../../../../../docs/architecture/postgres-nullability.md#expressions)).  An entry is read as a whole, never as a prefix, and only in a plan with no set operation.
-- **A form is pinned in `tests/DatabaseTests/Postgres/Describer/PlanOutputTests.cs`, as 14 and 18 print it, before it is read.**
+- **A form is pinned in `tests/DatabaseTests/Postgres/Describer/Walk/PlanOutputTests.cs`, as 14 and 18 print it, before it is read.**
 - **Where a join null-extends, an entry is read only at the node that computes it and only when that node is preserved.**  An aggregate is read only at the grouped `Aggregate` that computes it, never inside a value a child printed.
 - **Before 17 a `$k` from 1 to `WalkScope.ParameterCount` is the statement's parameter and never an `InitPlan`'s value**, which prints the same ([expressions](../../../../../docs/architecture/postgres-nullability.md#expressions)).
 - **An `Aggregate` or a `WindowAgg` computes its own value, though a child prints the same text** (`PlanExpression.IsOwnValue`).
@@ -34,7 +34,7 @@ How the walk reads a plan is [the plan walk](../../../../../docs/architecture/po
 
 ## Fixtures
 
-- **Every fixture case gives one answer on every supported major, 14 to 18** ([the walk in the fixtures](../../../../../docs/architecture/postgres-nullability.md#the-walk-in-the-fixtures)).  A shape that two majors plan differently is a test of `tests/DatabaseTests/Postgres/Describer/WalkTests.cs` with each version's answer, and not a fixture.
+- **Every fixture case gives one answer on every supported major, 14 to 18** ([the walk in the fixtures](../../../../../docs/architecture/postgres-nullability.md#the-walk-in-the-fixtures)).  A shape that two majors plan differently is a test of `tests/DatabaseTests/Postgres/Describer/Walk/WalkTests.cs` with each version's answer, and not a fixture.
 - **`tests/SqlSource.Tool.Tests/Fixtures/WalkMatrixTests.cs` holds what each `walk-*` case must give, by hand**: a recording that disagrees with it is a bug to find, and the table is not changed to fit one.
 
 > Maintenance: this file names specific files, folders, types and members.  If you rename, move, or remove them, update this file in the same commit.

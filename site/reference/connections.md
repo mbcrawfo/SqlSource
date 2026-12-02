@@ -118,6 +118,16 @@ If a line of a connection variable cannot be read, the tool reports [SQLSRC286](
 
 ## Limits
 
+<a id="limit-env-file-case"></a>
+
+### SQLSRC213 says that the run did not read the `.env` file that `--env-file` names, on macOS
+
+**What you see.**  A database of the run has no connection, and [SQLSRC213](../diagnostics.md#sqlsrc213)'s `help:` line says `The run did not read /work/App/.env`, though you named that file with `--env-file` and the run read it.  You spelled the path in another case than its folder on disk, such as `--env-file app/.env` for the folder `App`.
+
+**Why.**  The tool compares the path you give with the path of each project's folder letter for letter, while macOS opens a folder by its name in any case.
+
+**What to do.**  Spell the path of `--env-file`, or of `SqlSourceEnvFile` in a build, in the case of its folder on disk.  Then the line names only the files the run did not read.
+
 <a id="limit-short-password"></a>
 
 ### A short password, or a password typed in the wrong place, shows in the output or a log

@@ -437,9 +437,10 @@ public sealed class ExpressionProofsTests
         asked.ShouldBe(operands);
     }
 
-    // Every form, one of each of its names, through both readings: alone, the proof of the form, and inside
-    // COALESCE(..., 0), the proof of its type.  With every operand answered not null and of no CLR type, each proves
-    // both ways; with every operand of a CLR type, the form inside COALESCE proves only when its type is fixed.
+    // Every form but LAG and LEAD, which have no type proof, one of each of its names, through both readings: alone,
+    // the proof of the form, and inside COALESCE(..., 0), the proof of its type.  With every operand answered not null
+    // and of no CLR type, each proves both ways; with every operand of a CLR type, the form inside COALESCE proves only
+    // when its type is fixed.
     [Theory]
     [InlineData("COUNT(t.a)", "", true)]
     [InlineData("COUNT_BIG(t.a)", "", true)]

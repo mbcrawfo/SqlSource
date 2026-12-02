@@ -531,8 +531,8 @@ public sealed class ConnectionResolverTierTests
         resolution.Sources.ShouldHaveSingleItem().Asynchronous.MemberName.ShouldBe("connectionString");
     }
 
-    // A database that the repository's own members fail is decided, and keeps today's problem: the global, which
-    // would serve it, is not used.
+    // A database that the repository's own members fail is decided, and keeps the problem of its own tier: the global,
+    // which would serve it, is not used.
     [Theory]
     [InlineData("unsupported")]
     [InlineData("without database")]

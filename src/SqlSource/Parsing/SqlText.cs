@@ -4,8 +4,8 @@ using Microsoft.CodeAnalysis.Text;
 namespace SqlSource.Parsing;
 
 /// <summary>
-/// The small readings of a text that the lexer, the readers of markers and of tokens and the builder of a block's
-/// SQL share.  Each takes offsets and allocates nothing.
+/// The small readings of a text that the lexer, the dialect's rules, the readers of quotes, of markers and of tokens,
+/// and the <c>sqlsource</c> tool share.  Each takes offsets and allocates nothing.
 /// </summary>
 internal static class SqlText
 {

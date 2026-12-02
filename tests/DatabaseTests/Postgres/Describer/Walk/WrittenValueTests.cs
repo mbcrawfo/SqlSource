@@ -6,7 +6,7 @@ using SqlSource.Snapshot;
 using SqlSource.Tool.Testing;
 using Xunit;
 
-namespace SqlSource.DatabaseTests.Postgres.Describer;
+namespace SqlSource.DatabaseTests.Postgres.Describer.Walk;
 
 // A RETURNING column of a value an INSERT writes.  Each query tries to make the walk answer not null for a column that
 // holds NULL, and runs, so that the row it returns shows what it wrote.

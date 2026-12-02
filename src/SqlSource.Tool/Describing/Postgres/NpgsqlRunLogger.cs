@@ -41,9 +41,9 @@ internal sealed class NpgsqlRunLogger(IRunLog log) : ILoggerFactory
 
     // The ids forwarded, by the category that writes them.  Each is the tool's command text, a fixed text or a number
     // in Npgsql 10.0.3, and RolledBackToSavepoint a fixed text with the savepoint's name, which is the describer's
-    // own.  The describer takes its savepoint with a command of its own, which ExecutingCommand logs, and never
-    // releases it, so CreatingSavepoint and ReleasedSavepoint are left out.  CancellingCommand is written on the
-    // connection's logger, not the command's.
+    // own.  The describer takes and releases its savepoint with commands of its own, which ExecutingCommand logs, and
+    // never through NpgsqlTransaction's Save or Release, so CreatingSavepoint and ReleasedSavepoint are left out.
+    // CancellingCommand is written on the connection's logger, not the command's.
     private static readonly Dictionary<string, HashSet<int>> Forwarded = new(StringComparer.Ordinal)
     {
         ["Npgsql.Command"] =

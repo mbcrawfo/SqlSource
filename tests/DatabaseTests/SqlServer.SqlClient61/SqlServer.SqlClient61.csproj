@@ -115,7 +115,8 @@
         <!--
             NetTopologySuite at 2.5.0 and its reader and writer of SQL Server's bytes at 2.1.0, the oldest versions that
             SqlSource supports, for the queries of EndToEnd/NetTopologySuite/: central pinning would otherwise give
-            them the end-to-end project's versions.
+            NetTopologySuite the end-to-end project's version, and the reader and writer stays at 2.1.0 when the
+            central pin moves.
         -->
         <PackageReference Include="NetTopologySuite" VersionOverride="2.5.0" />
         <PackageReference Include="NetTopologySuite.IO.SqlServerBytes" VersionOverride="2.1.0" />

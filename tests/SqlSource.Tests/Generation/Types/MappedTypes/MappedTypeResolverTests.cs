@@ -1289,8 +1289,9 @@ public sealed class MappedTypeResolverTests
         type.Text.ShouldBe(name);
     }
 
-    // Each short name in a name is written in full, and the rest of the name stays as it was written: the arguments
-    // before the first short name too, those of the parts around, and a part with none.
+    // Each short name in a name is written in full, and the rest of the name keeps its parts and arguments, the whole
+    // written as generated code writes a type, with global:: and a space after each comma: the arguments before the
+    // first short name too, those of the parts around, and a part with none.
     [Theory]
     [InlineData("AccountId", "global::Brought.Client.AccountId")]
     [InlineData("Range<AccountId>", "global::Brought.Client.Range<global::Brought.Client.AccountId>")]

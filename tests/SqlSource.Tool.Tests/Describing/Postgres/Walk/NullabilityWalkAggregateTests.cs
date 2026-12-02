@@ -132,7 +132,7 @@ public sealed class NullabilityWalkAggregateTests
             )
             .ShouldBe([UnknownNoOrigin]);
 
-    // A value the Plain Aggregate takes from its grouped child, in parentheses, is the child's.
+    // A value a grouped Aggregate takes from its grouped child, in parentheses, is the child's.
     [Fact]
     public void Run_ValueAnAggregateTakesFromAGroupedChild_IsTheChilds() =>
         AnswersOf(

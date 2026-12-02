@@ -27,9 +27,7 @@ public sealed class TokenValidationTests
 
     private const string Check = "global::System.ArgumentException.ThrowIfNullOrWhiteSpace(table);";
 
-    // The generator parameters merge per parameter: the query's state of token-validation beats the file's, the
-    // file's beats the project's file, and a level that does not name it leaves it to the one below.  Here the nearest
-    // level that names it leaves validation on, or none does: the token is validated.
+    // The nearest level that names token-validation leaves validation on, or none does: the token is validated.
     [Theory]
     // Nothing set.
     [InlineData(null, null, null)]

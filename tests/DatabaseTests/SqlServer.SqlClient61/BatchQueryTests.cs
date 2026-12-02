@@ -110,8 +110,7 @@ public sealed class BatchQueryTests(AppContainer app)
         CountNotes(connection).ShouldBe(0);
     }
 
-    // A connection of "app" with the temporary table #notes, empty, with the columns of dbo.notes that the inserts
-    // write and no identity, which ends with the session.
+    // A connection of "app" with an empty #notes, made by CreateNotes, which ends with the session.
     private async Task<SqlConnection> OpenWithTemporaryNotesAsync(CancellationToken token)
     {
         var connection = new SqlConnection(app.ConnectionString);

@@ -28,7 +28,7 @@ internal enum CallerTransaction
     Completed,
 }
 
-// What a scenario shows of its method; a collection method must have the last three of Empty, ChunkBoundary and
+// What a scenario shows of its method; a collection method must have a scenario of each of Empty, ChunkBoundary and
 // LaterChunkFailure.
 internal enum ScenarioTag
 {
@@ -46,7 +46,8 @@ internal enum ScenarioTag
 internal sealed record Setup(
     ConnectionStart Connection = ConnectionStart.Open,
     CallerTransaction Transaction = CallerTransaction.None,
-    // The engine's name of a data source: "default", "multiplexing", "nodatime", "unmapped", "gis", "billing".
+    // The engine's name of a data source, "default" on both: PostgreSQL's also "multiplexing", "nodatime", "unmapped",
+    // "gis" and "billing", SQL Server's "unpooled" and "billing".
     string Source = "default",
     // A fresh database for each run.
     bool Writes = false,
@@ -61,7 +62,8 @@ internal sealed record Setup(
 
 // One call of a method pair, with what surrounds it.
 internal sealed record Scenario(
-    // "<Host>.<Method>: <what>", unique per engine; the theory's row.
+    // "<Host>.<Method>: <what>", or "<Host>.<Method>, collection: <what>" for a collection method; unique per engine;
+    // the theory's row.
     string Name,
     // The type that declares both methods.
     Type Host,

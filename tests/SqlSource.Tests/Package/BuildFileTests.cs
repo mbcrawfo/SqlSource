@@ -226,14 +226,14 @@ public sealed partial class BuildFileTests
             .ShouldBe(ListTarget);
     }
 
-    // A target's DependsOnTargets is read before the target runs, so the list that the manifest target depends on
-    // is a property set where the file is imported.  The nesting of a sidecar under its .sql file is read from the
-    // evaluated items by the IDEs, so it is outside every target too: see the comment in the file.  So is the
-    // Content item of the settings files: see Targets_SettingsFiles_AreNeverCopied.  The properties of the online
-    // build are read by the conditions of its targets, so they are set where the file is imported too: see
+    // A target's DependsOnTargets is read before the target runs, so the list that the manifest target depends on is a
+    // property set where the file is imported.  The nesting of a sidecar under its .sql file is read from the evaluated
+    // items by the IDEs, so it is outside every target too: see the comment in the file.  So is the Content item of the
+    // settings files: see Targets_SettingsFiles_AreNeverCopied.  The properties of the online build are read by the
+    // conditions of its targets, so they are set where the file is imported too: see
     // Targets_OnlineProperties_AreTheDesignsExpressions.  Nothing else is outside a target, and the file has no other
-    // condition outside one but the online group's: a second such element would be read by every project, in every
-    // build.
+    // condition outside one but the online group's and the line that adds AddImplicitDefineConstants to the manifest's
+    // list: a second such element would be read by every project, in every build.
     [Fact]
     public void Targets_Root_HoldsTargetsTheManifestsListTheNestingTheSettingsFilesAndTheOnlineProperties()
     {

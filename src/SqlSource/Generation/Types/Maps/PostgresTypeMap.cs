@@ -40,8 +40,8 @@ internal static class PostgresTypeMap
     /// <paramref name="overrideOf" /> is asked first, then <paramref name="libraries" />, the rows of the libraries
     /// that are on, or none when it is null; then an array is its element's type with <c>[]</c>, a domain its
     /// base's, and any other type the map's row or the rule of its kind.  An array's or a domain's failure is its
-    /// element's or base's, with that key, but over a type that no key names, where it is the array's or the domain's
-    /// own key.  Never throws.
+    /// element's or base's, with that key, but over a type that no key names, where it is the element's key with
+    /// <c>[]</c> for an array, or the domain's own key.  Never throws.
     /// </summary>
     public static TypeMapping Map(
         PostgresType type,
@@ -85,8 +85,8 @@ internal static class PostgresTypeMap
             return TypeMapping.Failed(TypeMappingKind.NotWrittenByTheTool, key);
         }
 
-        // The key pg_catalog._x is read as the array x[], so no key names a composite or a range of pg_catalog called
-        // _x, which a superuser can move there.
+        // The key pg_catalog._x is read as the array x[], so no key names a composite, a range or a multirange of
+        // pg_catalog called _x, which a superuser can move there.
         if (
             kind is PostgresTypeKind.Composite or PostgresTypeKind.Range or PostgresTypeKind.Multirange
             && IsSystemType(type)

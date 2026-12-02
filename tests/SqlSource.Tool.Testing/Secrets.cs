@@ -10,7 +10,7 @@ internal static class Secrets
     // A word that no other value of a test holds, for a search of everything a run wrote.
     public const string Marker = "s3cret-marker";
 
-    // The connection of the databases of DescribeScene.
+    // A connection whose password is a secret, as a test gives a run's databases, DescribeScene's among them.
     public const string Connection = "Host=db;Password=hunter2";
 
     public const string ConnectionWithWord = "Host=db;Password=" + Word;

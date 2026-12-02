@@ -14,8 +14,9 @@ namespace SqlSource.Tool.Tests.Describing.SqlServer;
 // before it opens.  The refusal of a missing provider of authentication comes only from a server that asks for a
 // federated token, which only Azure does, so the exception is built here as SqlClient builds it: an ArgumentException
 // with no parameter's name.  SqlClient's refusals of MultiSubnetFailover are built as TdsParser.ProcessSNIError throws
-// them, an ArgumentException or an InvalidOperationException; the named pipe's is provoked here and in
-// SqlServerDescriberTests, and so is an InvalidOperationException from elsewhere, through a listener on loopback.
+// them, an ArgumentException or an InvalidOperationException.  The named pipe's is provoked here and in
+// SqlServerDescriberTests, and an InvalidOperationException from elsewhere is provoked here, through a listener on
+// loopback.
 public sealed class SqlServerConnectionTests
 {
     private const string ProviderMissing = "Cannot find an authentication provider for 'ActiveDirectoryDefault'.";

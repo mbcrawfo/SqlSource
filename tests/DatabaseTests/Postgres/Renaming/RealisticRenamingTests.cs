@@ -150,8 +150,7 @@ public sealed class RealisticRenamingTests(PostgresDatabases databases)
         );
     }
 
-    // Only the server's keywords, functions and types, not the vocabulary's operators and system columns: an operator
-    // is no name, and a table's column may not take a system column's name.
+    // The server's words that a name of the user's may not be, PostgresCatalogWords.Names.
     private async Task<SortedSet<string>> ServerWordsAsync()
     {
         await using var source = databases.SourceOf(PostgresDatabases.RealisticDatabase);

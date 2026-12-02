@@ -15,9 +15,9 @@ using static SqlSource.Testing.Generator.ModelRuns;
 namespace SqlSource.Tests.Generator;
 
 // The second method that a query with `collection-method` on is planned: its place beside the query method, what it
-// takes from the query's settings, and the isolation levels that PostgreSQL does not have.  The methods are read from
-// the planner's step, since their text is the emitter's.  Each run is under postgres on Npgsql 10 unless it says
-// otherwise.
+// takes from the query's settings, and the isolation levels that PostgreSQL does not have.  A test of the plan reads
+// the methods from the planner's step, and a test of what is written, or that it compiles, reads the generated text.
+// Each run is under postgres on Npgsql 10 unless it says otherwise.
 public sealed class CollectionMethodTests
 {
     private static SqlFile AddUser(string markers = "-- generator: collection-method\n") =>
@@ -318,7 +318,8 @@ public sealed class CollectionMethodTests
         }
     }
 
-    // A list's count, check and SQL are written for each item.
+    // The collection method reads a list from each item, as the query method reads it from its parameters, and
+    // compiles.
     [Fact]
     public void Run_QueryWithAList_CompilesTheCollectionMethod()
     {

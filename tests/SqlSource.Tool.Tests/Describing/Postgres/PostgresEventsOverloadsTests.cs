@@ -36,7 +36,6 @@ public sealed class PostgresEventsOverloadsTests
         Member(members, "durationMs").ShouldBe((LogValue)3L);
     }
 
-    // A call that failed has its error in the place of what is held.
     [Fact]
     public void Overloads_ErrorOfTheServer_WritesItInThePlaceOfWhatIsHeld()
     {

@@ -242,7 +242,8 @@ public sealed class VerboseTests : IDisposable
         result.ShouldBe(new CliResult(0, Summary, ""));
     }
 
-    // "--log" without "--verbose" keeps the console quiet, and "--verbose" without "--log" writes nothing to disk.
+    // "--log" without "--verbose" keeps the console quiet, and "--verbose" without "--log" writes no file but the
+    // sidecars.
     [Fact]
     public async Task Run_LogWithoutVerbose_LeavesTheConsoleAsItIsWithoutEither()
     {

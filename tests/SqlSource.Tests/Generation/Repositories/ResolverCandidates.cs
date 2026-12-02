@@ -29,8 +29,8 @@ internal static class ResolverCandidates
             GlobalCandidates = TestSidecars.Of(global ?? []),
         };
 
-    // A candidate declared at a place of its own in the type's file, a field of a string unless the test says
-    // otherwise.
+    // A candidate declared at a place of its own in the type's file, a field unless the test says otherwise, declared
+    // as a DbDataSource, a DbConnection or a string by its type unless the test names another.
     public static ConnectionCandidate Candidate(
         string name,
         CandidateType type,

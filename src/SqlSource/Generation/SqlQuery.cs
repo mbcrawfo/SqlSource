@@ -7,8 +7,8 @@ namespace SqlSource.Generation;
 
 /// <summary>
 /// One query of a <c>.sql</c> file.  It becomes a constant, or a method when its SQL has a token, and its models when
-/// its output asks for them; when its output is <c>Methods</c>, the method that runs it takes the place of the
-/// constant.
+/// its output asks for them; when its output is <c>Methods</c> or <c>Repository</c>, the method that runs it takes the
+/// place of the constant.
 /// </summary>
 /// <param name="Name">The query's name, a valid C# identifier.</param>
 /// <param name="NameLocation">

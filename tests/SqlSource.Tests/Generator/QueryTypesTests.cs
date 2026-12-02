@@ -17,7 +17,7 @@ using static SqlSource.Testing.Generator.ModelRuns;
 namespace SqlSource.Tests.Generator;
 
 // The C# type of each parameter and column of a usable entry, read from what the step of the types gave.  Each run
-// is at Models under postgres, with an entry written for the query's current hash.
+// is at Models under postgres, with an entry written for the query's current hash but in the test of a stale entry.
 public sealed class QueryTypesTests
 {
     private const string Source = """

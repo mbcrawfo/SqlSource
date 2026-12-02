@@ -16,8 +16,8 @@ public sealed class SidecarFileChecksTests
 {
     private const string Path = "/app/Users.sql.json";
 
-    // A sidecar of this format whose file and entries are of the given tool versions, with GetUser and ListUsers of the
-    // given revisions, read as the generator reads it.
+    // A sidecar of this format whose file and GetUser entry are of the given tool versions and ListUsers of this
+    // release's, with GetUser and ListUsers of the given revisions, read as the generator reads it.
     private static SidecarFile FileOf(
         string toolVersion,
         string getUserToolVersion,
@@ -137,7 +137,7 @@ public sealed class SidecarFileChecksTests
         _ = sidecar.ShouldNotBeNull();
     }
 
-    // A file without the key is read as the revision before the key.
+    // An entry without the key that this release wrote is read as revision 1, which is current, so it does not warn.
     [Fact]
     public void Read_EntryWithoutTheRevisionKey_DoesNotWarn()
     {

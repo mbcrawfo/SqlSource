@@ -517,7 +517,8 @@ public sealed class TypePlacementTests
         placement.NestedClasses.ShouldBe([new NestedClassPlacement("Sql", Visibility.Public)]);
     }
 
-    // The same with both queries in one file.
+    // As above with both queries in one file, but the constant's query writes the class Sql protected, not public: the
+    // method that writes no visibility is in it, the file is usable, and the class keeps the visibility written for it.
     [Fact]
     public void Of_NestedClassMadePublicByAnotherQuery_IsUsable()
     {

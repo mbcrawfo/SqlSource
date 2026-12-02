@@ -49,8 +49,8 @@ internal sealed record RealisticCase(
 
     public string SidecarPath => Path.Combine(Folder, SidecarFile);
 
-    // Whether the case is a Models query of the project, claimed by its class in Realistic/Generation: neither the
-    // describer nor the generator refuses it.
+    // Whether the case has models, so is claimed by its class in Realistic/Generation, which gives it a method: neither
+    // the describer nor the generator refuses it.
     public bool HasModels => Refusal is null && Models is null;
 
     // The files of the case's folder: its query, its truth, and its sidecar when it has models.

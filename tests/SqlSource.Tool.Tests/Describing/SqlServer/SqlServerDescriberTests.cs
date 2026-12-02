@@ -13,8 +13,8 @@ using Xunit;
 
 namespace SqlSource.Tool.Tests.Describing.SqlServer;
 
-// The describer of SQL Server where no server is needed: its dialect, and the parts of a connection's value that it
-// gives the run to remove.
+// The describer of SQL Server where no server is needed: its dialect, the parts of a connection's value that it gives
+// the run to remove, and the values its open refuses with its own line.
 public sealed class SqlServerDescriberTests
 {
     [Fact]

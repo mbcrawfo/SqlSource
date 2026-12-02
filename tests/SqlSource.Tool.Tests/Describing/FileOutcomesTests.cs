@@ -100,8 +100,7 @@ public sealed class FileOutcomesTests : IDisposable
         Outcome(Described(plan)).Action.ShouldBe(FileAction.Unchanged);
     }
 
-    // An update of the tool alone changes no file: the old file's toolVersion and its lack of a revision key are no
-    // reason to write it.
+    // An update of the tool alone changes no file: the old file's toolVersion is no reason to write it.
     [Fact]
     public void Decide_NothingDescribedAndSameQueries_IsUnchangedThoughTheTextWouldDiffer()
     {
@@ -116,6 +115,7 @@ public sealed class FileOutcomesTests : IDisposable
         outcome.Target.ShouldNotBeNull().ToolVersion.ShouldBe("0.0.1");
     }
 
+    // Nor is an old file's lack of a revision key.
     [Fact]
     public void Decide_AllEntriesKeptWithoutRevisionKey_IsUnchanged()
     {
@@ -255,8 +255,8 @@ public sealed class FileOutcomesTests : IDisposable
         outcome.Target.ShouldBeNull();
     }
 
-    // Which run may delete is DescribeRun's to say: one with no filter that reported nothing.  FilterRunTests holds
-    // that.
+    // Which run may delete is DescribeRun's to say: one with no filter and no offline database that reported nothing.
+    // FilterRunTests and OnlineRunTests hold that.
     [Theory]
     [InlineData(true, true, nameof(FileAction.Delete))]
     [InlineData(false, true, nameof(FileAction.None))]

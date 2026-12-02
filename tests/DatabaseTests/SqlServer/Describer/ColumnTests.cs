@@ -14,9 +14,10 @@ using static SqlSource.Tool.Testing.DescribeRequests;
 
 namespace SqlSource.DatabaseTests.SqlServer.Describer;
 
-// The columns of a query's first result set as the server answers them to SqlClient under browse mode 2, held to the
-// spike of phase 6, each described in a session of its own.  A column is written "name nullable origin": nullable 1
-// or 0, the origin schema.table.column or "-" for none, and a name the server does not give "null".
+// The columns of a query's first result set as the server answers them to SqlClient under browse mode 2, held to what
+// the SQL Server spike of phase 6 found, whose record docs/architecture/sqlserver-describer.md links, each described
+// in a session of its own.  A column is written "name nullable origin": nullable 1 or 0, the origin schema.table.column
+// or "-" for none, and a name the server does not give "null".
 [Collection(UsesSqlServer.Name)]
 public sealed class ColumnTests(SqlServerDatabases sqlServer)
 {

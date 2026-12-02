@@ -10,8 +10,8 @@ namespace SqlSource.Diagnostics;
 /// says why a project may configure it, as a warning or as information; <c>SqlDiagnosticsTests</c> lists those by id.
 /// </summary>
 /// <remarks>
-/// Adding, removing or changing one also changes <c>AnalyzerReleases.Unshipped.md</c> and
-/// <c>site/diagnostics.md</c>.
+/// Adding, removing or changing one also changes <see cref="All" />, <c>AnalyzerReleases.Unshipped.md</c>,
+/// <c>site/diagnostics.md</c> and <c>site/reference/errors.md</c>, and for a parser error <see cref="ForParseError" />.
 /// </remarks>
 internal static class SqlDiagnostics
 {
@@ -718,8 +718,9 @@ internal static class SqlDiagnostics
         helpLinkUri: HelpLinkBase + "sqlsrc121"
     );
 
-    // {0} is the query, {1} the type in full, {2} the place that wrote the location, as "the file header", and {3} the
-    // query's output.  Two types may claim one file, so the type tells their lines apart.  Reported at the query's own
+    // {0} is the query, {1} the type in full, {2} the location, "nested class" or "extension class", {3} the place that
+    // wrote it, as "the file header", {4} the query's output, and {5} why the two do not fit, with the location to use
+    // instead.  Two types may claim one file, so the type tells their lines apart.  Reported at the query's own
     // -- member-location: marker, else at its name.
     public static readonly DiagnosticDescriptor MemberLocationNotFit = new(
         id: "SQLSRC122",

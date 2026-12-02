@@ -332,7 +332,7 @@ public sealed class SqlFileParserMarkerTests
         LibraryEntry(block).State.ShouldBe(LibraryState.On);
     }
 
-    // Two libraries share a line, each with its own state, in the order of the libraries.
+    // Several libraries share a line, each with its own state, in the order of the libraries.
     [Fact]
     public void Parse_LibraryTypesWithSeveralEntriesOnOneLine_AreInTheOrderOfTheLibraries()
     {

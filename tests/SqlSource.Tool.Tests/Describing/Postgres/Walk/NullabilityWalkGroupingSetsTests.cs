@@ -134,7 +134,7 @@ public sealed class NullabilityWalkGroupingSetsTests
             )
             .ShouldBe([UnknownNoOrigin]);
 
-    // A reason beside the grouping sets leaves the plan unusable, whichever was met first.
+    // A reason met after the grouping sets still leaves the plan unusable.
     [Fact]
     public void Run_GroupingSetsBesideAnUnknownJoin_KeepsNoOrigin()
     {

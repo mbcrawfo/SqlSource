@@ -10,8 +10,9 @@ namespace SqlSource.Tests.TestHarness.SyncAsync;
 
 public sealed class PairRunnerTests
 {
-    // A command of a data source refuses a connection, so the runner runs Prepare and the tables' SELECTs on commands
-    // of the call's connection.
+    // The runner runs Prepare and the tables' SELECTs on commands of the call's connection, since a command of a data
+    // source refuses a connection.  The assertions check that each runs once for each call, Prepare first, not the
+    // connection it ran on.
     [Fact]
     public async Task RunAsync_PrepareAndTables_RunOnTheConnectionOfEachCall()
     {
@@ -37,8 +38,8 @@ public sealed class PairRunnerTests
         database.Commands.ShouldBe(["SET n", "SELECT n", "SET n", "SELECT n"]);
     }
 
-    // A caller who begins a transaction and does not pass it: each call is given null, and the transaction is still
-    // begun before it and rolled back after it.
+    // A caller who begins a transaction: each call is given it, or null when the caller does not pass it, and the
+    // transaction is begun before the call and rolled back after it either way.
     [Theory]
     [InlineData(true, "given")]
     [InlineData(false, "not given")]
