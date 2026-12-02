@@ -114,6 +114,17 @@ public sealed class SqlServerDescriberTests
         "Data Source=127.0.0.1,1;Integrated Security=true;Authentication=Sql Password;Password=" + Secrets.Marker,
         "SqlClient does not accept these settings of the connection string together"
     )]
+    // SqlClient refuses MultiSubnetFailover over a named pipe as it connects, before anything is sent, on every
+    // platform, and before the login that would find no provider of the Authentication.
+    [InlineData(
+        "Data Source=np:127.0.0.1;MultiSubnetFailover=True;Password=" + Secrets.Marker,
+        "SqlClient does not accept these settings of the connection string together"
+    )]
+    [InlineData(
+        "Data Source=np:127.0.0.1;MultiSubnetFailover=True;Authentication=Active Directory Default;User ID="
+            + Secrets.Marker,
+        "SqlClient does not accept these settings of the connection string together"
+    )]
     public async Task OpenAsync_ConnectionStringRefusedBeforeOpening_IsSqlsrc224WithTheFixedLine(
         string connection,
         string line

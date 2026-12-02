@@ -159,8 +159,39 @@ internal sealed class SqlServerConnection(string connectionString, IRunLog log) 
     /// for one, so this was read in the assembly and not provoked; a SQL Server that does not answers the login as
     /// <c>18456</c>, which was.  The exception is caught only when the value names such a method and
     /// <see cref="SqlAuthenticationProvider.GetProvider" /> has none for it, and the answer is
-    /// <see cref="ConnectionErrors.NoAuthenticationProvider" />.  Any other <see cref="ArgumentException" /> of
-    /// <c>OpenAsync</c> is a bug and stays one.
+    /// <see cref="ConnectionErrors.NoAuthenticationProvider" />.
+    /// </description>
+    /// </item>
+    /// <item>
+    /// <description>
+    /// <c>MultiSubnetFailover=True</c> with a server that SqlClient reaches by another protocol than TCP:
+    /// <c>TdsParser.ProcessSNIError</c> throws an <see cref="ArgumentException" /> as it connects, before the login,
+    /// unwrapped.  It was provoked on Windows for a prefix of <c>np:</c>, <c>lpc:</c>, <c>admin:</c> or <c>via:</c>,
+    /// and on Linux for <c>np:</c> and a named pipe's path, <c>\\host\pipe\...</c>, with or without <c>np:</c>.  On
+    /// Windows a named pipe's path was not refused, and on Linux <c>lpc:</c>, <c>admin:</c> and <c>via:</c> were
+    /// not; a LocalDB instance, which SqlClient reaches by a named pipe, could not be.  The exception is caught when
+    /// the value sets <c>MultiSubnetFailover</c> and its <c>Data Source</c> names any of these
+    /// (<see cref="NamesAnotherProtocolThanTcp" />), before a missing provider, which only the login finds, and the
+    /// answer is <see cref="ConnectionErrors.ConflictingSettings" />.  A <c>Failover Partner</c> with
+    /// <c>MultiSubnetFailover=True</c> is refused by the <see cref="SqlConnection" />'s constructor, as above.
+    /// </description>
+    /// </item>
+    /// <item>
+    /// <description>
+    /// <c>MultiSubnetFailover=True</c> with a host whose name has more than 64 addresses: the same method throws an
+    /// <see cref="InvalidOperationException" />, provoked on Linux with 65 entries for one name in <c>/etc/hosts</c>,
+    /// and read in SqlClient's source for Windows.  It is caught when its type is exactly that one and the value sets
+    /// <c>MultiSubnetFailover</c> over TCP, and the answer is <see cref="ConnectionErrors.TooManyAddresses" />.
+    /// </description>
+    /// </item>
+    /// <item>
+    /// <description>
+    /// <c>MultiSubnetFailover=True</c> with a named instance, <c>host\instance</c>: the same method throws an
+    /// <see cref="ArgumentException" /> when the network layer reports it.  The managed layer of Linux and macOS
+    /// never does, and on Windows a named instance that could not be found gave a <see cref="SqlException" />, so
+    /// this was read and not provoked.  It is caught when no missing provider explains the exception, and the answer
+    /// is <see cref="ConnectionErrors.MultiSubnetFailoverWithNamedInstance" />.  Any other
+    /// <see cref="ArgumentException" /> of <c>OpenAsync</c> is a bug and stays one.
     /// </description>
     /// </item>
     /// <item>
@@ -168,7 +199,8 @@ internal sealed class SqlServerConnection(string connectionString, IRunLog log) 
     /// A server that cannot be reached, a login or a database it refuses, a timeout, and a certificate it presents
     /// that is not trusted are each a <see cref="SqlException" />, which <see cref="ConnectionErrors.AtOpen" />
     /// answers.  Anything else that <c>OpenAsync</c> throws, an <see cref="InvalidOperationException" /> other than
-    /// that of the missing credentials above, which is refused before it can be thrown, is a bug: <c>SQLSRC200</c>.
+    /// that of the missing credentials above, which is refused before it can be thrown, and that of the addresses,
+    /// is a bug: <c>SQLSRC200</c>.
     /// </description>
     /// </item>
     /// </list>
@@ -230,20 +262,53 @@ internal sealed class SqlServerConnection(string connectionString, IRunLog log) 
 
     /// <summary>
     /// The describer's own text for what <c>SqlConnection.OpenAsync</c> threw for a value it read, or null for
-    /// anything else: an <see cref="ArgumentException" /> for a value whose <c>Authentication</c> needs a provider that
-    /// SqlClient does not have, and a <see cref="PlatformNotSupportedException" />.  See <see cref="OpenAsync" />.
+    /// anything else: a <see cref="PlatformNotSupportedException" />; an <see cref="ArgumentException" /> for a value
+    /// with <c>MultiSubnetFailover=True</c> over another protocol than TCP, for one whose <c>Authentication</c> needs
+    /// a provider that SqlClient does not have, and for one with <c>MultiSubnetFailover=True</c> and a named
+    /// instance, in that order; and an <see cref="InvalidOperationException" /> for one with
+    /// <c>MultiSubnetFailover=True</c> over TCP.  See <see cref="OpenAsync" />.
     /// </summary>
     internal static string? OwnTextAtOpen(Exception exception, SqlConnectionStringBuilder builder) =>
         exception switch
         {
             PlatformNotSupportedException => ConnectionErrors.UnsupportedOnThisPlatform,
+            ArgumentException when builder.MultiSubnetFailover && NamesAnotherProtocolThanTcp(builder.DataSource) =>
+                ConnectionErrors.ConflictingSettings,
             ArgumentException
                 when builder.Authentication
                     is not (SqlAuthenticationMethod.NotSpecified or SqlAuthenticationMethod.SqlPassword)
                     && SqlAuthenticationProvider.GetProvider(builder.Authentication) is null =>
                 ConnectionErrors.NoAuthenticationProvider,
+            ArgumentException
+                when builder.MultiSubnetFailover && builder.DataSource.Contains('\\', StringComparison.Ordinal) =>
+                ConnectionErrors.MultiSubnetFailoverWithNamedInstance,
+            InvalidOperationException
+                when exception.GetType() == typeof(InvalidOperationException)
+                    && builder.MultiSubnetFailover
+                    && !NamesAnotherProtocolThanTcp(builder.DataSource) => ConnectionErrors.TooManyAddresses,
             _ => null,
         };
+
+    /// <summary>
+    /// Whether a <c>Data Source</c> names a server that SqlClient reaches by another protocol than TCP, in any way that
+    /// either of its network layers reads as one: a prefix of <c>np:</c>, <c>lpc:</c>, <c>admin:</c> or <c>via:</c>,
+    /// a named pipe's path, <c>\\host\pipe\...</c>, or a LocalDB instance, which is reached by a named pipe.
+    /// See <see cref="OpenAsync" />.
+    /// </summary>
+    internal static bool NamesAnotherProtocolThanTcp(string dataSource)
+    {
+        var source = dataSource.TrimStart();
+        if (
+            source.StartsWith(@"\\", StringComparison.Ordinal)
+            || source.StartsWith("(localdb)", StringComparison.OrdinalIgnoreCase)
+        )
+        {
+            return true;
+        }
+
+        var colon = source.IndexOf(':', StringComparison.Ordinal);
+        return colon > 0 && source[..colon].Trim().ToUpperInvariant() is "NP" or "LPC" or "ADMIN" or "VIA";
+    }
 
     /// <summary>
     /// Whether the value's <c>Authentication</c> signs in with a user and a password and the value lacks either, which

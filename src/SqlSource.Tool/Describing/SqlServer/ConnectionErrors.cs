@@ -44,11 +44,26 @@ internal static class ConnectionErrors
     public const string UnreadableConnectionString = "SqlClient cannot read the connection string";
 
     /// <summary>
-    /// A connection string whose settings SqlClient reads one by one and does not accept together.  SqlClient's own
-    /// text names the keywords, and is not passed on all the same.
+    /// A connection string whose settings SqlClient reads one by one and does not accept together, as it reads the
+    /// value or, for <c>MultiSubnetFailover=True</c> with a server reached by another protocol than TCP, as it
+    /// connects.  SqlClient's own text names the keywords, and is not passed on all the same.
     /// </summary>
     public const string ConflictingSettings =
         "SqlClient does not accept these settings of the connection string together";
+
+    /// <summary>
+    /// A connection string with <c>MultiSubnetFailover=True</c> whose server's name has more than 64 addresses, which
+    /// SqlClient refuses as it connects.
+    /// </summary>
+    public const string TooManyAddresses =
+        "SqlClient does not accept MultiSubnetFailover for a server with more than 64 addresses";
+
+    /// <summary>
+    /// A connection string with <c>MultiSubnetFailover=True</c> and a named instance, which SqlClient can refuse as it
+    /// connects.
+    /// </summary>
+    public const string MultiSubnetFailoverWithNamedInstance =
+        "SqlClient does not accept MultiSubnetFailover with a named instance";
 
     /// <summary>A connection string that sets nothing, such as <c>;</c>.</summary>
     public const string EmptyConnectionString = "the connection string is empty";
