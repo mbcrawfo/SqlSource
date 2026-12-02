@@ -55,8 +55,8 @@ public sealed class SqlServerConnectionTests
             .OwnTextAtOpen(new InvalidOperationException("a bug"), Builder("Authentication=Active Directory Default"))
             .ShouldBeNull();
 
-    // SqlClient refuses MultiSubnetFailover over anything but TCP as it connects, before the login, so it is the
-    // cause even when the value's Authentication needs a provider SqlClient lacks.
+    // SqlClient's network layer refuses MultiSubnetFailover over anything but TCP as it connects, before the login, so
+    // it is the cause even when the value's Authentication needs a provider SqlClient lacks.
     [Theory]
     [InlineData("np:x", "")]
     [InlineData(" NP :x", "")]
@@ -66,49 +66,87 @@ public sealed class SqlServerConnectionTests
     [InlineData(@"\\x\pipe\sql\query", "")]
     [InlineData(@"(LocalDB)\MSSQLLocalDB", "")]
     [InlineData("np:x", "Authentication=Active Directory Default")]
-    public void OwnTextAtOpen_ArgumentExceptionForMultiSubnetFailoverOverAnotherProtocol_IsConflictingSettings(
+    public void OwnTextAtOpen_ArgumentExceptionOfTheNetworkLayerOverAnotherProtocol_IsConflictingSettings(
         string dataSource,
         string settings
     ) =>
         SqlServerConnection
             .OwnTextAtOpen(
                 new ArgumentException(NonTcpProtocol),
+                refusedByTheNetworkLayer: true,
                 Builder(dataSource, "MultiSubnetFailover=True;" + settings)
             )
             .ShouldBe("SqlClient does not accept these settings of the connection string together");
 
     [Theory]
-    [InlineData("np:x", "")]
-    [InlineData("x", "MultiSubnetFailover=True")]
-    [InlineData("tcp:x,1", "MultiSubnetFailover=True")]
-    [InlineData(@"x\inst", "")]
-    public void OwnTextAtOpen_ArgumentExceptionThatNoSettingExplains_IsNone(string dataSource, string settings) =>
-        SqlServerConnection.OwnTextAtOpen(new ArgumentException("a bug"), Builder(dataSource, settings)).ShouldBeNull();
-
-    [Theory]
     [InlineData(@"x\inst")]
     [InlineData(@"tcp:x\inst")]
-    public void OwnTextAtOpen_ArgumentExceptionForMultiSubnetFailoverWithANamedInstance_IsTheFixedText(
-        string dataSource
+    [InlineData(@"x\inst", "Authentication=Active Directory Default")]
+    public void OwnTextAtOpen_ArgumentExceptionOfTheNetworkLayerWithANamedInstance_IsTheFixedText(
+        string dataSource,
+        string settings = ""
     ) =>
         SqlServerConnection
-            .OwnTextAtOpen(new ArgumentException(NamedInstance), Builder(dataSource, "MultiSubnetFailover=True"))
+            .OwnTextAtOpen(
+                new ArgumentException(NamedInstance),
+                refusedByTheNetworkLayer: true,
+                Builder(dataSource, "MultiSubnetFailover=True;" + settings)
+            )
             .ShouldBe("SqlClient does not accept MultiSubnetFailover with a named instance");
 
-    // A named instance with MultiSubnetFailover was not refused in a probe, so a missing provider explains it first.
-    [Fact]
-    public void OwnTextAtOpen_ArgumentExceptionForANamedInstanceAndAnEntraMethod_IsNoProvider() =>
+    // The network layer throws these only for MultiSubnetFailover, and for a protocol or an instance the value names.
+    [Theory]
+    [InlineData("np:x", "")]
+    [InlineData(@"x\inst", "")]
+    [InlineData("x", "MultiSubnetFailover=True")]
+    [InlineData("tcp:x,1", "MultiSubnetFailover=True")]
+    public void OwnTextAtOpen_ArgumentExceptionOfTheNetworkLayerThatNoSettingExplains_IsNone(
+        string dataSource,
+        string settings
+    ) =>
+        SqlServerConnection
+            .OwnTextAtOpen(
+                new ArgumentException("a bug"),
+                refusedByTheNetworkLayer: true,
+                Builder(dataSource, settings)
+            )
+            .ShouldBeNull();
+
+    // An ArgumentException thrown elsewhere is no refusal of MultiSubnetFailover, whatever the value names: on Linux
+    // SqlClient reaches admin: over TCP, and on Windows it tries a pipe's path, so the login can find no provider.
+    [Theory]
+    [InlineData("np:x")]
+    [InlineData("admin:x")]
+    [InlineData(@"\\x\pipe\sql\query")]
+    [InlineData(@"x\inst")]
+    public void OwnTextAtOpen_ArgumentExceptionFromElsewhereWithMultiSubnetFailover_IsNone(string dataSource) =>
+        SqlServerConnection
+            .OwnTextAtOpen(
+                new ArgumentException("a bug"),
+                refusedByTheNetworkLayer: false,
+                Builder(dataSource, "MultiSubnetFailover=True")
+            )
+            .ShouldBeNull();
+
+    [Theory]
+    [InlineData("admin:x")]
+    [InlineData(@"\\x\pipe\sql\query")]
+    [InlineData(@"x\inst")]
+    public void OwnTextAtOpen_ProviderMissingWithMultiSubnetFailover_IsNoProvider(string dataSource) =>
         SqlServerConnection
             .OwnTextAtOpen(
                 new ArgumentException(ProviderMissing),
-                Builder(@"x\inst", "MultiSubnetFailover=True;Authentication=Active Directory Default")
+                refusedByTheNetworkLayer: false,
+                Builder(dataSource, "MultiSubnetFailover=True;Authentication=Active Directory Default")
             )
             .ShouldBe("SqlClient has no provider for the Authentication of the connection string");
 
+    // The network layer counts the addresses for any name it resolves, admin: included on Linux.
     [Theory]
     [InlineData("x")]
     [InlineData("tcp:x,1")]
-    public void OwnTextAtOpen_InvalidOperationExceptionOfTheNetworkLayerForMultiSubnetFailoverOverTcp_IsTheFixedText(
+    [InlineData("admin:x")]
+    public void OwnTextAtOpen_InvalidOperationExceptionOfTheNetworkLayerForMultiSubnetFailover_IsTheFixedText(
         string dataSource
     ) =>
         SqlServerConnection
@@ -119,19 +157,10 @@ public sealed class SqlServerConnectionTests
             )
             .ShouldBe("SqlClient does not accept MultiSubnetFailover for a server with more than 64 addresses");
 
-    [Theory]
-    [InlineData("x", "")]
-    [InlineData("np:x", "MultiSubnetFailover=True")]
-    public void OwnTextAtOpen_InvalidOperationExceptionOfTheNetworkLayerThatNoSettingExplains_IsNone(
-        string dataSource,
-        string settings
-    ) =>
+    [Fact]
+    public void OwnTextAtOpen_InvalidOperationExceptionOfTheNetworkLayerWithoutMultiSubnetFailover_IsNone() =>
         SqlServerConnection
-            .OwnTextAtOpen(
-                new InvalidOperationException("a bug"),
-                refusedByTheNetworkLayer: true,
-                Builder(dataSource, settings)
-            )
+            .OwnTextAtOpen(new InvalidOperationException("a bug"), refusedByTheNetworkLayer: true, Builder("x", ""))
             .ShouldBeNull();
 
     // A peer that answers the pre-login with a packet SqlClient cannot read gives the same type from elsewhere.

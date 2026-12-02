@@ -169,10 +169,13 @@ internal sealed class SqlServerConnection(string connectionString, IRunLog log) 
     /// unwrapped.  It was provoked on Windows for a prefix of <c>np:</c>, <c>lpc:</c>, <c>admin:</c> or <c>via:</c>,
     /// and on Linux for <c>np:</c> and a named pipe's path, <c>\\host\pipe\...</c>, with or without <c>np:</c>.  On
     /// Windows a named pipe's path was not refused, and on Linux <c>lpc:</c>, <c>admin:</c> and <c>via:</c> were
-    /// not; a LocalDB instance, which SqlClient reaches by a named pipe, could not be.  The exception is caught when
-    /// the value sets <c>MultiSubnetFailover</c> and its <c>Data Source</c> names any of these
-    /// (<see cref="NamesAnotherProtocolThanTcp" />), before a missing provider, which only the login finds, and the
-    /// answer is <see cref="ConnectionErrors.ConflictingSettings" />.  A <c>Failover Partner</c> with
+    /// not; a LocalDB instance, which SqlClient reaches by a named pipe, could not be.  Which names are refused thus
+    /// depends on the platform, so the exception is caught when that method threw it
+    /// (<see cref="RefusedByTheNetworkLayer" />), the value sets <c>MultiSubnetFailover</c> and its
+    /// <c>Data Source</c> names another protocol in a way either platform reads
+    /// (<see cref="NamesAnotherProtocolThanTcp" />), and the answer is
+    /// <see cref="ConnectionErrors.ConflictingSettings" />.  A missing provider, which only the login finds and which
+    /// another method throws, is never taken for it.  A <c>Failover Partner</c> with
     /// <c>MultiSubnetFailover=True</c> is refused by the <see cref="SqlConnection" />'s constructor, as above.
     /// </description>
     /// </item>
@@ -180,10 +183,10 @@ internal sealed class SqlServerConnection(string connectionString, IRunLog log) 
     /// <description>
     /// <c>MultiSubnetFailover=True</c> with a host whose name has more than 64 addresses: the same method throws an
     /// <see cref="InvalidOperationException" />, provoked on Linux with 65 entries for one name in <c>/etc/hosts</c>,
-    /// and read in SqlClient's source for Windows.  It is caught when that method threw it
-    /// (<see cref="RefusedByTheNetworkLayer" />), since a peer that answers the pre-login with a packet SqlClient
-    /// cannot read gives an exception of the same type from elsewhere, its type is exactly that one and the value
-    /// sets <c>MultiSubnetFailover</c> over TCP, and the answer is <see cref="ConnectionErrors.TooManyAddresses" />.
+    /// and read in SqlClient's source for Windows.  It is caught when that method threw it, since a peer that answers
+    /// the pre-login with a packet SqlClient cannot read gives an exception of the same type from elsewhere, its type
+    /// is exactly that one and the value sets <c>MultiSubnetFailover</c>, whatever the prefix of its
+    /// <c>Data Source</c>, and the answer is <see cref="ConnectionErrors.TooManyAddresses" />.
     /// </description>
     /// </item>
     /// <item>
@@ -191,7 +194,8 @@ internal sealed class SqlServerConnection(string connectionString, IRunLog log) 
     /// <c>MultiSubnetFailover=True</c> with a named instance, <c>host\instance</c>: the same method throws an
     /// <see cref="ArgumentException" /> when the network layer reports it.  The managed layer of Linux and macOS
     /// never does, and on Windows a named instance that could not be found gave a <see cref="SqlException" />, so
-    /// this was read and not provoked.  It is caught when no missing provider explains the exception, and the answer
+    /// this was read and not provoked.  It is caught when that method threw it, the value sets
+    /// <c>MultiSubnetFailover</c> and its <c>Data Source</c> names an instance and no other protocol, and the answer
     /// is <see cref="ConnectionErrors.MultiSubnetFailoverWithNamedInstance" />.  Any other
     /// <see cref="ArgumentException" /> of <c>OpenAsync</c> is a bug and stays one.
     /// </description>
@@ -264,12 +268,13 @@ internal sealed class SqlServerConnection(string connectionString, IRunLog log) 
 
     /// <summary>
     /// The describer's own text for what <c>SqlConnection.OpenAsync</c> threw for a value it read, or null for
-    /// anything else: a <see cref="PlatformNotSupportedException" />; an <see cref="ArgumentException" /> for a value
-    /// with <c>MultiSubnetFailover=True</c> over another protocol than TCP, for one whose <c>Authentication</c> needs
-    /// a provider that SqlClient does not have, and for one with <c>MultiSubnetFailover=True</c> and a named
-    /// instance, in that order; and an <see cref="InvalidOperationException" /> of SqlClient's network layer
-    /// (<see cref="RefusedByTheNetworkLayer" />) for one with <c>MultiSubnetFailover=True</c> over TCP.  See
-    /// <see cref="OpenAsync" />.
+    /// anything else: a <see cref="PlatformNotSupportedException" />; an <see cref="ArgumentException" /> of
+    /// SqlClient's network layer (<see cref="RefusedByTheNetworkLayer" />) for a value with
+    /// <c>MultiSubnetFailover=True</c> over another protocol than TCP or with a named instance; any other
+    /// <see cref="ArgumentException" /> for a value whose <c>Authentication</c> needs a provider that SqlClient does
+    /// not have; and an
+    /// <see cref="InvalidOperationException" /> of the network layer for one with <c>MultiSubnetFailover=True</c>.
+    /// See <see cref="OpenAsync" />.
     /// </summary>
     internal static string? OwnTextAtOpen(Exception exception, SqlConnectionStringBuilder builder) =>
         OwnTextAtOpen(exception, RefusedByTheNetworkLayer(exception), builder);
@@ -286,21 +291,24 @@ internal sealed class SqlServerConnection(string connectionString, IRunLog log) 
         exception switch
         {
             PlatformNotSupportedException => ConnectionErrors.UnsupportedOnThisPlatform,
-            ArgumentException when builder.MultiSubnetFailover && NamesAnotherProtocolThanTcp(builder.DataSource) =>
-                ConnectionErrors.ConflictingSettings,
+            ArgumentException
+                when refusedByTheNetworkLayer
+                    && builder.MultiSubnetFailover
+                    && NamesAnotherProtocolThanTcp(builder.DataSource) => ConnectionErrors.ConflictingSettings,
+            ArgumentException
+                when refusedByTheNetworkLayer
+                    && builder.MultiSubnetFailover
+                    && builder.DataSource.Contains('\\', StringComparison.Ordinal) =>
+                ConnectionErrors.MultiSubnetFailoverWithNamedInstance,
             ArgumentException
                 when builder.Authentication
                     is not (SqlAuthenticationMethod.NotSpecified or SqlAuthenticationMethod.SqlPassword)
                     && SqlAuthenticationProvider.GetProvider(builder.Authentication) is null =>
                 ConnectionErrors.NoAuthenticationProvider,
-            ArgumentException
-                when builder.MultiSubnetFailover && builder.DataSource.Contains('\\', StringComparison.Ordinal) =>
-                ConnectionErrors.MultiSubnetFailoverWithNamedInstance,
             InvalidOperationException
                 when refusedByTheNetworkLayer
                     && exception.GetType() == typeof(InvalidOperationException)
-                    && builder.MultiSubnetFailover
-                    && !NamesAnotherProtocolThanTcp(builder.DataSource) => ConnectionErrors.TooManyAddresses,
+                    && builder.MultiSubnetFailover => ConnectionErrors.TooManyAddresses,
             _ => null,
         };
 
@@ -317,8 +325,9 @@ internal sealed class SqlServerConnection(string connectionString, IRunLog log) 
     /// <summary>
     /// Whether a <c>Data Source</c> names a server that SqlClient reaches by another protocol than TCP, in any way that
     /// either of its network layers reads as one: a prefix of <c>np:</c>, <c>lpc:</c>, <c>admin:</c> or <c>via:</c>,
-    /// a named pipe's path, <c>\\host\pipe\...</c>, or a LocalDB instance, which is reached by a named pipe.
-    /// See <see cref="OpenAsync" />.
+    /// a named pipe's path, <c>\\host\pipe\...</c>, or a LocalDB instance, which is reached by a named pipe.  It only
+    /// tells which refusal the network layer made, so a name that one platform reads as TCP may be in it.  See
+    /// <see cref="OpenAsync" />.
     /// </summary>
     internal static bool NamesAnotherProtocolThanTcp(string dataSource)
     {
