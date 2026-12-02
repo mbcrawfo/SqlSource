@@ -28,7 +28,7 @@ The tool compares the text it would write with the file on the disk after turnin
 
 Some things are never written.  The SQL text is beside the sidecar, and the hash proves the two agree.  A timestamp would change the file on every run.  The C# types are the generator's to choose, and change without a database.  An entry for a query with tokens says nothing of them beyond what the hash covers, so it is the entry of a plain query.
 
-The tool never writes a sidecar with no entry.  A run over the whole run unit that has reported no error deletes the sidecar of a `.sql` file in which no query needs an entry, except one of a newer format or with an entry of a newer tool, which it leaves (`--overwrite-newer` deletes it), and one it cannot open, which it leaves with `SQLSRC218` (`FileOutcomes`).
+The tool never writes a sidecar with no entry.  A run over the whole run unit that is not offline and has reported no error deletes the sidecar of a `.sql` file in which no query needs an entry, except one of a newer format or with an entry of a newer tool, which it leaves (`--overwrite-newer` deletes it), and one it cannot open, which it leaves with `SQLSRC218` (`FileOutcomes`).
 
 ## Reader rules
 
