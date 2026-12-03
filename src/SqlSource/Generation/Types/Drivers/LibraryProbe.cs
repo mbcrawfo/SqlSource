@@ -60,6 +60,8 @@ internal sealed record LibraryProbe(
 
     private const string NetTopologySuiteAssemblyName = "NetTopologySuite";
 
+    private const string JsonAssemblyName = "System.Text.Json";
+
     private const string SqlServerBytesAssemblyName = "NetTopologySuite.IO.SqlServerBytes";
 
     // The oldest NodaTime whose types SqlSource's rows and conversions name.
@@ -82,6 +84,18 @@ internal sealed record LibraryProbe(
     // The oldest reader and writer of SQL Server's bytes that write M values and check a geography polygon for
     // emptiness before its ring orientation.
     private static readonly Version SqlServerBytesFloor = new(2, 1, 0);
+
+    /// <summary>
+    /// The name of <paramref name="library" /> as a diagnostic gives it, which is the name of its assembly.
+    /// </summary>
+    public static string NameOf(SqlLibrary library) =>
+        library switch
+        {
+            SqlLibrary.NodaTime => NodaTimeAssemblyName,
+            SqlLibrary.NetTopologySuite => NetTopologySuiteAssemblyName,
+            SqlLibrary.Json => JsonAssemblyName,
+            _ => throw UnexpectedEnumValueException.Of(library),
+        };
 
     /// <summary>
     /// Whether the project references what <paramref name="library" /> needs on <paramref name="engine" />: on
@@ -140,7 +154,7 @@ internal sealed record LibraryProbe(
             SqlLibrary.NodaTime => engine switch
             {
                 DatabaseEngine.PostgreSql => "Npgsql.NodaTime",
-                DatabaseEngine.SqlServer => "NodaTime",
+                DatabaseEngine.SqlServer => NodaTimeAssemblyName,
                 _ => throw UnexpectedEnumValueException.Of(engine),
             },
             SqlLibrary.NetTopologySuite => engine switch
@@ -149,7 +163,7 @@ internal sealed record LibraryProbe(
                 DatabaseEngine.SqlServer => SqlServerSpatialPackages,
                 _ => throw UnexpectedEnumValueException.Of(engine),
             },
-            SqlLibrary.Json => "System.Text.Json",
+            SqlLibrary.Json => JsonAssemblyName,
             _ => throw UnexpectedEnumValueException.Of(library),
         };
 

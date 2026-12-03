@@ -53,31 +53,11 @@ public sealed class SqlSourceGenerator : IIncrementalGenerator
         var typing = TypeFiles(context, sidecars.Checks, parsedFiles.Sorted, fileLevels);
         var converters = FindConverters(context, typing.MappedTypeConverters, typing.TypingLibraryProbe);
         var models = CollectModels(context, typing.Files, typeQueries);
-        ReportDrivers(context, typing.NpgsqlProbe, typing.SqlClientProbe, sidecars.Needs, parsedFiles.Sorted);
-        ReportProblems(
-            context,
-            sidecars.Checks,
-            typing.FileTypes,
-            models.LibraryFailures,
-            models.FileModels,
-            models.Models
-        );
+        ReportDrivers(context, typing, sidecars, parsedFiles);
+        ReportProblems(context, sidecars, typing, models);
         RegisterModelSources(context, models.Models, parsedFiles.EachFile, claims.RepeatedPaths);
         RegisterTypeSources(context, typeQueries);
-        RegisterMethodSources(
-            context,
-            settingsFiles,
-            typeQueries,
-            models.AllFileModels,
-            models.Models,
-            models.ModelNames,
-            typing.NpgsqlProbe,
-            typing.SqlClientProbe,
-            typing.LibraryProbe,
-            typing.TypingLibraryProbe,
-            converters,
-            repositories
-        );
+        RegisterMethodSources(context, settingsFiles, typeQueries, models, typing, converters, repositories);
     }
 
     // The attribute's file, which every compilation gets before the pipeline runs, with the generator's own file of
@@ -746,15 +726,14 @@ public sealed class SqlSourceGenerator : IIncrementalGenerator
     // reported if a query needs an entry of the driver's own engine, and independently of the other.
     private static void ReportDrivers(
         IncrementalGeneratorInitializationContext context,
-        IncrementalValueProvider<NpgsqlProbe> npgsqlProbe,
-        IncrementalValueProvider<SqlClientProbe> sqlClientProbe,
-        IncrementalValueProvider<EquatableArray<FileNeeds>> fileNeeds,
-        IncrementalValueProvider<EquatableArray<ParsedSqlFile>> parsedFiles
+        TypedFiles typing,
+        CheckedSidecars sidecars,
+        ParsedFiles parsedFiles
     )
     {
         // Whether a query of the project needs an entry of an engine, whose types the driver decides.  Without one, the
         // driver is not reported on.
-        var filesWithNeeds = fileNeeds.Combine(parsedFiles);
+        var filesWithNeeds = sidecars.Needs.Combine(parsedFiles.Sorted);
         foreach (var engine in DatabaseEngines.All)
         {
             var dialect = SqlDescribableDialects.DialectOf(engine);
@@ -765,10 +744,10 @@ public sealed class SqlSourceGenerator : IIncrementalGenerator
             switch (engine)
             {
                 case DatabaseEngine.PostgreSql:
-                    RegisterDriverReport(context, npgsqlProbe, usesEntries);
+                    RegisterDriverReport(context, typing.NpgsqlProbe, usesEntries);
                     break;
                 case DatabaseEngine.SqlServer:
-                    RegisterDriverReport(context, sqlClientProbe, usesEntries);
+                    RegisterDriverReport(context, typing.SqlClientProbe, usesEntries);
                     break;
                 default:
                     throw UnexpectedEnumValueException.Of(engine);
@@ -814,29 +793,27 @@ public sealed class SqlSourceGenerator : IIncrementalGenerator
     // The problems of each file's sidecar, types and models, and of the models, each from a node of its own.
     private static void ReportProblems(
         IncrementalGeneratorInitializationContext context,
-        FileNodes<SidecarCheckResult> sidecarChecks,
-        FileNodes<FileTypes> fileTypes,
-        IncrementalValueProvider<EquatableArray<DiagnosticInfo>> libraryFailures,
-        FileNodes<FileModels> fileModels,
-        IncrementalValueProvider<ModelSet> models
+        CheckedSidecars sidecars,
+        TypedFiles typing,
+        CollectedModels models
     )
     {
-        context.RegisterSourceOutput(sidecarChecks.EachFile, ReportChecks);
-        context.RegisterSourceOutput(sidecarChecks.OfRepeatedPaths, ReportChecks);
+        context.RegisterSourceOutput(sidecars.Checks.EachFile, ReportChecks);
+        context.RegisterSourceOutput(sidecars.Checks.OfRepeatedPaths, ReportChecks);
 
         // Beside the checks' output, so that a change to the types alone reports the checks of no file again.
-        context.RegisterSourceOutput(fileTypes.EachFile, ReportTypes);
-        context.RegisterSourceOutput(fileTypes.OfRepeatedPaths, ReportTypes);
+        context.RegisterSourceOutput(typing.FileTypes.EachFile, ReportTypes);
+        context.RegisterSourceOutput(typing.FileTypes.OfRepeatedPaths, ReportTypes);
 
         // The failures of the types that the claims at Models defer, each once for the project.
-        context.RegisterSourceOutput(libraryFailures, ReportAll);
+        context.RegisterSourceOutput(models.LibraryFailures, ReportAll);
 
         // Beside the types' output, so that a change to the models alone reports the types of no file again.
-        context.RegisterSourceOutput(fileModels.EachFile, ReportModels);
-        context.RegisterSourceOutput(fileModels.OfRepeatedPaths, ReportModels);
+        context.RegisterSourceOutput(models.FileModels.EachFile, ReportModels);
+        context.RegisterSourceOutput(models.FileModels.OfRepeatedPaths, ReportModels);
 
         // Apart from the models' sources, so that a change to one model reports nothing again.
-        context.RegisterSourceOutput(models.Select(static (set, _) => set.Diagnostics), ReportAll);
+        context.RegisterSourceOutput(models.Models.Select(static (set, _) => set.Diagnostics), ReportAll);
     }
 
     // The file of each model, from the node of the file whose query gave it.
@@ -905,37 +882,31 @@ public sealed class SqlSourceGenerator : IIncrementalGenerator
     }
 
     // The file of each type's methods, and their diagnostics, with the clashes across types, SQLSRC281 at each member
-    // of a settings file that turns on a library the project cannot use, SQLSRC273 for each engine whose methods have
-    // no driver, and SQLSRC282 for each package older than its floor that a query's library needs.
+    // of a settings file that turns on a library the project cannot use, and what is written once for the project.
     private static void RegisterMethodSources(
         IncrementalGeneratorInitializationContext context,
         IncrementalValueProvider<SettingsFileSet> settingsFiles,
         IncrementalValuesProvider<TypeQueries> typeQueries,
-        IncrementalValueProvider<EquatableArray<FileModels>> allFileModels,
-        IncrementalValueProvider<ModelSet> models,
-        IncrementalValueProvider<EquatableArray<string>> modelNames,
-        IncrementalValueProvider<NpgsqlProbe> npgsqlProbe,
-        IncrementalValueProvider<SqlClientProbe> sqlClientProbe,
-        IncrementalValueProvider<LibraryProbe> libraryProbe,
-        IncrementalValueProvider<LibraryProbe> typingLibraryProbe,
+        CollectedModels models,
+        TypedFiles typing,
         IncrementalValueProvider<ConverterSet> converters,
         IncrementalValueProvider<EquatableArray<RepositoryShape>> repositories
     )
     {
         // Whether each engine's driver allows its methods, and whether SQL Server's spatial read path can be taken,
         // from the probe of the libraries without their versions: the same value until a reference changes.
-        var drivers = npgsqlProbe
-            .Combine(sqlClientProbe)
-            .Combine(typingLibraryProbe)
+        var drivers = typing
+            .NpgsqlProbe.Combine(typing.SqlClientProbe)
+            .Combine(typing.TypingLibraryProbe)
             .Select(static (input, _) => MethodDrivers.Of(input.Left.Left, input.Left.Right, input.Right))
             .WithTrackingName(TrackingNames.MethodDrivers);
 
-        var assignments = models.Select(static (set, _) => set.Assignments);
+        var assignments = models.Models.Select(static (set, _) => set.Assignments);
 
         // The libraries that the project references older than their floor, without their versions, which are the same
         // value while a version stays on one side of its floor.
-        var librariesBelowTheFloor = libraryProbe
-            .Select(static (probe, _) => MethodsInput.BelowTheFloorOf(probe))
+        var librariesBelowTheFloor = typing
+            .LibraryProbe.Select(static (probe, _) => MethodsInput.BelowTheFloorOf(probe))
             .WithTrackingName(TrackingNames.LibrariesBelowTheFloor);
 
         // Each type's own slice of what its methods need, which is equal until something of the type changes: its
@@ -943,7 +914,7 @@ public sealed class SqlSourceGenerator : IIncrementalGenerator
         // types that its type overrides, column types and markers chose, the libraries below their floor, or its
         // repository's shape.
         var typeMethods = typeQueries
-            .Combine(allFileModels.Combine(assignments))
+            .Combine(models.AllFileModels.Combine(assignments))
             .Combine(drivers.Combine(converters.Combine(librariesBelowTheFloor)))
             .Combine(repositories)
             .Select(
@@ -1001,7 +972,7 @@ public sealed class SqlSourceGenerator : IIncrementalGenerator
         var conflicts = signatures
             .Combine(interfaces)
             .Combine(takenExtensionClasses)
-            .Combine(modelNames)
+            .Combine(models.ModelNames)
             .Select(
                 static (input, _) =>
                     MethodConflicts.Find(input.Left.Left.Left, input.Left.Left.Right, input.Left.Right, input.Right)
@@ -1056,6 +1027,19 @@ public sealed class SqlSourceGenerator : IIncrementalGenerator
             AddFile
         );
 
+        RegisterProjectOutputs(context, typeMethods, methodOutputs, typing);
+    }
+
+    // What is written once for the project from every type's methods: the row buffer's file, SQLSRC273 for each engine
+    // whose methods have no driver, the class of each library whose conversion a method calls, and SQLSRC282 for each
+    // package older than its floor that a query's library needs.
+    private static void RegisterProjectOutputs(
+        IncrementalGeneratorInitializationContext context,
+        IncrementalValuesProvider<TypeMethods> typeMethods,
+        IncrementalValuesProvider<(string HintName, string? Source, bool UsesRowBuffer)> methodOutputs,
+        TypedFiles typing
+    )
+    {
         // Whether a method the project keeps reads its rows into the buffer, which almost never changes: the buffer's
         // file is written once for the project, however many methods use it.
         var usesRowBuffer = methodOutputs
@@ -1074,7 +1058,10 @@ public sealed class SqlSourceGenerator : IIncrementalGenerator
             .WithTrackingName(TrackingNames.MethodEngines);
 
         // Not located, and once for the project and engine, however many of its queries need the driver.
-        context.RegisterSourceOutput(methodEngines.Combine(npgsqlProbe.Combine(sqlClientProbe)), ReportMissingDrivers);
+        context.RegisterSourceOutput(
+            methodEngines.Combine(typing.NpgsqlProbe.Combine(typing.SqlClientProbe)),
+            ReportMissingDrivers
+        );
 
         // The libraries whose generated conversion a method calls, each once, which almost never change.
         var conversionLibraries = typeMethods
@@ -1106,7 +1093,7 @@ public sealed class SqlSourceGenerator : IIncrementalGenerator
             .WithTrackingName(TrackingNames.UsedLibraries);
 
         // Not located, and once for the project and package, however many of its queries, of either engine, use it.
-        context.RegisterSourceOutput(usedLibraries.Combine(libraryProbe), ReportLibrariesBelowTheFloor);
+        context.RegisterSourceOutput(usedLibraries.Combine(typing.LibraryProbe), ReportLibrariesBelowTheFloor);
     }
 
     private static void ReportChecks(SourceProductionContext output, SidecarCheckResult check) =>

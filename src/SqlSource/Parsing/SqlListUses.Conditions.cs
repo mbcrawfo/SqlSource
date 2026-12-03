@@ -472,10 +472,7 @@ internal static partial class SqlListUses
             var inOutput = SettlesAsOutput(_frames[_top]);
             if (_top + 1 == _frames.Length)
             {
-                var grown = ArrayPool<Frame>.Shared.Rent(_frames.Length * 2);
-                Array.Copy(_frames, grown, _frames.Length);
-                ArrayPool<Frame>.Shared.Return(_frames);
-                _frames = grown;
+                Grow(ref _frames);
             }
 
             _top++;
