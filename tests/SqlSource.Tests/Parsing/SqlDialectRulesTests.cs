@@ -200,14 +200,20 @@ public sealed class SqlDialectRulesTests
 
     // SQL Server reads the zero-width space as a space; every other dialect reads it as part of a word.
     [Theory]
+    [InlineData("Ansi", false)]
     [InlineData("SqlServer", true)]
     [InlineData("PostgreSql", false)]
     [InlineData("MySql", false)]
+    [InlineData("MariaDb", false)]
+    [InlineData("Sqlite", false)]
+    [InlineData("Oracle", false)]
+    [InlineData("CockroachDb", false)]
     public void IsSpace_ZeroWidthSpace_IsASpaceUnderSqlServerAlone(string dialect, bool sqlServer)
     {
         var rules = SqlDialectRules.For(Enum.Parse<SqlDialect>(dialect));
 
         rules.IsSpace('\u200B').ShouldBe(sqlServer);
+        rules.IsNameCharacter('\u200B').ShouldBe(!sqlServer);
         rules.IsSpace(' ').ShouldBeTrue();
         rules.IsSpace('\u00A0').ShouldBeTrue();
         rules.IsSpace('a').ShouldBeFalse();
