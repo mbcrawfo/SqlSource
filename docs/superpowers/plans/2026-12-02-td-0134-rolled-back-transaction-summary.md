@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** The generated XML summary of `TransactionRolledBackException` names both causes, an exception the method threw or a database error, as the method's `<exception>` doc and the manual do, and TD-0134 is resolved.
+**Goal:** The generated XML summary of `TransactionRolledBackException` names both causes, an exception the method threw or a database error, and names a collection method's `CollectionItemException` as an inner exception, as the manual does, and TD-0134 is resolved.
 
 **Architecture:** The summary is text of the exceptions' template in `ExceptionSource.cs`, emitted into every project's exceptions file and so into every golden file of the query-method corpus.  The constructor's `innerException` parameter doc says the same wrong thing ("the exception that the method threw") and is corrected with it.  The exception's message ("rolled back by an error that the query raised after the inner exception was thrown") is true of both causes and stays.
 
@@ -36,7 +36,7 @@
 - Delete: `docs/tech-debt/TD-0134-generated-summary-of-a-rolled-back-transaction-leaves-out-a-database-error.md`
 - Modify: `docs/tech-debt/README.md` (remove the row)
 
-- [ ] **Step 1:** Rewrite the summary to say the method threw an exception of its own or reached a database error, then an error of the rest of its query rolled the transaction back, and that its inner exception is the method's own exception or the database's error.  Rewrite the parameter doc as "The exception that the method threw, or the database's error."
+- [ ] **Step 1:** Rewrite the summary to say the method threw an exception of its own or reached a database error, then an error of the rest of its query rolled the transaction back, and that its inner exception is the method's own exception, the database's error or, for a collection method, the `CollectionItemException` of an item's error, as `site/reference/exceptions.md` says.  Rewrite the parameter doc to name the same three.
 - [ ] **Step 2:** Run `SQLSOURCE_UPDATE_GOLDEN=1 dotnet test --project tests/SqlSource.Tests -- --filter-class "SqlSource.Tests.Generator.QueryMethodCorpusTests"`, then the same without the variable, and see it pass.
 - [ ] **Step 3:** Read the golden diff: only the changed doc lines.
 - [ ] **Step 4:** Delete the item file and its row; `git grep TD-0134` finds nothing.
