@@ -7,7 +7,7 @@ internal static class StreamingBreaks
     // The count of the numbers a stream is asked for, nearly all of which a break leaves unread.  The query sorts them,
     // so the server has all of them before it sends the first and is still sending when the loop stops: a stream that
     // cancelled its command on the break would abort the transaction of the caller on PostgreSQL, and keep SQL Server
-    // from the statement after the numbers.  With 10,000 rows the server has sent them all by then and a cancel changes
+    // from the statement after the numbers.  With 10,000 rows PostgreSQL has sent them all by then and a cancel changes
     // nothing.
     public const int ManyRows = 1_000_000;
 
