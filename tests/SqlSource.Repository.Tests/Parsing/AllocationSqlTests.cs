@@ -9,6 +9,8 @@ using Shouldly;
 using SqlSource.Generation.Emitting;
 using SqlSource.Parsing;
 using SqlSource.Parsing.Tokens;
+using SqlSource.Settings;
+using SqlSource.SettingsFiles;
 using Xunit;
 
 namespace SqlSource.Repository.Tests.Parsing;
@@ -22,7 +24,9 @@ public sealed class AllocationSqlTests
 {
     private const string Attribute = "SqlOf";
 
-    private static readonly string Project = RepositoryRoot.Path("tests", "DatabaseTests", "QueryMethodAllocation");
+    private static readonly string[] ProjectFolder = ["tests", "DatabaseTests", "QueryMethodAllocation"];
+
+    private static readonly string Project = RepositoryRoot.Path(ProjectFolder);
 
     // Each hand-written SQL constant of the project, as the file and the constant's name, "Postgres/X.cs:NameSql".
     public static TheoryData<string> Constants => [.. SqlConstants().Select(static constant => constant.Id)];
@@ -35,20 +39,78 @@ public sealed class AllocationSqlTests
         var arguments = AttributeArguments(constant.Field);
         arguments.Count.ShouldBeGreaterThan(1, $"{id} names no query: give it [{Attribute}(path, queries)].");
         var value =
-            ValueOf(constant.Field.Declaration.Variables.Single().Initializer!.Value)
-            ?? throw new ShouldAssertException($"{id} is not a string literal or a sum of them.");
+            ConstantValueOf(constant.Field)
+            ?? throw new ShouldAssertException($"{id} is not a const of a string literal or a sum of them.");
 
-        var path = Path.GetFullPath(Path.Combine(Project, arguments[0]));
-        var result = SqlFileParser.Parse(File.ReadAllText(path), Path.GetFileName(path), DialectOf(constant.File));
-        result.Errors.ShouldBeEmpty();
+        var path = RepositoryRoot.Path([.. ProjectFolder, arguments[0]]);
+        var text = File.ReadAllText(path);
+        var chain = SettingsChainOf(path);
         foreach (var query in arguments.Skip(1))
         {
-            var block = result
-                .Blocks.SingleOrDefault(block => block.Name == query)
-                .ShouldNotBeNull($"{arguments[0]} has no query {query}.");
-            block.Segments.Select(static segment => segment.Kind).ShouldBe([SqlSegmentKind.Literal]);
-            value.ShouldBe(MethodWriter.GetSql(block.Segments), $"{id} against {query} of {arguments[0]}");
+            value.ShouldBe(
+                SentSql(text, Path.GetFileName(path), DialectOf(constant.File), chain, query),
+                $"{id} against {query} of {arguments[0]}"
+            );
         }
+    }
+
+    // keep-comments, by the query's marker or by a settings file of its chain, makes the generator send the query's
+    // comments, so the constant must hold them.
+    [Theory]
+    [InlineData(false, false, "SELECT\n    id\nFROM t;")]
+    [InlineData(true, false, "SELECT\n    -- the id\n    id\nFROM t;")]
+    [InlineData(false, true, "SELECT\n    -- the id\n    id\nFROM t;")]
+    public void SentSql_KeepCommentsByMarkerOrSettingsFile_IsTheFormTheGeneratorSends(
+        bool marker,
+        bool settingsFile,
+        string sent
+    )
+    {
+        var text =
+            $"-- name: Q\n{(marker ? "-- generator: keep-comments\n" : "")}SELECT\n    -- the id\n    id\nFROM t;\n";
+        var chain = settingsFile
+            ? SettingsFileReader
+                .Read( /*lang=json,strict*/
+                    """{ "generatorParameters": ["keep-comments"] }""",
+                    SettingPlace.OfSettingsFile("sqlsource.json", 0)
+                )
+                .Level
+            : SettingsLevel.None;
+
+        SentSql(text, "Q.sql", SqlDialect.PostgreSql, chain, "Q").ShouldBe(sent);
+    }
+
+    // A field whose name ends in Sql is a hand-written SQL constant whatever its modifiers, so a static readonly one is
+    // found, and fails, rather than left out.
+    [Fact]
+    public void ConstantValueOf_EachSqlField_IsTheValueOfAConstAlone()
+    {
+        const string Source = """
+            class C
+            {
+                const string ASql = "SELECT " + "1;";
+                static readonly string BSql = "SELECT 2;";
+                const string Other = "SELECT 3;";
+            }
+            """;
+
+        SqlFieldsOf(Source)
+            .Select(static field => (field.Declaration.Variables.Single().Identifier.ValueText, ConstantValueOf(field)))
+            .ShouldBe([("ASql", "SELECT 1;"), ("BSql", null)]);
+    }
+
+    // The text that the generator's method sends for the query: parsed under the dialect, with the comments when
+    // keep-comments is on for it by its markers over the chain of its settings files, as MethodPlanner chooses.
+    private static string SentSql(string text, string fileName, SqlDialect dialect, SettingsLevel chain, string query)
+    {
+        var result = SqlFileParser.Parse(text, fileName, dialect, commentsWanted: chain.KeepsComments);
+        result.Errors.ShouldBeEmpty();
+        var block = result
+            .Blocks.SingleOrDefault(block => block.Name == query)
+            .ShouldNotBeNull($"{fileName} has no query {query}.");
+        var segments = block.Markers.Over(chain).KeepsComments ? block.KeptSegments ?? block.Segments : block.Segments;
+        segments.Select(static segment => segment.Kind).ShouldBe([SqlSegmentKind.Literal]);
+        return MethodWriter.GetSql(segments);
     }
 
     // A theory with no rows fails, but one whose constants all lost their names would still read some.
@@ -59,7 +121,35 @@ public sealed class AllocationSqlTests
             .Select(static constant => constant.Id)
             .ShouldBeEmpty();
 
-    // The constants whose name ends in Sql, of every .cs file of the project but its build output.
+    // The settings of the settings files from the folder of the file up, each over those above it, to the first that
+    // stops the chain.  The project sets no generator parameter of its own, so with the markers they are the query's.
+    private static SettingsLevel SettingsChainOf(string file)
+    {
+        var parts = Path.GetRelativePath(RepositoryRoot.Path(), Path.GetDirectoryName(file)!)
+            .Replace('\\', '/')
+            .Split('/');
+        var chain = new List<SettingsLevel>();
+        for (var depth = parts.Length; depth >= 0; depth--)
+        {
+            var path = RepositoryRoot.Path([.. parts[..depth], SettingsFile.FileName]);
+            if (!File.Exists(path))
+            {
+                continue;
+            }
+
+            var read = SettingsFileReader.Read(File.ReadAllText(path), SettingPlace.OfSettingsFile(path, depth));
+            read.Errors.ShouldBeEmpty();
+            chain.Add(read.Level);
+            if (read.Root == true)
+            {
+                break;
+            }
+        }
+
+        return chain.AsEnumerable().Reverse().Aggregate(SettingsLevel.None, static (above, level) => level.Over(above));
+    }
+
+    // The fields whose name ends in Sql, of every .cs file of the project but its build output.
     private static IEnumerable<(string Id, string File, FieldDeclarationSyntax Field)> SqlConstants() =>
         Directory
             .EnumerateFiles(Project, "*.cs", SearchOption.AllDirectories)
@@ -68,20 +158,29 @@ public sealed class AllocationSqlTests
             .Where(static file => !file.StartsWith("obj/", StringComparison.Ordinal))
             .Order(StringComparer.Ordinal)
             .SelectMany(file =>
-                CSharpSyntaxTree
-                    .ParseText(File.ReadAllText(Path.Combine(Project, file)))
-                    .GetRoot()
-                    .DescendantNodes()
-                    .OfType<FieldDeclarationSyntax>()
-                    .Where(static field => field.Modifiers.Any(SyntaxKind.ConstKeyword))
-                    .Select(field => (file, field))
-            )
-            .Where(static pair =>
-                pair.field.Declaration.Variables.Single().Identifier.ValueText.EndsWith("Sql", StringComparison.Ordinal)
+                SqlFieldsOf(File.ReadAllText(Path.Combine(Project, file))).Select(field => (file, field))
             )
             .Select(static pair =>
                 ($"{pair.file}:{pair.field.Declaration.Variables.Single().Identifier.ValueText}", pair.file, pair.field)
             );
+
+    // The fields of the source whose name ends in Sql, whatever their modifiers.
+    private static IEnumerable<FieldDeclarationSyntax> SqlFieldsOf(string source) =>
+        CSharpSyntaxTree
+            .ParseText(source)
+            .GetRoot()
+            .DescendantNodes()
+            .OfType<FieldDeclarationSyntax>()
+            .Where(static field =>
+                field.Declaration.Variables.Single().Identifier.ValueText.EndsWith("Sql", StringComparison.Ordinal)
+            );
+
+    // The value of a const field of a string literal or a sum of them, or null for any other field.
+    private static string? ConstantValueOf(FieldDeclarationSyntax field) =>
+        field.Modifiers.Any(SyntaxKind.ConstKeyword)
+        && field.Declaration.Variables.Single().Initializer is { } initializer
+            ? ValueOf(initializer.Value)
+            : null;
 
     // The string arguments of the constant's SqlOf, the path then the queries, or none when it has no SqlOf.
     private static List<string> AttributeArguments(FieldDeclarationSyntax field) =>
