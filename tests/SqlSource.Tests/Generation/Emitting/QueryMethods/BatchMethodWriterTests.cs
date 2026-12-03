@@ -922,8 +922,9 @@ public sealed class BatchMethodWriterTests
         );
         text.ShouldContain(
             "/// <exception cref=\"T:SqlSource.TransactionRolledBackException\">The query threw an exception of its "
-                + "own, or the database raised an error, its inner exception, and an error that the rest of the query "
-                + "raised then rolled back the transaction.</exception>\n"
+                + "own, or the database raised an error, its inner exception, which for an item's error is the "
+                + "<see cref=\"T:SqlSource.CollectionItemException\" /> that holds it, and an error that the rest of "
+                + "the query raised then rolled back the transaction.</exception>\n"
         );
     }
 

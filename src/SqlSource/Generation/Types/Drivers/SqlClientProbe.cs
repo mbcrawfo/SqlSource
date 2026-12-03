@@ -76,7 +76,7 @@ internal sealed record SqlClientProbe(bool Referenced, bool AtLeast61, bool AtLe
     }
 
     /// <summary>The version as a diagnostic names it.</summary>
-    public string VersionText => Version ?? "of an unknown version";
+    public string VersionText => Version ?? DriverProbes.UnknownVersion;
 
     /// <summary>
     /// Reads the probe from <paramref name="compilation" />: three type lookups, and the assembly of the driver's

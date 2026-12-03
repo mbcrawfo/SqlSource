@@ -23,6 +23,9 @@ internal static class ExecutionCapabilityWriter
     // HeaderWriter names UnexpectedRowCountException.
     private const string RolledBackCref = "T:SqlSource.TransactionRolledBackException";
 
+    // The exception that holds an item's error, named the same way.
+    private const string ItemExceptionCref = "T:SqlSource.CollectionItemException";
+
     private const string InvalidOperationType = "global::System.InvalidOperationException";
 
     // The query of the session's isolation level, as SQL Server numbers it.
@@ -63,8 +66,14 @@ internal static class ExecutionCapabilityWriter
                 builder,
                 indent,
                 RolledBackCref,
-                "The query threw an exception of its own, or the database raised an error, its inner exception, and an "
-                    + "error that the rest of the query raised then rolled back the transaction."
+                context.Method.Batch is null
+                    ? "The query threw an exception of its own, or the database raised an error, its inner exception, "
+                        + "and an error that the rest of the query raised then rolled back the transaction."
+                    : "The query threw an exception of its own, or the database raised an error, its inner exception, "
+                        + "which for an item's error is the <see cref=\""
+                        + ItemExceptionCref
+                        + "\" /> that holds it, and an error that the rest of the query raised then rolled back the "
+                        + "transaction."
             );
         }
         else if (capabilities.Has(ExecutionCapabilities.ChecksRollbackAtRead))
@@ -361,7 +370,6 @@ internal static class ExecutionCapabilityWriter
     {
         var builder = context.Builder;
         var locals = context.Locals;
-        var blockIndent = GeneratedText.Deeper(indent);
         _ = builder
             .Append(indent)
             .Append("catch (global::System.Exception ")
@@ -372,29 +380,8 @@ internal static class ExecutionCapabilityWriter
             .Append(locals.Exception)
             .Append(" is not (global::System.Data.Common.DbException or global::System.OperationCanceledException))\n")
             .Append(indent)
-            .Append("{\n")
-            .Append(blockIndent);
-        _ = context.Spelling.AppendCallStart(builder, locals.Reader, DriverCall.Dispose);
-        _ = context.Spelling.AppendCallEnd(builder).Append(";\n");
-        _ = builder
-            .Append(blockIndent)
-            .Append("if (")
-            .Append(locals.Transaction)
-            .Append(".Connection is null)\n")
-            .Append(blockIndent)
-            .Append("{\n")
-            .Append(blockIndent)
-            .Append(GeneratedText.Indent)
-            .Append("throw new ")
-            .Append(RolledBackType)
-            .Append('(')
-            .Append(SymbolDisplay.FormatLiteral(context.Method.QueryName, quote: true))
-            .Append(", ")
-            .Append(locals.Exception)
-            .Append(");\n");
-        QueryMethodWriter.AppendEnd(builder, blockIndent);
-        _ = builder.Append('\n').Append(blockIndent).Append("throw;\n");
-        QueryMethodWriter.AppendEnd(builder, indent);
+            .Append("{\n");
+        AppendRolledBackTail(in context, indent, raisedLater: null);
     }
 
     /// <summary>
@@ -445,19 +432,33 @@ internal static class ExecutionCapabilityWriter
         QueryMethodWriter.AppendEnd(builder, blockIndent);
         _ = builder.Append(blockIndent).Append("catch (global::System.Exception)\n").Append(blockIndent).Append("{\n");
         QueryMethodWriter.AppendEnd(builder, blockIndent);
-        _ = builder.Append('\n').Append(blockIndent);
+        _ = builder.Append('\n');
+        AppendRolledBackTail(in context, indent, locals.RaisedLater);
+    }
+
+    // The end of a catch of AppendRollbackCheck or AppendDatabaseErrorCheck, at the indent of its catch: it disposes
+    // the reader, throws the exception that says the transaction was rolled back when its Connection is null and, with
+    // raisedLater given, that local is true, and otherwise throws the caught exception again, then closes the catch.
+    private static void AppendRolledBackTail(in QueryMethodContext context, string indent, string? raisedLater)
+    {
+        var builder = context.Builder;
+        var locals = context.Locals;
+        var blockIndent = GeneratedText.Deeper(indent);
+        _ = builder.Append(blockIndent);
         _ = context.Spelling.AppendCallStart(builder, locals.Reader, DriverCall.Dispose);
         _ = context.Spelling.AppendCallEnd(builder).Append(";\n");
+        _ = builder.Append(blockIndent).Append("if (");
+        if (raisedLater is not null)
+        {
+            _ = builder.Append(raisedLater).Append(" && ");
+        }
+
         _ = builder
-            .Append(blockIndent)
-            .Append("if (")
-            .Append(locals.RaisedLater)
-            .Append(" && ")
             .Append(locals.Transaction)
             .Append(".Connection is null)\n")
             .Append(blockIndent)
             .Append("{\n")
-            .Append(innerIndent)
+            .Append(GeneratedText.Deeper(blockIndent))
             .Append("throw new ")
             .Append(RolledBackType)
             .Append('(')

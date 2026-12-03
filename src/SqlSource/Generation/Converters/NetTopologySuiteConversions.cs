@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Text;
 using SqlSource.Generation.Emitting;
 
 namespace SqlSource.Generation.Converters;
@@ -21,8 +20,6 @@ internal static class NetTopologySuiteConversions
 
     /// <summary>The type of the value that the write binds and the read reads, SQL Server's bytes.</summary>
     public const string SqlBytes = "global::System.Data.SqlTypes.SqlBytes";
-
-    private const string Namespace = "SqlSource";
 
     private const string ShortClassName = "NetTopologySuiteConversions";
 
@@ -85,10 +82,7 @@ internal static class NetTopologySuiteConversions
     private static string BuildSource()
     {
         const string Member = GeneratedText.Indent + GeneratedText.Indent;
-        var builder = new StringBuilder(GeneratedText.Header);
-        _ = builder.Append("\nnamespace ").Append(Namespace).Append("\n{\n");
-        _ = builder.Append(LibraryConverters.ClassDeclaration).Append(ShortClassName).Append('\n');
-        _ = builder.Append(GeneratedText.Indent).Append("{\n");
+        var builder = ConversionClass.Open(ShortClassName);
         foreach (var (name, type, isGeography) in Fields)
         {
             _ = builder
@@ -113,7 +107,6 @@ internal static class NetTopologySuiteConversions
             .Append("static ")
             .Append(ShortClassName)
             .Append("() { }\n");
-        _ = builder.Append(GeneratedText.Indent).Append("}\n}\n");
-        return builder.ToString();
+        return ConversionClass.Close(builder);
     }
 }

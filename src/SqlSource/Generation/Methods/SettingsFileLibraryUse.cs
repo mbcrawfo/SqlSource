@@ -4,6 +4,7 @@ using System.Linq;
 using SqlSource.Diagnostics;
 using SqlSource.Generation.Chains;
 using SqlSource.Generation.Paths;
+using SqlSource.Generation.Types.Drivers;
 using SqlSource.Settings;
 using SqlSource.Settings.Libraries;
 using SqlSource.SettingsFiles;
@@ -61,7 +62,7 @@ internal sealed record SettingsFileLibraryUse(
                     DiagnosticInfo.Create(
                         SqlDiagnostics.LibraryNotReferenced,
                         new LocationInfo(use.Path, member.Span, member.LineSpan),
-                        MethodPlanner.LibraryName(use.Library),
+                        LibraryProbe.NameOf(use.Library),
                         use.Engine.DatabaseName(),
                         use.MissingAssemblies
                     )
