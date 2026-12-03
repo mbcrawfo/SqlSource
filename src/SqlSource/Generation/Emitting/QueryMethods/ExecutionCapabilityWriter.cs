@@ -427,8 +427,8 @@ internal static class ExecutionCapabilityWriter
         AppendRolledBackTail(in context, indent, locals.RaisedLater);
     }
 
-    // The end of a catch of AppendRollbackCheck or AppendDatabaseErrorCheck, at the indent of its catch: it disposes the
-    // reader, throws the exception that says the transaction was rolled back when its Connection is null and, with
+    // The end of a catch of AppendRollbackCheck or AppendDatabaseErrorCheck, at the indent of its catch: it disposes
+    // the reader, throws the exception that says the transaction was rolled back when its Connection is null and, with
     // raisedLater given, that local is true, and otherwise throws the caught exception again, then closes the catch.
     private static void AppendRolledBackTail(in QueryMethodContext context, string indent, string? raisedLater)
     {

@@ -21,9 +21,9 @@ internal static class MethodNameChecks
     private const string FinalizeName = "Finalize";
 
     /// <summary>
-    /// What of the type takes the interface's name, as SQLSRC035 says it, or null: a type parameter of the type or of a
-    /// type it is nested in, which a member beside it cannot be named as, or the type it is nested in, which a member of
-    /// it cannot be named as (CS0542).
+    /// What of the type takes the interface's name, as SQLSRC035 says it, or null: a type parameter of the type or of
+    /// a type it is nested in, which a member beside it cannot be named as, or the type it is nested in, which a member
+    /// of it cannot be named as (CS0542).
     /// </summary>
     public static string? TakenInTheType(TargetType type, string name)
     {
@@ -96,10 +96,10 @@ internal static class MethodNameChecks
     }
 
     /// <summary>
-    /// SQLSRC274 for each form of the query that is a method named Finalize with no argument, on the type or in a nested
-    /// class, which the compiler takes for the type's finalizer (CS0465), except a form that something took the name of
-    /// already, which has its one SQLSRC274.  Only a synchronous repository method can be
-    /// one: every other method has the connection or the cancellation token as an argument.
+    /// SQLSRC274 for each form of the query that is a method named Finalize with no argument, on the type or in a
+    /// nested class, which the compiler takes for the type's finalizer (CS0465), except a form that something took the
+    /// name of already, which has its one SQLSRC274.  Only a synchronous repository method can be one: every other
+    /// method has the connection or the cancellation token as an argument.
     /// </summary>
     public static List<DiagnosticInfo> FindFinalizeProblems(
         SqlQuery query,
@@ -144,8 +144,8 @@ internal static class MethodNameChecks
     }
 
     /// <summary>
-    /// What takes the name of a method of the type, as SQLSRC274 says it, or null when nothing does: by where the method
-    /// goes.  Another method of the same class is looked for once every query is planned.
+    /// What takes the name of a method of the type, as SQLSRC274 says it, or null when nothing does: by where the
+    /// method goes.  Another method of the same class is looked for once every query is planned.
     /// </summary>
     public static string? FindTakenReason(
         MethodsInput input,

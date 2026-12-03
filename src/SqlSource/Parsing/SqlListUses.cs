@@ -454,8 +454,8 @@ internal static partial class SqlListUses
     // when it closes.
     private readonly record struct Parenthesis(bool IsPosition, bool NotOutside, bool NotAboveOutside);
 
-    // Replaces a pooled array that is full with one rented of twice its length, holding its items, and returns it to the
-    // pool.
+    // Replaces a full pooled array with one rented of twice its length that holds its items, and returns the old one to
+    // the pool.
     private static void Grow<T>(ref T[] array)
     {
         var grown = ArrayPool<T>.Shared.Rent(array.Length * 2);

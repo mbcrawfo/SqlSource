@@ -30,8 +30,9 @@ internal static class JsonConversions
         ConverterTargets.SqlServer | ConverterTargets.NpgsqlBefore10
     );
 
-    // Every edge, in the order the class declares its methods.  A parse gives null for a JSON null, so its read returns its type with ?, and a cast to the object or the
-    // array throws InvalidCastException for a value of another kind.
+    // Every edge, in the order the class declares its methods.  A node's parse gives null for a JSON null, so its read
+    // returns its type with ?, and a cast to the object or the array throws InvalidCastException for a value of another
+    // kind.
     private static readonly ConversionEdge[] Table =
     [
         new(
