@@ -484,7 +484,8 @@ public sealed partial class ColumnProofsOutputTests
         "UPDATE o SET a = 1 OUTPUT inserted.b FROM dbo.t AS o JOIN dbo.u AS Deleted ON Deleted.id = o.id "
             + "WHERE o.b IS NOT NULL"
     )]
-    public void Output_ReviewCases_StayNullable(string sql) => ShouldProveNothing(sql, Stored(1, "b", true, "t"));
+    public void Output_FilterTheProofCannotTieToTheColumn_StaysNullable(string sql) =>
+        ShouldProveNothing(sql, Stored(1, "b", true, "t"));
 
     // SQL Server ignores a name's trailing spaces, so each SET writes the column the WHERE keeps, and the server names
     // an item as it is written.

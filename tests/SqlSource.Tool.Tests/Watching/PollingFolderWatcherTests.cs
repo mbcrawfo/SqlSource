@@ -191,8 +191,8 @@ public sealed class PollingFolderWatcherTests
     }
 
     // A watch of the folder alone raises a folder of any name made in it, bin, obj and .git among them, so that
-    // artifacts, watched alone above an assets folder artifacts/obj/App, sees obj come and go.  This test checks only
-    // that the folder's creation is raised.
+    // artifacts, watched alone above an assets folder artifacts/obj/App, sees obj come and go.  This test checks
+    // that the folder's creation is raised, and the next that its deletion is.
     [Theory]
     [InlineData("bin")]
     [InlineData("obj")]
@@ -206,6 +206,22 @@ public sealed class PollingFolderWatcherTests
         watch.Poll();
 
         scene.Seen.ShouldBe([CreatedFolder(folder)]);
+    }
+
+    [Theory]
+    [InlineData("bin")]
+    [InlineData("obj")]
+    [InlineData(".git")]
+    public void Poll_NotRecursiveIgnoredFolderDeleted_RaisesDeleted(string name)
+    {
+        using var scene = new Scene();
+        var folder = scene.Folder.CreateFolder(name);
+        using var watch = scene.Start(recursive: false);
+
+        Directory.Delete(folder);
+        watch.Poll();
+
+        scene.Seen.ShouldBe([Deleted(folder)]);
     }
 
     // A link to a folder is listed by its name, and what it leads to is not.

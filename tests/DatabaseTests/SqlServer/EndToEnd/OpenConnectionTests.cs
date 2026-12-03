@@ -1,10 +1,12 @@
 using System;
 using System.Data;
+using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.SqlClient;
 using Shouldly;
+using SqlSource.Testing;
 using Xunit;
 using static SqlSource.DatabaseTests.SqlServer.EndToEnd.BatchNotes;
 using static SqlSource.DatabaseTests.TestHarness.EndToEnd.NoteBatches;
@@ -381,10 +383,11 @@ public sealed class OpenConnectionTests(SqlServerDatabases sqlServer)
     }
 
     // The method begins a transaction of its own at read committed and sets the session's level back after it, though
-    // the connection stays open.  The test reads the session's level, serializable, after the call alone, which a
-    // transaction that left the level alone would leave the same; the level the transaction runs at is shown by
-    // InsertNoteAtALevel_OnAnOpenConnection_LeavesTheSessionsLevelAsItFound of BatchQueryTests.  The connection is not
-    // pooled, so the level ends with its session.
+    // the connection stays open.  The session is at serializable before the call.  While LockOfBob holds bob's row,
+    // which the second item reads, a second connection sees the method's session wait on the lock and reads the level
+    // of the request that waits, read committed, 2, so the transaction changed the level; once the lock is let go and
+    // the call returns, the session is at serializable, 4, again.  The connection is not pooled, so the level ends
+    // with its session.
     [Fact]
     public async Task InsertNoteCallerOpens_OpenConnection_RestoresTheSessionsIsolationLevel()
     {
@@ -397,11 +400,53 @@ public sealed class OpenConnectionTests(SqlServerDatabases sqlServer)
             _ = await set.ExecuteNonQueryAsync(token);
         }
 
-        var rows = await connection.InsertNoteCallerOpens(Items(2), TemporaryNotes, cancellationToken: token);
+        var (during, rows) = await WhileTheSecondItemWaitsAsync(
+            connection,
+            () => connection.InsertNoteCallerOpens(Items(2), TemporaryNotes, cancellationToken: token)
+        );
 
+        during.ShouldBe((short)2);
         rows.Count.ShouldBe(2);
         (await SessionLevelAsync(connection, token)).ShouldBe(4);
         connection.State.ShouldBe(ConnectionState.Open);
+    }
+
+    // Starts the call while LockOfBob holds bob's row, which the second item of Items(2) reads, and returns the
+    // transaction isolation level of the connection's request, as a second connection reads it once the request waits
+    // on the lock, with what the call returns once the lock is let go.  The call is awaited through
+    // Eventually.WithinAsync, so that a call that never ends fails the test at the patience.
+    private async Task<(object? Level, T Result)> WhileTheSecondItemWaitsAsync<T>(
+        SqlConnection connection,
+        Func<Task<T>> start
+    )
+    {
+        var token = TestContext.Current.CancellationToken;
+        var session = string.Create(CultureInfo.InvariantCulture, $"s.session_id = {connection.ServerProcessId}");
+        var lockOfBob = await RunTimeArgumentTests.LockOfBob.TakeAsync(sqlServer, token);
+        var call = Eventually.WithinAsync(start(), "The call outlasted the lock it waited on.");
+        object? level;
+        try
+        {
+            // The wait ends too when the call does, so that a call that fails at once is not waited for.
+            await Eventually.TrueAsync(
+                async () =>
+                    call.IsCompleted || await sqlServer.ScalarAsync(RunTimeArgumentTests.WaitingOnALock(session)) is 1,
+                "The server never showed the method's session waiting on the lock of bob's row."
+            );
+            level = await sqlServer.ScalarAsync(
+                "SELECT r.transaction_isolation_level FROM sys.dm_exec_requests AS r "
+                    + "JOIN sys.dm_exec_sessions AS s ON s.session_id = r.session_id "
+                    + $"WHERE {session} AND r.wait_type LIKE 'LCK[_]M[_]%'"
+            );
+        }
+        finally
+        {
+            // However the wait ends, the lock is let go and the call waited for, so that it ends before the test does.
+            await lockOfBob.DisposeAsync();
+            await ((Task)call).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        }
+
+        return (level, await call);
     }
 
     private static void ShouldBeRefused(InvalidOperationException thrown, string query, ConnectionState state) =>

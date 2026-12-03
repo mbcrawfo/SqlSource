@@ -410,12 +410,10 @@ public sealed class SqlServerSessionProofTests
 
     // An UPDATE's inserted.nickname that the WHERE keeps asks "table" for the target, dbo.users, after "columns", and
     // the match takes that answer and asks no second time: it keeps the proof when the table lists the column and has
-    // no sparse column set, and proves nothing when it has one; a "table" that failed fails the query, since the match
-    // needs that table.
+    // no sparse column set, and proves nothing when it has one.
     [Theory]
     [InlineData("plain", false)]
     [InlineData("column set", true)]
-    [InlineData("lost", true)]
     public async Task DescribeAsync_UpdateInsertedKeptByTheWhere_AsksTheTargetOnceForTheProofAndTheMatch(
         string how,
         bool nullable
@@ -427,7 +425,7 @@ public sealed class SqlServerSessionProofTests
         var answer = how switch
         {
             "plain" => new SqlServerColumnsAnswer([IdColumn, NicknameColumn, Rowstat], null, null),
-            "column set" => new SqlServerColumnsAnswer(
+            _ => new SqlServerColumnsAnswer(
                 [
                     IdColumn,
                     NicknameColumn,
@@ -447,7 +445,6 @@ public sealed class SqlServerSessionProofTests
                 null,
                 null
             ),
-            _ => new SqlServerColumnsAnswer(null, null, Lost),
         };
         var script = Script(Sql, [IdColumn, NicknameColumn, Rowstat with { ColumnOrdinal = 3 }]).Table(table, answer);
 
@@ -458,18 +455,34 @@ public sealed class SqlServerSessionProofTests
             Call(Calls.Columns, new SqlServerColumnsRequest(Sql, null)),
             Call(Calls.Table, table),
         ]);
-        if (how == "lost")
-        {
-            _ = described.Failure.ShouldNotBeNull();
-            return;
-        }
-
         Nullability(described)[1]
             .ShouldBe(
                 nullable
                     ? (true, SidecarValues.NullableSource.Server)
                     : (false, SidecarValues.NullableSource.Expression)
             );
+    }
+
+    // A "table" that failed fails the query, since the match needs that table, and no column is
+    // described.
+    [Fact]
+    public async Task DescribeAsync_UpdateInsertedKeptByTheWhereWhoseTableFails_FailsTheQuery()
+    {
+        const string Sql =
+            "UPDATE dbo.users SET name = N'x' OUTPUT inserted.id, inserted.nickname WHERE nickname IS NOT NULL";
+        var table = new SqlServerTableRequest("dbo", "users");
+        var script = Script(Sql, [IdColumn, NicknameColumn, Rowstat with { ColumnOrdinal = 3 }])
+            .Table(table, new SqlServerColumnsAnswer(null, null, Lost));
+
+        var (described, asked) = await script.DescribeAsync(Of(SqlDialectRules.SqlServer, Sql));
+
+        asked.ShouldBe([
+            Call(Calls.Parameters, new SqlServerParametersRequest(Sql, null, null)),
+            Call(Calls.Columns, new SqlServerColumnsRequest(Sql, null)),
+            Call(Calls.Table, table),
+        ]);
+        described.Value.ShouldBeNull();
+        described.Failure.ShouldNotBeNull().Descriptor.Id.ShouldBe("SQLSRC225");
     }
 
     // The target is asked though the match needs no table, since an item has no origin, and a failed answer then

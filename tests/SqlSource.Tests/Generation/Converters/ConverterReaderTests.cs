@@ -12,7 +12,8 @@ namespace SqlSource.Tests.Generation.Converters;
 public sealed class ConverterReaderTests
 {
     // A C# 14 extension block is a type of its own, which the generated code cannot call a member of by name, so each
-    // marked method in it is SQLSRC277 and no generated code calls it.
+    // marked method in it is SQLSRC277, no generated code calls it and the query that would convert through it gets no
+    // method.
     [Fact]
     public void Run_ConvertersInAnExtensionBlock_ReportsSqlsrc277AtEachMethod()
     {
@@ -73,5 +74,6 @@ public sealed class ConverterReaderTests
                 ignoreOrder: true
             );
         run.Sources.Values.ShouldAllBe(source => !source.Contains("UserIdConversions", StringComparison.Ordinal));
+        run.Sources.ShouldNotContainKey(MethodRuns.MethodsFile);
     }
 }

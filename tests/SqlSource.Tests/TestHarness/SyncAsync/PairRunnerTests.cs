@@ -11,8 +11,8 @@ namespace SqlSource.Tests.TestHarness.SyncAsync;
 public sealed class PairRunnerTests
 {
     // The runner runs Prepare and the tables' SELECTs on commands of the call's connection, since a command of a data
-    // source refuses a connection.  The assertions check that each runs once for each call, Prepare first, not the
-    // connection it ran on.
+    // source refuses a connection.  Each runs once for each call, Prepare first, and both of a call ran on one
+    // connection, which is not the connection of the other call.
     [Fact]
     public async Task RunAsync_PrepareAndTables_RunOnTheConnectionOfEachCall()
     {
@@ -36,6 +36,10 @@ public sealed class PairRunnerTests
 
         verdict.Agreement.ShouldBe(Agreement.Same);
         database.Commands.ShouldBe(["SET n", "SELECT n", "SET n", "SELECT n"]);
+        database.Executions.Count.ShouldBe(4);
+        database.Executions[1].Connection.ShouldBeSameAs(database.Executions[0].Connection);
+        database.Executions[3].Connection.ShouldBeSameAs(database.Executions[2].Connection);
+        database.Executions[2].Connection.ShouldNotBeSameAs(database.Executions[0].Connection);
     }
 
     // A caller who begins a transaction: each call is given it, or null when the caller does not pass it, and the

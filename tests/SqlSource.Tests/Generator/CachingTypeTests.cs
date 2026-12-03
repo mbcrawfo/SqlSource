@@ -320,8 +320,8 @@ public sealed class CachingTypeTests
             .Text.ShouldBe("global::MyApp.OtherId");
     }
 
-    // An edit of the settings file of Users' folder that swaps the two column types it names: Orders, which the file
-    // does not reach, gathers an equal input and is not typed again.
+    // An edit of the settings file of Users' folder that swaps the two column types it names: the mapped types are
+    // equal, and Orders, which the file does not reach, gathers an equal input and is not typed again.
     [Fact]
     public void Run_ColumnTypesOfAFolderFileEdited_RetypesOnlyThatFoldersFile()
     {
@@ -361,6 +361,7 @@ public sealed class CachingTypeTests
         result.Diagnostics.ShouldBeEmpty();
         ColumnTextOf(result, "app/Users/Users.sql").ShouldBe("global::MyApp.OtherId");
         ColumnTextOf(result, "app/Orders/Orders.sql").ShouldBe("long");
+        AllReasons(result, TrackingNames.MappedTypes).ShouldBe([IncrementalStepRunReason.Cached]);
 
         // The settings file of Users' folder, with these types for users.id and posts.id.
         static InMemoryAdditionalText ColumnTypesFile(string usersId, string postsId) =>

@@ -83,17 +83,20 @@ public sealed class BatchQueryTests(SqlServerDatabases sqlServer)
         await ShouldBeInNoTransactionAsync(connection, token);
     }
 
-    // An empty collection returns no rows and leaves the closed connection closed.  The test reads the state after the
-    // call alone, which an open followed by a close would leave the same.
+    // An empty collection returns before the method opens the connection: no rows, and the connection never
+    // changes its state.
     [Fact]
     public async Task InsertNote_Empty_ReturnsEmptyAndLeavesTheConnectionClosed()
     {
         var token = TestContext.Current.CancellationToken;
         await using var connection = EndToEndSources.App(sqlServer);
+        var states = new List<ConnectionState>();
+        connection.StateChange += (_, change) => states.Add(change.CurrentState);
 
         var rows = await connection.InsertNote([], TemporaryNotes, cancellationToken: token);
 
         rows.ShouldBeEmpty();
+        states.ShouldBeEmpty();
         connection.State.ShouldBe(ConnectionState.Closed);
     }
 

@@ -437,7 +437,7 @@ public sealed class ExpressionProofsTests
         asked.ShouldBe(operands);
     }
 
-    // Every form but LAG and LEAD, which have no type proof, one of each of its names, through both readings: alone,
+    // Each form with a type proof, which LAG and LEAD have not, one of each of its names, through both readings: alone,
     // the proof of the form, and inside COALESCE(..., 0), the proof of its type.  With every operand answered not null
     // and of no CLR type, each proves both ways; with every operand of a CLR type, the form inside COALESCE proves only
     // when its type is fixed.
@@ -468,7 +468,7 @@ public sealed class ExpressionProofsTests
     [InlineData("MONTH(t.a)", "", true)]
     [InlineData("DAY(t.a)", "", true)]
     [InlineData("EOMONTH(t.a)", "", true)]
-    public void Of_EveryForm_ProvedByBothReadings(string form, string tail, bool typeFixed)
+    public void Of_EachFormWithATypeProof_ProvedByBothReadings(string form, string tail, bool typeFixed)
     {
         foreach (var item in (string[])[form, $"COALESCE({form}, 0)"])
         {

@@ -66,8 +66,8 @@ internal sealed class OnlineBuilds(ErrorPathEngine engine, string connection) : 
     }
 
     // Builds a copy with a query on a table that is not there, and finds the build failed by the tool's error, read
-    // whole as one, at the query's name in its file, and no error anywhere else.  The generator's error that the query
-    // has no entry may follow it, since the compiler still runs, and would be at the same place too.
+    // whole as one, at the query's name in its file.  The generator's error that the query has no entry follows it at
+    // the same place, since the compiler still runs, and no error is anywhere else.
     public async Task ShouldFailAtTheRefusedQueryAsync()
     {
         var project = ByItsRealPath(_projects.Copy("ErrorPaths"));
@@ -84,6 +84,7 @@ internal sealed class OnlineBuilds(ErrorPathEngine engine, string connection) : 
             exitCode.ShouldBe(1, output);
             var errors = ErrorLines(output);
             _ = errors.Where(line => line.Contains("SQLSRC225", StringComparison.Ordinal)).ShouldHaveSingleItem(output);
+            _ = errors.Where(line => line.Contains("SQLSRC241", StringComparison.Ordinal)).ShouldHaveSingleItem(output);
             errors.ShouldAllBe(line => line.StartsWith(refused + "(1,10): error SQLSRC", StringComparison.Ordinal));
             File.Exists(refused + ".json").ShouldBeFalse();
         });

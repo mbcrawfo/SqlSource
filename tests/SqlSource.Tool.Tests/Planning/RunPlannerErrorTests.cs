@@ -318,7 +318,8 @@ public sealed class RunPlannerErrorTests : IDisposable
 
         var errors = Plans.Result(a, b).Errors;
 
-        // Two errors, meant as SQLSRC209 and SQLSRC210 though only their count is checked, and each names the output.
+        // Two errors, SQLSRC209 and SQLSRC210, and each names the output.
+        errors.Select(error => error.Descriptor.Id).ShouldBe(["SQLSRC209", "SQLSRC210"]);
         errors.Count.ShouldBe(2);
         errors.Select(error => error.Arguments).ShouldAllBe(arguments => arguments.Contains(named));
     }

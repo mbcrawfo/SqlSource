@@ -104,19 +104,22 @@ public sealed partial class InboundSiteReferenceTests
             .Select(found => $"{found.File}:{found.Line}: {found.Reference}: {found.Problem}")
             .ShouldBeEmpty();
 
-    // Fails when the scan finds no reference to `site/diagnostics.md` written from the root, or none to its page on the
-    // published site, or when an exception no longer matches a string of its file: a scan that finds nothing would
-    // pass, and an exception must not outlive its string.
+    // Fails when the scan finds no reference in one of the forms the repository holds, a path from the root, after
+    // `../`, after `./` or as a link's target, and a page of the published site, or when an exception no longer
+    // matches a string of its file: a scan that finds nothing would pass, and an exception must not outlive its
+    // string.  The repository holds no path after `/` and no GitHub URL; References_EachForm_IsFound checks how every
+    // form is read.
     [Fact]
     public void References_OfTheRepository_AreFound()
     {
-        Found.ShouldContain(found => found.Reference.StartsWith("site/diagnostics.md", StringComparison.Ordinal));
-        Found.ShouldContain(found =>
-            found.Reference.StartsWith(
-                "https://mbcrawfo.github.io/SqlSource/diagnostics.html",
-                StringComparison.Ordinal
-            )
-        );
+        foreach (var form in (string[])["site/", "../", "./site/", "https://mbcrawfo.github.io/SqlSource/"])
+        {
+            Found.ShouldContain(
+                found => found.Reference.StartsWith(form, StringComparison.Ordinal),
+                $"no reference starts with {form}"
+            );
+        }
+
         foreach (var exception in ReferenceExceptions)
         {
             Found.ShouldContain(

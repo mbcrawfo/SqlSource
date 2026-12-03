@@ -316,7 +316,7 @@ public sealed class CollectionMethodTests
     }
 
     // The collection method reads a list from each item, as the query method reads it from its parameters, and
-    // compiles.
+    // compiles, and it writes the list's count, its check and its SQL for each item as the query method writes them.
     [Fact]
     public void Run_QueryWithAList_CompilesTheCollectionMethod()
     {
@@ -330,8 +330,18 @@ public sealed class CollectionMethodTests
 
         run.ShouldBeClean();
         var source = run.Sources[MethodRuns.MethodsFile];
-        source.ShouldContain("var list0 = item.Ids;\n");
-        source.ShouldContain("var list0 = parameters.Ids;\n");
+        var fromItem = source.IndexOf("var list0 = item.Ids;\n", System.StringComparison.Ordinal);
+        fromItem.ShouldBePositive();
+        var queryMethod = source[..fromItem];
+        var collectionMethod = source[fromItem..];
+        queryMethod.ShouldContain("var list0 = parameters.Ids;\n");
+        foreach (var part in new[] { queryMethod, collectionMethod })
+        {
+            part.ShouldContain("var count0 = CountOf(ref list0);\n");
+            part.ShouldContain("if (list0 is null || count0 == 0)\n");
+            part.ShouldContain("\"SELECT id FROM users WHERE id IN \".CopyTo(span);\n");
+            part.ShouldContain("\"(@ids_0\".CopyTo(span);\n");
+        }
     }
 
     public static TheoryData<string, string, string> ShapesOutputsAndEngines()

@@ -13,7 +13,7 @@ namespace SqlSource.Tests.Generator;
 
 // The methods that read and bind through converters, compiled against each driver the generator supports, as
 // MethodCompileTests compiles those without: a column and a parameter converted from and to a value type and a
-// reference type, nullable and not, in a query of many, one, one-optional and rowcount, on PostgreSQL arrays converted
+// reference type, nullable and not, in a query of each shape, on PostgreSQL arrays converted
 // element by element, of elements written nullable too, and as a whole, and on SqlClient a vector read and bound
 // through one.
 // The compilation reports every warning wave, so the converted code compiles with no error and no warning in what is
@@ -127,6 +127,8 @@ public sealed class ConverterCompileTests
             OR managers = @managers OR aliases = @aliases;
         -- name: RenameUser
         UPDATE users SET name = @name, email = @email, manager = @manager WHERE id = @id;
+        -- name: TouchUser -> none
+        UPDATE users SET name = @name, email = @email, manager = @manager WHERE id = @id;
 
         """
     );
@@ -151,6 +153,8 @@ public sealed class ConverterCompileTests
         WHERE id = @id OR manager = @manager OR email = @email OR title = @title
             OR embedding = @embedding OR draft = @draft;
         -- name: RenameDocument
+        UPDATE documents SET title = @title, email = @email, manager = @manager WHERE id = @id;
+        -- name: TouchDocument -> none
         UPDATE documents SET title = @title, email = @email, manager = @manager WHERE id = @id;
 
         """
@@ -249,6 +253,7 @@ public sealed class ConverterCompileTests
                 Entry(Postgres, "GetUser", parameters, columns),
                 Entry(Postgres, "FindUser", parameters, columns),
                 Entry(Postgres, "RenameUser", [parameters[3], parameters[2], parameters[1], parameters[0]], null),
+                Entry(Postgres, "TouchUser", [parameters[3], parameters[2], parameters[1], parameters[0]], null),
             ],
             SourceWith(PostgresTypes),
             references: [reference]
@@ -260,6 +265,7 @@ public sealed class ConverterCompileTests
         methods.ShouldContain(" GetUser(\n");
         methods.ShouldContain(" FindUser(\n");
         methods.ShouldContain(" RenameUser(\n");
+        methods.ShouldContain(" TouchUser(\n");
         methods.ShouldContain("global::App.UserId.FromDatabase(reader.GetFieldValue<long>(0))");
         methods.ShouldContain("global::App.Name.FromDatabase(reader.GetFieldValue<string>(5))");
         methods.ShouldContain("parameter.TypedValue = global::App.UserId.ToDatabase(parameters.Id);\n");
@@ -352,6 +358,12 @@ public sealed class ConverterCompileTests
                     [parameters[3], parameters[2], parameters[1], parameters[0]],
                     null
                 ),
+                MethodRuns.SqlServerEntry(
+                    SqlServer,
+                    "TouchDocument",
+                    [parameters[3], parameters[2], parameters[1], parameters[0]],
+                    null
+                ),
             ],
             SourceWith(Embedding),
             references: [reference]
@@ -363,6 +375,7 @@ public sealed class ConverterCompileTests
         methods.ShouldContain(" GetDocument(\n");
         methods.ShouldContain(" FindDocument(\n");
         methods.ShouldContain(" RenameDocument(\n");
+        methods.ShouldContain(" TouchDocument(\n");
         methods.ShouldContain("if (value6.IsNull)\n");
         methods.ShouldContain("global::App.Embedding.FromDatabase(value6)");
         methods.ShouldNotContain("value7");

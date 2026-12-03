@@ -19,7 +19,7 @@ public sealed class GeneratorFolderTests
         + "See AGENTS.md beside it.";
 
     [Fact]
-    public void GeneratorFolder_Files_AreAllTestClasses() =>
+    public void GeneratorFolder_FileNames_AllEndInTests() =>
         Directory
             .EnumerateFiles(GeneratorTests, "*.cs", SearchOption.AllDirectories)
             .Select(Path.GetFileName)

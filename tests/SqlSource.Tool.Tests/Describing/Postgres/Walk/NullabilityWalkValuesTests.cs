@@ -58,7 +58,7 @@ public sealed class NullabilityWalkValuesTests
         AnswersOf(RunOf(ValuesScan("\"*VALUES*\".column1", "\"*VALUES*\".column2"), [true, true]))
             .ShouldBe([NotNullExpression, NotNullExpression]);
 
-    // A plan that is no Values Scan, and a node above it that projects.
+    // A plan that is no Values Scan, a node above it that projects, and a scan under a join.
     [Fact]
     public void Run_PlanThatIsNoValuesScan_KeepsNoOrigin() =>
         AnswersOf(RunOf(Scan("v", "column1", "column2"), [true, true])).ShouldBe([UnknownNoOrigin, UnknownNoOrigin]);
@@ -70,6 +70,21 @@ public sealed class NullabilityWalkValuesTests
                     Over("Result", ValuesScan("column1", "column2")) with
                     {
                         Output = ["column1", "column2"],
+                    },
+                    [true, true]
+                )
+            )
+            .ShouldBe([UnknownNoOrigin, UnknownNoOrigin]);
+
+    [Theory]
+    [InlineData("Inner")]
+    [InlineData("Left")]
+    public void Run_ValuesScanUnderAJoin_KeepsNoOrigin(string joinType) =>
+        AnswersOf(
+                RunOf(
+                    Join(joinType, ValuesScan("column1", "column2"), Scan("a", "a.id")) with
+                    {
+                        Output = ["\"*VALUES*\".column1", "\"*VALUES*\".column2"],
                     },
                     [true, true]
                 )

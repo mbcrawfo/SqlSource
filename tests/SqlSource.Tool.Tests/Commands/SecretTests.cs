@@ -434,7 +434,7 @@ public sealed class SecretTests : IDisposable
     }
 
     // Where a path stands: the unit, a .sql file, and the value of --project.  The error says where, and nothing else,
-    // and the log holds nothing of the token.
+    // and the log holds the mark in the token's position and nothing of the token.
     [Theory]
     [InlineData("203", new[] { Secrets.ConnectionWithMarker })]
     [InlineData("212", new[] { Secrets.ConnectionWithMarker + ".sql" })]
@@ -445,6 +445,37 @@ public sealed class SecretTests : IDisposable
 
         ShouldHold(result, id);
         result.Error.ShouldContain("The path at position ");
+        var logPath = _scene.Run.Folder.PathOf("run.log");
+        var log = await File.ReadAllTextAsync(logPath, TestContext.Current.CancellationToken);
+        log.ShouldNotContain(Secrets.Marker);
+        log.ShouldContain("\"run.start\"");
+        LogReader
+            .Read(logPath)[0]
+            .GetProperty("arguments")
+            .EnumerateArray()
+            .Select(static item => item.GetString())
+            .ShouldBe([
+                "describe",
+                .. args.Select(static arg => arg.Contains(Secrets.Marker, StringComparison.Ordinal) ? "***" : arg),
+                "--log",
+                "run.log",
+            ]);
+    }
+
+    // A password typed alone where a path stands holds neither "=" nor ";".  The error names its position, and the
+    // log holds nothing of it; Run_PasswordWhereAPathStandsWithLog_IsTheMarkInTheLog checks that the log holds the mark
+    // in its place.
+    [Theory]
+    [InlineData("203", "The path at position 2", new[] { Secrets.Marker })]
+    [InlineData("207", "The path at position 3", new[] { "--project", Secrets.Marker })]
+    [InlineData("206", "The project manifest at position 3", new[] { "--manifest", Secrets.Marker })]
+    [InlineData("213", "the path at position 3", new[] { "--env-file", Secrets.Marker })]
+    public async Task Run_PasswordWherePathsStand_IsNeverPrinted(string id, string named, string[] args)
+    {
+        var result = await _scene.DescribeAsync([.. args, "--log", "run.log"]);
+
+        ShouldHold(result, id);
+        result.Error.ShouldContain(named);
         var log = await File.ReadAllTextAsync(
             _scene.Run.Folder.PathOf("run.log"),
             TestContext.Current.CancellationToken
@@ -453,20 +484,14 @@ public sealed class SecretTests : IDisposable
         log.ShouldContain("\"run.start\"");
     }
 
-    // A password typed alone where a path stands holds neither "=" nor ";".  The error names its position;
-    // Run_PasswordWhereAPathStandsWithLog_IsTheMarkInTheLog checks that the log holds the mark in its place.
-    [Theory]
-    [InlineData("203", "The path at position 2", new[] { Secrets.Marker })]
-    [InlineData("207", "The path at position 3", new[] { "--project", Secrets.Marker })]
-    [InlineData("218", "The path at position 3", new[] { "--log", Secrets.Marker + "/run" })]
-    [InlineData("206", "The project manifest at position 3", new[] { "--manifest", Secrets.Marker })]
-    [InlineData("213", "the path at position 3", new[] { "--env-file", Secrets.Marker })]
-    public async Task Run_PasswordWherePathsStand_IsNeverPrinted(string id, string named, string[] args)
+    // The password is the value of --log itself, so there is no log to read.
+    [Fact]
+    public async Task Run_PasswordWhereTheLogPathStands_IsNeverPrinted()
     {
-        var result = await _scene.DescribeAsync(args);
+        var result = await _scene.DescribeAsync("--log", Secrets.Marker + "/run");
 
-        ShouldHold(result, id);
-        result.Error.ShouldContain(named);
+        ShouldHold(result, "218");
+        result.Error.ShouldContain("The path at position 3");
     }
 
     // A manifest the system will not read, as one whose name is too long for it: its words quote the path, so the

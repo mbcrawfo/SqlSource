@@ -319,6 +319,63 @@ public sealed class PostgresSessionColumnTests
     }
 
     // A type went between "tables" and "types": the answer lacks the row of the column's type.  The script holds no
+    // "check", so none is asked.  CheckTypes names the first type that has no row in the order of the request: the
+    // parameters, the columns, the attributes of their origins.  The query holds a parameter of text, columns of
+    // integer and numeric, a column of varchar whose attribute is a domain, and the answer holds the first rows of
+    // text, integer, numeric, varchar and the domain.
+    [Theory]
+    [InlineData(0, "the type of the parameter '@id' no longer exists")]
+    [InlineData(1, "the type of the column 'a' no longer exists")]
+    [InlineData(2, "the type of the column 'b' no longer exists")]
+    [InlineData(3, "the type of the column 'email' no longer exists")]
+    [InlineData(4, "the type of the column 'email' no longer exists in its table")]
+    public async Task DescribeAsync_TypesThatTypesLacks_NamesTheFirstInTheOrderOfTheRequest(int answered, string reason)
+    {
+        var users = PostgresTables.Users;
+        PostgresTypeRow[] rows = [PostgresRows.Text, PostgresRows.Int4, PostgresRows.Numeric, PostgresRows.Varchar];
+        long[] asked =
+        [
+            .. new[]
+            {
+                PostgresRows.Text.Oid,
+                PostgresRows.Int4.Oid,
+                PostgresRows.Numeric.Oid,
+                PostgresRows.Varchar.Oid,
+                PostgresRows.EmailT.Oid,
+            }.Order(),
+        ];
+        var script = new PostgresScript().Open();
+        _ = script.Prepares(
+            1,
+            "SELECT 1 AS a, 1.5 AS b, email FROM users WHERE name = $1",
+            ["unknown"],
+            new([PostgresRows.Text.Oid], null)
+        );
+        _ = script.Columns(
+            1,
+            1,
+            PostgresTables.ExpressionOf(0, "a", PostgresRows.Int4.Oid),
+            PostgresTables.ExpressionOf(1, "b", PostgresRows.Numeric.Oid),
+            PostgresTables.ColumnOf(2, "email", PostgresRows.Varchar.Oid, users, 3)
+        );
+        _ = script.Tables([users.Oid], users);
+        _ = script.Resolves(asked, [.. rows.Take(answered)]);
+        var exchange = script.Frees(1).Play();
+        await using var session = await PostgresScript.SessionAsync(exchange);
+
+        var described = await session.DescribeAsync(
+            Listed("SELECT 1 AS a, 1.5 AS b, email FROM users WHERE name = @id", Inferred("id")),
+            TestContext.Current.CancellationToken
+        );
+
+        var failure = described.Failure.ShouldNotBeNull();
+        failure.Descriptor.Id.ShouldBe("SQLSRC225");
+        failure.Step.ShouldBe(DescribeStep.ResolveType);
+        failure.Arguments.ShouldBe(["Q", reason]);
+        exchange.Unused.ShouldBeEmpty();
+    }
+
+    // A type went between "tables" and "types": the answer lacks the row of the column's type.  The script holds no
     // "check", so none is asked.
     [Fact]
     public async Task DescribeAsync_TypeOfAColumnThatTypesLacks_IsSqlsrc225AtResolveTypeAndAsksNoCheck()
