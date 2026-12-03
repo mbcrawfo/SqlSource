@@ -320,9 +320,9 @@ public sealed class PostgresSessionColumnTests
 
     // A type went between "tables" and "types": the answer lacks the row of the column's type.  The script holds no
     // "check", so none is asked.  CheckTypes names the first type that has no row in the order of the request: the
-    // parameters, the columns, the attributes of their origins.  The query holds a parameter of text, columns of integer
-    // and numeric, a column of varchar whose attribute is a domain, and the answer holds the first rows of text,
-    // integer, numeric, varchar and the domain.
+    // parameters, the columns, the attributes of their origins.  The query holds a parameter of text, columns of
+    // integer and numeric, a column of varchar whose attribute is a domain, and the answer holds the first rows of
+    // text, integer, numeric, varchar and the domain.
     [Theory]
     [InlineData(0, "the type of the parameter '@id' no longer exists")]
     [InlineData(1, "the type of the column 'a' no longer exists")]

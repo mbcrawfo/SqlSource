@@ -76,8 +76,8 @@ public sealed class TestClockTests
         clock.PendingTimers.ShouldBe(0);
     }
 
-    // A wait on the clock, as the watch's, has not ended when it begins or when the clock is moved short of it, and ends
-    // when the clock is moved past it.
+    // A wait on the clock, as the watch's, has not ended when it begins or when the clock is moved short of it, and
+    // ends when the clock is moved past it.
     [Fact]
     public void Advance_PastADelay_EndsIt()
     {
