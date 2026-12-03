@@ -354,7 +354,7 @@ namespace App
         /// <returns>The rows of every item, in the order of the items.</returns>
         /// <exception cref="T:SqlSource.CollectionItemException">The database raised an error for an item.  Its <c>InnerException</c> is the database's exception and its <c>ItemIndex</c> is the item's position, counted from 0.</exception>
         /// <exception cref="global::System.InvalidOperationException">The transaction has completed: it was committed or rolled back before the query ran.</exception>
-        /// <exception cref="T:SqlSource.TransactionRolledBackException">The query threw an exception of its own, or the database raised an error, its inner exception, and an error that the rest of the query raised then rolled back the transaction.</exception>
+        /// <exception cref="T:SqlSource.TransactionRolledBackException">The query threw an exception of its own, or the database raised an error, its inner exception, which for an item's error is the <see cref="T:SqlSource.CollectionItemException" /> that holds it, and an error that the rest of the query raised then rolled back the transaction.</exception>
         /// <exception cref="global::System.InvalidOperationException">A statement of the query returned a result set that is not an item's, or an item returned none: a query whose statements return more than one result set, or none for an item, cannot run over a collection.</exception>
         internal static global::App.StreamUsersDto[] StreamUsers(
             this global::System.Data.Common.DbConnection connection,
@@ -637,7 +637,7 @@ namespace App
         /// <returns>The rows of every item, in the order of the items.</returns>
         /// <exception cref="T:SqlSource.CollectionItemException">The database raised an error for an item.  Its <c>InnerException</c> is the database's exception and its <c>ItemIndex</c> is the item's position, counted from 0.</exception>
         /// <exception cref="global::System.InvalidOperationException">The transaction has completed: it was committed or rolled back before the query ran.</exception>
-        /// <exception cref="T:SqlSource.TransactionRolledBackException">The query threw an exception of its own, or the database raised an error, its inner exception, and an error that the rest of the query raised then rolled back the transaction.</exception>
+        /// <exception cref="T:SqlSource.TransactionRolledBackException">The query threw an exception of its own, or the database raised an error, its inner exception, which for an item's error is the <see cref="T:SqlSource.CollectionItemException" /> that holds it, and an error that the rest of the query raised then rolled back the transaction.</exception>
         /// <exception cref="global::System.InvalidOperationException">A statement of the query returned a result set that is not an item's, or an item returned none: a query whose statements return more than one result set, or none for an item, cannot run over a collection.</exception>
         internal static async global::System.Threading.Tasks.Task<global::App.StreamUsersDto[]> StreamUsersAsync(
             this global::System.Data.Common.DbConnection connection,
@@ -2265,7 +2265,7 @@ namespace App
         /// <exception cref="T:SqlSource.UnexpectedRowCountException">An item returned no rows, or more than one.  Its <c>ItemIndex</c> is the item's position, counted from 0.</exception>
         /// <exception cref="T:SqlSource.CollectionItemException">The database raised an error for an item.  Its <c>InnerException</c> is the database's exception and its <c>ItemIndex</c> is the item's position, counted from 0.</exception>
         /// <exception cref="global::System.InvalidOperationException">The transaction has completed: it was committed or rolled back before the query ran.</exception>
-        /// <exception cref="T:SqlSource.TransactionRolledBackException">The query threw an exception of its own, or the database raised an error, its inner exception, and an error that the rest of the query raised then rolled back the transaction.</exception>
+        /// <exception cref="T:SqlSource.TransactionRolledBackException">The query threw an exception of its own, or the database raised an error, its inner exception, which for an item's error is the <see cref="T:SqlSource.CollectionItemException" /> that holds it, and an error that the rest of the query raised then rolled back the transaction.</exception>
         /// <exception cref="global::System.InvalidOperationException">A statement of the query returned a result set that is not an item's, or an item returned none: a query whose statements return more than one result set, or none for an item, cannot run over a collection.</exception>
         internal static global::App.GetUserDto[] GetUser(
             this global::System.Data.Common.DbConnection connection,
@@ -2555,7 +2555,7 @@ namespace App
         /// <exception cref="T:SqlSource.UnexpectedRowCountException">An item returned no rows, or more than one.  Its <c>ItemIndex</c> is the item's position, counted from 0.</exception>
         /// <exception cref="T:SqlSource.CollectionItemException">The database raised an error for an item.  Its <c>InnerException</c> is the database's exception and its <c>ItemIndex</c> is the item's position, counted from 0.</exception>
         /// <exception cref="global::System.InvalidOperationException">The transaction has completed: it was committed or rolled back before the query ran.</exception>
-        /// <exception cref="T:SqlSource.TransactionRolledBackException">The query threw an exception of its own, or the database raised an error, its inner exception, and an error that the rest of the query raised then rolled back the transaction.</exception>
+        /// <exception cref="T:SqlSource.TransactionRolledBackException">The query threw an exception of its own, or the database raised an error, its inner exception, which for an item's error is the <see cref="T:SqlSource.CollectionItemException" /> that holds it, and an error that the rest of the query raised then rolled back the transaction.</exception>
         /// <exception cref="global::System.InvalidOperationException">A statement of the query returned a result set that is not an item's, or an item returned none: a query whose statements return more than one result set, or none for an item, cannot run over a collection.</exception>
         internal static async global::System.Threading.Tasks.Task<global::App.GetUserDto[]> GetUserAsync(
             this global::System.Data.Common.DbConnection connection,
@@ -3097,7 +3097,7 @@ namespace App
         /// <exception cref="T:SqlSource.UnexpectedRowCountException">An item returned more than one row.  Its <c>ItemIndex</c> is the item's position, counted from 0.</exception>
         /// <exception cref="T:SqlSource.CollectionItemException">The database raised an error for an item.  Its <c>InnerException</c> is the database's exception and its <c>ItemIndex</c> is the item's position, counted from 0.</exception>
         /// <exception cref="global::System.InvalidOperationException">The transaction has completed: it was committed or rolled back before the query ran.</exception>
-        /// <exception cref="T:SqlSource.TransactionRolledBackException">The query threw an exception of its own, or the database raised an error, its inner exception, and an error that the rest of the query raised then rolled back the transaction.</exception>
+        /// <exception cref="T:SqlSource.TransactionRolledBackException">The query threw an exception of its own, or the database raised an error, its inner exception, which for an item's error is the <see cref="T:SqlSource.CollectionItemException" /> that holds it, and an error that the rest of the query raised then rolled back the transaction.</exception>
         /// <exception cref="global::System.InvalidOperationException">A statement of the query returned a result set that is not an item's, or an item returned none: a query whose statements return more than one result set, or none for an item, cannot run over a collection.</exception>
         internal static global::App.FindUserDto[] FindUser(
             this global::System.Data.Common.DbConnection connection,
@@ -3385,7 +3385,7 @@ namespace App
         /// <exception cref="T:SqlSource.UnexpectedRowCountException">An item returned more than one row.  Its <c>ItemIndex</c> is the item's position, counted from 0.</exception>
         /// <exception cref="T:SqlSource.CollectionItemException">The database raised an error for an item.  Its <c>InnerException</c> is the database's exception and its <c>ItemIndex</c> is the item's position, counted from 0.</exception>
         /// <exception cref="global::System.InvalidOperationException">The transaction has completed: it was committed or rolled back before the query ran.</exception>
-        /// <exception cref="T:SqlSource.TransactionRolledBackException">The query threw an exception of its own, or the database raised an error, its inner exception, and an error that the rest of the query raised then rolled back the transaction.</exception>
+        /// <exception cref="T:SqlSource.TransactionRolledBackException">The query threw an exception of its own, or the database raised an error, its inner exception, which for an item's error is the <see cref="T:SqlSource.CollectionItemException" /> that holds it, and an error that the rest of the query raised then rolled back the transaction.</exception>
         /// <exception cref="global::System.InvalidOperationException">A statement of the query returned a result set that is not an item's, or an item returned none: a query whose statements return more than one result set, or none for an item, cannot run over a collection.</exception>
         internal static async global::System.Threading.Tasks.Task<global::App.FindUserDto[]> FindUserAsync(
             this global::System.Data.Common.DbConnection connection,
@@ -3904,7 +3904,7 @@ namespace App
         /// <returns>The rows of every item, in the order of the items.</returns>
         /// <exception cref="T:SqlSource.CollectionItemException">The database raised an error for an item.  Its <c>InnerException</c> is the database's exception and its <c>ItemIndex</c> is the item's position, counted from 0.</exception>
         /// <exception cref="global::System.InvalidOperationException">The transaction has completed: it was committed or rolled back before the query ran.</exception>
-        /// <exception cref="T:SqlSource.TransactionRolledBackException">The query threw an exception of its own, or the database raised an error, its inner exception, and an error that the rest of the query raised then rolled back the transaction.</exception>
+        /// <exception cref="T:SqlSource.TransactionRolledBackException">The query threw an exception of its own, or the database raised an error, its inner exception, which for an item's error is the <see cref="T:SqlSource.CollectionItemException" /> that holds it, and an error that the rest of the query raised then rolled back the transaction.</exception>
         /// <exception cref="global::System.InvalidOperationException">A statement of the query returned a result set that is not an item's, or an item returned none: a query whose statements return more than one result set, or none for an item, cannot run over a collection.</exception>
         internal static global::App.ListUsersDto[] ListUsers(
             this global::System.Data.Common.DbConnection connection,
@@ -4187,7 +4187,7 @@ namespace App
         /// <returns>The rows of every item, in the order of the items.</returns>
         /// <exception cref="T:SqlSource.CollectionItemException">The database raised an error for an item.  Its <c>InnerException</c> is the database's exception and its <c>ItemIndex</c> is the item's position, counted from 0.</exception>
         /// <exception cref="global::System.InvalidOperationException">The transaction has completed: it was committed or rolled back before the query ran.</exception>
-        /// <exception cref="T:SqlSource.TransactionRolledBackException">The query threw an exception of its own, or the database raised an error, its inner exception, and an error that the rest of the query raised then rolled back the transaction.</exception>
+        /// <exception cref="T:SqlSource.TransactionRolledBackException">The query threw an exception of its own, or the database raised an error, its inner exception, which for an item's error is the <see cref="T:SqlSource.CollectionItemException" /> that holds it, and an error that the rest of the query raised then rolled back the transaction.</exception>
         /// <exception cref="global::System.InvalidOperationException">A statement of the query returned a result set that is not an item's, or an item returned none: a query whose statements return more than one result set, or none for an item, cannot run over a collection.</exception>
         internal static async global::System.Threading.Tasks.Task<global::App.ListUsersDto[]> ListUsersAsync(
             this global::System.Data.Common.DbConnection connection,
