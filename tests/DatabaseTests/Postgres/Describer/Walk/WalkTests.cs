@@ -216,13 +216,16 @@ public sealed class WalkTests(PostgresDatabases postgres)
             NullableOuterJoin,
         ]);
 
-    // The tool leaves the database as it found it: no statement, and plan_cache_mode as "open" read it.
+    // The tool leaves the database as it found it: no statement, and search_path, plan_cache_mode and
+    // standard_conforming_strings, the settings "open" reads, each as "open" read it.
     [Fact]
-    public async Task DescribeAsync_GatedQuery_LeavesNoStatementAndThePlanCacheModeAsOpenReadIt()
+    public async Task DescribeAsync_GatedQuery_LeavesNoStatementAndTheSettingsAsOpenReadThem()
     {
         var token = TestContext.Current.CancellationToken;
         await using var session = await Sessions.OpenSessionAsync(postgres.ConnectionString);
-        var read = session.Server.Settings.Single(static setting => setting.Name == "plan_cache_mode").Value;
+        var read = session.Server.Settings;
+        read.Select(static setting => setting.Name)
+            .ShouldBe(["search_path", "plan_cache_mode", "standard_conforming_strings"]);
 
         var described = await session.DescribeAsync(
             DescribeRequests.Of("SELECT u.id, o.total FROM users u LEFT JOIN orders o ON o.user_id = u.id"),
@@ -231,8 +234,11 @@ public sealed class WalkTests(PostgresDatabases postgres)
 
         described.Value.ShouldNotBeNull().Plan.ShouldBe(SidecarValues.Plan.Walked);
         (await Sessions.PreparedStatementsAsync(session)).ShouldBe(0);
-        await using var show = await session.Connection.CommandAsync("SHOW plan_cache_mode", token);
-        (await show.ExecuteScalarAsync(token)).ShouldBe(read);
+        foreach (var setting in read)
+        {
+            await using var show = await session.Connection.CommandAsync($"SHOW {setting.Name}", token);
+            (await show.ExecuteScalarAsync(token)).ShouldBe(setting.Value, setting.Name);
+        }
     }
 
     // The ModifyTable sits over a scan of its own target with the same alias: one instance, not a doubled alias.

@@ -1171,9 +1171,9 @@ public sealed class ProofTests(SqlServerDatabases sqlServer)
     // SUM of two ints over one group and an int's arithmetic that overflow are NULL, and so are COALESCE, GREATEST
     // and LEAST whose one argument that is not NULL overflows the conversion to their type, a date function whose
     // operand overflows the conversion to a date, LAG whose default overflows its value's type, and a CASE that
-    // replaces a NULL with a value that overflows the column's type; with ANSI_WARNINGS on and ARITHABORT off, and as
-    // SqlClient connects, each is an error.  The settings are made on a connection of the test's own, outside the
-    // pool, so that no other test reads them.
+    // replaces a NULL with a value that overflows the column's type; with ANSI_WARNINGS on, whatever ARITHABORT says,
+    // and as SqlClient connects, each is an error.  The settings are made on a connection of the test's own, outside
+    // the pool, so that no other test reads them.
     [Theory]
     [InlineData(0, "SELECT CAST(300 AS tinyint)", 220)]
     [InlineData(0, "SELECT SUM(x) FROM (VALUES (1, 2147483647), (1, 2147483647)) AS v (g, x) GROUP BY g", 8115)]
@@ -1200,6 +1200,11 @@ public sealed class ProofTests(SqlServerDatabases sqlServer)
         (
             await Should.ThrowAsync<SqlException>(() =>
                 UnpooledScalarAsync($"SET ANSI_WARNINGS ON; SET ARITHABORT OFF; {sql}")
+            )
+        ).Number.ShouldBe(error);
+        (
+            await Should.ThrowAsync<SqlException>(() =>
+                UnpooledScalarAsync($"SET ANSI_WARNINGS ON; SET ARITHABORT ON; {sql}")
             )
         ).Number.ShouldBe(error);
         (await Should.ThrowAsync<SqlException>(() => sqlServer.ScalarAsync(sql))).Number.ShouldBe(error);

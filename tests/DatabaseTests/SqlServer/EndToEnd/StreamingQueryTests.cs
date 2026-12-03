@@ -176,17 +176,20 @@ public sealed class StreamingQueryTests(SqlServerDatabases sqlServer)
     }
 
     // The connection is opened by the first MoveNextAsync and not by GetAsyncEnumerator, so an enumerator that is
-    // disposed before it has moved leaves the closed connection closed.  The test reads the state after the disposal
-    // alone, which an open followed by a close would leave the same.
+    // disposed before it has moved has opened nothing and has nothing to close: the connection never changes
+    // its state.
     [Fact]
     public async Task StreamAccounts_DisposedBeforeTheFirstRow_OpensNothing()
     {
         var token = TestContext.Current.CancellationToken;
         await using var connection = EndToEndSources.App(sqlServer);
+        var states = new List<ConnectionState>();
+        connection.StateChange += (_, change) => states.Add(change.CurrentState);
         var stream = connection.StreamAccounts(cancellationToken: token);
 
         await stream.GetAsyncEnumerator(token).DisposeAsync();
 
+        states.ShouldBeEmpty();
         connection.State.ShouldBe(ConnectionState.Closed);
     }
 
