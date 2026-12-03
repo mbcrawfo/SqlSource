@@ -81,10 +81,7 @@ internal static class FixtureReplay
 
         await using (session)
         {
-            var described = await session.DescribeAsync(
-                new DescribeRequest(query.Name, SampleSql.Build(query, dialect), query.Parameters),
-                token
-            );
+            var described = await session.DescribeAsync(SampleSql.RequestOf(query, dialect), token);
             if (!described.Succeeded)
             {
                 return Outcome<string, DescribeFailure>.Failed(described.Failure);

@@ -3,6 +3,8 @@ using System.Buffers;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
+using SqlSource.Generation.Paths;
+using SqlSource.SettingsFiles;
 using SqlSource.Tool.Projects;
 using Path = System.IO.Path;
 
@@ -21,8 +23,6 @@ namespace SqlSource.Tool.Watching;
 internal sealed class WatchSet
 {
     private const string AssetsFileName = "project.assets.json";
-    private const string SettingsFileName = "sqlsource.json";
-    private const string SidecarSuffix = ".sql.json";
     private const string TemporarySuffix = ".tmp";
     private const int TemporaryIdLength = 32;
 
@@ -44,7 +44,7 @@ internal sealed class WatchSet
         "Directory.Packages.props",
     ];
 
-    private static readonly string[] EvaluationExtensions = [".csproj", ".sln", ".slnx"];
+    private static readonly string[] EvaluationExtensions = [.. RunUnitFinder.Extensions];
 
     private static StringComparer Comparer => RunProjects.PathComparer;
 
@@ -199,11 +199,11 @@ internal sealed class WatchSet
     // folder or above it, up to the root of its repository.
     private bool IsNewContent(string path, string name, bool isFolder)
     {
-        var settings = Comparer.Equals(name, SettingsFileName);
-        var content =
-            isFolder
-            || name.EndsWith(".sql", StringComparison.OrdinalIgnoreCase)
-            || name.EndsWith(".cs", StringComparison.OrdinalIgnoreCase);
+        // Ignoring case, unlike ListedSettingsFile.IsSettingsFile: on macOS and Windows the build's search finds a
+        // SqlSource.json and gives it to the compiler as sqlsource.json, and on Linux the evaluation it asks for finds
+        // nothing new.
+        var settings = Comparer.Equals(name, SettingsFile.FileName);
+        var content = isFolder || SqlPath.IsSqlFile(name) || name.EndsWith(".cs", StringComparison.OrdinalIgnoreCase);
         if (!settings && !content)
         {
             return false;
@@ -226,7 +226,7 @@ internal sealed class WatchSet
     private bool IsIgnored(string path)
     {
         var name = Path.GetFileName(path);
-        if (name.EndsWith(SidecarSuffix, StringComparison.OrdinalIgnoreCase) || IsTemporary(name))
+        if (SqlPath.IsSidecarFile(name) || IsTemporary(name))
         {
             return true;
         }
@@ -242,7 +242,7 @@ internal sealed class WatchSet
         return sidecarLength > 0
             && name.EndsWith(TemporarySuffix, StringComparison.Ordinal)
             && name[sidecarLength] == '.'
-            && name[..sidecarLength].EndsWith(SidecarSuffix, StringComparison.OrdinalIgnoreCase)
+            && SqlPath.IsSidecarFile(name[..sidecarLength])
             && name.AsSpan(sidecarLength + 1, TemporaryIdLength).IndexOfAnyExcept(HexDigits) < 0;
     }
 

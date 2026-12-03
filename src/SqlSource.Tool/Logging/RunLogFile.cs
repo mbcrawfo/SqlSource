@@ -3,9 +3,10 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
-using System.Text.Encodings.Web;
 using System.Text.Json;
 using SqlSource.Generation.Paths;
+using SqlSource.Tool.Describing.Capture;
+using SqlSource.Tool.Projects;
 using SqlSource.Tool.Reporting;
 
 namespace SqlSource.Tool.Logging;
@@ -41,15 +42,10 @@ internal sealed class RunLogFile : IRunLog, IDisposable
     [
         SqlPath.SqlExtension,
         SqlPath.SidecarExtension,
-        ".csproj",
-        ".sln",
-        ".slnx",
+        .. RunUnitFinder.Extensions,
     ];
 
     private const string TimeFormat = "yyyy-MM-dd'T'HH:mm:ss.fff'Z'";
-
-    // The log is for people: only what JSON must escape is escaped.
-    private static readonly JsonWriterOptions Options = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     private readonly object _gate = new();
     private readonly MemoryStream _line = new();
@@ -152,7 +148,8 @@ internal sealed class RunLogFile : IRunLog, IDisposable
             try
             {
                 _line.SetLength(0);
-                using (var json = new Utf8JsonWriter(_line, Options))
+                // The log is for people: only what JSON must escape is escaped.
+                using (var json = new Utf8JsonWriter(_line, JsonFile.CompactOptions))
                 {
                     var cut = false;
                     json.WriteStartObject();
