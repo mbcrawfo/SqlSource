@@ -11,6 +11,16 @@ namespace SqlSource.DatabaseTests.Postgres.EndToEnd;
 // it until the connection closes, as PostgreSQL searches the session's temporary tables before public.
 internal static class BatchNotes
 {
+    // The temporary table notes with its key checked at the commit, and not at each insert.
+    private const string DeferredTemporaryNotesSql =
+        "CREATE TEMPORARY TABLE notes (LIKE public.notes INCLUDING DEFAULTS INCLUDING IDENTITY, "
+        + "UNIQUE (id) DEFERRABLE INITIALLY DEFERRED)";
+
+    private const string MaxNoteIdSql = "SELECT max(id) FROM notes";
+
+    // The count of the notes a test added, whose ids are from the parameter, FirstId, on.
+    private const string CountAddedNotesSql = "SELECT count(*) FROM notes WHERE id >= $1";
+
     // Notes with the ids from FirstId on, to the seed's three accounts in turn.
     public static NoteToAdd[] Notes(int count) =>
         [.. Enumerable.Range(0, count).Select(static i => new NoteToAdd(FirstId + i, "Note " + i + ".", (i % 3) + 1))];
@@ -66,7 +76,7 @@ internal static class BatchNotes
     )
     {
         var connection = await source.OpenConnectionAsync(token);
-        await using var create = new NpgsqlCommand(PostgresDeferredTemporaryNotes, connection);
+        await using var create = new NpgsqlCommand(DeferredTemporaryNotesSql, connection);
         _ = await create.ExecuteNonQueryAsync(token);
         return connection;
     }
@@ -74,7 +84,7 @@ internal static class BatchNotes
     public static NpgsqlConnection OpenWithDeferredTemporaryNotes(NpgsqlDataSource source)
     {
         var connection = source.OpenConnection();
-        using var create = new NpgsqlCommand(PostgresDeferredTemporaryNotes, connection);
+        using var create = new NpgsqlCommand(DeferredTemporaryNotesSql, connection);
         _ = create.ExecuteNonQuery();
         return connection;
     }
@@ -93,27 +103,27 @@ internal static class BatchNotes
 
     public static async Task<int> MaxNoteIdAsync(NpgsqlConnection connection, CancellationToken token)
     {
-        await using var max = new NpgsqlCommand(PostgresMaxNoteId, connection);
+        await using var max = new NpgsqlCommand(MaxNoteIdSql, connection);
         return (int)(await max.ExecuteScalarAsync(token))!;
     }
 
     public static int MaxNoteId(NpgsqlConnection connection)
     {
-        using var max = new NpgsqlCommand(PostgresMaxNoteId, connection);
+        using var max = new NpgsqlCommand(MaxNoteIdSql, connection);
         return (int)max.ExecuteScalar()!;
     }
 
     // The notes of the seed's table that a test added, whose ids are from FirstId on.
     public static async Task<long> CountAddedNotesAsync(NpgsqlConnection connection, CancellationToken token)
     {
-        await using var count = new NpgsqlCommand(PostgresCountAddedNotes, connection);
+        await using var count = new NpgsqlCommand(CountAddedNotesSql, connection);
         _ = count.Parameters.Add(new NpgsqlParameter<int> { TypedValue = FirstId });
         return (long)(await count.ExecuteScalarAsync(token))!;
     }
 
     public static long CountAddedNotes(NpgsqlConnection connection)
     {
-        using var count = new NpgsqlCommand(PostgresCountAddedNotes, connection);
+        using var count = new NpgsqlCommand(CountAddedNotesSql, connection);
         _ = count.Parameters.Add(new NpgsqlParameter<int> { TypedValue = FirstId });
         return (long)count.ExecuteScalar()!;
     }

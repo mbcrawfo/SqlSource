@@ -2,8 +2,8 @@ using SqlSource.Generation.Emitting.QueryMethods.CollectionMethods;
 
 namespace SqlSource.DatabaseTests.TestHarness.EndToEnd;
 
-// The numbers and driver-free SQL of the tests that insert notes through a collection method, which every project's
-// batch tests share, so that a change to the generator's chunk size reaches each test that crosses a chunk.
+// The numbers and driver-free SQL of the tests that insert notes through a collection method, which the batch tests of
+// several projects share, so that a change to the generator's chunk size reaches each test that crosses a chunk.
 internal static class NoteBatches
 {
     // The size of a chunk, the generator's constant.
@@ -22,19 +22,8 @@ internal static class NoteBatches
     // query's notes names until the connection closes.
     public const string PostgresTemporaryNotes = "CREATE TEMPORARY TABLE notes (LIKE public.notes INCLUDING ALL)";
 
-    // The same table with its key checked at the commit, and not at each insert.
-    public const string PostgresDeferredTemporaryNotes =
-        "CREATE TEMPORARY TABLE notes (LIKE public.notes INCLUDING DEFAULTS INCLUDING IDENTITY, "
-        + "UNIQUE (id) DEFERRABLE INITIALLY DEFERRED)";
-
     // PostgreSQL's count of notes.
     public const string PostgresCountNotes = "SELECT count(*) FROM notes";
-
-    // PostgreSQL's highest id of a note.
-    public const string PostgresMaxNoteId = "SELECT max(id) FROM notes";
-
-    // PostgreSQL's count of the notes a test added, whose ids are from the parameter, FirstId, on.
-    public const string PostgresCountAddedNotes = "SELECT count(*) FROM notes WHERE id >= $1";
 
     // SQL Server's temporary table that a test's inserts write into, by their token notes, which ends with the
     // session.
@@ -52,14 +41,4 @@ internal static class NoteBatches
 
     // SQL Server's count of the notes of the temporary table.
     public const string SqlServerCountNotes = "SELECT COUNT(*) FROM " + SqlServerTemporaryNotes;
-
-    // SQL Server's highest id of a note of the temporary table.
-    public const string SqlServerMaxNoteId = "SELECT MAX(id) FROM " + SqlServerTemporaryNotes;
-
-    // SQL Server's ids of the notes of the temporary table, in order.
-    public const string SqlServerNoteIds = "SELECT id FROM " + SqlServerTemporaryNotes + " ORDER BY id";
-
-    // SQL Server's table of the name, a temporary one or one of a database, made as the temporary table notes is.
-    public static string SqlServerCreateNotes(string table) =>
-        "CREATE TABLE " + table + " (id int PRIMARY KEY, " + SqlServerNoteColumns + ")";
 }

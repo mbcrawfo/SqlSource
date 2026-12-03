@@ -15,6 +15,15 @@ internal static class BatchNotes
     // The temporary table that the inserts write into, by their token.
     public const string TemporaryNotes = SqlServerTemporaryNotes;
 
+    private const string MaxNoteIdSql = "SELECT MAX(id) FROM " + TemporaryNotes;
+
+    // The ids of the notes of the temporary table, in order.
+    private const string NoteIdsSql = "SELECT id FROM " + TemporaryNotes + " ORDER BY id";
+
+    // The table of the name, a temporary one or one of app, made as the temporary table notes is.
+    private static string CreateNotesSql(string table) =>
+        "CREATE TABLE " + table + " (id int PRIMARY KEY, " + SqlServerNoteColumns + ")";
+
     // Notes with the ids from FirstId on, to the seed's three accounts in turn.
     public static NoteToAdd[] Items(int count) =>
         [.. Enumerable.Range(0, count).Select(static i => new NoteToAdd(FirstId + i, "Note " + i + ".", (i % 3) + 1))];
@@ -68,7 +77,7 @@ internal static class BatchNotes
     )
     {
         await connection.OpenAsync(token);
-        await using var create = new SqlCommand(SqlServerCreateNotes(notes), connection);
+        await using var create = new SqlCommand(CreateNotesSql(notes), connection);
         _ = await create.ExecuteNonQueryAsync(token);
         return connection;
     }
@@ -76,7 +85,7 @@ internal static class BatchNotes
     public static SqlConnection OpenWithNotes(SqlConnection connection, string notes)
     {
         connection.Open();
-        using var create = new SqlCommand(SqlServerCreateNotes(notes), connection);
+        using var create = new SqlCommand(CreateNotesSql(notes), connection);
         _ = create.ExecuteNonQuery();
         return connection;
     }
@@ -113,13 +122,13 @@ internal static class BatchNotes
 
     public static async Task<int> MaxNoteIdAsync(SqlConnection connection, CancellationToken token)
     {
-        await using var max = new SqlCommand(SqlServerMaxNoteId, connection);
+        await using var max = new SqlCommand(MaxNoteIdSql, connection);
         return (int)await max.ExecuteScalarAsync(token);
     }
 
     public static int MaxNoteId(SqlConnection connection)
     {
-        using var max = new SqlCommand(SqlServerMaxNoteId, connection);
+        using var max = new SqlCommand(MaxNoteIdSql, connection);
         return (int)max.ExecuteScalar();
     }
 
@@ -130,7 +139,7 @@ internal static class BatchNotes
         CancellationToken token
     )
     {
-        await using var select = new SqlCommand(SqlServerNoteIds, connection, (SqlTransaction?)transaction);
+        await using var select = new SqlCommand(NoteIdsSql, connection, (SqlTransaction?)transaction);
         await using var reader = await select.ExecuteReaderAsync(token);
         var ids = new List<int>();
         while (await reader.ReadAsync(token))
@@ -143,7 +152,7 @@ internal static class BatchNotes
 
     public static List<int> Ids(SqlConnection connection, DbTransaction? transaction)
     {
-        using var select = new SqlCommand(SqlServerNoteIds, connection, (SqlTransaction?)transaction);
+        using var select = new SqlCommand(NoteIdsSql, connection, (SqlTransaction?)transaction);
         using var reader = select.ExecuteReader();
         var ids = new List<int>();
         while (reader.Read())
