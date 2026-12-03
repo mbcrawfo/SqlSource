@@ -12,7 +12,7 @@ A theory is clearest when its rows share one arrangement and one set of assertio
   - `DatabaseTests/SqlServer/Describer/ColumnTests.cs`, `ColumnsAsync_RowOfTheSpike_IsAsTheSpikeFound` (`sql`);
   - `DatabaseTests/SqlServer/EndToEnd/AllTypesQueryTests.cs`, `ExecuteAsync_LeftOutColumnAlone_FailsToWriteItsValue` (`property`);
   - `DatabaseTests/SqlServer/EndToEnd/RunTimeArgumentTests.cs`, `GetAccountInRange_TokenCancelledBeforeTheCall_ThrowsTaskCanceledException` (`open`);
-  - `SqlSource.Tests/Generation/Emitting/QueryMethods/QueryMethodWriterTests.cs`, `Append_SynchronousEachShape_ReturnsTheResultWithoutAwaiting` (`returnsXml`);
+  - `SqlSource.Tests/Generation/Emitting/QueryMethods/QueryMethodWriterSynchronousTests.cs`, `Append_SynchronousEachShape_ReturnsTheResultWithoutAwaiting` (`returnsXml`);
   - `SqlSource.Tests/Generation/Placement/TypePlacementTests.cs`, `Of_Protected_IsAnErrorOnlyWhereCSharpForbidsIt` (`reason`);
   - `SqlSource.Tests/Generator/ConverterCompileTests.cs`, `Run_ConvertedQueries_CompileWithNoWarning` (`driver`);
   - `SqlSource.Tests/Generator/JsonMethodTests.cs`, `Run_NotNullJsonObjectColumn_ThrowsOnAJsonNull` and `Run_JsonElementColumn_HasNoJsonNullCheck` (`isSqlServer`);

@@ -107,7 +107,7 @@ public sealed class ExecutionCapabilityRulesTests
         int expected
     )
     {
-        var method = QueryMethodWriterTests.GetUser with
+        var method = QueryMethodCases.GetUser with
         {
             Engine = Enum.Parse<DatabaseEngine>(engineName),
             Shape = Enum.Parse<ResultShape>(shapeName),
@@ -136,7 +136,7 @@ public sealed class ExecutionCapabilityRulesTests
     )]
     public void Of_RepositoryOnSqlServer_KeepsOnlyTheDrains(string shapeName, string collectionName, int expected)
     {
-        var method = QueryMethodWriterTests.GetUser with
+        var method = QueryMethodCases.GetUser with
         {
             Engine = DatabaseEngine.SqlServer,
             Shape = Enum.Parse<ResultShape>(shapeName),
@@ -202,7 +202,7 @@ public sealed class ExecutionCapabilityRulesTests
         int expected
     )
     {
-        var method = QueryMethodWriterTests.GetUser with
+        var method = QueryMethodCases.GetUser with
         {
             Engine = Enum.Parse<DatabaseEngine>(engineName),
             Shape = Enum.Parse<ResultShape>(shapeName),
@@ -240,7 +240,7 @@ public sealed class ExecutionCapabilityRulesTests
         bool restores
     )
     {
-        var method = QueryMethodWriterTests.GetUser with
+        var method = QueryMethodCases.GetUser with
         {
             Engine = Enum.Parse<DatabaseEngine>(engineName),
             Collection = CollectionKind.Array,

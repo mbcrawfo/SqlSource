@@ -67,7 +67,7 @@ public sealed class MethodArgumentsTests
     [Fact]
     public void Of_Repository_IsInputTokensAndCancellation()
     {
-        var method = Emitting.QueryMethods.QueryMethodWriterTests.GetUser with { Source = TestModels.Source() };
+        var method = Emitting.QueryMethods.QueryMethodCases.GetUser with { Source = TestModels.Source() };
 
         var arguments = Enumerate(MethodArguments.Of(method, ["orderBy", "await"]));
 
@@ -84,10 +84,7 @@ public sealed class MethodArgumentsTests
     [Fact]
     public void Of_BatchMethod_TakesTheItemsAsParameters()
     {
-        var method = Emitting.QueryMethods.QueryMethodWriterTests.GetUser with
-        {
-            Batch = new BatchCall(TransactionMode.On),
-        };
+        var method = Emitting.QueryMethods.QueryMethodCases.GetUser with { Batch = new BatchCall(TransactionMode.On) };
 
         var arguments = Enumerate(MethodArguments.Of(method, ["orderBy"]));
 
@@ -127,7 +124,7 @@ public sealed class MethodArgumentsTests
     [InlineData(nameof(TransactionMode.Off), "The transaction to run every item in, or null to run them in none.")]
     public void Of_BatchMethod_DocumentsTheTransactionByItsMode(string modeName, string expected)
     {
-        var method = Emitting.QueryMethods.QueryMethodWriterTests.GetUser with
+        var method = Emitting.QueryMethods.QueryMethodCases.GetUser with
         {
             Batch = new BatchCall(Enum.Parse<TransactionMode>(modeName)),
         };
@@ -135,7 +132,7 @@ public sealed class MethodArgumentsTests
         Enumerate(MethodArguments.Of(method, ["orderBy"]))
             .Find(static argument => argument.Role == ArgumentRole.Transaction)
             .DocumentationXml.ShouldBe(expected);
-        Enumerate(MethodArguments.Of(Emitting.QueryMethods.QueryMethodWriterTests.GetUser, ["orderBy"]))
+        Enumerate(MethodArguments.Of(Emitting.QueryMethods.QueryMethodCases.GetUser, ["orderBy"]))
             .Find(static argument => argument.Role == ArgumentRole.Transaction)
             .DocumentationXml.ShouldBe("The transaction to run the query in, or null.");
     }
@@ -150,10 +147,7 @@ public sealed class MethodArgumentsTests
     [Fact]
     public void Of_SynchronousMethod_TakesNoCancellationToken()
     {
-        var method = Emitting.QueryMethods.QueryMethodWriterTests.GetUser with
-        {
-            Synchrony = MethodSynchrony.Synchronous,
-        };
+        var method = Emitting.QueryMethods.QueryMethodCases.GetUser with { Synchrony = MethodSynchrony.Synchronous };
 
         Enumerate(MethodArguments.Of(method, ["orderBy", "await"]))
             .ConvertAll(static argument => argument.Role)
@@ -234,7 +228,7 @@ public sealed class MethodArgumentsTests
     [InlineData(true, "The connection to run the query on.  It must be open when the loop starts.")]
     public void Of_OpenConnectionOff_DocumentsThatTheReceiverMustBeOpen(bool streams, string expected)
     {
-        var method = Emitting.QueryMethods.QueryMethodWriterTests.GetUser with
+        var method = Emitting.QueryMethods.QueryMethodCases.GetUser with
         {
             OpensConnection = false,
             Shape = streams ? ResultShape.Many : ResultShape.One,

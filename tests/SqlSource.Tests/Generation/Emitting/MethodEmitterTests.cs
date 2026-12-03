@@ -12,9 +12,9 @@ namespace SqlSource.Tests.Generation.Emitting;
 
 public sealed class MethodEmitterTests
 {
-    // QueryMethodWriterTests' GetUser under another name, at the same place, as a query that gives two methods would
+    // QueryMethodCases' GetUser under another name, at the same place, as a query that gives two methods would
     // have it.
-    private static readonly QueryMethod ListUsers = QueryMethodWriterTests.GetUser with { Name = "ListUsers" };
+    private static readonly QueryMethod ListUsers = QueryMethodCases.GetUser with { Name = "ListUsers" };
 
     private static readonly TypeDeclaration Sample = new("class", "Sample", "Sample", string.Empty, 0);
 
@@ -122,7 +122,7 @@ public sealed class MethodEmitterTests
     // The source of an extension class that holds GetUser and ListUsers, without the dropped names.
     private static string? Emit(EquatableArray<string> dropped) =>
         MethodEmitter
-            .Emit(Of([Sample], [QueryMethodWriterTests.GetUser, ListUsers], null, false), dropped, false, false)
+            .Emit(Of([Sample], [QueryMethodCases.GetUser, ListUsers], null, false), dropped, false, false)
             .Source;
 
     // The methods of a type of the namespace App, nested in the types before its own.

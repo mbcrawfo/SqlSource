@@ -12,8 +12,8 @@ namespace SqlSource.Tests.Generation.Emitting;
 
 public sealed class RowBufferTests
 {
-    // QueryMethodWriterTests' GetUser, reading many rows into an array.
-    private static readonly QueryMethod ListUsers = QueryMethodWriterTests.GetUser with
+    // QueryMethodCases' GetUser, reading many rows into an array.
+    private static readonly QueryMethod ListUsers = QueryMethodCases.GetUser with
     {
         Shape = ResultShape.Many,
         Collection = CollectionKind.Array,

@@ -15,12 +15,12 @@ public sealed class MethodSignatureTests
 {
     [Fact]
     public void Of_InputWithTokens_KeyIsTheInputThenStringPerToken() =>
-        KeyOf(QueryMethodWriterTests.GetUser).ShouldBe("global::App.GetUserParams,string");
+        KeyOf(QueryMethodCases.GetUser).ShouldBe("global::App.GetUserParams,string");
 
     [Fact]
     public void Of_NoInputWithTokens_KeyIsCommaStringPerToken() =>
         KeyOf(
-                QueryMethodWriterTests.GetUser with
+                QueryMethodCases.GetUser with
                 {
                     Segments = TestSidecars.Of(TestModels.Literal("SELECT 1 FROM "), Token("a"), Token("b")),
                     Input = null,
@@ -31,7 +31,7 @@ public sealed class MethodSignatureTests
     [Fact]
     public void Of_NoInputNoTokens_KeyIsEmpty() =>
         KeyOf(
-                QueryMethodWriterTests.GetUser with
+                QueryMethodCases.GetUser with
                 {
                     Segments = TestSidecars.Of(TestModels.Literal("SELECT 1")),
                     Input = null,
@@ -43,7 +43,7 @@ public sealed class MethodSignatureTests
     [Fact]
     public void Of_BatchMethod_DiffersFromItsQueryMethod()
     {
-        var query = QueryMethodWriterTests.GetUser;
+        var query = QueryMethodCases.GetUser;
         var batch = query with { Batch = new BatchCall(TransactionMode.On) };
 
         KeyOf(batch).ShouldBe("global::System.Collections.Generic.IEnumerable<global::App.GetUserParams>,string");

@@ -31,7 +31,7 @@ public sealed class BatchMethodWriterTests
         + "    }\n";
 
     // GetUser, a record of two columns in a list, as its collection method is planned.
-    private static readonly QueryMethod Batch = QueryMethodWriterTests.GetUser with
+    private static readonly QueryMethod Batch = QueryMethodCases.GetUser with
     {
         Batch = new BatchCall(TransactionMode.On),
     };
@@ -150,7 +150,7 @@ public sealed class BatchMethodWriterTests
                 + "The database raised an error for an item.  Its <c>InnerException</c> is the database's exception "
                 + "and its <c>ItemIndex</c> is the item's position, counted from 0.</exception>\n"
         );
-        Write(QueryMethodWriterTests.GetUser).ShouldNotContain("CollectionItemException");
+        Write(QueryMethodCases.GetUser).ShouldNotContain("CollectionItemException");
     }
 
     // Each item's lists are counted as the item is added to its batch, which the body writes, so the header has no
@@ -230,7 +230,7 @@ public sealed class BatchMethodWriterTests
 
         locals.Input.ShouldBe("item1");
         new QueryMethodLocals(
-            MethodArguments.Of(QueryMethodWriterTests.GetUser, tokens),
+            MethodArguments.Of(QueryMethodCases.GetUser, tokens),
             method.Input,
             method.Output,
             streams: false,
