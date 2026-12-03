@@ -18,7 +18,8 @@ namespace SqlSource.DatabaseTests.QueryMethodAllocation;
 // least bytes a call of either method must allocate for the measure to be of the call at all.
 internal sealed record MeasureSettings(int WarmUpCalls, int Pairs, long LeastBytesPerCall);
 
-// The assertions of the allocation tests of both engines, through CallAllocations, which explains the measure.
+// The checks and the assertions of the allocation tests of both engines: each measure first checks the result of one
+// call of each method, then measures through CallAllocations, which explains the measure.
 internal static class Allocations
 {
     // Puts the connection in the state a test measures in: opened for Open, left as it is for Closed.
@@ -57,79 +58,111 @@ internal static class Allocations
         }
     }
 
-    // The generated method may allocate no more than the margin beyond the hand-written one.
-    public static async Task ShouldAllocateNoMoreThanByHandAsync<TGenerated, TByHand>(
+    // Checks one call's result of each method, then holds the generated method to allocating no more than the margin
+    // beyond the hand-written one.
+    public static async Task ShouldAllocateNoMoreThanByHandAsync<TGenerated, TByHand, TResult>(
         Func<Task<TGenerated>> generated,
         Func<Task<TByHand>> byHand,
+        Action<TResult> check,
         long marginInBytesPerCall,
         MeasureSettings settings
     )
+        where TGenerated : TResult
+        where TByHand : TResult
     {
-        var pairs = await MeasureAsync(generated, byHand, settings);
-        pairs.Generated.Bytes.ShouldBeGreaterThan(settings.LeastBytesPerCall);
-        pairs.ByHand.Bytes.ShouldBeGreaterThan(settings.LeastBytesPerCall);
-        pairs.GeneratedBeyondByHand.ShouldBeLessThanOrEqualTo(marginInBytesPerCall);
+        var pairs = await MeasureAsync(generated, byHand, check, settings);
+        ShouldAllocateAtMostBeyondByHand(pairs, settings, marginInBytesPerCall);
     }
 
-    // The generated method must allocate at least the saving less than the hand-written one.
-    public static async Task ShouldSaveAtLeastAsync<TGenerated, TByHand>(
+    // Checks one call's result of each method, then holds the generated method to allocating at least the saving less
+    // than the hand-written one.
+    public static async Task ShouldSaveAtLeastAsync<TGenerated, TByHand, TResult>(
         Func<Task<TGenerated>> generated,
         Func<Task<TByHand>> byHand,
+        Action<TResult> check,
         long leastSavingInBytesPerCall,
         MeasureSettings settings
     )
+        where TGenerated : TResult
+        where TByHand : TResult
     {
-        var pairs = await MeasureAsync(generated, byHand, settings);
-        pairs.Generated.Bytes.ShouldBeGreaterThan(settings.LeastBytesPerCall);
-        pairs.ByHand.Bytes.ShouldBeGreaterThan(settings.LeastBytesPerCall);
-        pairs.GeneratedBeyondByHand.ShouldBeLessThanOrEqualTo(-leastSavingInBytesPerCall);
+        var pairs = await MeasureAsync(generated, byHand, check, settings);
+        ShouldAllocateAtMostBeyondByHand(pairs, settings, -leastSavingInBytesPerCall);
     }
 
-    // The generated synchronous method may allocate no more than the margin beyond the hand-written one.
-    public static void ShouldAllocateNoMoreThanByHand<TGenerated, TByHand>(
+    // ShouldAllocateNoMoreThanByHandAsync for a synchronous method.
+    public static void ShouldAllocateNoMoreThanByHand<TGenerated, TByHand, TResult>(
         Func<TGenerated> generated,
         Func<TByHand> byHand,
+        Action<TResult> check,
         long marginInBytesPerCall,
         MeasureSettings settings
     )
+        where TGenerated : TResult
+        where TByHand : TResult
     {
-        var pairs = Measure(generated, byHand, settings);
-        pairs.Generated.Bytes.ShouldBeGreaterThan(settings.LeastBytesPerCall);
-        pairs.ByHand.Bytes.ShouldBeGreaterThan(settings.LeastBytesPerCall);
-        pairs.GeneratedBeyondByHand.ShouldBeLessThanOrEqualTo(marginInBytesPerCall);
+        var pairs = Measure(generated, byHand, check, settings);
+        ShouldAllocateAtMostBeyondByHand(pairs, settings, marginInBytesPerCall);
     }
 
-    // The generated synchronous method must allocate at least the saving less than the hand-written one.
-    public static void ShouldSaveAtLeast<TGenerated, TByHand>(
+    // ShouldSaveAtLeastAsync for a synchronous method.
+    public static void ShouldSaveAtLeast<TGenerated, TByHand, TResult>(
         Func<TGenerated> generated,
         Func<TByHand> byHand,
+        Action<TResult> check,
         long leastSavingInBytesPerCall,
         MeasureSettings settings
     )
+        where TGenerated : TResult
+        where TByHand : TResult
     {
-        var pairs = Measure(generated, byHand, settings);
-        pairs.Generated.Bytes.ShouldBeGreaterThan(settings.LeastBytesPerCall);
-        pairs.ByHand.Bytes.ShouldBeGreaterThan(settings.LeastBytesPerCall);
-        pairs.GeneratedBeyondByHand.ShouldBeLessThanOrEqualTo(-leastSavingInBytesPerCall);
+        var pairs = Measure(generated, byHand, check, settings);
+        ShouldAllocateAtMostBeyondByHand(pairs, settings, -leastSavingInBytesPerCall);
     }
 
-    private static CallPairs Measure<TGenerated, TByHand>(
-        Func<TGenerated> generated,
-        Func<TByHand> byHand,
-        MeasureSettings settings
+    // Each method allocated more than the least for a call, so that the measure is of the call, and the generated one
+    // at most the given bytes beyond the hand-written one: the margin, or a saving negated.
+    private static void ShouldAllocateAtMostBeyondByHand(
+        CallPairs pairs,
+        MeasureSettings settings,
+        long mostBytesBeyondByHand
     )
     {
+        pairs.Generated.Bytes.ShouldBeGreaterThan(settings.LeastBytesPerCall);
+        pairs.ByHand.Bytes.ShouldBeGreaterThan(settings.LeastBytesPerCall);
+        pairs.GeneratedBeyondByHand.ShouldBeLessThanOrEqualTo(mostBytesBeyondByHand);
+    }
+
+    // Calls the generated method, then the hand-written one, once each and checks each result, before the warm-up of
+    // the measure.
+    private static CallPairs Measure<TGenerated, TByHand, TResult>(
+        Func<TGenerated> generated,
+        Func<TByHand> byHand,
+        Action<TResult> check,
+        MeasureSettings settings
+    )
+        where TGenerated : TResult
+        where TByHand : TResult
+    {
+        check(generated());
+        check(byHand());
         var pairs = CallAllocations.Measure(generated, byHand, settings.WarmUpCalls, settings.Pairs);
         TestContext.Current.TestOutputHelper?.WriteLine($"Of {settings.Pairs} pairs of calls, {pairs}.");
         return pairs;
     }
 
-    private static async Task<CallPairs> MeasureAsync<TGenerated, TByHand>(
+    // Measure for an asynchronous method.
+    private static async Task<CallPairs> MeasureAsync<TGenerated, TByHand, TResult>(
         Func<Task<TGenerated>> generated,
         Func<Task<TByHand>> byHand,
+        Action<TResult> check,
         MeasureSettings settings
     )
+        where TGenerated : TResult
+        where TByHand : TResult
     {
+        check(await generated());
+        check(await byHand());
         var pairs = await CallAllocations.MeasureAsync(generated, byHand, settings.WarmUpCalls, settings.Pairs);
         TestContext.Current.TestOutputHelper?.WriteLine($"Of {settings.Pairs} pairs of calls, {pairs}.");
         return pairs;

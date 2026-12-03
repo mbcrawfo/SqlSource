@@ -46,7 +46,6 @@ Next id: `TD-0139`
 | [TD-0132](TD-0132-duplicated-and-oversized-code-in-src.md) | Open | 2026-12-02 | Low | The generator copies version helpers, converter builders, a library's display name, a rolled-back tail and a pooled array's growth, keeps two over-long members and one dead one |
 | [TD-0134](TD-0134-generated-summary-of-a-rolled-back-transaction-leaves-out-a-database-error.md) | Open | 2026-12-02 | Low | The generated summary of `TransactionRolledBackException` leaves out that a database error can roll the transaction back |
 | [TD-0135](TD-0135-duplicated-test-code-and-tests-that-check-less-than-they-said.md) | Open | 2026-12-02 | Low | Test helpers and arrangements are copied across classes and projects, some conventions differ, and 45 tests check less than their comment said |
-| [TD-0138](TD-0138-allocation-tests-compare-against-sql-the-generator-no-longer-sends.md) | Open | 2026-12-02 | Medium | 8 of the 10 hand-written SQL constants of the allocation tests differ from the text the generated methods send |
 
 ## Columns
 

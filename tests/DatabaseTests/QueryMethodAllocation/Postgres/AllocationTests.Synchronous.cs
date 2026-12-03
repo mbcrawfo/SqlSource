@@ -20,16 +20,13 @@ public sealed partial class AllocationTests
     [Fact]
     public void GetAccountNameSync_ThroughThePool_AllocatesNoMoreThanByHand()
     {
-        using var source = NpgsqlDataSource.Create(postgres.ConnectionString);
-        using var connection = source.CreateConnection();
-        Allocations.InState(connection, State);
+        Allocations.InState(_connection, State);
         var parameters = new GetAccountNameArgs(1);
-        connection.GetAccountNameSync(parameters).ShouldBe([new AccountName(1, "alice")]);
-        GetAccountNamePooledByHand(connection, 1).ShouldBe([new AccountName(1, "alice")]);
 
         Allocations.ShouldAllocateNoMoreThanByHand(
-            () => connection.GetAccountNameSync(parameters),
-            () => GetAccountNamePooledByHand(connection, 1),
+            () => _connection.GetAccountNameSync(parameters),
+            () => GetAccountNamePooledByHand(_connection, 1),
+            (IEnumerable<AccountName> rows) => rows.ShouldBe([new AccountName(1, "alice")]),
             MarginInBytesPerCall,
             Settings
         );
@@ -38,16 +35,13 @@ public sealed partial class AllocationTests
     [Fact]
     public void GetAccountNameSync_UnderArrayPoolOff_AllocatesNoMoreThanByHand()
     {
-        using var source = NpgsqlDataSource.Create(postgres.ConnectionString);
-        using var connection = source.CreateConnection();
-        Allocations.InState(connection, State);
+        Allocations.InState(_connection, State);
         var parameters = new GetAccountNameArgs(1);
-        connection.GetAccountNameUnpooledSync(parameters).ShouldBe([new AccountName(1, "alice")]);
-        GetAccountNameUnpooledByHand(connection, 1).ShouldBe([new AccountName(1, "alice")]);
 
         Allocations.ShouldAllocateNoMoreThanByHand(
-            () => connection.GetAccountNameUnpooledSync(parameters),
-            () => GetAccountNameUnpooledByHand(connection, 1),
+            () => _connection.GetAccountNameUnpooledSync(parameters),
+            () => GetAccountNameUnpooledByHand(_connection, 1),
+            (IEnumerable<AccountName> rows) => rows.ShouldBe([new AccountName(1, "alice")]),
             MarginInBytesPerCall,
             Settings
         );
@@ -56,16 +50,12 @@ public sealed partial class AllocationTests
     [Fact]
     public void ListAccountsSync_ThroughThePool_AllocatesNoMoreThanByHand()
     {
-        using var source = NpgsqlDataSource.Create(postgres.ConnectionString);
-        using var connection = source.CreateConnection();
-        Allocations.InState(connection, State);
-        var accounts = connection.ListAccountsSync();
-        accounts.Count.ShouldBe(3);
-        ListAccountsPooledByHand(connection).ShouldBe(accounts);
+        Allocations.InState(_connection, State);
 
         Allocations.ShouldAllocateNoMoreThanByHand(
-            () => connection.ListAccountsSync(),
-            () => ListAccountsPooledByHand(connection),
+            () => _connection.ListAccountsSync(),
+            () => ListAccountsPooledByHand(_connection),
+            (IEnumerable<AccountsDto> rows) => rows.ShouldBe(Accounts),
             MarginInBytesPerCall,
             Settings
         );
@@ -74,16 +64,12 @@ public sealed partial class AllocationTests
     [Fact]
     public void ListAccountsSync_UnderArrayPoolOff_AllocatesNoMoreThanByHand()
     {
-        using var source = NpgsqlDataSource.Create(postgres.ConnectionString);
-        using var connection = source.CreateConnection();
-        Allocations.InState(connection, State);
-        var accounts = connection.ListAccountsUnpooledSync();
-        accounts.Count.ShouldBe(3);
-        ListAccountsUnpooledByHand(connection).ShouldBe(accounts);
+        Allocations.InState(_connection, State);
 
         Allocations.ShouldAllocateNoMoreThanByHand(
-            () => connection.ListAccountsUnpooledSync(),
-            () => ListAccountsUnpooledByHand(connection),
+            () => _connection.ListAccountsUnpooledSync(),
+            () => ListAccountsUnpooledByHand(_connection),
+            (IEnumerable<AccountsDto> rows) => rows.ShouldBe(Accounts),
             MarginInBytesPerCall,
             Settings
         );
@@ -92,16 +78,13 @@ public sealed partial class AllocationTests
     [Fact]
     public void ListClosedBeforeSync_ThroughThePool_AllocatesNoMoreThanByHand()
     {
-        using var source = NpgsqlDataSource.Create(postgres.ConnectionString);
-        using var connection = source.CreateConnection();
-        Allocations.InState(connection, State);
+        Allocations.InState(_connection, State);
         var parameters = new ListClosedBeforeArgs(null);
-        connection.ListClosedBeforeSync(parameters).ShouldBe(ClosedBeforeRows);
-        ListClosedBeforePooledByHand(connection, null).ShouldBe(ClosedBeforeRows);
 
         Allocations.ShouldAllocateNoMoreThanByHand(
-            () => connection.ListClosedBeforeSync(parameters),
-            () => ListClosedBeforePooledByHand(connection, null),
+            () => _connection.ListClosedBeforeSync(parameters),
+            () => ListClosedBeforePooledByHand(_connection, null),
+            (IEnumerable<ListClosedBeforeDto> rows) => rows.ShouldBe(ClosedBeforeRows),
             MarginInBytesPerCall,
             Settings
         );
@@ -110,16 +93,13 @@ public sealed partial class AllocationTests
     [Fact]
     public void ListClosedBeforeSync_UnderArrayPoolOff_AllocatesNoMoreThanByHand()
     {
-        using var source = NpgsqlDataSource.Create(postgres.ConnectionString);
-        using var connection = source.CreateConnection();
-        Allocations.InState(connection, State);
+        Allocations.InState(_connection, State);
         var parameters = new ListClosedBeforeArgs(null);
-        connection.ListClosedBeforeUnpooledSync(parameters).ShouldBe(ClosedBeforeRows);
-        ListClosedBeforeUnpooledByHand(connection, null).ShouldBe(ClosedBeforeRows);
 
         Allocations.ShouldAllocateNoMoreThanByHand(
-            () => connection.ListClosedBeforeUnpooledSync(parameters),
-            () => ListClosedBeforeUnpooledByHand(connection, null),
+            () => _connection.ListClosedBeforeUnpooledSync(parameters),
+            () => ListClosedBeforeUnpooledByHand(_connection, null),
+            (IEnumerable<ListClosedBeforeDto> rows) => rows.ShouldBe(ClosedBeforeRows),
             MarginInBytesPerCall,
             Settings
         );
@@ -128,16 +108,13 @@ public sealed partial class AllocationTests
     [Fact]
     public void NumbersAsListSync_ThreeRowsThroughThePool_AllocatesNoMoreThanByHand()
     {
-        using var source = NpgsqlDataSource.Create(postgres.ConnectionString);
-        using var connection = source.CreateConnection();
-        Allocations.InState(connection, State);
+        Allocations.InState(_connection, State);
         var parameters = new NumbersAsListArgs(CountedRows);
-        connection.NumbersAsListSync(parameters).ShouldBe(CountedNumbers);
-        NumbersAsListPooledByHand(connection, CountedRows).ShouldBe(CountedNumbers);
 
         Allocations.ShouldAllocateNoMoreThanByHand(
-            () => connection.NumbersAsListSync(parameters),
-            () => NumbersAsListPooledByHand(connection, CountedRows),
+            () => _connection.NumbersAsListSync(parameters),
+            () => NumbersAsListPooledByHand(_connection, CountedRows),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(CountedNumbers),
             MarginInBytesPerCall,
             Settings
         );
@@ -146,16 +123,13 @@ public sealed partial class AllocationTests
     [Fact]
     public void NumbersAsIListSync_ThreeRowsThroughThePool_AllocatesNoMoreThanByHand()
     {
-        using var source = NpgsqlDataSource.Create(postgres.ConnectionString);
-        using var connection = source.CreateConnection();
-        Allocations.InState(connection, State);
+        Allocations.InState(_connection, State);
         var parameters = new NumbersAsIListArgs(CountedRows);
-        connection.NumbersAsIListSync(parameters).ShouldBe(CountedNumbers);
-        NumbersAsListPooledByHand(connection, CountedRows).ShouldBe(CountedNumbers);
 
         Allocations.ShouldAllocateNoMoreThanByHand(
-            () => connection.NumbersAsIListSync(parameters),
-            () => NumbersAsListPooledByHand(connection, CountedRows),
+            () => _connection.NumbersAsIListSync(parameters),
+            () => NumbersAsListPooledByHand(_connection, CountedRows),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(CountedNumbers),
             MarginInBytesPerCall,
             Settings
         );
@@ -164,16 +138,13 @@ public sealed partial class AllocationTests
     [Fact]
     public void NumbersAsICollectionSync_ThreeRowsThroughThePool_AllocatesNoMoreThanByHand()
     {
-        using var source = NpgsqlDataSource.Create(postgres.ConnectionString);
-        using var connection = source.CreateConnection();
-        Allocations.InState(connection, State);
+        Allocations.InState(_connection, State);
         var parameters = new NumbersAsICollectionArgs(CountedRows);
-        connection.NumbersAsICollectionSync(parameters).ShouldBe(CountedNumbers);
-        NumbersAsListPooledByHand(connection, CountedRows).ShouldBe(CountedNumbers);
 
         Allocations.ShouldAllocateNoMoreThanByHand(
-            () => connection.NumbersAsICollectionSync(parameters),
-            () => NumbersAsListPooledByHand(connection, CountedRows),
+            () => _connection.NumbersAsICollectionSync(parameters),
+            () => NumbersAsListPooledByHand(_connection, CountedRows),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(CountedNumbers),
             MarginInBytesPerCall,
             Settings
         );
@@ -182,16 +153,13 @@ public sealed partial class AllocationTests
     [Fact]
     public void NumbersAsImmutableArraySync_ThreeRowsThroughThePool_AllocatesNoMoreThanByHand()
     {
-        using var source = NpgsqlDataSource.Create(postgres.ConnectionString);
-        using var connection = source.CreateConnection();
-        Allocations.InState(connection, State);
+        Allocations.InState(_connection, State);
         var parameters = new NumbersAsImmutableArrayArgs(CountedRows);
-        connection.NumbersAsImmutableArraySync(parameters).ShouldBe(CountedNumbers);
-        NumbersAsImmutableArrayPooledByHand(connection, CountedRows).ShouldBe(CountedNumbers);
 
         Allocations.ShouldAllocateNoMoreThanByHand(
-            () => connection.NumbersAsImmutableArraySync(parameters),
-            () => NumbersAsImmutableArrayPooledByHand(connection, CountedRows),
+            () => _connection.NumbersAsImmutableArraySync(parameters),
+            () => NumbersAsImmutableArrayPooledByHand(_connection, CountedRows),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(CountedNumbers),
             MarginInBytesPerCall,
             Settings
         );
@@ -200,16 +168,13 @@ public sealed partial class AllocationTests
     [Fact]
     public void NumbersNoPoolAsListSync_ThreeRows_AllocatesNoMoreThanByHand()
     {
-        using var source = NpgsqlDataSource.Create(postgres.ConnectionString);
-        using var connection = source.CreateConnection();
-        Allocations.InState(connection, State);
+        Allocations.InState(_connection, State);
         var parameters = new NumbersNoPoolAsListArgs(CountedRows);
-        connection.NumbersNoPoolAsListSync(parameters).ShouldBe(CountedNumbers);
-        NumbersAsListUnpooledByHand(connection, CountedRows).ShouldBe(CountedNumbers);
 
         Allocations.ShouldAllocateNoMoreThanByHand(
-            () => connection.NumbersNoPoolAsListSync(parameters),
-            () => NumbersAsListUnpooledByHand(connection, CountedRows),
+            () => _connection.NumbersNoPoolAsListSync(parameters),
+            () => NumbersAsListUnpooledByHand(_connection, CountedRows),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(CountedNumbers),
             MarginInBytesPerCall,
             Settings
         );
@@ -218,16 +183,13 @@ public sealed partial class AllocationTests
     [Fact]
     public void NumbersNoPoolAsIListSync_ThreeRows_AllocatesNoMoreThanByHand()
     {
-        using var source = NpgsqlDataSource.Create(postgres.ConnectionString);
-        using var connection = source.CreateConnection();
-        Allocations.InState(connection, State);
+        Allocations.InState(_connection, State);
         var parameters = new NumbersNoPoolAsIListArgs(CountedRows);
-        connection.NumbersNoPoolAsIListSync(parameters).ShouldBe(CountedNumbers);
-        NumbersAsListUnpooledByHand(connection, CountedRows).ShouldBe(CountedNumbers);
 
         Allocations.ShouldAllocateNoMoreThanByHand(
-            () => connection.NumbersNoPoolAsIListSync(parameters),
-            () => NumbersAsListUnpooledByHand(connection, CountedRows),
+            () => _connection.NumbersNoPoolAsIListSync(parameters),
+            () => NumbersAsListUnpooledByHand(_connection, CountedRows),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(CountedNumbers),
             MarginInBytesPerCall,
             Settings
         );
@@ -236,16 +198,13 @@ public sealed partial class AllocationTests
     [Fact]
     public void NumbersNoPoolAsICollectionSync_ThreeRows_AllocatesNoMoreThanByHand()
     {
-        using var source = NpgsqlDataSource.Create(postgres.ConnectionString);
-        using var connection = source.CreateConnection();
-        Allocations.InState(connection, State);
+        Allocations.InState(_connection, State);
         var parameters = new NumbersNoPoolAsICollectionArgs(CountedRows);
-        connection.NumbersNoPoolAsICollectionSync(parameters).ShouldBe(CountedNumbers);
-        NumbersAsListUnpooledByHand(connection, CountedRows).ShouldBe(CountedNumbers);
 
         Allocations.ShouldAllocateNoMoreThanByHand(
-            () => connection.NumbersNoPoolAsICollectionSync(parameters),
-            () => NumbersAsListUnpooledByHand(connection, CountedRows),
+            () => _connection.NumbersNoPoolAsICollectionSync(parameters),
+            () => NumbersAsListUnpooledByHand(_connection, CountedRows),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(CountedNumbers),
             MarginInBytesPerCall,
             Settings
         );
@@ -254,16 +213,13 @@ public sealed partial class AllocationTests
     [Fact]
     public void NumbersNoPoolAsImmutableArraySync_ThreeRows_AllocatesNoMoreThanByHand()
     {
-        using var source = NpgsqlDataSource.Create(postgres.ConnectionString);
-        using var connection = source.CreateConnection();
-        Allocations.InState(connection, State);
+        Allocations.InState(_connection, State);
         var parameters = new NumbersNoPoolAsImmutableArrayArgs(CountedRows);
-        connection.NumbersNoPoolAsImmutableArraySync(parameters).ShouldBe(CountedNumbers);
-        NumbersAsImmutableArrayUnpooledByHand(connection, CountedRows).ShouldBe(CountedNumbers);
 
         Allocations.ShouldAllocateNoMoreThanByHand(
-            () => connection.NumbersNoPoolAsImmutableArraySync(parameters),
-            () => NumbersAsImmutableArrayUnpooledByHand(connection, CountedRows),
+            () => _connection.NumbersNoPoolAsImmutableArraySync(parameters),
+            () => NumbersAsImmutableArrayUnpooledByHand(_connection, CountedRows),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(CountedNumbers),
             MarginInBytesPerCall,
             Settings
         );
@@ -273,17 +229,14 @@ public sealed partial class AllocationTests
     [Fact]
     public void NumbersAsArraySync_AFewHundredRows_AllocatesLessThanAListCopiedToAnArray()
     {
-        using var source = NpgsqlDataSource.Create(postgres.ConnectionString);
-        using var connection = source.CreateConnection();
-        Allocations.InState(connection, State);
+        Allocations.InState(_connection, State);
         var parameters = new NumbersAsArrayArgs(FewHundredRows);
         var expected = Enumerable.Range(1, FewHundredRows).Select(n => new CountedNumber(n)).ToArray();
-        connection.NumbersAsArraySync(parameters).ShouldBe(expected);
-        NumbersAsArrayUnpooledByHand(connection, FewHundredRows).ShouldBe(expected);
 
         Allocations.ShouldSaveAtLeast(
-            () => connection.NumbersAsArraySync(parameters),
-            () => NumbersAsArrayUnpooledByHand(connection, FewHundredRows),
+            () => _connection.NumbersAsArraySync(parameters),
+            () => NumbersAsArrayUnpooledByHand(_connection, FewHundredRows),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(expected),
             LeastSavingInBytesPerCall,
             Settings
         );
@@ -292,17 +245,14 @@ public sealed partial class AllocationTests
     [Fact]
     public void NumbersAsListSync_AFewHundredRows_AllocatesLessThanAGrownList()
     {
-        using var source = NpgsqlDataSource.Create(postgres.ConnectionString);
-        using var connection = source.CreateConnection();
-        Allocations.InState(connection, State);
+        Allocations.InState(_connection, State);
         var parameters = new NumbersAsListArgs(FewHundredRows);
         var expected = Enumerable.Range(1, FewHundredRows).Select(n => new CountedNumber(n)).ToArray();
-        connection.NumbersAsListSync(parameters).ShouldBe(expected);
-        NumbersAsListUnpooledByHand(connection, FewHundredRows).ShouldBe(expected);
 
         Allocations.ShouldSaveAtLeast(
-            () => connection.NumbersAsListSync(parameters),
-            () => NumbersAsListUnpooledByHand(connection, FewHundredRows),
+            () => _connection.NumbersAsListSync(parameters),
+            () => NumbersAsListUnpooledByHand(_connection, FewHundredRows),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(expected),
             LeastListSavingInBytesPerCall,
             Settings
         );
@@ -311,17 +261,14 @@ public sealed partial class AllocationTests
     [Fact]
     public void NumbersAsImmutableArraySync_AFewHundredRows_AllocatesLessThanABuilder()
     {
-        using var source = NpgsqlDataSource.Create(postgres.ConnectionString);
-        using var connection = source.CreateConnection();
-        Allocations.InState(connection, State);
+        Allocations.InState(_connection, State);
         var parameters = new NumbersAsImmutableArrayArgs(FewHundredRows);
         var expected = Enumerable.Range(1, FewHundredRows).Select(n => new CountedNumber(n)).ToArray();
-        connection.NumbersAsImmutableArraySync(parameters).ShouldBe(expected);
-        NumbersAsImmutableArrayUnpooledByHand(connection, FewHundredRows).ShouldBe(expected);
 
         Allocations.ShouldSaveAtLeast(
-            () => connection.NumbersAsImmutableArraySync(parameters),
-            () => NumbersAsImmutableArrayUnpooledByHand(connection, FewHundredRows),
+            () => _connection.NumbersAsImmutableArraySync(parameters),
+            () => NumbersAsImmutableArrayUnpooledByHand(_connection, FewHundredRows),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(expected),
             LeastImmutableArraySavingInBytesPerCall,
             Settings
         );
