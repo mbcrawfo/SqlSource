@@ -43,7 +43,6 @@ Next id: `TD-0139`
 | [TD-0128](TD-0128-describer-revision-guard-sees-only-the-fixtures.md) | Open | 2026-11-29 | Low | The describer revision guard fingerprints only the fixture cases, so a describer change that no case shows passes it and leaves an old entry current |
 | [TD-0130](TD-0130-report-commands-cannot-see-a-lost-coverage-capture.md) | Open | 2026-12-01 | Low | `compare`, `condense` and `kills` of `tools/MutationReport` take the report of a mutation run that lost a capture of coverage for a good one, when 6% of its tested mutants or fewer crashed the test host |
 | [TD-0131](TD-0131-two-mutation-runs-of-one-tree-disagree.md) | Open | 2026-12-02 | Medium | Two mutation runs of one tree report different kills: Stryker tests a worker's mutants in one test host, so state a type builds once is built under whichever mutant is active and stays for the mutants after it; and mutants whose tests outlast their allowance, recurse without end or read memory left unfilled end differently from run to run |
-| [TD-0132](TD-0132-duplicated-and-oversized-code-in-src.md) | Open | 2026-12-02 | Low | The generator copies version helpers, converter builders, a library's display name, a rolled-back tail and a pooled array's growth, keeps two over-long members and one dead one |
 | [TD-0135](TD-0135-duplicated-test-code-and-tests-that-check-less-than-they-said.md) | Open | 2026-12-02 | Low | The database tests copy helpers and arrangements across classes and projects and suppress CA2100 by attribute, and 45 tests check less than their comment said |
 
 ## Columns

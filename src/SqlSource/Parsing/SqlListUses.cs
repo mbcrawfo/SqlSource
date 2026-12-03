@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis.Text;
@@ -452,4 +453,14 @@ internal static partial class SqlListUses
     // An open parenthesis: whether it is that of a call to position, and what was open outside it, to be had again
     // when it closes.
     private readonly record struct Parenthesis(bool IsPosition, bool NotOutside, bool NotAboveOutside);
+
+    // Replaces a full pooled array with one rented of twice its length that holds its items, and returns the old one to
+    // the pool.
+    private static void Grow<T>(ref T[] array)
+    {
+        var grown = ArrayPool<T>.Shared.Rent(array.Length * 2);
+        Array.Copy(array, grown, array.Length);
+        ArrayPool<T>.Shared.Return(array);
+        array = grown;
+    }
 }

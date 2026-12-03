@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Globalization;
 using Microsoft.CodeAnalysis;
 using SqlSource.Settings;
 
@@ -56,9 +57,45 @@ internal static class DriverProbes
             _ => throw UnexpectedEnumValueException.Of(engine),
         };
 
+    /// <summary>What a diagnostic says of a version that it cannot name.</summary>
+    public const string UnknownVersion = "of an unknown version";
+
     /// <summary>Whether <paramref name="compilation" /> has a type named <paramref name="metadataName" />.</summary>
     public static bool Has(Compilation compilation, string metadataName) =>
         !compilation.GetTypesByMetadataName(metadataName).IsEmpty;
+
+    /// <summary>
+    /// The version of the newest identity among <paramref name="compilation" />'s references that is named
+    /// <paramref name="assemblyName" />, ignoring case, or null when there is none.
+    /// </summary>
+    public static Version? NewestReferenced(Compilation compilation, string assemblyName)
+    {
+        Version? version = null;
+        foreach (var identity in compilation.ReferencedAssemblyNames)
+        {
+            if (
+                string.Equals(identity.Name, assemblyName, StringComparison.OrdinalIgnoreCase)
+                && (version is null || identity.Version > version)
+            )
+            {
+                version = identity.Version;
+            }
+        }
+
+        return version;
+    }
+
+    /// <summary>
+    /// The major, the minor and the build of <paramref name="version" />, as a package's version has them, with a build
+    /// of 0 where it has none, without throwing on one that has fewer parts.
+    /// </summary>
+    public static string ThreePartText(Version version) =>
+        string.Join(
+            ".",
+            version.Major.ToString(CultureInfo.InvariantCulture),
+            version.Minor.ToString(CultureInfo.InvariantCulture),
+            Math.Max(version.Build, 0).ToString(CultureInfo.InvariantCulture)
+        );
 
     /// <summary>
     /// Of the assemblies that define <paramref name="types" />, the newest by its identity that is named

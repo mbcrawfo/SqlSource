@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
-using System.Globalization;
 using Microsoft.CodeAnalysis;
 using SqlSource.Settings;
 using SqlSource.Settings.Libraries;
@@ -61,10 +60,9 @@ internal sealed record LibraryProbe(
 
     private const string NetTopologySuiteAssemblyName = "NetTopologySuite";
 
-    private const string SqlServerBytesAssemblyName = "NetTopologySuite.IO.SqlServerBytes";
+    private const string JsonAssemblyName = "System.Text.Json";
 
-    // What a diagnostic says of a package whose assembly gives no version.
-    private const string UnknownVersion = "of an unknown version";
+    private const string SqlServerBytesAssemblyName = "NetTopologySuite.IO.SqlServerBytes";
 
     // The oldest NodaTime whose types SqlSource's rows and conversions name.
     private static readonly Version NodaTimeFloor = new(3, 1, 9, 0);
@@ -78,11 +76,26 @@ internal sealed record LibraryProbe(
     /// alone bring NetTopologySuite 2.0.0.
     /// </summary>
     internal static readonly string SqlServerSpatialPackages =
-        SqlServerBytesAssemblyName + ", with NetTopologySuite " + TextOf(NetTopologySuiteFloor) + " or later";
+        SqlServerBytesAssemblyName
+        + ", with NetTopologySuite "
+        + DriverProbes.ThreePartText(NetTopologySuiteFloor)
+        + " or later";
 
     // The oldest reader and writer of SQL Server's bytes that write M values and check a geography polygon for
     // emptiness before its ring orientation.
     private static readonly Version SqlServerBytesFloor = new(2, 1, 0);
+
+    /// <summary>
+    /// The name of <paramref name="library" /> as a diagnostic gives it, which is the name of its assembly.
+    /// </summary>
+    public static string NameOf(SqlLibrary library) =>
+        library switch
+        {
+            SqlLibrary.NodaTime => NodaTimeAssemblyName,
+            SqlLibrary.NetTopologySuite => NetTopologySuiteAssemblyName,
+            SqlLibrary.Json => JsonAssemblyName,
+            _ => throw UnexpectedEnumValueException.Of(library),
+        };
 
     /// <summary>
     /// Whether the project references what <paramref name="library" /> needs on <paramref name="engine" />: on
@@ -141,7 +154,7 @@ internal sealed record LibraryProbe(
             SqlLibrary.NodaTime => engine switch
             {
                 DatabaseEngine.PostgreSql => "Npgsql.NodaTime",
-                DatabaseEngine.SqlServer => "NodaTime",
+                DatabaseEngine.SqlServer => NodaTimeAssemblyName,
                 _ => throw UnexpectedEnumValueException.Of(engine),
             },
             SqlLibrary.NetTopologySuite => engine switch
@@ -150,7 +163,7 @@ internal sealed record LibraryProbe(
                 DatabaseEngine.SqlServer => SqlServerSpatialPackages,
                 _ => throw UnexpectedEnumValueException.Of(engine),
             },
-            SqlLibrary.Json => "System.Text.Json",
+            SqlLibrary.Json => JsonAssemblyName,
             _ => throw UnexpectedEnumValueException.Of(library),
         };
 
@@ -180,7 +193,11 @@ internal sealed record LibraryProbe(
     {
         if (library == SqlLibrary.NodaTime && IsNodaTimeBelowTheFloor)
         {
-            yield return (NodaTimeAssemblyName, TextOf(NodaTimeVersion!), TextOf(NodaTimeFloor));
+            yield return (
+                NodaTimeAssemblyName,
+                DriverProbes.ThreePartText(NodaTimeVersion!),
+                DriverProbes.ThreePartText(NodaTimeFloor)
+            );
         }
 
         if (library != SqlLibrary.NetTopologySuite)
@@ -192,14 +209,18 @@ internal sealed record LibraryProbe(
         {
             yield return (
                 NetTopologySuiteAssemblyName,
-                NetTopologySuiteVersion ?? UnknownVersion,
-                TextOf(NetTopologySuiteFloor)
+                NetTopologySuiteVersion ?? DriverProbes.UnknownVersion,
+                DriverProbes.ThreePartText(NetTopologySuiteFloor)
             );
         }
 
         if (SqlServerBytesBelowTheFloorOn(engine))
         {
-            yield return (SqlServerBytesAssemblyName, SqlServerBytesVersion!, TextOf(SqlServerBytesFloor));
+            yield return (
+                SqlServerBytesAssemblyName,
+                SqlServerBytesVersion!,
+                DriverProbes.ThreePartText(SqlServerBytesFloor)
+            );
         }
     }
 
@@ -214,7 +235,9 @@ internal sealed record LibraryProbe(
     // A reader of SQL Server's bytes whose package says a version older than 2.1.0.  One that says none, or none that
     // starts with a number, is not below it.
     private bool IsSqlServerBytesBelowTheFloor =>
-        SqlServerBytes && NumbersOf(SqlServerBytesVersion) is { } version && version < SqlServerBytesFloor;
+        SqlServerBytes
+        && Versions.LeadingNumbers(SqlServerBytesVersion) is { } version
+        && version < SqlServerBytesFloor;
 
     // A reader of SQL Server's bytes below its floor, on an engine whose queries use it: SQL Server's alone.
     private bool SqlServerBytesBelowTheFloorOn(DatabaseEngine engine) =>
@@ -232,24 +255,12 @@ internal sealed record LibraryProbe(
     /// </summary>
     public static LibraryProbe Read(Compilation compilation)
     {
-        Version? version = null;
-        foreach (var identity in compilation.ReferencedAssemblyNames)
-        {
-            if (
-                string.Equals(identity.Name, NodaTimeAssemblyName, StringComparison.OrdinalIgnoreCase)
-                && (version is null || identity.Version > version)
-            )
-            {
-                version = identity.Version;
-            }
-        }
-
         var geometries = compilation.GetTypesByMetadataName("NetTopologySuite.Geometries.Geometry");
         var readers = compilation.GetTypesByMetadataName("NetTopologySuite.IO.SqlServerBytesReader");
         return new LibraryProbe(
             DriverProbes.Has(compilation, "NodaTime.Instant"),
             DriverProbes.Has(compilation, "Npgsql.NpgsqlNodaTimeExtensions"),
-            version,
+            DriverProbes.NewestReferenced(compilation, NodaTimeAssemblyName),
             !geometries.IsEmpty,
             DriverProbes.Has(compilation, "NetTopologySuite.Algorithm.Hull.ConcaveHull"),
             PackageVersionOf(geometries, NetTopologySuiteAssemblyName),
@@ -263,34 +274,4 @@ internal sealed record LibraryProbe(
     // The version of the package of the newest assembly of the name that defines one of the types, or null.
     private static string? PackageVersionOf(ImmutableArray<INamedTypeSymbol> types, string assemblyName) =>
         DriverProbes.NewestNamed(types, assemblyName) is { } assembly ? DriverProbes.PackageVersionOf(assembly) : null;
-
-    // The leading numbers and dots of a package's version, as 2.1.0 of 2.1.0-beta1, with a build of 0 where it has
-    // none, so that 2.1 is 2.1.0, or null when they make no version.
-    private static Version? NumbersOf(string? text)
-    {
-        if (text is null)
-        {
-            return null;
-        }
-
-        var length = 0;
-        while (length < text.Length && (text[length] is (>= '0' and <= '9') or '.'))
-        {
-            length++;
-        }
-
-        return Version.TryParse(text.Substring(0, length), out var version)
-            ? new Version(version.Major, version.Minor, Math.Max(version.Build, 0))
-            : null;
-    }
-
-    // The major, the minor and the build, which a version of an assembly always has, without throwing on one that has
-    // fewer.
-    private static string TextOf(Version version) =>
-        string.Join(
-            ".",
-            version.Major.ToString(CultureInfo.InvariantCulture),
-            version.Minor.ToString(CultureInfo.InvariantCulture),
-            Math.Max(version.Build, 0).ToString(CultureInfo.InvariantCulture)
-        );
 }

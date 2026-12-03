@@ -8,7 +8,6 @@ using SqlSource.Generation.Emitting;
 using SqlSource.Generation.Models;
 using SqlSource.Generation.Placement;
 using SqlSource.Generation.Repositories;
-using SqlSource.Generation.Types.Drivers;
 using SqlSource.Parsing;
 using SqlSource.Parsing.Tokens;
 using SqlSource.Settings;
@@ -38,9 +37,8 @@ namespace SqlSource.Generation.Methods;
 /// </summary>
 internal static class MethodPlanner
 {
-    private const string ExtensionsSuffix = "Extensions";
-
-    private const string FinalizeName = "Finalize";
+    /// <summary>What ends the name of a type's extension class, after the type's name.</summary>
+    internal const string ExtensionsSuffix = "Extensions";
 
     /// <summary>
     /// The methods of the type: one for each query of a file it can use whose output is
@@ -100,7 +98,7 @@ internal static class MethodPlanner
             new EquatableArray<SettingsFileLibraryUse>(libraryUses.ToImmutable()),
             engines,
             new EquatableArray<string>(warningIds.ToImmutableArray()),
-            ToValues(conversionLibraries),
+            MethodLibraries.ToValues(conversionLibraries),
             usedLibraries is null
                 ? EquatableArray<LibraryUse>.Empty
                 : new EquatableArray<LibraryUse>(
@@ -153,7 +151,7 @@ internal static class MethodPlanner
             return null;
         }
 
-        if ((shape.InterfaceTakenBy ?? TakenInTheType(type, shape.InterfaceName)) is { } takenBy)
+        if ((shape.InterfaceTakenBy ?? MethodNameChecks.TakenInTheType(type, shape.InterfaceName)) is { } takenBy)
         {
             diagnostics.Add(
                 DiagnosticInfo.Create(
@@ -168,25 +166,6 @@ internal static class MethodPlanner
         }
 
         return shape.InterfaceName;
-    }
-
-    // What of the type takes the interface's name, as SQLSRC035 says it, or null: a type parameter of the type or of a
-    // type it is nested in, which a member beside it cannot be named as, or the type it is nested in, which a member of
-    // it cannot be named as (CS0542).
-    private static string? TakenInTheType(TargetType type, string name)
-    {
-        for (var index = 0; index < type.Types.Count; index++)
-        {
-            if (HasTypeParameter(type.Types[index].TypeParameters, name))
-            {
-                return "the type parameter " + name + " of " + DisplayNameOf(type, index);
-            }
-        }
-
-        var container = type.Types.Count - 2;
-        return container >= 0 && string.Equals(type.Types[container].ValueName, name, StringComparison.Ordinal)
-            ? "the containing type " + DisplayNameOf(type, container)
-            : null;
     }
 
     // What the planned methods' hosts give their file: whether the extension class is public, as its widest method is,
@@ -269,7 +248,7 @@ internal static class MethodPlanner
                     ? ConnectionOf(resolution, DatabaseOf(typeQueries, usable, file))
                     : null;
             var context = new QueryContext(input, key, file, engine, usable, connection, interfaceName);
-            AddUnavailableLibraries(context, diagnostics, libraryUses);
+            MethodLibraries.AddUnavailableLibraries(input, engine, usable, diagnostics, libraryUses);
             var target = ConverterTargetsExtensions.Of(engine, input.Drivers.PostgresAtLeast10);
             if (Plan(context, written, queries, target, served.Of(target), ref usedLibraries) is { } plan)
             {
@@ -433,9 +412,15 @@ internal static class MethodPlanner
         foreach (var form in forms)
         {
             var reason =
-                FindTakenReason(input, form.Name, host, written, queries.Placement.NestedClasses)
-                ?? FindTakenBySource(form.Source, form.Name)
-                ?? FindTakenByInterface(input.Type.Type.Type, interfaceName, form.Source, host, form.Name);
+                MethodNameChecks.FindTakenReason(input, form.Name, host, written, queries.Placement.NestedClasses)
+                ?? MethodNameChecks.FindTakenBySource(form.Source, form.Name)
+                ?? MethodNameChecks.FindTakenByInterface(
+                    input.Type.Type.Type,
+                    interfaceName,
+                    form.Source,
+                    host,
+                    form.Name
+                );
             if (reason is not null)
             {
                 _ = taken.Add(form);
@@ -471,11 +456,18 @@ internal static class MethodPlanner
         // checked here, with every form's real argument list.  A query whose input was not read has its own problem.
         if (hasInput)
         {
-            problems.AddRange(FindFinalizeProblems(query, forms, taken, methodInput, host));
+            problems.AddRange(MethodNameChecks.FindFinalizeProblems(query, forms, taken, methodInput, host));
         }
 
         // SQLSRC282, for the project, says why a query that uses a library below its floor has no method.
-        var isBelowTheFloor = AddUsedLibraries(input, engine, models, methodInput, methodOutput, ref usedLibraries);
+        var isBelowTheFloor = MethodLibraries.AddUsedLibraries(
+            input,
+            engine,
+            models,
+            methodInput,
+            methodOutput,
+            ref usedLibraries
+        );
         // A query that gets no method takes no name, so it is compared with the other methods' only once it has one.
         // SQLSRC299, which cost it a form, is the one problem that leaves it the others, and it has none left only
         // when that form was its only one.
@@ -777,134 +769,6 @@ internal static class MethodPlanner
         return null;
     }
 
-    // SQLSRC281 for each entry that turns a library on for the query whose assemblies the project does not reference
-    // for its engine: at a marker of the query's file, whose text any edit of the marker parses again, or, for a
-    // settings file's member, as a use without its position, which SettingsFileLibraryUse.Locate finds in the file as
-    // it is now.  Distinct makes each one for each place and engine, whatever the number of queries and types it
-    // reaches.  A query without models has its own error.
-    private static void AddUnavailableLibraries(
-        QueryContext context,
-        ImmutableArray<DiagnosticInfo>.Builder diagnostics,
-        ImmutableArray<SettingsFileLibraryUse>.Builder libraryUses
-    )
-    {
-        var (input, _, _, engine, usable, _, _) = context;
-        if (input.Files[usable.FileIndex].Find(usable.QueryIndex, usable.Query.Name) is not { } models)
-        {
-            return;
-        }
-
-        foreach (var entry in models.UnavailableLibraries)
-        {
-            var missing = LibraryProbe.MissingAssembliesOf(entry.Library, engine);
-            if (entry.Marker is not { } marker)
-            {
-                // An entry without a position is a settings file's, whose place has its path.
-                libraryUses.Add(new SettingsFileLibraryUse(entry.Place.Path!, entry.Library, engine, missing));
-                continue;
-            }
-
-            diagnostics.Add(
-                DiagnosticInfo.Create(
-                    SqlDiagnostics.LibraryNotReferenced,
-                    new LocationInfo(models.NameLocation.Path, marker.Span, marker.LineSpan),
-                    LibraryName(entry.Library),
-                    engine.DatabaseName(),
-                    missing
-                )
-            );
-        }
-    }
-
-    /// <summary>The library's name as a diagnostic gives it.</summary>
-    public static string LibraryName(SqlLibrary library) =>
-        library switch
-        {
-            SqlLibrary.NetTopologySuite => "NetTopologySuite",
-            SqlLibrary.Json => "System.Text.Json",
-            SqlLibrary.NodaTime => "NodaTime",
-            _ => throw UnexpectedEnumValueException.Of(library),
-        };
-
-    // The libraries that the query uses, each with its engine, added to the type's, which are made only when the first
-    // is added: of each property that a library's row typed, and of each conversion of its parameters and columns
-    // that is a library's generated one.  True when one of them is older than its floor for the engine.  By index, so
-    // that the passes box no enumerator.
-    private static bool AddUsedLibraries(
-        MethodsInput input,
-        DatabaseEngine engine,
-        QueryModels models,
-        MethodInput? methodInput,
-        MethodOutput? methodOutput,
-        ref HashSet<LibraryUse>? used
-    )
-    {
-        var isBelowTheFloor = false;
-        AddProperties(input, engine, models.Input, ref used, ref isBelowTheFloor);
-        AddProperties(input, engine, models.Output, ref used, ref isBelowTheFloor);
-        if (methodInput is { Parameters: var parameters })
-        {
-            for (var index = 0; index < parameters.Count; index++)
-            {
-                Add(input, engine, parameters[index].Write?.Library, ref used, ref isBelowTheFloor);
-            }
-        }
-
-        if (methodOutput is { Columns: var columns })
-        {
-            for (var index = 0; index < columns.Count; index++)
-            {
-                Add(input, engine, columns[index].Read?.Library, ref used, ref isBelowTheFloor);
-            }
-        }
-
-        return isBelowTheFloor;
-    }
-
-    private static void AddProperties(
-        MethodsInput input,
-        DatabaseEngine engine,
-        EquatableArray<ModelProperty>? properties,
-        ref HashSet<LibraryUse>? used,
-        ref bool isBelowTheFloor
-    )
-    {
-        if (properties is not { } each)
-        {
-            return;
-        }
-
-        for (var index = 0; index < each.Count; index++)
-        {
-            Add(input, engine, each[index].Type.Library, ref used, ref isBelowTheFloor);
-        }
-    }
-
-    private static void Add(
-        MethodsInput input,
-        DatabaseEngine engine,
-        SqlLibrary? library,
-        ref HashSet<LibraryUse>? used,
-        ref bool isBelowTheFloor
-    )
-    {
-        if (library is not { } value)
-        {
-            return;
-        }
-
-        _ = (used ??= []).Add(new LibraryUse(value, engine));
-        isBelowTheFloor |= input.IsBelowTheFloor(value, engine);
-    }
-
-    // The libraries in order, or the empty array when there are none.
-    private static EquatableArray<LibraryValue> ToValues(SortedSet<SqlLibrary>? libraries) =>
-        libraries is null
-            ? EquatableArray<LibraryValue>.Empty
-            : new EquatableArray<LibraryValue>(
-                libraries.Select(static library => new LibraryValue(library)).ToImmutableArray()
-            );
-
     // The ids of the warnings that a method gives: of each property type it reads or binds, which it names as its
     // model does, and of each converter it calls.
     private static List<string> WarningIdsOf(QueryModels models, MethodInput? input, MethodOutput? output)
@@ -957,7 +821,10 @@ internal static class MethodPlanner
             for (var index = 0; index < forms.Count; index++)
             {
                 var source = forms[index].Source;
-                if (!IsFirstOfItsSource(forms, index) || HiddenSourceReason(source, name) is not { } reason)
+                if (
+                    !IsFirstOfItsSource(forms, index)
+                    || MethodNameChecks.HiddenSourceReason(source, name) is not { } reason
+                )
                 {
                     continue;
                 }
@@ -984,56 +851,6 @@ internal static class MethodPlanner
         }
 
         return true;
-    }
-
-    // What a token of the name would hide of the source, as SQLSRC275 says it: the primary-constructor parameter that
-    // gives the connection or holds the factory that does, or the type a static member, or a static holder, is reached
-    // through.  Null when it hides nothing.
-    private static string? HiddenSourceReason(ConnectionSource? source, string name)
-    {
-        if (source?.LeadingName is not { } leadingName || !string.Equals(leadingName, name, StringComparison.Ordinal))
-        {
-            return null;
-        }
-
-        if (source.Member == CandidateMember.Parameter)
-        {
-            return "the primary-constructor parameter '"
-                + leadingName
-                + "', which gives the repository methods of '"
-                + source.TypeName
-                + "' their connection";
-        }
-
-        var through =
-            source.HolderMember == CandidateMember.Parameter ? "the primary-constructor parameter '" : "the type '";
-        return through
-            + leadingName
-            + "', through which the repository methods of '"
-            + source.TypeName
-            + "' reach their connection '"
-            + source.MemberName
-            + "'";
-    }
-
-    // What SQLSRC274 says takes the name of a repository's method that is its source's, or its source's holder's: a
-    // member of a base type or a parameter, which the method would hide from itself.  A member of the type's own is
-    // found as any member is.
-    private static string? FindTakenBySource(ConnectionSource? source, string name)
-    {
-        if (source is null)
-        {
-            return null;
-        }
-
-        if (string.Equals(source.MemberName, name, StringComparison.Ordinal))
-        {
-            return "the repository methods of '" + source.TypeName + "' get their connection from '" + name + "'";
-        }
-
-        return string.Equals(source.HolderName, name, StringComparison.Ordinal)
-            ? "the repository methods of '" + source.TypeName + "' get their connection through '" + name + "'"
-            : null;
     }
 
     // The input model, or null when the query has no parameters.  False when it needs one and has none, when its
@@ -1191,170 +1008,6 @@ internal static class MethodPlanner
         return at >= 0 ? assignments[at] : null;
     }
 
-    // SQLSRC274 for each form of the query that is a method named Finalize with no argument, on the type or in a nested
-    // class, which the compiler takes for the type's finalizer (CS0465), except a form that something took the name of
-    // already, which has its one SQLSRC274.  Only a synchronous repository method can be
-    // one: every other method has the connection or the cancellation token as an argument.
-    private static List<DiagnosticInfo> FindFinalizeProblems(
-        SqlQuery query,
-        List<MethodForm> forms,
-        HashSet<MethodForm> taken,
-        MethodInput? input,
-        MethodHost host
-    )
-    {
-        var problems = new List<DiagnosticInfo>();
-        if (host.Location == MemberLocation.ExtensionClass)
-        {
-            return problems;
-        }
-
-        var tokens = MethodWriter.GetTokens(query.Segments);
-        foreach (var form in forms)
-        {
-            if (
-                form.HasQueryMethod
-                && !taken.Contains(form)
-                && string.Equals(form.Name, FinalizeName, StringComparison.Ordinal)
-                && !new MethodArguments(input, tokens, streams: false, form.Source is null, synchrony: form.Synchrony)
-                    .GetEnumerator()
-                    .MoveNext()
-            )
-            {
-                problems.Add(
-                    DiagnosticInfo.Create(
-                        SqlDiagnostics.MethodNameTaken,
-                        query.NameLocation,
-                        query.Name,
-                        form.Name,
-                        "object.Finalize has that signature, and a method of the type with no argument that is named "
-                            + "so is taken for the type's finalizer"
-                    )
-                );
-            }
-        }
-
-        return problems;
-    }
-
-    // What takes the name of a method of the type, as SQLSRC274 says it, or null when nothing does: by where the method
-    // goes.  Another method of the same class is looked for once every query is planned.
-    private static string? FindTakenReason(
-        MethodsInput input,
-        string name,
-        MethodHost host,
-        HashSet<(string? NestedClass, string Name)> written,
-        IReadOnlyList<NestedClassPlacement> nestedClasses
-    )
-    {
-        var type = input.Type.Type.Type;
-        return host.Location switch
-        {
-            MemberLocation.ExtensionClass => FindTakenInExtensionClass(type, name),
-            MemberLocation.Class => FindTakenOnType(type, name, written, nestedClasses),
-            // The nested class's own name is SQLSRC009, from the placement.  A member of the type is hidden there.
-            MemberLocation.NestedClass => written.Contains((host.NestedClass, name))
-                ? "the class of the queries '"
-                    + host.NestedClass
-                    + "' of '"
-                    + TypeModels.ClaimingTypeOf(type).Name
-                    + "' has a constant or method of that name"
-                : null,
-            _ => throw UnexpectedEnumValueException.Of(host.Location),
-        };
-    }
-
-    private static string? FindTakenInExtensionClass(TargetType type, string name)
-    {
-        if (string.Equals(name, type.Name + ExtensionsSuffix, StringComparison.Ordinal))
-        {
-            return "the class that holds the method has that name";
-        }
-
-        return
-            SortedSearch.IndexOf(DbConnectionMembers.Names, name, static member => member, StringComparer.Ordinal) >= 0
-            ? "DbConnection has a member of that name, which a call on a connection finds before the method"
-            : null;
-    }
-
-    private static string? FindTakenOnType(
-        TargetType type,
-        string name,
-        HashSet<(string? NestedClass, string Name)> written,
-        IReadOnlyList<NestedClassPlacement> nestedClasses
-    )
-    {
-        // The type by its full name, so that two types of one name that claim one file each report their own.
-        var typeName = TypeModels.ClaimingTypeOf(type).Name;
-        if (string.Equals(name, type.Name, StringComparison.Ordinal))
-        {
-            return "it is the name of the type '" + typeName + "' that holds the method";
-        }
-
-        if (HasTypeParameter(type.Types[type.Types.Count - 1].TypeParameters, name))
-        {
-            return "'" + typeName + "' has a type parameter of that name";
-        }
-
-        if (SortedSearch.IndexOf(type.TakenNames, name, static member => member, StringComparer.Ordinal) >= 0)
-        {
-            return "'" + typeName + "' has a member of that name";
-        }
-
-        if (written.Contains((null, name)))
-        {
-            return "the query '" + name + "' of '" + typeName + "' has a constant or method of that name";
-        }
-
-        return nestedClasses.Any(nestedClass => string.Equals(nestedClass.Name, name, StringComparison.Ordinal))
-            ? "'" + typeName + "' has a nested class of that name"
-            : null;
-    }
-
-    // The reason, as SQLSRC274 says it, that a repository's public method on the type cannot have the name of the
-    // type's interface, which holds it too, and whose member cannot be named as it is (CS0542), or null.
-    private static string? FindTakenByInterface(
-        TargetType type,
-        string? interfaceName,
-        ConnectionSource? source,
-        MethodHost host,
-        string name
-    ) =>
-        source is not null
-        && host is { Location: MemberLocation.Class, Accessibility: Visibility.Public }
-        && string.Equals(name, interfaceName, StringComparison.Ordinal)
-            ? "it is the name of the interface '" + InterfaceDisplayName(type, name) + "' that holds the method"
-            : null;
-
-    // The interface in full, as a diagnostic names it: beside the type, with the type's type parameters.
-    private static string InterfaceDisplayName(TargetType type, string name)
-    {
-        var last = type.Types.Count - 1;
-        var container = last > 0 ? DisplayNameOf(type, last - 1) : type.NamespaceValue;
-        return (container.Length > 0 ? container + "." : "") + name + type.Types[last].TypeParameters;
-    }
-
-    // The type of the index and those it is nested in, as a diagnostic names them: App.Outer<U>.
-    private static string DisplayNameOf(TargetType type, int index)
-    {
-        var name = type.NamespaceValue;
-        for (var each = 0; each <= index; each++)
-        {
-            var declaration = type.Types[each];
-            name = (name.Length > 0 ? name + "." : "") + declaration.ValueName + declaration.TypeParameters;
-        }
-
-        return name;
-    }
-
-    // Whether the type parameters as written, "<TKey, @TValue>", have the name, as a value.
-    private static bool HasTypeParameter(string typeParameters, string name) =>
-        typeParameters.Length > 2
-        && typeParameters
-            .Substring(1, typeParameters.Length - 2)
-            .Split(',')
-            .Any(parameter => string.Equals(parameter.Trim().TrimStart('@'), name, StringComparison.Ordinal));
-
     // The planned queries in order: the problems of each, then SQLSRC274 at each of its methods whose name two or more
     // queries' methods have, which leaves it none, or else its methods when their driver allows them, with the ids of
     // their warnings and the libraries whose conversions they call.
@@ -1421,7 +1074,7 @@ internal static class MethodPlanner
             foreach (var method in plan.Methods)
             {
                 methods.Add(method);
-                AddConversionLibraries(method, ref conversionLibraries);
+                MethodLibraries.AddConversionLibraries(method, ref conversionLibraries);
             }
 
             if (plan.Methods.Length > 0)
@@ -1454,27 +1107,6 @@ internal static class MethodPlanner
     // The class that holds the method, and its name.
     private static (MemberLocation, string?, string) KeyOf(QueryMethod method) =>
         (method.Host.Location, method.Host.NestedClass, method.Name);
-
-    // The library of each conversion of the method that is a library's generated one, a column's read or a
-    // parameter's write, into a set made only when the first is added.
-    private static void AddConversionLibraries(QueryMethod method, ref SortedSet<SqlLibrary>? libraries)
-    {
-        foreach (var parameter in method.Input?.Parameters ?? EquatableArray<MethodParameter>.Empty)
-        {
-            if (parameter.Write?.Library is { } library)
-            {
-                _ = (libraries ??= []).Add(library);
-            }
-        }
-
-        foreach (var column in method.Output?.Columns ?? EquatableArray<MethodColumn>.Empty)
-        {
-            if (column.Read?.Library is { } library)
-            {
-                _ = (libraries ??= []).Add(library);
-            }
-        }
-    }
 
     // The shape as the name marker writes it.
     private static string ShapeName(ResultShape shape) =>
@@ -1581,16 +1213,6 @@ internal static class MethodPlanner
                 : new EquatableArray<Converter>(serving.ToImmutable());
         }
     }
-
-    // One form of a query's methods: whether it is synchronous, its name, whether it has a query method, which only a
-    // stream's synchronous form, whose collection method is its only method, has not, and for a repository's query the
-    // source its methods get their connection from.
-    private readonly record struct MethodForm(
-        MethodSynchrony Synchrony,
-        string Name,
-        bool HasQueryMethod,
-        ConnectionSource? Source
-    );
 
     // One query's problems and its methods, none when it cannot have one, with whether its driver allows them and the
     // ids of the warnings they give.
