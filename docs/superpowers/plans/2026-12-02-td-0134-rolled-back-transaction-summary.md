@@ -37,6 +37,7 @@
 - Modify: `tests/SqlSource.Tests/Generator/Golden/**/*.txt` (written by the corpus)
 - Delete: `docs/tech-debt/TD-0134-generated-summary-of-a-rolled-back-transaction-leaves-out-a-database-error.md`
 - Modify: `docs/tech-debt/README.md` (remove the row)
+- Modify: `docs/architecture/generator.md` (the exceptions section names every inner exception)
 
 - [ ] **Step 1:** Rewrite the summary to say the method threw an exception of its own or reached a database error, then an error of the rest of its query rolled the transaction back, and that its inner exception is the method's own exception, the database's error or, for a collection method, the `CollectionItemException` of an item's error, as `site/reference/exceptions.md` says.  Rewrite the parameter doc to name the same three.  In `ExecutionCapabilityWriter.AppendDocumentation`, a collection method's `<exception>` text for the check after a database error says that for an item's error the inner exception is the `CollectionItemException` that holds it; a query method's text stays.
 - [ ] **Step 2:** Run `SQLSOURCE_UPDATE_GOLDEN=1 dotnet test --project tests/SqlSource.Tests -- --filter-class "SqlSource.Tests.Generator.QueryMethodCorpusTests"`, then the same without the variable, and see it pass.
