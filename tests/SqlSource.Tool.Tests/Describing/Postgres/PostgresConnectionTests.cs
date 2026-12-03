@@ -259,10 +259,7 @@ public sealed class PostgresConnectionTests
         var trees = sources
             .Select(static source => CSharpSyntaxTree.ParseText(source.Text, path: source.Path))
             .ToList();
-        var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
-            .Split(Path.PathSeparator)
-            .Where(static path => Path.GetFileName(path) != "SqlSource.Tool.dll")
-            .Select(static path => MetadataReference.CreateFromFile(path));
+        var references = RuntimeReferences.Except(static path => Path.GetFileName(path) == "SqlSource.Tool.dll");
         var compilation = CSharpCompilation.Create(
             "Scan",
             trees,

@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using SqlSource.Testing;
 
 namespace SqlSource.Repository.Tests.Documentation;
 
@@ -330,7 +331,7 @@ internal static partial class UserDocs
             {
                 unsupported.Add((number, "a reference link, an autolink or an href: user docs use inline links only"));
             }
-            else if (CountOf(text, "](") != linkMatches.Count)
+            else if (TextCounts.CountOf(text, "](") != linkMatches.Count)
             {
                 unsupported.Add((number, "a link that is not read: user docs use inline links, [text](target)"));
             }
@@ -357,21 +358,6 @@ internal static partial class UserDocs
         && above.Trim().Length > 0
         && !NotParagraphPattern().IsMatch(above)
         && !HtmlBlockPattern().IsMatch(above);
-
-    private static int CountOf(string text, string part)
-    {
-        var count = 0;
-        for (
-            var at = text.IndexOf(part, StringComparison.Ordinal);
-            at >= 0;
-            at = text.IndexOf(part, at + 1, StringComparison.Ordinal)
-        )
-        {
-            count++;
-        }
-
-        return count;
-    }
 
     private static bool IsClosing(string line, Fence fence)
     {

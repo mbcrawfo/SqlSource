@@ -2,10 +2,10 @@
 
 using System.Linq;
 using Shouldly;
-using SqlSource.Generation;
 using SqlSource.Generation.Methods;
 using SqlSource.Settings;
 using SqlSource.Snapshot;
+using SqlSource.Testing;
 using SqlSource.Testing.Generator;
 using Xunit;
 using static SqlSource.Testing.Generator.ModelRuns;
@@ -33,7 +33,7 @@ public sealed class SynchronousMethodTests
     private static GeneratorRun RunGetUser(string text)
     {
         var file = UsersFile(text);
-        return MethodRuns.Run(file, [Entry(file, "GetUser", [Parameter("id")], [Column("id")])]);
+        return MethodRuns.Run(file, [UserEntry(file)]);
     }
 
     private static GeneratorRun RunStream(string text, bool isRepository = false)
@@ -50,12 +50,6 @@ public sealed class SynchronousMethodTests
         + name
         + " => 0;\n    }\n}\n";
 
-    private static QueryMethod[] MethodsOf(GeneratorRun run) =>
-        [.. StepOutputs.Single<TypeMethods>(run, TrackingNames.TypeMethods).Methods];
-
-    private static int CountOf(string text, string value) =>
-        text.Split([value], System.StringSplitOptions.None).Length - 1;
-
     [Fact]
     public void Run_MethodTypeSync_WritesOnlyASynchronousMethod()
     {
@@ -66,7 +60,7 @@ public sealed class SynchronousMethodTests
         methods.ShouldContain(SyncGetUser);
         methods.ShouldNotContain("Task");
         methods.ShouldNotContain("GetUserAsync");
-        var method = MethodsOf(run).ShouldHaveSingleItem();
+        var method = StepOutputs.MethodsOf(run).ShouldHaveSingleItem();
         method.Name.ShouldBe("GetUser");
         method.Synchrony.ShouldBe(MethodSynchrony.Synchronous);
     }
@@ -85,7 +79,7 @@ public sealed class SynchronousMethodTests
         var methods = run.Sources[MethodRuns.MethodsFile];
         methods.ShouldContain(SyncGetUser);
         methods.ShouldContain(AsyncGetUserAsync);
-        var planned = MethodsOf(run);
+        var planned = StepOutputs.MethodsOf(run);
         planned.Select(method => method.Name).ShouldBe(["GetUser", "GetUserAsync"]);
         planned
             .Select(method => method.Synchrony)
@@ -138,7 +132,7 @@ public sealed class SynchronousMethodTests
             "-- generator: method-type=both\n-- member-location: class\n-- visibility: public\n\n" + GetUserText
         );
 
-        var run = MethodRuns.Run(file, [Entry(file, "GetUser", [Parameter("id")], [Column("id")])], Source);
+        var run = MethodRuns.Run(file, [UserEntry(file)], Source);
 
         run.Problems()
             .ShouldBe([
@@ -180,7 +174,7 @@ public sealed class SynchronousMethodTests
         methods.ShouldContain(
             "internal static async global::System.Threading.Tasks.Task<global::App.ListUsersDto[]> ListUsersAsync(\n"
         );
-        var planned = MethodsOf(run);
+        var planned = StepOutputs.MethodsOf(run);
         planned.Select(method => method.Name).ShouldBe(["ListUsersAsync", "ListUsers", "ListUsersAsync"]);
         planned
             .Select(method => method.Synchrony)
@@ -204,7 +198,7 @@ public sealed class SynchronousMethodTests
         );
 
         run.ShouldBeClean();
-        MethodsOf(run).Select(method => method.Name).ShouldBe(["ListUsersAsync"]);
+        StepOutputs.MethodsOf(run).Select(method => method.Name).ShouldBe(["ListUsersAsync"]);
     }
 
     // The synchronous collection method of a stream FooAsync has the name of Foo's asynchronous method, and no method
@@ -247,7 +241,7 @@ public sealed class SynchronousMethodTests
         var run = MethodRuns.Run(file, [Entry(file, "ListUsers", [], [Column("id")])], SampleWithMember("ListUsers"));
 
         run.ShouldBeClean();
-        MethodsOf(run).Select(method => method.Name).ShouldBe(["ListUsersAsync"]);
+        StepOutputs.MethodsOf(run).Select(method => method.Name).ShouldBe(["ListUsersAsync"]);
     }
 
     // The synchronous collection method of a stream under both takes the query's name, so a member of that name is
@@ -287,7 +281,7 @@ public sealed class SynchronousMethodTests
         methods.ShouldNotContain("Task");
         methods.ShouldNotContain("cancellationToken");
         methods.ShouldNotContain("GetUserAsync");
-        var planned = MethodsOf(run);
+        var planned = StepOutputs.MethodsOf(run);
         planned.Select(method => method.Name).ShouldBe(["GetUser", "GetUser"]);
         planned.ShouldAllBe(method => method.Synchrony == MethodSynchrony.Synchronous);
         planned[0].Batch.ShouldBeNull();
@@ -307,7 +301,7 @@ public sealed class SynchronousMethodTests
         methods.ShouldContain(
             "internal static async global::System.Threading.Tasks.Task<global::App.GetUserDto[]> GetUserAsync(\n"
         );
-        var planned = MethodsOf(run);
+        var planned = StepOutputs.MethodsOf(run);
         planned.Select(method => method.Name).ShouldBe(["GetUser", "GetUserAsync", "GetUser", "GetUserAsync"]);
         planned
             .Select(method => method.Synchrony)
@@ -331,7 +325,7 @@ public sealed class SynchronousMethodTests
 
         run.ShouldBeClean();
         var methods = run.Sources[MethodRuns.MethodsFile];
-        CountOf(methods, "internal static void GetUser(\n").ShouldBe(2);
+        TextCounts.CountOf(methods, "internal static void GetUser(\n").ShouldBe(2);
         methods.ShouldNotContain("<returns>");
     }
 

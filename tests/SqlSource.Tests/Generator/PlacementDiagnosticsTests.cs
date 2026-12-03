@@ -3,7 +3,6 @@
 using System;
 using System.Linq;
 using Shouldly;
-using SqlSource.Snapshot;
 using SqlSource.Testing;
 using SqlSource.Testing.Generator;
 using Xunit;
@@ -892,5 +891,4 @@ public sealed class PlacementDiagnosticsTests
         + "connection.  Use class or nested-class.  Write -- visibility: or -- member-location: on the query.";
 
     // The entry of GetUser, which takes an id and reads it, written for the file's hash.
-    private static SidecarEntry UserEntry(SqlFile file) => Entry(file, "GetUser", [Parameter("id")], [Column("id")]);
 }

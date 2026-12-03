@@ -212,7 +212,7 @@ public sealed class ModelTests
     [Fact]
     public void Run_RowsAndParameters_EmitsBothModels()
     {
-        var run = Run(Users, Entry(Users, "GetUser", [Parameter("id")], [Column("id")]));
+        var run = Run(Users, UserEntry(Users));
 
         run.ShouldBeClean();
         ModelFiles(run).ShouldBe([GetUserDtoFile, "App.GetUserParams-Model.g.cs"]);
@@ -354,11 +354,7 @@ public sealed class ModelTests
         var files = settings.Files(Users);
         var file = files[0];
 
-        var run = Run(
-            Source,
-            [.. files, Sidecars.Of(file, Entry(file, "GetUser", [Parameter("id")], [Column("id")]))],
-            settings: settings.ProjectSettings
-        );
+        var run = Run(Source, [.. files, Sidecars.Of(file, UserEntry(file))], settings: settings.ProjectSettings);
 
         run.ShouldBeClean();
         ModelFiles(run).ShouldBe(["App.GetUserKey-Model.g.cs", "App.GetUserRow-Model.g.cs"]);
@@ -374,7 +370,7 @@ public sealed class ModelTests
                 + "SELECT id FROM users WHERE id = @id;\n"
         );
 
-        var run = Run(file, Entry(file, "GetUser", [Parameter("id")], [Column("id")]));
+        var run = Run(file, UserEntry(file));
 
         run.ShouldBeClean();
         ModelFiles(run).ShouldBe(["App.UserKey-Model.g.cs", "App.UserRow-Model.g.cs"]);
@@ -390,7 +386,7 @@ public sealed class ModelTests
                 + "SELECT id FROM users WHERE id = @id;\n"
         );
 
-        var run = Run(file, Entry(file, "GetUser", [Parameter("id")], [Column("id")]));
+        var run = Run(file, UserEntry(file));
 
         run.ShouldBeClean();
         ModelFiles(run).ShouldBe(["Data.Keys.UserKey-Model.g.cs", "Data.Rows.UserRow-Model.g.cs"]);
@@ -410,11 +406,7 @@ public sealed class ModelTests
         var files = settings.Files(Users);
         var file = files[0];
 
-        var run = Run(
-            Source,
-            [.. files, Sidecars.Of(file, Entry(file, "GetUser", [Parameter("id")], [Column("id")]))],
-            settings: settings.ProjectSettings
-        );
+        var run = Run(Source, [.. files, Sidecars.Of(file, UserEntry(file))], settings: settings.ProjectSettings);
 
         run.ShouldBeClean();
         ModelFiles(run).ShouldBe(["App.Models.GetUserDto-Model.g.cs", "App.Models.GetUserParams-Model.g.cs"]);
@@ -479,7 +471,7 @@ public sealed class ModelTests
 
         var run = Run(
             Source,
-            [file, Sidecars.Of(file, Entry(file, "GetUser", [Parameter("id")], [Column("id")]))],
+            [file, Sidecars.Of(file, UserEntry(file))],
             settings: /*lang=json,strict*/
             """{"modelNamespace": "App.Models"}"""
         );
@@ -596,7 +588,7 @@ public sealed class ModelTests
                 + "SELECT id FROM users WHERE id = @id;\n"
         );
 
-        var run = Run(file, Entry(file, "GetUser", [Parameter("id")], [Column("id")]));
+        var run = Run(file, UserEntry(file));
 
         run.ShouldBeClean();
         run.Sources[GetUserDtoFile]

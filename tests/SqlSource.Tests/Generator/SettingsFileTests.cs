@@ -131,7 +131,7 @@ public sealed class SettingsFileTests
                     """{"inputModelSuffix":"In","outputModelSuffix":"Row"}"""
                 ),
                 file,
-                Sidecars.Of(file, Entry(file, "GetUser", [Parameter("id")], [Column("id")])),
+                Sidecars.Of(file, UserEntry(file)),
             ]
         );
 
@@ -661,11 +661,7 @@ public sealed class SettingsFileTests
     private static GeneratorRun RunUsers(string source, string? settings, params SqlFile[] settingsFiles)
     {
         var file = new SqlFile(GeneratorHarness.UsersPath, GetUser);
-        return Run(
-            source,
-            [.. settingsFiles, file, Sidecars.Of(file, Entry(file, "GetUser", [Parameter("id")], [Column("id")]))],
-            settings: settings
-        );
+        return Run(source, [.. settingsFiles, file, Sidecars.Of(file, UserEntry(file))], settings: settings);
     }
 
     // GetUser of Users, at Models under postgres, with an entry of one column of int4, under the settings files given.

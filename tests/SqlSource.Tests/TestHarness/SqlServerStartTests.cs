@@ -323,8 +323,10 @@ public sealed class SqlServerStartTests : IDisposable
         text.ShouldContain(
             $"\n  {SqlServerStart.CrashesVariable}: ${{{{ github.workspace }}}}/artifacts/sqlserver-crashes\n"
         );
-        Occurrences(text, $"\n          path: ${{{{ env.{SqlServerStart.CrashesVariable} }}}}\n").ShouldBe(uploads);
-        Occurrences(text, "\n      - name: Upload SQL Server crashes\n").ShouldBe(uploads);
+        TextCounts
+            .CountOf(text, $"\n          path: ${{{{ env.{SqlServerStart.CrashesVariable} }}}}\n")
+            .ShouldBe(uploads);
+        TextCounts.CountOf(text, "\n      - name: Upload SQL Server crashes\n").ShouldBe(uploads);
     }
 
     [Fact]
@@ -345,8 +347,6 @@ public sealed class SqlServerStartTests : IDisposable
 
     private Task<FakeStartingContainer> StartAsync(Builds builds) =>
         SqlServerStart.StartAsync(builds.Next, Report, Crashes, TestContext.Current.CancellationToken);
-
-    private static int Occurrences(string text, string part) => text.Split(part).Length - 1;
 
     private Task Report(string message)
     {

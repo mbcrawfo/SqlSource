@@ -1,6 +1,7 @@
 using System.Linq;
 using Shouldly;
 using SqlSource.Generation;
+using SqlSource.Generation.Methods;
 using SqlSource.Generation.Types;
 
 namespace SqlSource.Testing.Generator;
@@ -21,6 +22,10 @@ internal static class StepOutputs
 
     // The one value the step gave, for a step that runs once for the compilation, or once for the one file a run has.
     public static T Single<T>(GeneratorRun run, string step) => Of<T>(run, step).ShouldHaveSingleItem();
+
+    // The methods the generator planned in the run, from the one TypeMethods the compilation gave.
+    public static QueryMethod[] MethodsOf(GeneratorRun run) =>
+        [.. Single<TypeMethods>(run, TrackingNames.TypeMethods).Methods];
 
     // The types of the columns of the run's one query, of the one file the step gave, or of the query of the name
     // among the files it gave.

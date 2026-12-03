@@ -306,7 +306,7 @@ public sealed class SharedModelTests
     {
         var run = Run(
             Source,
-            [Users, Sidecars.Of(Users, Entry(Users, "GetUser", [Parameter("id")], [Column("id")]))],
+            [Users, Sidecars.Of(Users, UserEntry(Users))],
             settings: /*lang=json,strict*/
             """{"inputModelSuffix": "Model", "outputModelSuffix": "Model"}"""
         );
@@ -1103,7 +1103,7 @@ public sealed class SharedModelTests
     private static GeneratorRun RunWithEqualSuffixes(string source) =>
         Run(
             source,
-            [Users, Sidecars.Of(Users, Entry(Users, "GetUser", [Parameter("id")], [Column("id")]))],
+            [Users, Sidecars.Of(Users, UserEntry(Users))],
             settings: /*lang=json,strict*/
             """{"inputModelSuffix": "Model", "outputModelSuffix": "Model"}"""
         );
