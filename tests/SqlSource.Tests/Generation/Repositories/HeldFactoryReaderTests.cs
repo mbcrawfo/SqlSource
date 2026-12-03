@@ -1987,7 +1987,7 @@ public sealed class HeldFactoryReaderTests
     // is then reached through the interface, as an explicit one is: a new method of its signature, a new member of its
     // name that can be invoked, a new member two classes down, a new member over an override of it, and a holder of a
     // type parameter that the class constrains, alone or with the interface.  The candidate is the interface's member,
-    // marked as it is.
+    // marked as it is, located at the implementation of it, in the base class.
     [Theory]
     [InlineData(
         "public class FactoryBase : IDatabaseFactory { public DbConnection Open() => null!; }\n"
@@ -2040,6 +2040,7 @@ public sealed class HeldFactoryReaderTests
         candidate.IsMarked.ShouldBeTrue();
         candidate.CastTypeText.ShouldBe("global::App.IDatabaseFactory");
         candidate.CastTypeName.ShouldBe("IDatabaseFactory");
+        candidate.Location.LineSpan.Start.Line.ShouldBe(RepositoryShapes.LineOf(source, "public class FactoryBase"));
     }
 
     // A marked property that a new property hides is reached through the interface, located at its implementation.

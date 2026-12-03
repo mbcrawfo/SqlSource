@@ -88,12 +88,13 @@ public sealed class GeneratorParameterLevelTests
         generated.ShouldNotContain("Throw");
     }
 
-    // A keyword in braces in a kept comment is SQLSRC114 where the project's settings file, the folder's settings file
-    // or the file header gives keep-comments, and the file then gives no members.
+    // A keyword in braces in a kept comment is SQLSRC114 wherever keep-comments is given, at the project's settings
+    // file, the folder's settings file, the file header or the query, and the file then gives no members.
     [Theory]
     [InlineData(SettingLevel.ProjectFile, "(2,13)-(2,22)")]
     [InlineData(SettingLevel.FolderFile, "(2,13)-(2,22)")]
     [InlineData(SettingLevel.Header, "(4,13)-(4,22)")]
+    [InlineData(SettingLevel.Query, "(3,13)-(3,22)")]
     public void Run_ReservedTokenInAKeptComment_IsReportedAndTheFileGivesNoMembers(SettingLevel level, string place)
     {
         var run = RunKeepingCommentsAt(level, ReservedTokenInAComment);

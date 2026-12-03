@@ -352,7 +352,7 @@ public sealed class RepositoryDiagnosticsTests
     // The default visibility of a repository method is public, which a derived type of another assembly reaches on a
     // type nested as protected or protected internal, or in one, so the method could not take the type's internal
     // models (CS0051).  The query that writes no visibility is refused at its name, or at its member-location marker,
-    // and no method is written.
+    // and no method is written, while the model of its rows is still generated.
     [Theory]
     [InlineData("", "protected", "", "App.Outer.Sample", "(1,10)-(1,17)")]
     [InlineData("", "protected internal", "", "App.Outer.Sample", "(1,10)-(1,17)")]
@@ -381,6 +381,7 @@ public sealed class RepositoryDiagnosticsTests
                     + "take or return.  Write -- visibility: on the query.",
             ]);
         run.Sources.Values.ShouldAllBe(source => !source.Contains(" async ", System.StringComparison.Ordinal));
+        ModelFiles(run).ShouldContain("App.GetUserDto-Model.g.cs");
     }
 
     // A public type of the namespace makes its models public, which its public method takes.

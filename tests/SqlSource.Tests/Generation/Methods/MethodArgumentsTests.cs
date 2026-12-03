@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using Shouldly;
 using SqlSource.Generation.Methods;
@@ -80,7 +81,8 @@ public sealed class MethodArgumentsTests
         MethodArguments.Of(method, []).TakesConnection.ShouldBeFalse();
     }
 
-    // A collection method takes the items in the place of the input, with the input's name.
+    // A collection method takes the items in the place of the input, with the input's name, and no new name is
+    // reserved: each argument but a token has one of the names that are reserved already.
     [Fact]
     public void Of_BatchMethod_TakesTheItemsAsParameters()
     {
@@ -104,6 +106,9 @@ public sealed class MethodArgumentsTests
         arguments[1].Name.ShouldBe("parameters");
         arguments[1].TypeText.ShouldBe("global::System.Collections.Generic.IEnumerable<global::App.GetUserParams>");
         arguments[1].DocumentationXml.ShouldBe("The items to run the query for, in order.");
+        arguments
+            .Where(static argument => argument.Role != ArgumentRole.Token)
+            .ShouldAllBe(static argument => MethodArguments.IsReserved(argument.Name));
         Enumerate(MethodArguments.Of(method with { Source = TestModels.Source() }, ["orderBy"]))
             .ConvertAll(static argument => argument.Role)
             .ShouldBe([ArgumentRole.Input, ArgumentRole.Token, ArgumentRole.Cancellation]);

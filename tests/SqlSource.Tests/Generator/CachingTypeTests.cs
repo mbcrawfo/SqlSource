@@ -321,7 +321,7 @@ public sealed class CachingTypeTests
     }
 
     // An edit of the settings file of Users' folder that swaps the two column types it names: Orders, which the file
-    // does not reach, gathers an equal input and is not typed again.
+    // does not reach, gathers an equal input and is not typed again, and its types read the same as before.
     [Fact]
     public void Run_ColumnTypesOfAFolderFileEdited_RetypesOnlyThatFoldersFile()
     {
@@ -334,6 +334,7 @@ public sealed class CachingTypeTests
             OriginSidecar(_scene.Orders, "GetOrder"),
             folder
         );
+        var ordersBefore = TypesOf(driver.GetRunResult(), "app/Orders/Orders.sql");
 
         var result = Run(
             driver.ReplaceAdditionalText(folder, ColumnTypesFile("MyApp.OtherId", "MyApp.UserId")),
@@ -361,6 +362,7 @@ public sealed class CachingTypeTests
         result.Diagnostics.ShouldBeEmpty();
         ColumnTextOf(result, "app/Users/Users.sql").ShouldBe("global::MyApp.OtherId");
         ColumnTextOf(result, "app/Orders/Orders.sql").ShouldBe("long");
+        TypesOf(result, "app/Orders/Orders.sql").ShouldBe(ordersBefore);
 
         // The settings file of Users' folder, with these types for users.id and posts.id.
         static InMemoryAdditionalText ColumnTypesFile(string usersId, string postsId) =>
