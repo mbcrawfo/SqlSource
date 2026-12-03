@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using Npgsql;
 using Shouldly;
 using Xunit;
+using static SqlSource.DatabaseTests.TestHarness.EndToEnd.NoteBatches;
 
 namespace SqlSource.DatabaseTests.Postgres.Npgsql8;
 
@@ -17,16 +18,21 @@ namespace SqlSource.DatabaseTests.Postgres.Npgsql8;
 public sealed class BatchQueryTests(AppContainer app)
 {
     // The third item repeats the first's id, which the primary key refuses, and the rollback takes the first two.
+    private static readonly NoteToAdd[] Items =
+    [
+        new(FirstId, "First.", 1),
+        new(FirstId + 1, "Second.", 2),
+        new(FirstId, "Again.", 3),
+    ];
+
     [Fact]
     public async Task InsertNote_DuplicateKeyAtItemTwo_ThrowsCollectionItemExceptionAtTwo()
     {
         var token = TestContext.Current.CancellationToken;
         await using var source = NpgsqlDataSource.Create(app.ConnectionString);
         await using var connection = await OpenWithTemporaryNotesAsync(source, token);
-        NoteToAdd[] items = [new(101, "First.", 1), new(102, "Second.", 2), new(101, "Again.", 3)];
-
         var thrown = await Should.ThrowAsync<CollectionItemException>(() =>
-            connection.InsertNote(items, cancellationToken: token)
+            connection.InsertNote(Items, cancellationToken: token)
         );
 
         thrown.ItemIndex.ShouldBe(2);
@@ -41,10 +47,8 @@ public sealed class BatchQueryTests(AppContainer app)
         var token = TestContext.Current.CancellationToken;
         await using var source = NpgsqlDataSource.Create(app.ConnectionString);
         await using var connection = await OpenWithTemporaryNotesAsync(source, token);
-        NoteToAdd[] items = [new(101, "First.", 1), new(102, "Second.", 2), new(101, "Again.", 3)];
-
         var thrown = await Should.ThrowAsync<CollectionItemException>(() =>
-            connection.InsertNoteRowCount(items, cancellationToken: token)
+            connection.InsertNoteRowCount(Items, cancellationToken: token)
         );
 
         thrown.ItemIndex.ShouldBe(2);
@@ -59,10 +63,8 @@ public sealed class BatchQueryTests(AppContainer app)
         var token = TestContext.Current.CancellationToken;
         await using var source = NpgsqlDataSource.Create(app.ConnectionString);
         await using var connection = await OpenWithTemporaryNotesAsync(source, token);
-        NoteToAdd[] items = [new(101, "First.", 1), new(102, "Second.", 2), new(101, "Again.", 3)];
-
         var thrown = await Should.ThrowAsync<CollectionItemException>(() =>
-            new BatchQueries(connection).InsertNoteInRepository(items, token)
+            new BatchQueries(connection).InsertNoteInRepository(Items, token)
         );
 
         thrown.ItemIndex.ShouldBe(2);
@@ -76,9 +78,7 @@ public sealed class BatchQueryTests(AppContainer app)
     {
         using var source = NpgsqlDataSource.Create(app.ConnectionString);
         using var connection = OpenWithTemporaryNotes(source);
-        NoteToAdd[] items = [new(101, "First.", 1), new(102, "Second.", 2), new(101, "Again.", 3)];
-
-        var thrown = Should.Throw<CollectionItemException>(() => connection.InsertNoteSync(items));
+        var thrown = Should.Throw<CollectionItemException>(() => connection.InsertNoteSync(Items));
 
         thrown.ItemIndex.ShouldBe(2);
         thrown.InnerException.ShouldBeOfType<PostgresException>().SqlState.ShouldBe("23505");
@@ -91,9 +91,7 @@ public sealed class BatchQueryTests(AppContainer app)
     {
         using var source = NpgsqlDataSource.Create(app.ConnectionString);
         using var connection = OpenWithTemporaryNotes(source);
-        NoteToAdd[] items = [new(101, "First.", 1), new(102, "Second.", 2), new(101, "Again.", 3)];
-
-        var thrown = Should.Throw<CollectionItemException>(() => connection.InsertNoteRowCountSync(items));
+        var thrown = Should.Throw<CollectionItemException>(() => connection.InsertNoteRowCountSync(Items));
 
         thrown.ItemIndex.ShouldBe(2);
         thrown.InnerException.ShouldBeOfType<PostgresException>().SqlState.ShouldBe("23505");
@@ -108,34 +106,28 @@ public sealed class BatchQueryTests(AppContainer app)
     )
     {
         var connection = await source.OpenConnectionAsync(token);
-        await using var create = new NpgsqlCommand(
-            "CREATE TEMPORARY TABLE notes (LIKE public.notes INCLUDING ALL)",
-            connection
-        );
+        await using var create = new NpgsqlCommand(PostgresTemporaryNotes, connection);
         _ = await create.ExecuteNonQueryAsync(token);
         return connection;
     }
 
     private static async Task<long> CountNotesAsync(NpgsqlConnection connection, CancellationToken token)
     {
-        await using var count = new NpgsqlCommand("SELECT count(*) FROM notes", connection);
+        await using var count = new NpgsqlCommand(PostgresCountNotes, connection);
         return (long)(await count.ExecuteScalarAsync(token))!;
     }
 
     private static NpgsqlConnection OpenWithTemporaryNotes(NpgsqlDataSource source)
     {
         var connection = source.OpenConnection();
-        using var create = new NpgsqlCommand(
-            "CREATE TEMPORARY TABLE notes (LIKE public.notes INCLUDING ALL)",
-            connection
-        );
+        using var create = new NpgsqlCommand(PostgresTemporaryNotes, connection);
         _ = create.ExecuteNonQuery();
         return connection;
     }
 
     private static long CountNotes(NpgsqlConnection connection)
     {
-        using var count = new NpgsqlCommand("SELECT count(*) FROM notes", connection);
+        using var count = new NpgsqlCommand(PostgresCountNotes, connection);
         return (long)count.ExecuteScalar()!;
     }
 }

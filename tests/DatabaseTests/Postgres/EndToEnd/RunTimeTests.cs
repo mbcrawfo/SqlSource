@@ -1,6 +1,5 @@
 using System;
 using System.Data;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -283,11 +282,6 @@ public sealed class RunTimeTests(PostgresDatabases postgres)
 
     // Begins a transaction on the holder's connection and runs the statement that takes its lock, with the argument as
     // its $1, and the transaction's disposal, a rollback, releases the lock.
-    [SuppressMessage(
-        "Security",
-        "CA2100:Review SQL queries for security vulnerabilities",
-        Justification = "The SQL is the test's own constants."
-    )]
     internal static async Task<NpgsqlTransaction> HoldAsync(
         NpgsqlConnection holder,
         string statement,

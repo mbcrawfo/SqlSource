@@ -58,7 +58,14 @@ internal sealed record Setup(
     // Whether the call is given the caller's transaction: false gives it null while the transaction stays begun on the
     // connection, as a caller who forgets to pass it does.
     bool PassTransaction = true
-);
+)
+{
+    // This setup on a connection that is closed when the call is made.
+    public Setup WhenClosed => this with { Connection = ConnectionStart.Closed };
+
+    // This setup in a transaction that the caller began before the call.
+    public Setup WhenInTransaction => this with { Transaction = CallerTransaction.Begun };
+}
 
 // One call of a method pair, with what surrounds it.
 internal sealed record Scenario(

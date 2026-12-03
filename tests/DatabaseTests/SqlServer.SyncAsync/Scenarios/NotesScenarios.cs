@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using SqlSource.DatabaseTests.SqlServer.EndToEnd.Types;
 using SqlSource.DatabaseTests.TestHarness.SyncAsync;
 using static SqlSource.DatabaseTests.SqlServer.SyncAsync.Scenarios.Calls;
+using static SqlSource.DatabaseTests.TestHarness.SyncAsync.ScenarioCalls;
 
 namespace SqlSource.DatabaseTests.SqlServer.SyncAsync.Scenarios;
 
@@ -58,26 +59,13 @@ internal static class NotesScenarios
                     new FindAccountByEmailArgs(new Email("nobody@example.com"))
                 ),
                 Of(host, "AddAccount", ScenarioTag.Ordinary, "open", writes, Account("dave")),
-                Of(
-                    host,
-                    "AddAccount",
-                    ScenarioTag.Ordinary,
-                    "closed",
-                    writes with
-                    {
-                        Connection = ConnectionStart.Closed,
-                    },
-                    Account("dave")
-                ),
+                Of(host, "AddAccount", ScenarioTag.Ordinary, "closed", writes.WhenClosed, Account("dave")),
                 Of(
                     host,
                     "AddAccount",
                     ScenarioTag.Ordinary,
                     "in a transaction",
-                    writes with
-                    {
-                        Transaction = CallerTransaction.Begun,
-                    },
+                    writes.WhenInTransaction,
                     Account("dave")
                 ),
                 Of(
@@ -85,10 +73,7 @@ internal static class NotesScenarios
                     "AddAccount",
                     ScenarioTag.DatabaseError,
                     "a name too long, closed",
-                    writes with
-                    {
-                        Connection = ConnectionStart.Closed,
-                    },
+                    writes.WhenClosed,
                     Account(new string('d', 101))
                 ),
                 Of(
@@ -96,10 +81,7 @@ internal static class NotesScenarios
                     "AddAccount",
                     ScenarioTag.DatabaseError,
                     "a name too long, in a transaction",
-                    writes with
-                    {
-                        Transaction = CallerTransaction.Begun,
-                    },
+                    writes.WhenInTransaction,
                     Account(new string('d', 101))
                 ),
             ];

@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Npgsql;
 using Shouldly;
 using SqlSource.DatabaseTests.Postgres.EndToEnd.Types;
+using SqlSource.DatabaseTests.TestHarness.EndToEnd;
 using Xunit;
 
 namespace SqlSource.DatabaseTests.Postgres.EndToEnd;
@@ -22,15 +23,6 @@ namespace SqlSource.DatabaseTests.Postgres.EndToEnd;
 [Collection(UsesPostgres.Name)]
 public sealed class StreamingQueryTests(PostgresDatabases postgres)
 {
-    // The seed's three accounts.
-    private static readonly CollectedAccount[] Accounts = [new(1, "alice"), new(2, "bob"), new(3, "carol")];
-
-    // The count of the numbers that the stream is asked for, nearly all of which a break leaves unread.  The query
-    // sorts them, so the server is still sending when the loop stops, and a stream that cancelled its command on the
-    // break would abort the transaction of the caller; with 10,000 rows the server has sent them all by then and a
-    // cancel changes nothing.
-    private const int ManyRows = 1_000_000;
-
     [Fact]
     public async Task StreamAccounts_EveryAccount_YieldsTheArrayMethodsRows()
     {
@@ -41,7 +33,7 @@ public sealed class StreamingQueryTests(PostgresDatabases postgres)
         var streamed = await connection.StreamAccounts(cancellationToken: token).ToListAsync(token);
 
         streamed.ShouldBe(await connection.ListAsArray(cancellationToken: token));
-        streamed.ShouldBe(Accounts);
+        streamed.ShouldBe(SeedRows.Accounts);
     }
 
     [Fact]
@@ -186,8 +178,8 @@ public sealed class StreamingQueryTests(PostgresDatabases postgres)
             second.Add(account);
         }
 
-        first.ShouldBe(Accounts);
-        second.ShouldBe(Accounts);
+        first.ShouldBe(SeedRows.Accounts);
+        second.ShouldBe(SeedRows.Accounts);
         connection.State.ShouldBe(ConnectionState.Closed);
     }
 
@@ -236,7 +228,12 @@ public sealed class StreamingQueryTests(PostgresDatabases postgres)
         await using var connection = await source.OpenConnectionAsync(token);
         var rows = 0;
 
-        await foreach (var row in connection.StreamNumbers(new StreamNumbersArgs(ManyRows), cancellationToken: token))
+        await foreach (
+            var row in connection.StreamNumbers(
+                new StreamNumbersArgs(StreamingBreaks.ManyRows),
+                cancellationToken: token
+            )
+        )
         {
             if (++rows == 10)
             {
@@ -246,7 +243,7 @@ public sealed class StreamingQueryTests(PostgresDatabases postgres)
 
         rows.ShouldBe(10);
         connection.State.ShouldBe(ConnectionState.Open);
-        (await connection.ListAsArray(cancellationToken: token)).ShouldBe(Accounts);
+        (await connection.ListAsArray(cancellationToken: token)).ShouldBe(SeedRows.Accounts);
     }
 
     // The break ends the stream while the transaction is open and the server is still sending rows: the stream's
@@ -259,13 +256,13 @@ public sealed class StreamingQueryTests(PostgresDatabases postgres)
         var token = TestContext.Current.CancellationToken;
         await using var source = EndToEndSources.App(postgres);
         await using var connection = await source.OpenConnectionAsync(token);
-        await using (var create = new NpgsqlCommand("CREATE TEMPORARY TABLE streamed (n integer)", connection))
+        await using (var create = new NpgsqlCommand(StreamingBreaks.PostgresCreateStreamed, connection))
         {
             _ = await create.ExecuteNonQueryAsync(token);
         }
 
         await using var transaction = await connection.BeginTransactionAsync(token);
-        await using (var insert = new NpgsqlCommand("INSERT INTO streamed (n) VALUES (7)", connection, transaction))
+        await using (var insert = new NpgsqlCommand(StreamingBreaks.PostgresInsertStreamed, connection, transaction))
         {
             _ = await insert.ExecuteNonQueryAsync(token);
         }
@@ -273,7 +270,7 @@ public sealed class StreamingQueryTests(PostgresDatabases postgres)
         var rows = 0;
         await foreach (
             var row in connection.StreamNumbers(
-                new StreamNumbersArgs(ManyRows),
+                new StreamNumbersArgs(StreamingBreaks.ManyRows),
                 transaction: transaction,
                 cancellationToken: token
             )
@@ -288,7 +285,7 @@ public sealed class StreamingQueryTests(PostgresDatabases postgres)
         await transaction.CommitAsync(token);
 
         rows.ShouldBe(10);
-        await using var select = new NpgsqlCommand("SELECT n FROM streamed", connection);
+        await using var select = new NpgsqlCommand(StreamingBreaks.PostgresSelectStreamed, connection);
         (await select.ExecuteScalarAsync(token)).ShouldBe(7);
     }
 
@@ -339,7 +336,7 @@ public sealed class StreamingQueryTests(PostgresDatabases postgres)
         thrown.SqlState.ShouldBe(PostgresErrorCodes.DivisionByZero);
         rows.ShouldBe(10);
         connection.State.ShouldBe(ConnectionState.Open);
-        (await connection.ListAsArray(cancellationToken: token)).ShouldBe(Accounts);
+        (await connection.ListAsArray(cancellationToken: token)).ShouldBe(SeedRows.Accounts);
     }
 
     // The body's exception disposes the stream as a break does, and the server's error for a row still to come is
@@ -388,7 +385,7 @@ public sealed class StreamingQueryTests(PostgresDatabases postgres)
         });
 
         thrown.SqlState.ShouldBe(PostgresErrorCodes.DivisionByZero);
-        streamed.ShouldBe(Accounts);
+        streamed.ShouldBe(SeedRows.Accounts);
         connection.State.ShouldBe(ConnectionState.Closed);
     }
 
@@ -415,9 +412,9 @@ public sealed class StreamingQueryTests(PostgresDatabases postgres)
         });
 
         thrown.SqlState.ShouldBe(PostgresErrorCodes.DivisionByZero);
-        streamed.ShouldBe([Accounts[0]]);
+        streamed.ShouldBe([SeedRows.Accounts[0]]);
         connection.State.ShouldBe(ConnectionState.Open);
-        (await connection.ListAsArray(cancellationToken: token)).ShouldBe(Accounts);
+        (await connection.ListAsArray(cancellationToken: token)).ShouldBe(SeedRows.Accounts);
     }
 
     // The server's error for a row still to come aborts the transaction the stream ran in, as any error of a statement
@@ -456,7 +453,10 @@ public sealed class StreamingQueryTests(PostgresDatabases postgres)
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         await using var source = EndToEndSources.App(postgres);
         await using var connection = source.CreateConnection();
-        var stream = connection.StreamNumbers(new StreamNumbersArgs(ManyRows), cancellationToken: cancellation.Token);
+        var stream = connection.StreamNumbers(
+            new StreamNumbersArgs(StreamingBreaks.ManyRows),
+            cancellationToken: cancellation.Token
+        );
 
         _ = await Should.ThrowAsync<OperationCanceledException>(async () =>
         {
@@ -477,7 +477,7 @@ public sealed class StreamingQueryTests(PostgresDatabases postgres)
         await using var source = EndToEndSources.App(postgres);
         await using var connection = source.CreateConnection();
         var stream = connection.StreamNumbers(
-            new StreamNumbersArgs(ManyRows),
+            new StreamNumbersArgs(StreamingBreaks.ManyRows),
             cancellationToken: TestContext.Current.CancellationToken
         );
 

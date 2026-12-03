@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using SqlSource.DatabaseTests.SqlServer.EndToEnd.Types;
 using SqlSource.DatabaseTests.TestHarness.SyncAsync;
-using static SqlSource.DatabaseTests.SqlServer.SyncAsync.Scenarios.Calls;
+using static SqlSource.DatabaseTests.TestHarness.SyncAsync.ScenarioCalls;
 
 namespace SqlSource.DatabaseTests.SqlServer.SyncAsync.Scenarios;
 
@@ -30,37 +30,14 @@ internal static class ExternalRefsScenarios
                 ),
                 .. OpenAndClosed(host, "ListAccountExternalIds"),
                 Of(host, "AddExternalRef", ScenarioTag.Ordinary, "open", writes, Ref(3)),
-                Of(
-                    host,
-                    "AddExternalRef",
-                    ScenarioTag.Ordinary,
-                    "closed",
-                    writes with
-                    {
-                        Connection = ConnectionStart.Closed,
-                    },
-                    Ref(3)
-                ),
-                Of(
-                    host,
-                    "AddExternalRef",
-                    ScenarioTag.DatabaseError,
-                    "a taken id, closed",
-                    writes with
-                    {
-                        Connection = ConnectionStart.Closed,
-                    },
-                    Ref(1)
-                ),
+                Of(host, "AddExternalRef", ScenarioTag.Ordinary, "closed", writes.WhenClosed, Ref(3)),
+                Of(host, "AddExternalRef", ScenarioTag.DatabaseError, "a taken id, closed", writes.WhenClosed, Ref(1)),
                 Of(
                     host,
                     "AddExternalRef",
                     ScenarioTag.DatabaseError,
                     "a taken id, in a transaction",
-                    writes with
-                    {
-                        Transaction = CallerTransaction.Begun,
-                    },
+                    writes.WhenInTransaction,
                     Ref(1)
                 ),
             ];

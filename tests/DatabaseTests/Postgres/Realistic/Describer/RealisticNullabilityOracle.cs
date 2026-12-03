@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -21,11 +20,6 @@ internal static class RealisticNullabilityOracle
             RunAsync(connection, RealisticSamples.Substitute(request.Sql, sample, parameters));
 
     // Reads every row, in a transaction that is rolled back, so that a query that writes leaves the seed as it was.
-    [SuppressMessage(
-        "Security",
-        "CA2100:Review SQL queries for security vulnerabilities",
-        Justification = "The SQL is a case's own query, from the repository, with the case's own sample literals."
-    )]
     public static async Task<NullabilityRun> RunAsync(string connection, string sql)
     {
         var token = TestContext.Current.CancellationToken;

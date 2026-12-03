@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Data.Common;
 using SqlSource.DatabaseTests.TestHarness.SyncAsync;
 using static SqlSource.DatabaseTests.SqlServer.SyncAsync.Scenarios.Calls;
+using static SqlSource.DatabaseTests.TestHarness.SyncAsync.ScenarioCalls;
 
 namespace SqlSource.DatabaseTests.SqlServer.SyncAsync.Scenarios;
 
@@ -14,7 +15,7 @@ namespace SqlSource.DatabaseTests.SqlServer.SyncAsync.Scenarios;
 // no asynchronous one.
 internal static class RepositoryScenarios
 {
-    private static readonly Setup TouchesClosed = Writes(Notes) with { Connection = ConnectionStart.Closed };
+    private static readonly Setup TouchesClosed = Writes(Notes).WhenClosed;
 
     private static readonly (Type Host, Func<DbConnection, DbDataSource, object> Instance)[] OwnSources =
     [

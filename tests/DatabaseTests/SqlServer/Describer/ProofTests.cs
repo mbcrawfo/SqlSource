@@ -1,6 +1,5 @@
 using System;
 using System.Data;
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
@@ -1579,11 +1578,6 @@ public sealed class ProofTests(SqlServerDatabases sqlServer)
 
     // The rows that the statement's OUTPUT returns and those of them whose first column is NULL, run in a transaction
     // that is rolled back, so the tables keep their rows; @v, where the statement names it, is a variable it assigns.
-    [SuppressMessage(
-        "Security",
-        "CA2100:Review SQL queries for security vulnerabilities",
-        Justification = "The SQL is the test's own constants."
-    )]
     private async Task<(int Rows, int Nulls)> OutputRowsAsync(string sql)
     {
         var token = TestContext.Current.CancellationToken;

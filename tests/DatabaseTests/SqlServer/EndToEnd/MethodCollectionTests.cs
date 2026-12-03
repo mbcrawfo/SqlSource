@@ -15,8 +15,6 @@ namespace SqlSource.DatabaseTests.SqlServer.EndToEnd;
 [Collection(UsesSqlServer.Name)]
 public sealed class MethodCollectionTests(SqlServerDatabases sqlServer)
 {
-    private static readonly CollectedAccount[] Accounts = [new(1, "alice"), new(2, "bob"), new(3, "carol")];
-
     [Fact]
     public async Task ListCollectedAccounts_IReadOnlyListByTheProjectFile_HoldsAnArray()
     {
@@ -193,6 +191,6 @@ public sealed class MethodCollectionTests(SqlServerDatabases sqlServer)
     {
         claim.GetMethod(query, BindingFlags.Public | BindingFlags.Static)!.ReturnType.ShouldBe(typeof(Task<TReturned>));
         _ = rows.ShouldBeOfType<THolding>();
-        rows.ShouldBe(Accounts);
+        rows.ShouldBe(StreamingRows.Accounts);
     }
 }

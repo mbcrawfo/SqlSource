@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using SqlSource.DatabaseTests.Postgres.SyncAsync.Reporting;
 using SqlSource.DatabaseTests.TestHarness.SyncAsync;
-using static SqlSource.DatabaseTests.Postgres.SyncAsync.Scenarios.Calls;
+using static SqlSource.DatabaseTests.TestHarness.SyncAsync.ScenarioCalls;
 using Reports = SqlSource.DatabaseTests.Postgres.SyncAsync.Reporting;
 
 namespace SqlSource.DatabaseTests.Postgres.SyncAsync.Scenarios;

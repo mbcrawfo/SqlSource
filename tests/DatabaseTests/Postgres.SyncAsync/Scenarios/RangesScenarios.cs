@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using NpgsqlTypes;
 using SqlSource.DatabaseTests.TestHarness.SyncAsync;
-using static SqlSource.DatabaseTests.Postgres.SyncAsync.Scenarios.Calls;
+using static SqlSource.DatabaseTests.TestHarness.SyncAsync.ScenarioCalls;
 
 namespace SqlSource.DatabaseTests.Postgres.SyncAsync.Scenarios;
 
@@ -20,26 +20,13 @@ internal static class RangesScenarios
             return
             [
                 Of(host, "ListReadingsOverlapping", ScenarioTag.Ordinary, "open", Unmapped, every),
-                Of(
-                    host,
-                    "ListReadingsOverlapping",
-                    ScenarioTag.Ordinary,
-                    "closed",
-                    Unmapped with
-                    {
-                        Connection = ConnectionStart.Closed,
-                    },
-                    every
-                ),
+                Of(host, "ListReadingsOverlapping", ScenarioTag.Ordinary, "closed", Unmapped.WhenClosed, every),
                 Of(
                     host,
                     "ListReadingsOverlapping",
                     ScenarioTag.Other,
                     "no reading, in a transaction",
-                    Unmapped with
-                    {
-                        Transaction = CallerTransaction.Begun,
-                    },
+                    Unmapped.WhenInTransaction,
                     new ListReadingsOverlappingArgs(new NpgsqlRange<double>(1000, 2000))
                 ),
             ];

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using SqlSource.DatabaseTests.TestHarness.SyncAsync;
 using static SqlSource.DatabaseTests.Postgres.SyncAsync.Scenarios.Calls;
+using static SqlSource.DatabaseTests.TestHarness.SyncAsync.ScenarioCalls;
 
 namespace SqlSource.DatabaseTests.Postgres.SyncAsync.Scenarios;
 
@@ -9,14 +10,11 @@ namespace SqlSource.DatabaseTests.Postgres.SyncAsync.Scenarios;
 // multiplexing.
 internal static class MethodsScenarios
 {
-    private static readonly Setup Writes = new(
-        Writes: true,
-        Tables: [Notes, "SELECT id, name FROM accounts ORDER BY id"]
-    );
+    private static readonly Setup WritesOpen = Writes(Notes, "SELECT id, name FROM accounts ORDER BY id");
 
-    private static readonly Setup WritesClosed = Writes with { Connection = ConnectionStart.Closed };
+    private static readonly Setup WritesClosed = WritesOpen.WhenClosed;
 
-    private static readonly Setup WritesInTransaction = Writes with { Transaction = CallerTransaction.Begun };
+    private static readonly Setup WritesInTransaction = WritesOpen.WhenInTransaction;
 
     private static readonly Dictionary<string, string> ById = new() { ["filter"] = "id = @accountId" };
 
@@ -38,7 +36,7 @@ internal static class MethodsScenarios
                     "TouchAccountQuietly" => new TouchAccountQuietlyArgs(1),
                     _ => new RenameInCteArgs(1),
                 };
-                yield return Of(host, method, ScenarioTag.Ordinary, "open", Writes, parameters);
+                yield return Of(host, method, ScenarioTag.Ordinary, "open", WritesOpen, parameters);
                 yield return Of(host, method, ScenarioTag.Ordinary, "closed", WritesClosed, parameters);
             }
 
@@ -50,7 +48,14 @@ internal static class MethodsScenarios
                 WritesClosed,
                 new TouchAccountArgs(99)
             );
-            yield return Of(host, "AddNote", ScenarioTag.Ordinary, "open", Writes, new AddNoteArgs(3, "Called back."));
+            yield return Of(
+                host,
+                "AddNote",
+                ScenarioTag.Ordinary,
+                "open",
+                WritesOpen,
+                new AddNoteArgs(3, "Called back.")
+            );
             yield return Of(
                 host,
                 "AddNote",

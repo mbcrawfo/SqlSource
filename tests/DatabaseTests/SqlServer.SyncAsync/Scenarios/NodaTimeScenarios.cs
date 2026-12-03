@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using NodaTime;
 using SqlSource.DatabaseTests.SqlServer.SyncAsync.NodaTime;
 using SqlSource.DatabaseTests.TestHarness.SyncAsync;
-using static SqlSource.DatabaseTests.SqlServer.SyncAsync.Scenarios.Calls;
+using static SqlSource.DatabaseTests.TestHarness.SyncAsync.ScenarioCalls;
 
 namespace SqlSource.DatabaseTests.SqlServer.SyncAsync.Scenarios;
 
@@ -30,9 +30,9 @@ internal static class NodaTimeScenarios
     // Every column of the table, with all seven digits of each fraction.
     private static readonly Setup WritesOpen = Writes("SELECT * FROM dbo.noda_values ORDER BY id");
 
-    private static readonly Setup WritesClosed = WritesOpen with { Connection = ConnectionStart.Closed };
+    private static readonly Setup WritesClosed = WritesOpen.WhenClosed;
 
-    private static readonly Setup WritesInTransaction = WritesOpen with { Transaction = CallerTransaction.Begun };
+    private static readonly Setup WritesInTransaction = WritesOpen.WhenInTransaction;
 
     private static readonly Setup WithRow = WritesOpen with { Prepare = InsertRow };
 
@@ -108,10 +108,7 @@ internal static class NodaTimeScenarios
                     "InsertNodaValues",
                     ScenarioTag.DatabaseError,
                     "a duplicate id, closed",
-                    WithRow with
-                    {
-                        Connection = ConnectionStart.Closed,
-                    },
+                    WithRow.WhenClosed,
                     Nulls
                 ),
                 Of(
@@ -119,10 +116,7 @@ internal static class NodaTimeScenarios
                     "InsertNodaValues",
                     ScenarioTag.DatabaseError,
                     "a duplicate id, in a transaction",
-                    WithRow with
-                    {
-                        Transaction = CallerTransaction.Begun,
-                    },
+                    WithRow.WhenInTransaction,
                     Nulls
                 ),
                 Of(host, "GetNodaValues", ScenarioTag.Ordinary, "a row, open", WithRow, new GetNodaValuesArgs(RowId)),
@@ -131,10 +125,7 @@ internal static class NodaTimeScenarios
                     "GetNodaValues",
                     ScenarioTag.Ordinary,
                     "a row, closed",
-                    WithRow with
-                    {
-                        Connection = ConnectionStart.Closed,
-                    },
+                    WithRow.WhenClosed,
                     new GetNodaValuesArgs(RowId)
                 ),
                 Of(
@@ -142,10 +133,7 @@ internal static class NodaTimeScenarios
                     "GetNodaValues",
                     ScenarioTag.Ordinary,
                     "a row, in a transaction",
-                    WithRow with
-                    {
-                        Transaction = CallerTransaction.Begun,
-                    },
+                    WithRow.WhenInTransaction,
                     new GetNodaValuesArgs(RowId)
                 ),
                 Of(host, "GetNodaValues", ScenarioTag.NoRow, "no row, closed", Closed, new GetNodaValuesArgs(RowId)),
@@ -176,10 +164,7 @@ internal static class NodaTimeScenarios
                     "InsertNodaOverrides",
                     ScenarioTag.DatabaseError,
                     "a duplicate id, closed",
-                    WithRow with
-                    {
-                        Connection = ConnectionStart.Closed,
-                    },
+                    WithRow.WhenClosed,
                     Overrides
                 ),
                 Of(
@@ -195,10 +180,7 @@ internal static class NodaTimeScenarios
                     "GetNodaOverrides",
                     ScenarioTag.Ordinary,
                     "a row, in a transaction",
-                    WithRow with
-                    {
-                        Transaction = CallerTransaction.Begun,
-                    },
+                    WithRow.WhenInTransaction,
                     new GetNodaOverridesArgs(RowId)
                 ),
                 Of(

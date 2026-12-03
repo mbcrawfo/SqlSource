@@ -1,29 +1,23 @@
 using System;
 using System.Data;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
-using Npgsql;
 using Shouldly;
 using Xunit;
+using static SqlSource.DatabaseTests.Postgres.EndToEnd.BatchNotes;
+using static SqlSource.DatabaseTests.TestHarness.EndToEnd.NoteBatches;
 
 namespace SqlSource.DatabaseTests.Postgres.EndToEnd;
 
 // The methods of the CallerOpens copies, under open-connection=off: each refuses a connection of the caller's that is
 // not open, an argument, a borrowed connection or a factory's, runs on one that is, and leaves it as it found it.  A
 // connection string and a data source are the method's own to open.  A collection method refuses the connection of no
-// items too, and a stream refuses it when its loop starts.
+// items too, and a stream refuses it when its loop starts.  The count of notes after a collection method shows the
+// rows it committed: the method begins its own transaction, and one that it disposed uncommitted would have rolled
+// them back.
 [Collection(UsesPostgres.Name)]
 public sealed class OpenConnectionTests(PostgresDatabases postgres)
 {
-    private const int FirstId = 101;
-
-    private const string CreateNotes = "CREATE TEMPORARY TABLE notes (LIKE public.notes INCLUDING ALL)";
-
-    private const string CountOfNotes = "SELECT count(*) FROM notes";
-
-    private static readonly CollectedAccount[] Accounts = [new(1, "alice"), new(2, "bob"), new(3, "carol")];
-
     private static readonly RepositoryNote[] Notes =
     [
         new(1, 1, "Asked for a larger plan.", 5_000_000_001),
@@ -154,7 +148,7 @@ public sealed class OpenConnectionTests(PostgresDatabases postgres)
 
         await connection.OpenAsync(token);
 
-        (await stream.ToListAsync(token)).ShouldBe(Accounts);
+        (await stream.ToListAsync(token)).ShouldBe(SeedRows.Accounts);
         connection.State.ShouldBe(ConnectionState.Open);
     }
 
@@ -182,7 +176,7 @@ public sealed class OpenConnectionTests(PostgresDatabases postgres)
         await using var connection = source.CreateConnection();
 
         var thrown = await Should.ThrowAsync<InvalidOperationException>(() =>
-            connection.InsertNoteCallerOpens(Items(count), cancellationToken: token)
+            connection.InsertNoteCallerOpens(BatchNotes.Notes(count), cancellationToken: token)
         );
 
         ShouldBeRefused(thrown, "InsertNoteCallerOpens", ConnectionState.Closed);
@@ -197,7 +191,9 @@ public sealed class OpenConnectionTests(PostgresDatabases postgres)
         using var source = EndToEndSources.App(postgres);
         using var connection = source.CreateConnection();
 
-        var thrown = Should.Throw<InvalidOperationException>(() => connection.InsertNoteCallerOpensSync(Items(count)));
+        var thrown = Should.Throw<InvalidOperationException>(() =>
+            connection.InsertNoteCallerOpensSync(BatchNotes.Notes(count))
+        );
 
         ShouldBeRefused(thrown, "InsertNoteCallerOpensSync", ConnectionState.Closed);
         connection.State.ShouldBe(ConnectionState.Closed);
@@ -211,7 +207,7 @@ public sealed class OpenConnectionTests(PostgresDatabases postgres)
         await using var connection = await source.OpenConnectionAsync(token);
         await CreateTemporaryNotesAsync(connection, token);
 
-        var rows = await connection.InsertNoteCallerOpens(Items(2), cancellationToken: token);
+        var rows = await connection.InsertNoteCallerOpens(BatchNotes.Notes(2), cancellationToken: token);
 
         rows.ShouldBe([new BatchNote(FirstId, 1, "Note 0."), new BatchNote(FirstId + 1, 2, "Note 1.")]);
         (await CountNotesAsync(connection, token)).ShouldBe(2);
@@ -228,7 +224,7 @@ public sealed class OpenConnectionTests(PostgresDatabases postgres)
         await using var connection = source.CreateConnection();
 
         var thrown = await Should.ThrowAsync<InvalidOperationException>(() =>
-            new BatchQueries(connection).InsertNoteInRepositoryCallerOpens(Items(count), token)
+            new BatchQueries(connection).InsertNoteInRepositoryCallerOpens(BatchNotes.Notes(count), token)
         );
 
         ShouldBeRefused(thrown, "InsertNoteInRepositoryCallerOpens", ConnectionState.Closed);
@@ -366,7 +362,7 @@ public sealed class OpenConnectionTests(PostgresDatabases postgres)
         using var connection = source.OpenConnection();
         CreateTemporaryNotes(connection);
 
-        var rows = connection.InsertNoteCallerOpensSync(Items(2));
+        var rows = connection.InsertNoteCallerOpensSync(BatchNotes.Notes(2));
 
         rows.ShouldBe([new BatchNote(FirstId, 1, "Note 0."), new BatchNote(FirstId + 1, 2, "Note 1.")]);
         CountNotes(connection).ShouldBe(2);
@@ -381,7 +377,7 @@ public sealed class OpenConnectionTests(PostgresDatabases postgres)
         await using var connection = await source.OpenConnectionAsync(token);
         await CreateTemporaryNotesAsync(connection, token);
 
-        var rows = await new BatchQueries(connection).InsertNoteInRepositoryCallerOpens(Items(2), token);
+        var rows = await new BatchQueries(connection).InsertNoteInRepositoryCallerOpens(BatchNotes.Notes(2), token);
 
         rows.ShouldBe([new BatchNote(FirstId, 1, "Note 0."), new BatchNote(FirstId + 1, 2, "Note 1.")]);
         (await CountNotesAsync(connection, token)).ShouldBe(2);
@@ -415,34 +411,4 @@ public sealed class OpenConnectionTests(PostgresDatabases postgres)
 
     private static void ShouldBeRefused(InvalidOperationException thrown, string query, ConnectionState state) =>
         thrown.Message.ShouldBe($"The connection given to the query '{query}' is not open; its state is {state}.");
-
-    private static NoteToAdd[] Items(int count) =>
-        [.. Enumerable.Range(0, count).Select(static i => new NoteToAdd(FirstId + i, "Note " + i + ".", (i % 3) + 1))];
-
-    // A temporary table notes of the connection, empty, which the query's notes names until the connection closes.
-    private static async Task CreateTemporaryNotesAsync(NpgsqlConnection connection, CancellationToken token)
-    {
-        await using var create = new NpgsqlCommand(CreateNotes, connection);
-        _ = await create.ExecuteNonQueryAsync(token);
-    }
-
-    private static void CreateTemporaryNotes(NpgsqlConnection connection)
-    {
-        using var create = new NpgsqlCommand(CreateNotes, connection);
-        _ = create.ExecuteNonQuery();
-    }
-
-    // The rows the method committed: the method begins its own transaction, and one that it disposed uncommitted would
-    // have rolled them back.
-    private static async Task<long> CountNotesAsync(NpgsqlConnection connection, CancellationToken token)
-    {
-        await using var count = new NpgsqlCommand(CountOfNotes, connection);
-        return (long)(await count.ExecuteScalarAsync(token))!;
-    }
-
-    private static long CountNotes(NpgsqlConnection connection)
-    {
-        using var count = new NpgsqlCommand(CountOfNotes, connection);
-        return (long)count.ExecuteScalar()!;
-    }
 }

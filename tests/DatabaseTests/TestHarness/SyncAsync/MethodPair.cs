@@ -19,6 +19,10 @@ internal sealed record MethodPair(
     MethodInfo Async
 )
 {
+    // Whether the scenario is a call of this pair: the same host, method and kind.
+    public bool Matches(Scenario scenario) =>
+        Host == scenario.Host && Method == scenario.Method && Kind == scenario.Kind;
+
     // Calls the method with arguments by parameter name: connection, parameters, each token, transaction,
     // commandTimeout, cancellationToken (CancellationToken.None); awaits a Task, reads Task<T>.Result.  Returns the
     // value, or rethrows the method's own exception (unwrapping TargetInvocationException).

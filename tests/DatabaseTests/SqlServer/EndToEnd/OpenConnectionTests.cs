@@ -8,6 +8,8 @@ using Microsoft.Data.SqlClient;
 using Shouldly;
 using SqlSource.Testing;
 using Xunit;
+using static SqlSource.DatabaseTests.SqlServer.EndToEnd.BatchNotes;
+using static SqlSource.DatabaseTests.TestHarness.EndToEnd.NoteBatches;
 
 namespace SqlSource.DatabaseTests.SqlServer.EndToEnd;
 
@@ -15,25 +17,11 @@ namespace SqlSource.DatabaseTests.SqlServer.EndToEnd;
 // not open, an argument, a borrowed connection or a factory's, runs on one that is, and leaves it as it found it.  A
 // connection string is the method's own to open.  A collection method refuses the connection of no items too, and a
 // stream refuses it when its loop starts.  A connection that closed completed its transaction, and the connection is
-// what the exception names.
+// what the exception names.  The count of notes after a collection method shows the rows it committed: the method
+// begins its own transaction, and one that it disposed uncommitted would have rolled them back.
 [Collection(UsesSqlServer.Name)]
 public sealed class OpenConnectionTests(SqlServerDatabases sqlServer)
 {
-    private const int FirstId = 101;
-
-    // The table the inserts are given by their token, a temporary one of the test's connection.
-    private const string TemporaryNotes = "#notes";
-
-    private const string CreateNotes =
-        "CREATE TABLE "
-        + TemporaryNotes
-        + " (id int PRIMARY KEY, account_id int NOT NULL, kind varchar(10) NOT NULL, "
-        + "body nvarchar(max) NOT NULL, written_at datetime2(3) NOT NULL)";
-
-    private const string CountOfNotes = "SELECT count(*) FROM " + TemporaryNotes;
-
-    private static readonly CollectedAccount[] Accounts = [new(1, "alice"), new(2, "bob"), new(3, "carol")];
-
     private static readonly RepositoryNote[] Notes =
     [
         new(1, 1, "Asked for a larger plan.", new TimeSpan(9, 30, 0)),
@@ -124,7 +112,7 @@ public sealed class OpenConnectionTests(SqlServerDatabases sqlServer)
 
         await connection.OpenAsync(token);
 
-        (await stream.ToListAsync(token)).ShouldBe(Accounts);
+        (await stream.ToListAsync(token)).ShouldBe(StreamingRows.Accounts);
         connection.State.ShouldBe(ConnectionState.Open);
     }
 
@@ -184,7 +172,7 @@ public sealed class OpenConnectionTests(SqlServerDatabases sqlServer)
         var rows = await connection.InsertNoteCallerOpens(Items(2), TemporaryNotes, cancellationToken: token);
 
         rows.ShouldBe([new BatchNote(FirstId, 1, "Note 0."), new BatchNote(FirstId + 1, 2, "Note 1.")]);
-        (await CountNotesAsync(connection, token)).ShouldBe(2);
+        (await CountNotesAsync(connection, null, token)).ShouldBe(2);
         connection.State.ShouldBe(ConnectionState.Open);
     }
 
@@ -323,7 +311,7 @@ public sealed class OpenConnectionTests(SqlServerDatabases sqlServer)
         var rows = connection.InsertNoteCallerOpensSync(Items(2), TemporaryNotes);
 
         rows.ShouldBe([new BatchNote(FirstId, 1, "Note 0."), new BatchNote(FirstId + 1, 2, "Note 1.")]);
-        CountNotes(connection).ShouldBe(2);
+        CountNotes(connection, null).ShouldBe(2);
         connection.State.ShouldBe(ConnectionState.Open);
     }
 
@@ -342,7 +330,7 @@ public sealed class OpenConnectionTests(SqlServerDatabases sqlServer)
         );
 
         rows.ShouldBe([new BatchNote(FirstId, 1, "Note 0."), new BatchNote(FirstId + 1, 2, "Note 1.")]);
-        (await CountNotesAsync(connection, token)).ShouldBe(2);
+        (await CountNotesAsync(connection, null, token)).ShouldBe(2);
         connection.State.ShouldBe(ConnectionState.Open);
     }
 
@@ -463,36 +451,6 @@ public sealed class OpenConnectionTests(SqlServerDatabases sqlServer)
 
     private static void ShouldBeRefused(InvalidOperationException thrown, string query, ConnectionState state) =>
         thrown.Message.ShouldBe($"The connection given to the query '{query}' is not open; its state is {state}.");
-
-    private static NoteToAdd[] Items(int count) =>
-        [.. Enumerable.Range(0, count).Select(static i => new NoteToAdd(FirstId + i, "Note " + i + ".", (i % 3) + 1))];
-
-    // Makes TemporaryNotes on the connection, as BatchQueryTests does.
-    private static async Task CreateTemporaryNotesAsync(SqlConnection connection, CancellationToken token)
-    {
-        await using var create = new SqlCommand(CreateNotes, connection);
-        _ = await create.ExecuteNonQueryAsync(token);
-    }
-
-    private static void CreateTemporaryNotes(SqlConnection connection)
-    {
-        using var create = new SqlCommand(CreateNotes, connection);
-        _ = create.ExecuteNonQuery();
-    }
-
-    // The rows the method committed: the method begins its own transaction, and one that it disposed uncommitted would
-    // have rolled them back.
-    private static async Task<long> CountNotesAsync(SqlConnection connection, CancellationToken token)
-    {
-        await using var count = new SqlCommand(CountOfNotes, connection);
-        return (int)await count.ExecuteScalarAsync(token);
-    }
-
-    private static long CountNotes(SqlConnection connection)
-    {
-        using var count = new SqlCommand(CountOfNotes, connection);
-        return (int)count.ExecuteScalar();
-    }
 
     // The session's level, as sys.dm_exec_sessions numbers it: 4 is serializable.
     private static async Task<int> SessionLevelAsync(SqlConnection connection, CancellationToken token)

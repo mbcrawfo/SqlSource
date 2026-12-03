@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Threading.Tasks;
 using Npgsql;
 using Shouldly;
@@ -35,11 +34,6 @@ public sealed class SetOperationTests(PostgresDatabases postgres)
     }
 
     // Whether the query returns a NULL in the column over the rows of the setup, which are rolled back.
-    [SuppressMessage(
-        "Security",
-        "CA2100:Review SQL queries for security vulnerabilities",
-        Justification = "The SQL is the test's own constants."
-    )]
     private async Task<bool> ReturnsNullAsync(string setup, string sql, int column)
     {
         var token = TestContext.Current.CancellationToken;

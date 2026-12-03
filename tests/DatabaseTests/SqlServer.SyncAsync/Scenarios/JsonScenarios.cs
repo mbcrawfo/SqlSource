@@ -5,7 +5,7 @@ using SqlSource.DatabaseTests.SqlServer.EndToEnd.Json.Types;
 using SqlSource.DatabaseTests.SqlServer.SyncAsync.Json;
 using SqlSource.DatabaseTests.TestHarness.EndToEnd;
 using SqlSource.DatabaseTests.TestHarness.SyncAsync;
-using static SqlSource.DatabaseTests.SqlServer.SyncAsync.Scenarios.Calls;
+using static SqlSource.DatabaseTests.TestHarness.SyncAsync.ScenarioCalls;
 
 namespace SqlSource.DatabaseTests.SqlServer.SyncAsync.Scenarios;
 
@@ -100,8 +100,8 @@ internal static class JsonScenarios
         get
         {
             var host = typeof(JsonQueriesExtensions);
-            var closed = ValuesWritten with { Connection = ConnectionStart.Closed };
-            var inTransaction = ValuesWritten with { Transaction = CallerTransaction.Begun };
+            var closed = ValuesWritten.WhenClosed;
+            var inTransaction = ValuesWritten.WhenInTransaction;
             var withRow = ValuesWritten with { Prepare = InsertRow };
             var withNulls = ValuesWritten with { Prepare = InsertJsonNulls };
             var withColumns = ColumnsWritten with { Prepare = InsertColumns };
@@ -115,10 +115,7 @@ internal static class JsonScenarios
                     "InsertJsonValues",
                     ScenarioTag.DatabaseError,
                     "a duplicate id, closed",
-                    withRow with
-                    {
-                        Connection = ConnectionStart.Closed,
-                    },
+                    withRow.WhenClosed,
                     EveryValue
                 ),
                 Of(host, "GetJsonValues", ScenarioTag.Ordinary, "a row, open", withRow, new GetJsonValuesArgs(RowId)),
@@ -127,10 +124,7 @@ internal static class JsonScenarios
                     "GetJsonValues",
                     ScenarioTag.Ordinary,
                     "a row, closed",
-                    withRow with
-                    {
-                        Connection = ConnectionStart.Closed,
-                    },
+                    withRow.WhenClosed,
                     new GetJsonValuesArgs(RowId)
                 ),
                 Of(
@@ -138,10 +132,7 @@ internal static class JsonScenarios
                     "GetJsonValues",
                     ScenarioTag.Other,
                     "JSON nulls, in a transaction",
-                    withNulls with
-                    {
-                        Transaction = CallerTransaction.Begun,
-                    },
+                    withNulls.WhenInTransaction,
                     new GetJsonValuesArgs(RowId)
                 ),
                 Of(host, "GetJsonValues", ScenarioTag.NoRow, "no row, closed", Closed, new GetJsonValuesArgs(RowId)),
@@ -158,10 +149,7 @@ internal static class JsonScenarios
                     "GetRequiredJson",
                     ScenarioTag.Ordinary,
                     "a row, closed",
-                    withRow with
-                    {
-                        Connection = ConnectionStart.Closed,
-                    },
+                    withRow.WhenClosed,
                     new GetRequiredJsonArgs(RowId)
                 ),
                 // A JSON null is no SQL NULL: the read throws InvalidCastException for a column that cannot be null.
@@ -170,9 +158,8 @@ internal static class JsonScenarios
                     "GetRequiredJson",
                     ScenarioTag.Other,
                     "a JSON null in settings_meta, closed",
-                    ValuesWritten with
+                    ValuesWritten.WhenClosed with
                     {
-                        Connection = ConnectionStart.Closed,
                         Prepare = InsertNullSettings,
                     },
                     new GetRequiredJsonArgs(RowId)
@@ -182,10 +169,7 @@ internal static class JsonScenarios
                     "GetRequiredJson",
                     ScenarioTag.Other,
                     "JSON nulls, in a transaction",
-                    withNulls with
-                    {
-                        Transaction = CallerTransaction.Begun,
-                    },
+                    withNulls.WhenInTransaction,
                     new GetRequiredJsonArgs(RowId)
                 ),
                 Of(host, "GetRequiredJson", ScenarioTag.NoRow, "no row, open", Open, new GetRequiredJsonArgs(RowId)),
@@ -196,10 +180,7 @@ internal static class JsonScenarios
                     "GetPlainMeta",
                     ScenarioTag.Other,
                     "a row, in a transaction",
-                    withRow with
-                    {
-                        Transaction = CallerTransaction.Begun,
-                    },
+                    withRow.WhenInTransaction,
                     new GetPlainMetaArgs(RowId)
                 ),
                 Of(
@@ -207,10 +188,7 @@ internal static class JsonScenarios
                     "GetPlainMeta",
                     ScenarioTag.Ordinary,
                     "a NULL, closed",
-                    withNulls with
-                    {
-                        Connection = ConnectionStart.Closed,
-                    },
+                    withNulls.WhenClosed,
                     new GetPlainMetaArgs(RowId)
                 ),
                 Of(host, "GetPlainMeta", ScenarioTag.NoRow, "no row, closed", Closed, new GetPlainMetaArgs(RowId)),
@@ -220,10 +198,7 @@ internal static class JsonScenarios
                     "InsertJsonColumns",
                     ScenarioTag.Ordinary,
                     "values, closed",
-                    ColumnsWritten with
-                    {
-                        Connection = ConnectionStart.Closed,
-                    },
+                    ColumnsWritten.WhenClosed,
                     ColumnValues
                 ),
                 Of(
@@ -231,10 +206,7 @@ internal static class JsonScenarios
                     "InsertJsonColumns",
                     ScenarioTag.Ordinary,
                     "nulls, in a transaction",
-                    ColumnsWritten with
-                    {
-                        Transaction = CallerTransaction.Begun,
-                    },
+                    ColumnsWritten.WhenInTransaction,
                     new InsertJsonColumnsArgs(RowId, null, null)
                 ),
                 // json refuses every scalar at its top, a JSON null among them.
@@ -243,10 +215,7 @@ internal static class JsonScenarios
                     "InsertJsonColumns",
                     ScenarioTag.DatabaseError,
                     "an element of the kind Null, closed",
-                    ColumnsWritten with
-                    {
-                        Connection = ConnectionStart.Closed,
-                    },
+                    ColumnsWritten.WhenClosed,
                     new InsertJsonColumnsArgs(RowId, JsonElements.ElementOf("null"), null)
                 ),
                 Of(
@@ -254,10 +223,7 @@ internal static class JsonScenarios
                     "InsertJsonColumns",
                     ScenarioTag.DatabaseError,
                     "an element of the kind Null, in a transaction",
-                    ColumnsWritten with
-                    {
-                        Transaction = CallerTransaction.Begun,
-                    },
+                    ColumnsWritten.WhenInTransaction,
                     new InsertJsonColumnsArgs(RowId, JsonElements.ElementOf("null"), null)
                 ),
                 Of(
@@ -265,10 +231,7 @@ internal static class JsonScenarios
                     "InsertJsonColumns",
                     ScenarioTag.DatabaseError,
                     "a duplicate id, closed",
-                    withColumns with
-                    {
-                        Connection = ConnectionStart.Closed,
-                    },
+                    withColumns.WhenClosed,
                     ColumnValues
                 ),
                 Of(
@@ -284,10 +247,7 @@ internal static class JsonScenarios
                     "GetJsonColumns",
                     ScenarioTag.Ordinary,
                     "a row of nulls, closed",
-                    withColumns with
-                    {
-                        Connection = ConnectionStart.Closed,
-                    },
+                    withColumns.WhenClosed,
                     new GetJsonColumnsArgs(RowId + 1)
                 ),
                 Of(
@@ -295,10 +255,7 @@ internal static class JsonScenarios
                     "GetJsonColumns",
                     ScenarioTag.Ordinary,
                     "a row, in a transaction",
-                    withColumns with
-                    {
-                        Transaction = CallerTransaction.Begun,
-                    },
+                    withColumns.WhenInTransaction,
                     new GetJsonColumnsArgs(RowId)
                 ),
                 Of(host, "GetJsonColumns", ScenarioTag.NoRow, "no row, closed", Closed, new GetJsonColumnsArgs(RowId)),

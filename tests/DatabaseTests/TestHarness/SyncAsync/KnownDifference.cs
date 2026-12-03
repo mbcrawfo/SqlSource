@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using Xunit;
 
 namespace SqlSource.DatabaseTests.TestHarness.SyncAsync;
 
@@ -22,7 +23,26 @@ internal enum Agreement
 
 // How the two runs of a pair compare: the known differences that were needed to make them equal, and the fields that
 // still differ.
-internal sealed record PairVerdict(Agreement Agreement, IReadOnlyList<KnownDifference> Applied, string Report);
+internal sealed record PairVerdict(Agreement Agreement, IReadOnlyList<KnownDifference> Applied, string Report)
+{
+    // Returns when the two outcomes are the same, skips the test with the name and reason of each known difference that
+    // made them the same, and fails it with the scenario's name and the fields that still differ.
+    public void AssertAgreement(string scenario)
+    {
+        switch (Agreement)
+        {
+            case Agreement.Known:
+                Assert.Skip(string.Join("\n", Applied.Select(static known => $"{known.Name}: {known.Reason}")));
+                break;
+            case Agreement.Different:
+                Assert.Fail($"{scenario}\n{Report}");
+                break;
+            case Agreement.Same:
+            default:
+                break;
+        }
+    }
+}
 
 internal static class Verdicts
 {

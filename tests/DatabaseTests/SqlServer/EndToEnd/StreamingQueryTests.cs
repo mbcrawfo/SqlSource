@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Microsoft.Data.SqlClient;
 using Shouldly;
 using SqlSource.DatabaseTests.SqlServer.EndToEnd.Types;
+using SqlSource.DatabaseTests.TestHarness.EndToEnd;
 using Xunit;
 
 namespace SqlSource.DatabaseTests.SqlServer.EndToEnd;
@@ -305,7 +306,10 @@ public sealed class StreamingQueryTests(SqlServerDatabases sqlServer)
         var rows = 0;
 
         await foreach (
-            var row in connection.StreamNumbers(new StreamNumbersArgs(StreamingRows.ManyRows), cancellationToken: token)
+            var row in connection.StreamNumbers(
+                new StreamNumbersArgs(StreamingBreaks.ManyRows),
+                cancellationToken: token
+            )
         )
         {
             if (++rows == 10)
@@ -347,7 +351,7 @@ public sealed class StreamingQueryTests(SqlServerDatabases sqlServer)
         var rows = 0;
         await foreach (
             var row in connection.StreamNumbers(
-                new StreamNumbersArgs(StreamingRows.ManyRows),
+                new StreamNumbersArgs(StreamingBreaks.ManyRows),
                 transaction: transaction,
                 cancellationToken: token
             )
@@ -523,7 +527,7 @@ public sealed class StreamingQueryTests(SqlServerDatabases sqlServer)
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         await using var connection = EndToEndSources.App(sqlServer);
         var stream = connection.StreamNumbers(
-            new StreamNumbersArgs(StreamingRows.ManyRows),
+            new StreamNumbersArgs(StreamingBreaks.ManyRows),
             cancellationToken: cancellation.Token
         );
 
@@ -545,7 +549,7 @@ public sealed class StreamingQueryTests(SqlServerDatabases sqlServer)
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         await using var connection = EndToEndSources.App(sqlServer);
         var stream = connection.StreamNumbers(
-            new StreamNumbersArgs(StreamingRows.ManyRows),
+            new StreamNumbersArgs(StreamingBreaks.ManyRows),
             cancellationToken: TestContext.Current.CancellationToken
         );
 

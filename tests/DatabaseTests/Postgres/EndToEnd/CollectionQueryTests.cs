@@ -13,9 +13,6 @@ namespace SqlSource.DatabaseTests.Postgres.EndToEnd;
 [Collection(UsesPostgres.Name)]
 public sealed class CollectionQueryTests(PostgresDatabases postgres)
 {
-    // The seed's three accounts.
-    private static readonly CollectedAccount[] Accounts = [new(1, "alice"), new(2, "bob"), new(3, "carol")];
-
     [Fact]
     public async Task ListAsImmutableList_EveryAccount_ReturnsAnImmutableList()
     {
@@ -25,7 +22,7 @@ public sealed class CollectionQueryTests(PostgresDatabases postgres)
 
         var accounts = await connection.ListAsImmutableList(cancellationToken: token);
 
-        accounts.ShouldBe(Accounts);
+        accounts.ShouldBe(SeedRows.Accounts);
     }
 
     [Fact]
@@ -37,6 +34,6 @@ public sealed class CollectionQueryTests(PostgresDatabases postgres)
 
         var accounts = await connection.ListAsIImmutableList(cancellationToken: token);
 
-        accounts.ShouldBeOfType<ImmutableList<CollectedAccount>>().ShouldBe(Accounts);
+        accounts.ShouldBeOfType<ImmutableList<CollectedAccount>>().ShouldBe(SeedRows.Accounts);
     }
 }
