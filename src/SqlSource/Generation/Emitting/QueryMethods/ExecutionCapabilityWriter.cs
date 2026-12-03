@@ -23,6 +23,9 @@ internal static class ExecutionCapabilityWriter
     // HeaderWriter names UnexpectedRowCountException.
     private const string RolledBackCref = "T:SqlSource.TransactionRolledBackException";
 
+    // The exception that holds an item's error, named the same way.
+    private const string ItemExceptionCref = "T:SqlSource.CollectionItemException";
+
     private const string InvalidOperationType = "global::System.InvalidOperationException";
 
     // The query of the session's isolation level, as SQL Server numbers it.
@@ -63,8 +66,14 @@ internal static class ExecutionCapabilityWriter
                 builder,
                 indent,
                 RolledBackCref,
-                "The query threw an exception of its own, or the database raised an error, its inner exception, and an "
-                    + "error that the rest of the query raised then rolled back the transaction."
+                context.Method.Batch is null
+                    ? "The query threw an exception of its own, or the database raised an error, its inner exception, "
+                        + "and an error that the rest of the query raised then rolled back the transaction."
+                    : "The query threw an exception of its own, or the database raised an error, its inner exception, "
+                        + "which for an item's error is the <see cref=\""
+                        + ItemExceptionCref
+                        + "\" /> that holds it, and an error that the rest of the query raised then rolled back the "
+                        + "transaction."
             );
         }
         else if (capabilities.Has(ExecutionCapabilities.ChecksRollbackAtRead))
