@@ -6,6 +6,7 @@ using Shouldly;
 using SqlSource.Parsing;
 using SqlSource.Parsing.Markers;
 using SqlSource.Settings;
+using SqlSource.Testing;
 using SqlSource.Tool.Bundles;
 using SqlSource.Tool.Bundles.Renaming;
 using SqlSource.Tool.Describing;

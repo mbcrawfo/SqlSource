@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using SqlSource.Repository;
 using SqlSource.Snapshot;
+using SqlSource.Testing;
 using SqlSource.Tool.Describing.Capture;
 using SqlSource.Tool.Describing.Describers;
 using SqlSource.Tool.Planning;

@@ -8,6 +8,7 @@ using DotNet.Testcontainers.Containers;
 using Shouldly;
 using SqlSource.DatabaseTests.TestHarness;
 using SqlSource.Repository;
+using SqlSource.Testing;
 using Xunit;
 
 namespace SqlSource.Tests.TestHarness;
@@ -24,15 +25,12 @@ public sealed class SqlServerStartTests : IDisposable
 
     private readonly List<string> _reports = [];
 
-    private readonly string _crashes = Path.Combine(Path.GetTempPath(), $"sqlserver-start-tests-{Guid.NewGuid():N}");
+    // The crash folder is under it and is not created: the code under test creates it.
+    private readonly TempFolder _folder = new();
 
-    public void Dispose()
-    {
-        if (Directory.Exists(_crashes))
-        {
-            Directory.Delete(_crashes, recursive: true);
-        }
-    }
+    private string Crashes => _folder.PathOf("crashes");
+
+    public void Dispose() => _folder.Dispose();
 
     [Fact]
     public async Task StartAsync_FirstStarts_ReturnsItAndReportsNothing()
@@ -71,7 +69,7 @@ public sealed class SqlServerStartTests : IDisposable
         report.ShouldStartWith(
             $"The SQL Server container of {ImageName} stopped at its start with sqlservr's fatal error, so the tests "
                 + "start a new one, once (TD-0072).  Crash Id: 1234-abcd.  Its console log and the archive of "
-                + $"/var/opt/mssql/log, with the dump, are saved in {Path.Combine(_crashes, "1234-abcd")}."
+                + $"/var/opt/mssql/log, with the dump, are saved in {Path.Combine(Crashes, "1234-abcd")}."
         );
     }
 
@@ -86,7 +84,7 @@ public sealed class SqlServerStartTests : IDisposable
 
         first.ArchivedFolders.ShouldBe(["/var/opt/mssql/log"]);
         first.DisposalsWhenArchived.ShouldBe(0);
-        var folder = Path.Combine(_crashes, "1234-abcd");
+        var folder = Path.Combine(Crashes, "1234-abcd");
         var token = TestContext.Current.CancellationToken;
         (await File.ReadAllTextAsync(Path.Combine(folder, SqlServerStart.ConsoleFile), token)).ShouldBe(
             $"stdout:\nout\n\nstderr:\n{CrashLog}"
@@ -106,8 +104,8 @@ public sealed class SqlServerStartTests : IDisposable
 
         _ = await StartAsync(builds);
 
-        Directory.GetDirectories(_crashes).ShouldBe([Path.Combine(_crashes, first.Id)]);
-        File.Exists(Path.Combine(_crashes, first.Id, SqlServerStart.ArchiveFile)).ShouldBeTrue();
+        Directory.GetDirectories(Crashes).ShouldBe([Path.Combine(Crashes, first.Id)]);
+        File.Exists(Path.Combine(Crashes, first.Id, SqlServerStart.ArchiveFile)).ShouldBeTrue();
         _reports.ShouldHaveSingleItem().ShouldContain("Crash Id: none in its log.");
     }
 
@@ -123,7 +121,7 @@ public sealed class SqlServerStartTests : IDisposable
 
         started.ShouldBeSameAs(second);
         first.Disposals.ShouldBe(1);
-        var folder = Path.Combine(_crashes, "1234-abcd");
+        var folder = Path.Combine(Crashes, "1234-abcd");
         Directory.GetFiles(folder).ShouldBe([Path.Combine(folder, SqlServerStart.ConsoleFile)]);
         var report = _reports.ShouldHaveSingleItem();
         report.ShouldContain(
@@ -137,8 +135,8 @@ public sealed class SqlServerStartTests : IDisposable
     public async Task StartAsync_ConsoleCannotBeSaved_ReportsItAndStartsAnother()
     {
         var token = TestContext.Current.CancellationToken;
-        _ = Directory.CreateDirectory(_crashes);
-        var notAFolder = Path.Combine(_crashes, "file");
+        _ = Directory.CreateDirectory(Crashes);
+        var notAFolder = Path.Combine(Crashes, "file");
         await File.WriteAllTextAsync(notAFolder, "", token);
         var first = Crashed((CrashLog, ""));
         var second = new FakeStartingContainer { Image = ImageName };
@@ -201,9 +199,9 @@ public sealed class SqlServerStartTests : IDisposable
                     + "error too, so the tests that need it fail (TD-0072).  Crash Id: 5678-ef90."
             );
         Directory
-            .GetDirectories(_crashes)
+            .GetDirectories(Crashes)
             .Order(StringComparer.Ordinal)
-            .ShouldBe([Path.Combine(_crashes, "1234-abcd"), Path.Combine(_crashes, "5678-ef90")]);
+            .ShouldBe([Path.Combine(Crashes, "1234-abcd"), Path.Combine(Crashes, "5678-ef90")]);
     }
 
     [Fact]
@@ -270,7 +268,7 @@ public sealed class SqlServerStartTests : IDisposable
         var builds = new Builds(first);
 
         _ = await Should.ThrowAsync<OperationCanceledException>(() =>
-            SqlServerStart.StartAsync(builds.Next, Report, _crashes, cancelled.Token)
+            SqlServerStart.StartAsync(builds.Next, Report, Crashes, cancelled.Token)
         );
 
         builds.Count.ShouldBe(1);
@@ -346,7 +344,7 @@ public sealed class SqlServerStartTests : IDisposable
         await Should.NotThrowAsync(() => SqlServerStart.ReportAsync("one", summaryPath: null));
 
     private Task<FakeStartingContainer> StartAsync(Builds builds) =>
-        SqlServerStart.StartAsync(builds.Next, Report, _crashes, TestContext.Current.CancellationToken);
+        SqlServerStart.StartAsync(builds.Next, Report, Crashes, TestContext.Current.CancellationToken);
 
     private static int Occurrences(string text, string part) => text.Split(part).Length - 1;
 

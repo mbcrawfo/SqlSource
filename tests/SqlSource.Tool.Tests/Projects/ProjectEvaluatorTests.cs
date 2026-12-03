@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Shouldly;
+using SqlSource.Testing;
 using SqlSource.Tool.Projects;
 using SqlSource.Tool.Reporting;
 using SqlSource.Tool.Testing;

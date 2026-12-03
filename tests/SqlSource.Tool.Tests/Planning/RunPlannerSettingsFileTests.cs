@@ -6,6 +6,7 @@ using Shouldly;
 using SqlSource.Diagnostics;
 using SqlSource.Generation.Chains;
 using SqlSource.Parsing;
+using SqlSource.Testing;
 using SqlSource.Tool.Planning;
 using SqlSource.Tool.Testing;
 using Xunit;

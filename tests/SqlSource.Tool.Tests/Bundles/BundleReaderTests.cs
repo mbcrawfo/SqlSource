@@ -4,9 +4,9 @@ using System.IO.Compression;
 using System.Linq;
 using System.Text;
 using Shouldly;
+using SqlSource.Testing;
 using SqlSource.Tool.Bundles;
 using SqlSource.Tool.Reporting;
-using SqlSource.Tool.Testing;
 using SqlSource.Tool.Testing.Fixtures;
 using Xunit;
 

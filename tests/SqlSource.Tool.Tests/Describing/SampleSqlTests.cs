@@ -1,6 +1,7 @@
 using System;
 using Shouldly;
 using SqlSource.Parsing;
+using SqlSource.Testing;
 using SqlSource.Tool.Describing;
 using SqlSource.Tool.Testing;
 using Xunit;

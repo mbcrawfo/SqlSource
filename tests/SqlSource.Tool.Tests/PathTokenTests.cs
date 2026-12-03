@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using Shouldly;
+using SqlSource.Testing;
 using Xunit;
 
 namespace SqlSource.Tool.Tests;
@@ -8,15 +9,15 @@ namespace SqlSource.Tool.Tests;
 // What reads as a path is repeated, and a password typed where a path goes is not.
 public sealed class PathTokenTests : IDisposable
 {
-    private readonly string _folder = Directory.CreateTempSubdirectory("sqlsource-path-token-").FullName;
+    private readonly TempFolder _temp = new();
 
     public PathTokenTests()
     {
-        _ = Directory.CreateDirectory(Path.Combine(_folder, "src"));
-        File.WriteAllText(Path.Combine(_folder, "Notes"), "");
+        _ = _temp.CreateFolder("src");
+        _ = _temp.WriteFile("Notes");
     }
 
-    public void Dispose() => Directory.Delete(_folder, recursive: true);
+    public void Dispose() => _temp.Dispose();
 
     [Theory]
     [InlineData("")]
@@ -35,7 +36,7 @@ public sealed class PathTokenTests : IDisposable
     [InlineData("./Typo/App")]
     [InlineData("../Typo/App")]
     public void MayBePrinted_TokenThatReadsAsAPath_IsTrue(string token) =>
-        PathToken.MayBePrinted(token, _folder).ShouldBeTrue();
+        PathToken.MayBePrinted(token, _temp.Path).ShouldBeTrue();
 
     [Theory]
     [InlineData("S3cret")]
@@ -48,7 +49,7 @@ public sealed class PathTokenTests : IDisposable
     [InlineData("a;b/c")]
     [InlineData("src/a=b")]
     public void MayBePrinted_TokenThatDoesNotReadAsAPath_IsFalse(string token) =>
-        PathToken.MayBePrinted(token, _folder).ShouldBeFalse();
+        PathToken.MayBePrinted(token, _temp.Path).ShouldBeFalse();
 
     // A log or a bundle that an earlier run wrote under a password does not make that password a path.
     [Theory]
@@ -57,9 +58,9 @@ public sealed class PathTokenTests : IDisposable
     [InlineData("src/Typo/App", true)]
     [InlineData("run.log", true)]
     public void MayBePrinted_TokenOfAFileTheToolWrites_CountsNoFileThatExists(string token, bool expected) =>
-        PathToken.MayBePrinted(token, _folder, isWritten: true).ShouldBe(expected);
+        PathToken.MayBePrinted(token, _temp.Path, isWritten: true).ShouldBe(expected);
 
     [Fact]
     public void MayBePrinted_FullPathInAFolderThatExists_IsTrue() =>
-        PathToken.MayBePrinted(Path.Combine(_folder, "src", "Typo", "App"), _folder).ShouldBeTrue();
+        PathToken.MayBePrinted(Path.Combine(_temp.Path, "src", "Typo", "App"), _temp.Path).ShouldBeTrue();
 }

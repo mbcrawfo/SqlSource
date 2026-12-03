@@ -1,7 +1,7 @@
-using System;
 using System.IO;
 using System.Linq;
 using Shouldly;
+using SqlSource.Testing;
 using Xunit;
 
 namespace SqlSource.Repository.Tests.Documentation;
@@ -300,38 +300,30 @@ public sealed class UserDocsReadingTests
     [Fact]
     public void PagesUnder_AFolder_ListsEveryPageButTheOnesOfAnAgent()
     {
-        var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
-        try
-        {
-            foreach (
-                var file in new[]
-                {
-                    "site/a/b/c.md",
-                    "site/reference/databases/index.md",
-                    "site/top.md",
-                    "site/index.md",
-                    "site/AGENTS.md",
-                    "site/sub/AGENTS.md",
-                    "site/CLAUDE.local.md",
-                    "site/sub/CLAUDE.md",
-                    "site/sub/image.png",
-                    "docs/outside.md",
-                }
-            )
-            {
-                var path = Path.Combine(root, file);
-                _ = Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-                File.WriteAllText(path, "");
-            }
+        using var folder = new TempFolder();
 
-            UserDocs
-                .PagesUnder(Path.Combine(root, "site"))
-                .ShouldBe(["site/a/b/c.md", "site/index.md", "site/reference/databases/index.md", "site/top.md"]);
-        }
-        finally
+        foreach (
+            var file in new[]
+            {
+                "site/a/b/c.md",
+                "site/reference/databases/index.md",
+                "site/top.md",
+                "site/index.md",
+                "site/AGENTS.md",
+                "site/sub/AGENTS.md",
+                "site/CLAUDE.local.md",
+                "site/sub/CLAUDE.md",
+                "site/sub/image.png",
+                "docs/outside.md",
+            }
+        )
         {
-            Directory.Delete(root, true);
+            _ = folder.WriteFile(file);
         }
+
+        UserDocs
+            .PagesUnder(Path.Combine(folder.Path, "site"))
+            .ShouldBe(["site/a/b/c.md", "site/index.md", "site/reference/databases/index.md", "site/top.md"]);
     }
 
     // Fails when Exists accepts a path of another case, a path through a file, or rejects the exact one.  On a disk
@@ -352,19 +344,13 @@ public sealed class UserDocsReadingTests
     [InlineData("site/missing.md", false)]
     public void Exists_Path_NeedsItsExactCase(string path, bool exists)
     {
-        var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
-        try
-        {
-            _ = Directory.CreateDirectory(Path.Combine(root, "site", "sub"));
-            File.WriteAllText(Path.Combine(root, "site", "Tool.md"), "");
-            File.WriteAllText(Path.Combine(root, "site", "sub", "Page.md"), "");
+        using var folder = new TempFolder();
 
-            UserDocs.Exists(root, path).ShouldBe(exists);
-        }
-        finally
-        {
-            Directory.Delete(root, true);
-        }
+        _ = folder.CreateFolder("site/sub");
+        _ = folder.WriteFile("site/Tool.md");
+        _ = folder.WriteFile("site/sub/Page.md");
+
+        UserDocs.Exists(folder.Path, path).ShouldBe(exists);
     }
 
     // Fails when the real repository's Exists is a plain File.Exists: `site/Index.md` is no file, `site/index.md` is.

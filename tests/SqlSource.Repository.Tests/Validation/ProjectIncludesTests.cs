@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Xml.Linq;
 using Shouldly;
+using SqlSource.Testing;
 using Xunit;
 
 namespace SqlSource.Repository.Tests.Validation;
@@ -10,9 +11,9 @@ namespace SqlSource.Repository.Tests.Validation;
 // ProjectIncludes on small projects made for each case, in a repository of the test's own.
 public sealed class ProjectIncludesTests : IDisposable
 {
-    private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("project-includes-");
+    private readonly TempFolder _root = new();
 
-    public void Dispose() => _root.Delete(recursive: true);
+    public void Dispose() => _root.Dispose();
 
     [Fact]
     public void FromOutside_RemoveAndUpdateElements_AreIgnored() =>
@@ -48,7 +49,7 @@ public sealed class ProjectIncludesTests : IDisposable
     [Fact]
     public void Expand_FileWithoutStar_IsTheFileFromTheRoot() =>
         ProjectIncludes
-            .Expand(_root.FullName, Path.Combine(_root.FullName, "tests", "App"), "../Other/File.cs")
+            .Expand(_root.Path, Path.Combine(_root.Path, "tests", "App"), "../Other/File.cs")
             .ShouldBe(["tests/Other/File.cs"]);
 
     [Fact]
@@ -60,7 +61,7 @@ public sealed class ProjectIncludesTests : IDisposable
         Write("tests/Other/Elsewhere/D.sql");
 
         ProjectIncludes
-            .Expand(_root.FullName, Path.Combine(_root.FullName, "tests", "App"), "../Other/Fixtures/**/*.sql")
+            .Expand(_root.Path, Path.Combine(_root.Path, "tests", "App"), "../Other/Fixtures/**/*.sql")
             .ShouldBe(["tests/Other/Fixtures/A.sql", "tests/Other/Fixtures/Deep/B.sql"]);
     }
 
@@ -73,7 +74,7 @@ public sealed class ProjectIncludesTests : IDisposable
         WriteProject(Item("ProjectReference", "../Other/Other.csproj"));
 
         ProjectIncludes
-            .Refused(scopes, _root.FullName)
+            .Refused(scopes, _root.Path)
             .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/Other.csproj is None"]);
     }
 
@@ -84,7 +85,7 @@ public sealed class ProjectIncludesTests : IDisposable
         WriteProject(Item("None", "Local.cs;../Other/File.cs"));
 
         ProjectIncludes
-            .Refused(scopes, _root.FullName)
+            .Refused(scopes, _root.Path)
             .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/File.cs is None"]);
     }
 
@@ -95,7 +96,7 @@ public sealed class ProjectIncludesTests : IDisposable
         WriteProject(Import("../Other/Shared.props"));
 
         ProjectIncludes
-            .Refused(scopes, _root.FullName)
+            .Refused(scopes, _root.Path)
             .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/Shared.props is None"]);
     }
 
@@ -108,7 +109,7 @@ public sealed class ProjectIncludesTests : IDisposable
         WriteProject(Import("../Shared.props"));
 
         ProjectIncludes
-            .Refused(scopes, _root.FullName)
+            .Refused(scopes, _root.Path)
             .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/File.cs is None"]);
     }
 
@@ -122,7 +123,7 @@ public sealed class ProjectIncludesTests : IDisposable
         WriteProject(Import("../Shared/Deep/Shared.props"));
 
         ProjectIncludes
-            .Refused(scopes, _root.FullName)
+            .Refused(scopes, _root.Path)
             .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/File.cs is None"]);
     }
 
@@ -136,7 +137,7 @@ public sealed class ProjectIncludesTests : IDisposable
         WriteProject(Import("../Shared/First.props"));
 
         ProjectIncludes
-            .Refused(scopes, _root.FullName)
+            .Refused(scopes, _root.Path)
             .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/File.cs is None"]);
     }
 
@@ -149,7 +150,7 @@ public sealed class ProjectIncludesTests : IDisposable
         WriteProject(Import("../Shared/First.props"));
 
         ProjectIncludes
-            .Refused(scopes, _root.FullName)
+            .Refused(scopes, _root.Path)
             .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/File.cs is None"]);
     }
 
@@ -161,7 +162,7 @@ public sealed class ProjectIncludesTests : IDisposable
         WriteProject(Import("../Other/Missing.props"));
 
         ProjectIncludes
-            .Refused(scopes, _root.FullName)
+            .Refused(scopes, _root.Path)
             .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/Missing.props is None"]);
     }
 
@@ -174,7 +175,7 @@ public sealed class ProjectIncludesTests : IDisposable
         WriteProject("src/Shared.props", Item("None", "../../docs/Readme.md"));
         WriteProject(Import("../../src/Shared.props"));
 
-        ProjectIncludes.Refused(scopes, _root.FullName).ShouldBeEmpty();
+        ProjectIncludes.Refused(scopes, _root.Path).ShouldBeEmpty();
     }
 
     [Fact]
@@ -184,7 +185,7 @@ public sealed class ProjectIncludesTests : IDisposable
         WriteProject(Item("Compile", "$(Other)/File.cs"));
 
         ProjectIncludes
-            .Refused(scopes, _root.FullName)
+            .Refused(scopes, _root.Path)
             .ShouldBe([TestScopes.AssemblyPrefix + "App: $(Other)/File.cs holds a property the check cannot resolve"]);
     }
 
@@ -197,7 +198,7 @@ public sealed class ProjectIncludesTests : IDisposable
         WriteProject(Item("Compile", "Local.cs"));
 
         ProjectIncludes
-            .Refused(scopes, _root.FullName)
+            .Refused(scopes, _root.Path)
             .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/File.cs is None"]);
     }
 
@@ -210,7 +211,7 @@ public sealed class ProjectIncludesTests : IDisposable
         WriteProject(Item("Compile", "Local.cs"));
 
         ProjectIncludes
-            .Refused(scopes, _root.FullName)
+            .Refused(scopes, _root.Path)
             .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/Shared.targets is None"]);
     }
 
@@ -223,7 +224,7 @@ public sealed class ProjectIncludesTests : IDisposable
         WriteProject(Item("Compile", "Local.cs"));
 
         ProjectIncludes
-            .Refused(scopes, _root.FullName)
+            .Refused(scopes, _root.Path)
             .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/Shared.props is None"]);
     }
 
@@ -236,7 +237,7 @@ public sealed class ProjectIncludesTests : IDisposable
         WriteProject(Item("Compile", "Local.cs"));
 
         ProjectIncludes
-            .Refused(scopes, _root.FullName)
+            .Refused(scopes, _root.Path)
             .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/File.cs is None"]);
     }
 
@@ -249,7 +250,7 @@ public sealed class ProjectIncludesTests : IDisposable
         WriteProject(Item("ProjectReference", "../Libs/Library/Library.csproj"));
 
         ProjectIncludes
-            .Refused(scopes, _root.FullName)
+            .Refused(scopes, _root.Path)
             .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/File.cs is None"]);
     }
 
@@ -263,7 +264,7 @@ public sealed class ProjectIncludesTests : IDisposable
         WriteProject(Item("ProjectReference", "../Libs/Library/Library.csproj"));
 
         ProjectIncludes
-            .Refused(scopes, _root.FullName)
+            .Refused(scopes, _root.Path)
             .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/File.cs is None"]);
     }
 
@@ -280,7 +281,7 @@ public sealed class ProjectIncludesTests : IDisposable
         WriteProject(Item("ProjectReference", "../Library/Library.csproj"));
 
         ProjectIncludes
-            .Refused(scopes, _root.FullName)
+            .Refused(scopes, _root.Path)
             .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/File.cs is None"]);
     }
 
@@ -293,7 +294,7 @@ public sealed class ProjectIncludesTests : IDisposable
         WriteProject(Item("ProjectReference", "../Library/Library.csproj"));
 
         ProjectIncludes
-            .Refused(scopes, _root.FullName)
+            .Refused(scopes, _root.Path)
             .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/File.cs is None"]);
     }
 
@@ -305,7 +306,7 @@ public sealed class ProjectIncludesTests : IDisposable
         WriteProject("src/Library/Library.csproj", Item("None", "../../docs/Readme.md"));
         WriteProject(Item("ProjectReference", "../../src/Library/Library.csproj"));
 
-        ProjectIncludes.Refused(scopes, _root.FullName).ShouldBeEmpty();
+        ProjectIncludes.Refused(scopes, _root.Path).ShouldBeEmpty();
     }
 
     [Fact]
@@ -314,7 +315,7 @@ public sealed class ProjectIncludesTests : IDisposable
         var scopes = Scopes("none tests/Other/*");
         WriteProject(new XElement("Compile", new XAttribute("Remove", "../Other/File.cs")));
 
-        ProjectIncludes.Refused(scopes, _root.FullName).ShouldBeEmpty();
+        ProjectIncludes.Refused(scopes, _root.Path).ShouldBeEmpty();
     }
 
     private static XDocument Project(params XElement[] items) => new(new XElement("Project", items));
@@ -333,14 +334,14 @@ public sealed class ProjectIncludesTests : IDisposable
 
     private void WriteProject(string path, params XElement[] items)
     {
-        var file = Path.Combine(_root.FullName, path);
+        var file = Path.Combine(_root.Path, path);
         _ = Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         Project(items).Save(file);
     }
 
     private void Write(string path)
     {
-        var file = Path.Combine(_root.FullName, path);
+        var file = Path.Combine(_root.Path, path);
         _ = Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         File.WriteAllText(file, "");
     }

@@ -1,6 +1,6 @@
 using System;
 using Shouldly;
-using SqlSource.Tool.Testing;
+using SqlSource.Testing;
 using SqlSource.Tool.Watching;
 using Xunit;
 
