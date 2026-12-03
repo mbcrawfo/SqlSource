@@ -12,7 +12,11 @@ namespace SqlSource.Repository.Tests.MutationReport;
 // of its mutation scopes and the results of its test projects.
 public sealed class CondenserTests : IDisposable
 {
-    private readonly string _root = Directory.CreateTempSubdirectory("sqlsource-condense-").FullName;
+    // Under the working folder, so that a path to it from there is relative on every system: on Windows the
+    // temporary folder may be on another drive, where it has none.
+    private readonly string _root = Directory
+        .CreateDirectory(Path.Combine(Directory.GetCurrentDirectory(), $"sqlsource-condense-{Guid.NewGuid():N}"))
+        .FullName;
 
     private string Run => Path.Combine(_root, "run");
 
@@ -139,17 +143,12 @@ public sealed class CondenserTests : IDisposable
     public async Task RunAsync_RootGivenFromTheWorkingFolder_FindsTheTimesOfItsTests()
     {
         WriteTwoSlicesAndTheirScope();
+        var root = Path.GetRelativePath(Directory.GetCurrentDirectory(), _root);
+        Path.IsPathRooted(root).ShouldBeFalse();
         using var output = new StringWriter();
         using var error = new StringWriter();
 
-        var code = await Condenser.RunAsync(
-            Path.GetRelativePath(Directory.GetCurrentDirectory(), _root),
-            Run,
-            [],
-            output,
-            error,
-            TestContext.Current.CancellationToken
-        );
+        var code = await Condenser.RunAsync(root, Run, [], output, error, TestContext.Current.CancellationToken);
 
         error.ToString().ShouldBeEmpty();
         code.ShouldBe(0);
