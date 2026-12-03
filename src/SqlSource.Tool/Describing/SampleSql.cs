@@ -6,6 +6,7 @@ using SqlSource.Generation;
 using SqlSource.Parsing;
 using SqlSource.Parsing.Tokens;
 using SqlSource.Settings;
+using SqlSource.Tool.Describing.Describers;
 
 namespace SqlSource.Tool.Describing;
 
@@ -17,6 +18,15 @@ internal static class SampleSql
     private const string Null = "NULL";
 
     private const string SubqueryOfNull = "(SELECT NULL)";
+
+    /// <summary>
+    /// The request that asks a database to describe <paramref name="query" />: its name, <see cref="Build" /> of it
+    /// and its parameters.  <c>describe</c> and <c>replay</c> both send it, so a replay asks what the run asked.
+    /// </summary>
+    /// <param name="query">The query.</param>
+    /// <param name="dialect">The dialect it is described in, one of <see cref="SqlDescribableDialects.All" />.</param>
+    public static DescribeRequest RequestOf(SqlQuery query, SqlDialect dialect) =>
+        new(query.Name, Build(query, dialect), query.Parameters);
 
     /// <summary>
     /// The query's SQL without comments, which the hash covers, with each token's resolved default in the place of

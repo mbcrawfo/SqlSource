@@ -33,11 +33,11 @@ namespace SqlSource.Tool.Planning;
 /// </remarks>
 internal static class AttributeReader
 {
-    private const string ShortName = "SqlSourceGenerate";
-
-    private const string LongName = "SqlSourceGenerateAttribute";
-
     private const string AttributeSuffix = "Attribute";
+
+    private const string ShortName = AttributeSource.AttributeName;
+
+    private const string LongName = ShortName + AttributeSuffix;
 
     public static ProjectClaims Read(ProjectManifest manifest, CancellationToken cancellationToken)
     {

@@ -26,7 +26,12 @@ internal static class AttributeSource
 
         """;
 
-    public const string AttributeMetadataName = "SqlSource.SqlSourceGenerateAttribute";
+    /// <summary>
+    /// The name that <c>[SqlSourceGenerate]</c> is written by: its class's name without <c>Attribute</c>.
+    /// </summary>
+    public const string AttributeName = "SqlSourceGenerate";
+
+    public const string AttributeMetadataName = "SqlSource." + AttributeName + "Attribute";
 
     public const string ConverterAttributeMetadataName = "SqlSource.SqlSourceConverterAttribute";
 

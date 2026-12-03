@@ -23,6 +23,17 @@ internal sealed record CommonTableExpression(
 }
 
 /// <summary>
+/// What comes before a statement that a reader of the proofs reads, by <see cref="SelectStatement.ReadPrologue" />.
+/// </summary>
+/// <param name="With">
+/// The <c>WITH</c> clause, from the word <c>WITH</c> to the <c>)</c> of its last CTE, or an empty range before the
+/// statement when there is none.
+/// </param>
+/// <param name="Ctes">The CTEs of the <c>WITH</c> clause, in order.</param>
+/// <param name="Statement">The statement, after the <c>WITH</c> clause and without a final <c>;</c>.</param>
+internal sealed record Prologue(TokenRange With, List<CommonTableExpression> Ctes, TokenRange Statement);
+
+/// <summary>
 /// A query of one <c>SELECT</c>, or of several joined by set operators, with the <c>WITH</c> clause before it.
 /// </summary>
 /// <param name="With">
@@ -48,6 +59,24 @@ internal sealed record SelectStatement(
     /// <remarks>A misread must prove nothing, so whatever the reader cannot follow gives null.</remarks>
     public static SelectStatement? Read(IReadOnlyList<TsqlToken> tokens)
     {
+        if (ReadPrologue(tokens) is not { } prologue)
+        {
+            return null;
+        }
+
+        var names = prologue.Ctes.Select(static cte => cte.Name).ToList();
+        var branches = ReadBranches(tokens, prologue.Statement, names);
+        return branches is null ? null : new SelectStatement(prologue.With, branches, prologue.Ctes);
+    }
+
+    /// <summary>
+    /// What comes before the statement of a text that <see cref="Read" /> or <see cref="OutputStatement.Read" />
+    /// reads, and the statement's range: an optional <c>;</c>, then an optional <c>WITH</c> clause, the statement
+    /// ending the text or followed by <c>;</c> alone.  Null when the <c>WITH</c> clause is not
+    /// <c>name [(columns)] AS (query)</c> separated by commas, so that a misread proves nothing.
+    /// </summary>
+    internal static Prologue? ReadPrologue(IReadOnlyList<TsqlToken> tokens)
+    {
         var at = tokens.Count > 0 && tokens[0].IsSymbol(";") ? 1 : 0;
         var end = tokens.Count;
         if (end > at && tokens[end - 1].IsSymbol(";"))
@@ -59,24 +88,15 @@ internal sealed record SelectStatement(
         var ctes = new List<CommonTableExpression>();
         if (at < end && tokens[at].Is("WITH"))
         {
-            at = ReadWith(tokens, at, end, ctes);
+            at = CtesEnd(tokens, at + 1, end, ctes);
             if (at < 0)
             {
                 return null;
             }
         }
 
-        var names = ctes.Select(static cte => cte.Name).ToList();
-        var branches = ReadBranches(tokens, new TokenRange(at, end), names);
-        return branches is null ? null : new SelectStatement(new TokenRange(withStart, at), branches, ctes);
+        return new Prologue(new TokenRange(withStart, at), ctes, new TokenRange(at, end));
     }
-
-    /// <summary>
-    /// The end of a <c>WITH</c> clause that starts at <paramref name="at" />, the word <c>WITH</c>, with its CTEs added
-    /// to <paramref name="ctes" />; or -1 when it is not <c>name [(columns)] AS (query)</c> separated by commas.
-    /// </summary>
-    internal static int ReadWith(IReadOnlyList<TsqlToken> tokens, int at, int end, List<CommonTableExpression> ctes) =>
-        CtesEnd(tokens, at + 1, end, ctes);
 
     // The SELECTs of a range, split at the set operators of its own level, or null when one cannot be read.  A side in
     // parentheses is read inside them, and anything after its ")" gives null.  Every branch must prove a column for it

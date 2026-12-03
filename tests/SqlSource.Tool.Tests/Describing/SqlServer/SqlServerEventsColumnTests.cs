@@ -20,12 +20,22 @@ public sealed class SqlServerEventsColumnTests
     public void Columns_RowsOfTheServer_WritesTheSqlTheDeclarationsAndEveryMemberOfEachRow()
     {
         var log = new RecordingLog();
+        var length = IdColumn with
+        {
+            Name = "length",
+            IsNullable = true,
+            SourceColumn = "length",
+            IsIdentityColumn = false,
+            IsComputedColumn = true,
+            ComputedDefinition = "(len([name]))",
+            IsSparseColumnSet = false,
+        };
 
         SqlServerEvents.Columns(
             log,
             "GetUser",
-            new SqlServerColumnsRequest("SELECT id FROM dbo.users WHERE id = @id", "@id int"),
-            new SqlServerColumnsAnswer([IdColumn, Rowstat], null, null),
+            new SqlServerColumnsRequest("SELECT length FROM dbo.users WHERE id = @id", "@id int"),
+            new SqlServerColumnsAnswer([length, Rowstat], null, null),
             6
         );
 
@@ -33,7 +43,7 @@ public sealed class SqlServerEventsColumnTests
         name.ShouldBe("columns");
         NamesOf(members).ShouldBe(["query", "sql", "params", "rows", "durationMs"]);
         Member(members, "query").ShouldBe((LogValue)"GetUser");
-        Member(members, "sql").ShouldBe((LogValue)"SELECT id FROM dbo.users WHERE id = @id");
+        Member(members, "sql").ShouldBe((LogValue)"SELECT length FROM dbo.users WHERE id = @id");
         Member(members, "params").ShouldBe((LogValue)"@id int");
         Member(members, "rows")
             .ShouldBe(
@@ -41,8 +51,8 @@ public sealed class SqlServerEventsColumnTests
                     LogValue.MapOf(
                         new("isHidden", false),
                         new("columnOrdinal", 1L),
-                        new("name", "id"),
-                        new("isNullable", false),
+                        new("name", "length"),
+                        new("isNullable", true),
                         new("systemTypeName", "int"),
                         new("maxLength", 4L),
                         new("precision", 10L),
@@ -54,11 +64,13 @@ public sealed class SqlServerEventsColumnTests
                         new("sourceDatabase", Database),
                         new("sourceSchema", "dbo"),
                         new("sourceTable", "users"),
-                        new("sourceColumn", "id"),
-                        new("isIdentityColumn", true),
-                        new("isComputedColumn", false),
+                        new("sourceColumn", "length"),
+                        new("isIdentityColumn", false),
+                        new("isComputedColumn", true),
                         new("sourceType", "U"),
-                        new("persistedNotNull", false)
+                        new("persistedNotNull", false),
+                        new("computedDefinition", "(len([name]))"),
+                        new("isSparseColumnSet", false)
                     ),
                     ColumnRowMap(Rowstat),
                 ])

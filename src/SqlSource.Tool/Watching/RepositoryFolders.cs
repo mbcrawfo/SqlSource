@@ -23,7 +23,7 @@ internal static class RepositoryFolders
     public static ImmutableArray<string> FoldersOf(string folder)
     {
         var folders = ImmutableArray.CreateBuilder<string>();
-        for (var current = Normalize(folder); current is not null; current = Path.GetDirectoryName(current))
+        for (var current = FolderPath.Normalize(folder); current is not null; current = Path.GetDirectoryName(current))
         {
             folders.Add(current);
             if (IsRepositoryRoot(current))
@@ -32,7 +32,7 @@ internal static class RepositoryFolders
             }
         }
 
-        return [Normalize(folder)];
+        return [FolderPath.Normalize(folder)];
     }
 
     /// <summary>
@@ -47,6 +47,4 @@ internal static class RepositoryFolders
         var marker = Path.Combine(folder, RepositoryMarker);
         return Directory.Exists(marker) || File.Exists(marker);
     }
-
-    private static string Normalize(string folder) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
 }
