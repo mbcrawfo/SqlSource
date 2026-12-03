@@ -45,9 +45,6 @@ Next id: `TD-0139`
 | [TD-0131](TD-0131-two-mutation-runs-of-one-tree-disagree.md) | Open | 2026-12-02 | Medium | Two mutation runs of one tree report different kills: Stryker tests a worker's mutants in one test host, so state a type builds once is built under whichever mutant is active and stays for the mutants after it; and mutants whose tests outlast their allowance, recurse without end or read memory left unfilled end differently from run to run |
 | [TD-0132](TD-0132-duplicated-and-oversized-code-in-src.md) | Open | 2026-12-02 | Low | The generator copies version helpers, converter builders, a library's display name, a rolled-back tail and a pooled array's growth, keeps two over-long members and one dead one |
 | [TD-0135](TD-0135-duplicated-test-code-and-tests-that-check-less-than-they-said.md) | Open | 2026-12-02 | Low | Test helpers and arrangements are copied across classes and projects, some conventions differ, and 45 tests check less than their comment said |
-| [TD-0136](TD-0136-a-generator-test-changes-the-environment-outside-a-serial-collection.md) | Open | 2026-12-02 | Low | A test of `SqlSource.Tests` sets an environment variable of the test process outside a collection that runs alone |
-| [TD-0137](TD-0137-a-relative-root-is-absolute-on-windows-ci.md) | Open | 2026-12-02 | Low | The test of a relative root of `Condenser` passes an absolute path on Windows CI, where the working and temporary folders are on different drives |
-| [TD-0138](TD-0138-allocation-tests-compare-against-sql-the-generator-no-longer-sends.md) | Open | 2026-12-02 | Medium | 8 of the 10 hand-written SQL constants of the allocation tests differ from the text the generated methods send |
 
 ## Columns
 

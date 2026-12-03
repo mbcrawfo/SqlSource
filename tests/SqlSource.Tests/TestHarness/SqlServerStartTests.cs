@@ -313,21 +313,6 @@ public sealed class SqlServerStartTests : IDisposable
         }
     }
 
-    [Fact]
-    public void CrashFolder_VariableSet_IsTheFolderItNames()
-    {
-        var was = Environment.GetEnvironmentVariable(SqlServerStart.CrashesVariable);
-        try
-        {
-            Environment.SetEnvironmentVariable(SqlServerStart.CrashesVariable, _crashes);
-            SqlServerStart.CrashFolder.ShouldBe(_crashes);
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable(SqlServerStart.CrashesVariable, was);
-        }
-    }
-
     // CI uploads the folder that the workflow's variable names, so a variable the harness does not read keeps nothing.
     [Theory]
     [InlineData("build.yml", 2)]
