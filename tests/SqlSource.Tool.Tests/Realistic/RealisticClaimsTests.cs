@@ -7,7 +7,7 @@ namespace SqlSource.Tool.Tests.Realistic;
 
 // The reading of the claims of a corpus's RealisticMethods.cs from its source: a class whose attribute's Source names
 // the query.sql of a folder of Cases claims that case; an attribute without Source, or with any argument but Source,
-// fails naming the class, and any other path fails naming the path.  The corpus tests that each engine's cases are
+// fails naming the class, and any other path fails naming the class and the path.  The corpus tests that each engine's cases are
 // claimed as they should be are in each engine's project.
 public sealed class RealisticClaimsTests
 {
@@ -97,6 +97,7 @@ public sealed class RealisticClaimsTests
             )
         );
 
+        thrown.Message.ShouldContain("XQuery");
         thrown.Message.ShouldContain("Queries/x.sql");
     }
 }

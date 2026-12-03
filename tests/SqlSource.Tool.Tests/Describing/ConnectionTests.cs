@@ -397,6 +397,7 @@ public sealed class ConnectionTests
 
         connections.For("app-v2").Value.ShouldBeNull();
         connections.For("app-v2").SharesVariableWith.ShouldBe("app_v2");
+        connections.For("app_v2").Value.ShouldBeNull();
         connections.For("app_v2").SharesVariableWith.ShouldBe("app-v2");
     }
 

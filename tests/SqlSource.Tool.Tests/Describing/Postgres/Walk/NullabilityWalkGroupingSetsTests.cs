@@ -134,7 +134,8 @@ public sealed class NullabilityWalkGroupingSetsTests
             )
             .ShouldBe([UnknownNoOrigin]);
 
-    // A reason met after the grouping sets still leaves the plan unusable.
+    // A reason met after the grouping sets still leaves the plan unusable, and one met before them does too: the walk
+    // meets the root first, so the reason is the first one met.
     [Fact]
     public void Run_GroupingSetsBesideAnUnknownJoin_KeepsNoOrigin()
     {
@@ -144,6 +145,19 @@ public sealed class NullabilityWalkGroupingSetsTests
         var outcome = RunOf(root, CountAlone, 1);
 
         outcome.Plan.ShouldBe(SidecarValues.Plan.Unavailable);
+        outcome.Reason.ShouldBe(WalkReasons.GroupingSets);
+        AnswersOf(outcome).ShouldBe([UnknownNoOrigin]);
+    }
+
+    [Fact]
+    public void Run_GroupingSetsBelowAnUnknownJoin_KeepsNoOrigin()
+    {
+        var root = Join("Sideways", Grouped("count(*)"), Scan("a", "a.id")) with { Output = ["(count(*))"] };
+
+        var outcome = RunOf(root, CountAlone, 1);
+
+        outcome.Plan.ShouldBe(SidecarValues.Plan.Unavailable);
+        outcome.Reason.ShouldBe(WalkReasons.UnknownJoinType);
         AnswersOf(outcome).ShouldBe([UnknownNoOrigin]);
     }
 }

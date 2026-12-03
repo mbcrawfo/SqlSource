@@ -76,7 +76,8 @@ public sealed class TestClockTests
         clock.PendingTimers.ShouldBe(0);
     }
 
-    // A wait on the clock, as the watch's, has not ended when it begins, and ends when the clock reaches its time.
+    // A wait on the clock, as the watch's, has not ended when it begins or when the clock is moved short of it, and ends
+    // when the clock is moved past it.
     [Fact]
     public void Advance_PastADelay_EndsIt()
     {
@@ -84,7 +85,9 @@ public sealed class TestClockTests
         var delay = Task.Delay(TimeSpan.FromMilliseconds(300), clock, TestContext.Current.CancellationToken);
         delay.IsCompleted.ShouldBeFalse();
 
-        clock.Advance(TimeSpan.FromMilliseconds(300));
+        clock.Advance(TimeSpan.FromMilliseconds(299));
+        delay.IsCompleted.ShouldBeFalse();
+        clock.Advance(TimeSpan.FromMilliseconds(2));
 
         delay.IsCompletedSuccessfully.ShouldBeTrue();
     }
