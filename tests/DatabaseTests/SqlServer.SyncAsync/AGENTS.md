@@ -12,6 +12,7 @@
 ## Scenarios
 
 - **Every generated pair has its scenarios in `Scenarios/<File>Scenarios.cs`, listed in `Scenarios/AllScenarios.cs`**, and a collection method an `Empty`, a `ChunkBoundary` and a `LaterChunkFailure` one: `ScenarioCoverageTests` fails otherwise, and only the nightly runs it.
+- **A setup or helper that has no driver and no table of this engine goes in [`ScenarioCalls`](../TestHarness/SyncAsync/ScenarioCalls.cs), or on `Setup`, never in `Scenarios/Calls.cs`**, which holds this engine's table `SELECT`s alone, so that `Postgres.SyncAsync` does not copy it.
 - **A scenario holds no expected value**: the asynchronous method's outcome is what the synchronous one's is compared with, and the end-to-end tests assert values.
 - **A scenario that writes sets `Writes` and names the tables it touches in `Tables`**, so that each run restores its own copy of the seed; one that only reads sets neither, since a restore costs about half a second.
 - **A scenario whose SQL before the call changes a setting of the session, such as `SET XACT_ABORT ON`, runs on the source `unpooled`**, so that the pool hands the setting to no other scenario.

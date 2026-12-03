@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using SqlSource.DatabaseTests.TestHarness.SyncAsync;
-using static SqlSource.DatabaseTests.SqlServer.SyncAsync.Scenarios.Calls;
+using static SqlSource.DatabaseTests.TestHarness.SyncAsync.ScenarioCalls;
 
 namespace SqlSource.DatabaseTests.SqlServer.SyncAsync.Scenarios;
 

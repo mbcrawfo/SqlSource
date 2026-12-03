@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Data.Common;
 using Npgsql;
 using SqlSource.DatabaseTests.TestHarness.SyncAsync;
-using static SqlSource.DatabaseTests.Postgres.SyncAsync.Scenarios.Calls;
+using static SqlSource.DatabaseTests.TestHarness.SyncAsync.ScenarioCalls;
 
 namespace SqlSource.DatabaseTests.Postgres.SyncAsync.Scenarios;
 
@@ -15,11 +15,9 @@ namespace SqlSource.DatabaseTests.Postgres.SyncAsync.Scenarios;
 // no asynchronous one.
 internal static class RepositoryScenarios
 {
-    private static readonly Setup TouchesClosed = new(
-        ConnectionStart.Closed,
-        Writes: true,
-        Tables: ["SELECT id, account_id, body, ref FROM notes ORDER BY id"]
-    );
+    private static readonly Setup TouchesClosed = Writes(
+        "SELECT id, account_id, body, ref FROM notes ORDER BY id"
+    ).WhenClosed;
 
     private static readonly (Type Host, Func<DbConnection, DbDataSource, object> Instance)[] OwnSources =
     [

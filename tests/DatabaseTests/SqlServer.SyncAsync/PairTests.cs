@@ -15,29 +15,15 @@ public sealed class PairTests(SqlServerDatabases databases)
 
     public static TheoryData<string> Names => [.. AllScenarios.List.Select(static scenario => scenario.Name)];
 
-    // Passes when the two outcomes are the same, is skipped with the name and reason of each known difference that made
-    // them the same, and fails with the fields that still differ.
+    // Passes, is skipped or fails as PairVerdict.AssertAgreement says.
     [Theory]
     [MemberData(nameof(Names))]
     public async Task RunAsync_Scenario_SyncMatchesAsync(string name)
     {
         var scenario = AllScenarios.Named(name);
-        var pair = Pairs.Single(pair =>
-            pair.Host == scenario.Host && pair.Method == scenario.Method && pair.Kind == scenario.Kind
-        );
+        var pair = Pairs.Single(pair => pair.Matches(scenario));
         await using var engine = new SqlServerEngine(databases);
         var verdict = await PairRunner.RunAsync(engine, pair, scenario, KnownDifferences.All);
-        switch (verdict.Agreement)
-        {
-            case Agreement.Known:
-                Assert.Skip(string.Join("\n", verdict.Applied.Select(static known => $"{known.Name}: {known.Reason}")));
-                break;
-            case Agreement.Different:
-                Assert.Fail($"{name}\n{verdict.Report}");
-                break;
-            case Agreement.Same:
-            default:
-                break;
-        }
+        verdict.AssertAgreement(name);
     }
 }

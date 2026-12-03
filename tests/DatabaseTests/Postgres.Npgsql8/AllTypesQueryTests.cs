@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.Immutable;
 using System.Linq;
 using System.Threading.Tasks;
 using Dapper;
@@ -139,18 +138,6 @@ public sealed class AllTypesQueryTests(AppContainer app)
         AllTypesRows.ShouldBeTheNullRow(rows[1]);
     }
 
-    // A sequence of each kind for int4_array_value: an array, a List<int>, an ImmutableArray<int> (an IList<int>) and a
-    // HashSet<int>, which is copied once.
-    private static IEnumerable<int> SequenceOf(string kind) =>
-        kind switch
-        {
-            "Array" => (int[])[1, 2, 3],
-            "List" => (List<int>)[1, 2, 3],
-            "ImmutableArray" => (ImmutableArray<int>)[1, 2, 3],
-            "HashSet" => (HashSet<int>)[3, 1, 2],
-            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
-        };
-
     [Theory]
     [InlineData("Array", true)]
     [InlineData("List", true)]
@@ -166,7 +153,7 @@ public sealed class AllTypesQueryTests(AppContainer app)
         var row = await InsertWith(
             connection,
             transaction,
-            args => args with { Int4ArrayValue = SequenceOf(kind) },
+            args => args with { Int4ArrayValue = Int4Sequences.Of(kind) },
             token
         );
         await transaction.RollbackAsync(token);

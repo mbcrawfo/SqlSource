@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.Common;
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
 using System.Reflection;
@@ -11,11 +10,13 @@ using System.Transactions;
 using Microsoft.Data.SqlClient;
 using Shouldly;
 using Xunit;
+using static SqlSource.DatabaseTests.SqlServer.EndToEnd.BatchNotes;
+using static SqlSource.DatabaseTests.TestHarness.EndToEnd.NoteBatches;
 
 namespace SqlSource.DatabaseTests.SqlServer.EndToEnd;
 
 // The synchronous collection methods of the copies under method-type=sync of Queries/Batches.sql, run as
-// BatchQueryTests runs their originals' asynchronous ones: each shape over one item, a few and more than 1,000, the
+// BatchQueryTests runs their originals' asynchronous ones: each shape over one item, a few and more than a chunk, the
 // rows of every item in the order of the items, an empty collection, a closed connection, which the method opens and
 // closes again whether it returns or throws, a failure in the second chunk under on, off and each isolation level and
 // in the caller's transaction, with what it leaves in the table, the item and the error number that
@@ -24,23 +25,14 @@ namespace SqlSource.DatabaseTests.SqlServer.EndToEnd;
 // the session's isolation level, which the method sets back after a transaction of its own, and an ambient
 // TransactionScope.  Then the copies under method-type=both: a query's two collection methods insert their items, and
 // a stream's collection methods return arrays beside the stream, which has no synchronous method.  As in
-// BatchQueryTests, an insert writes into a temporary table #notes of the test's connection, passed by the query's
-// token, so that a method that commits leaves the seed as it was and the table outlives a rollback, but for the test of
-// the pooled session, which writes into a table of app named for it, which it drops; a test that sets XACT_ABORT ON or
-// the session's level takes a connection of EndToEndSources.AppUnpooled.  A test that reads runs on the seed's notes.
-// Every insert writes the id it is given, from 101 on.
+// BatchQueryTests, an insert writes into the temporary table TemporaryNotes of the test's connection, passed by the
+// query's token, so that a method that commits leaves the seed as it was and the table outlives a rollback, but for the
+// test of the pooled session, which writes into a table of app named for it, which it drops; a test that sets
+// XACT_ABORT ON or the session's level takes a connection of EndToEndSources.AppUnpooled.  A test that reads runs on
+// the seed's notes.  Every insert writes the id it is given, from FirstId on.
 [Collection(UsesSqlServer.Name)]
 public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
 {
-    // The size of a batch, the generator's constant.
-    private const int ChunkSize = 1000;
-
-    // The id of the first note that a test adds.
-    private const int FirstId = 101;
-
-    // The temporary table that the inserts write into, by their token.
-    private const string Notes = "#notes";
-
     // The error numbers of a duplicate key and of a failed conversion.
     private const int DuplicateKey = 2627;
 
@@ -68,7 +60,7 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
         using var connection = OpenWithTemporaryNotes(EndToEndSources.App(sqlServer));
         var items = Items(3);
 
-        var rows = new BatchQueries(connection).InsertNoteInRepositorySync(items, Notes);
+        var rows = new BatchQueries(connection).InsertNoteInRepositorySync(items, TemporaryNotes);
 
         rows.ShouldBe(RowsOf(items));
         connection.State.ShouldBe(ConnectionState.Open);
@@ -81,7 +73,7 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
     {
         using var connection = OpenWithTemporaryNotes(EndToEndSources.App(sqlServer));
 
-        var rows = connection.InsertNoteSync([new NoteToAdd(101, "Only.", 2)], Notes);
+        var rows = connection.InsertNoteSync([new NoteToAdd(101, "Only.", 2)], TemporaryNotes);
 
         rows.ShouldBe([new BatchNote(101, 2, "Only.")]);
         CountNotes(connection, null).ShouldBe(1);
@@ -95,7 +87,7 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
         // Out of the order of their ids, so that the rows follow the items.
         NoteToAdd[] items = [new(103, "Third.", 2), new(101, "First.", 1), new(102, "Second.", 3)];
 
-        var rows = connection.InsertNoteSync(items, Notes);
+        var rows = connection.InsertNoteSync(items, TemporaryNotes);
 
         rows.ShouldBe(RowsOf(items));
         connection.State.ShouldBe(ConnectionState.Open);
@@ -110,7 +102,7 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
         using var connection = OpenWithTemporaryNotes(EndToEndSources.App(sqlServer));
         var items = Items(ChunkSize + 1);
 
-        var rows = connection.InsertNoteSync(items, Notes);
+        var rows = connection.InsertNoteSync(items, TemporaryNotes);
 
         rows.ShouldBe(RowsOf(items));
         CountNotes(connection, null).ShouldBe(ChunkSize + 1);
@@ -124,13 +116,13 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
     {
         using var connection = EndToEndSources.App(sqlServer);
 
-        var rows = connection.InsertNoteSync([], Notes);
+        var rows = connection.InsertNoteSync([], TemporaryNotes);
 
         rows.ShouldBeEmpty();
         connection.State.ShouldBe(ConnectionState.Closed);
     }
 
-    // No item, which returns 0, one, and two chunks, whose counts the method adds: the first of 1,000 and the second of
+    // No item, which returns 0, one, and two chunks, whose counts the method adds: the first full and the second of
     // one.
     [Theory]
     [InlineData(0)]
@@ -140,7 +132,7 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
     {
         using var connection = OpenWithTemporaryNotes(EndToEndSources.App(sqlServer));
 
-        var total = connection.InsertNoteRowCountSync(Items(count), Notes);
+        var total = connection.InsertNoteRowCountSync(Items(count), TemporaryNotes);
 
         total.ShouldBe(count);
         CountNotes(connection, null).ShouldBe(count);
@@ -155,7 +147,7 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
         using var connection = OpenWithTemporaryNotes(EndToEndSources.App(sqlServer));
         NoteToAdd[] items = [new(101, "First.", 1), new(102, "Lost.", 99), new(103, "Third.", 2)];
 
-        var count = connection.InsertNoteRowCountSync(items, Notes);
+        var count = connection.InsertNoteRowCountSync(items, TemporaryNotes);
 
         count.ShouldBe(2);
         Ids(connection, null).ShouldBe([101, 103]);
@@ -173,7 +165,7 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
     {
         using var connection = OpenWithTemporaryNotes(EndToEndSources.App(sqlServer));
 
-        connection.InsertNoteQuietlySync(Items(count), Notes);
+        connection.InsertNoteQuietlySync(Items(count), TemporaryNotes);
 
         CountNotes(connection, null).ShouldBe(count);
         ShouldBeInNoTransaction(connection);
@@ -274,7 +266,7 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
         using var connection = OpenWithTemporaryNotes(EndToEndSources.App(sqlServer));
 
         var thrown = Should.Throw<CollectionItemException>(() =>
-            connection.InsertNoteSync(DuplicateAtItemTwo(), Notes)
+            connection.InsertNoteSync(DuplicateAtItemTwo(), TemporaryNotes)
         );
 
         thrown.QueryName.ShouldBe("InsertNoteSync");
@@ -292,7 +284,7 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
         using var connection = OpenWithTemporaryNotes(EndToEndSources.App(sqlServer));
 
         var thrown = Should.Throw<CollectionItemException>(() =>
-            connection.InsertNoteRowCountSync(DuplicateAtItemTwo(), Notes)
+            connection.InsertNoteRowCountSync(DuplicateAtItemTwo(), TemporaryNotes)
         );
 
         thrown.ItemIndex.ShouldBe(2);
@@ -307,10 +299,12 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
     public void InsertNoteRowCountSync_DuplicateKeyAtItemZero_ThrowsCollectionItemExceptionAtZero()
     {
         using var connection = OpenWithTemporaryNotes(EndToEndSources.App(sqlServer));
-        _ = connection.InsertNoteRowCountSync([new NoteToAdd(101, "Already there.", 1)], Notes);
+        _ = connection.InsertNoteRowCountSync([new NoteToAdd(101, "Already there.", 1)], TemporaryNotes);
         NoteToAdd[] items = [new(101, "Again.", 1), new(102, "Second.", 2)];
 
-        var thrown = Should.Throw<CollectionItemException>(() => connection.InsertNoteRowCountSync(items, Notes));
+        var thrown = Should.Throw<CollectionItemException>(() =>
+            connection.InsertNoteRowCountSync(items, TemporaryNotes)
+        );
 
         thrown.QueryName.ShouldBe("InsertNoteRowCountSync");
         thrown.ItemIndex.ShouldBe(0);
@@ -319,18 +313,18 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
         ShouldBeInNoTransaction(connection);
     }
 
-    // Item 1,200 repeats the first's id, in the second chunk, under the method's own transaction: it rolls back the
-    // first chunk with the second.
+    // Item SecondChunkFailure repeats the first's id, in the second chunk, under the method's own transaction: it rolls
+    // back the first chunk with the second.
     [Fact]
     public void InsertNoteSync_DuplicateKeyInTheSecondChunk_LeavesNothing()
     {
         using var connection = OpenWithTemporaryNotes(EndToEndSources.App(sqlServer));
 
         var thrown = Should.Throw<CollectionItemException>(() =>
-            connection.InsertNoteSync(DuplicateInTheSecondChunk(), Notes)
+            connection.InsertNoteSync(DuplicateInTheSecondChunk(), TemporaryNotes)
         );
 
-        thrown.ItemIndex.ShouldBe(1200);
+        thrown.ItemIndex.ShouldBe(SecondChunkFailure);
         thrown.InnerException.ShouldBeOfType<SqlException>().Number.ShouldBe(DuplicateKey);
         CountNotes(connection, null).ShouldBe(0);
         ShouldBeInNoTransaction(connection);
@@ -351,7 +345,7 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
             InsertAtLevel(connection, level, DuplicateInTheSecondChunk())
         );
 
-        thrown.ItemIndex.ShouldBe(1200);
+        thrown.ItemIndex.ShouldBe(SecondChunkFailure);
         thrown.InnerException.ShouldBeOfType<SqlException>().Number.ShouldBe(DuplicateKey);
         CountNotes(connection, null).ShouldBe(0);
         ShouldBeInNoTransaction(connection);
@@ -365,7 +359,7 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
         using var connection = OpenWithTemporaryNotes(EndToEndSources.App(sqlServer));
 
         var thrown = Should.Throw<CollectionItemException>(() =>
-            connection.InsertNoteNoTransactionSync(DuplicateAtItemTwo(), Notes)
+            connection.InsertNoteNoTransactionSync(DuplicateAtItemTwo(), TemporaryNotes)
         );
 
         thrown.ItemIndex.ShouldBe(2);
@@ -374,18 +368,20 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
         ShouldBeInNoTransaction(connection);
     }
 
-    // The same failure at item 1,200 of 2,500, in the second chunk: every item of the first two chunks but the failed
-    // one commits, and the third chunk never runs.
+    // The same failure at item SecondChunkFailure of two chunks and a half, in the second chunk: every item of the
+    // first two chunks but the failed one commits, and the third chunk never runs.
     [Fact]
     public void InsertNoteNoTransactionSync_DuplicateKeyInTheSecondChunk_KeepsTheOthersOfItsChunkAndRunsNoMore()
     {
         using var connection = OpenWithTemporaryNotes(EndToEndSources.App(sqlServer));
-        var items = Items(2500);
-        items[1200] = items[1200] with { Id = FirstId };
+        var items = Items(ChunkSize + LaterFailureCount);
+        items[SecondChunkFailure] = items[SecondChunkFailure] with { Id = FirstId };
 
-        var thrown = Should.Throw<CollectionItemException>(() => connection.InsertNoteNoTransactionSync(items, Notes));
+        var thrown = Should.Throw<CollectionItemException>(() =>
+            connection.InsertNoteNoTransactionSync(items, TemporaryNotes)
+        );
 
-        thrown.ItemIndex.ShouldBe(1200);
+        thrown.ItemIndex.ShouldBe(SecondChunkFailure);
         thrown.InnerException.ShouldBeOfType<SqlException>().Number.ShouldBe(DuplicateKey);
         CountNotes(connection, null).ShouldBe((2 * ChunkSize) - 1);
         MaxNoteId(connection).ShouldBe(FirstId + (2 * ChunkSize) - 1);
@@ -398,13 +394,13 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
     public void InsertNoteSync_NullItemInTheSecondChunk_RollsBackTheFirst()
     {
         using var connection = OpenWithTemporaryNotes(EndToEndSources.App(sqlServer));
-        var items = Items(1500);
-        items[1499] = null!;
+        var items = Items(LaterFailureCount);
+        items[LaterFailureCount - 1] = null!;
 
-        var thrown = Should.Throw<ArgumentNullException>(() => connection.InsertNoteSync(items, Notes));
+        var thrown = Should.Throw<ArgumentNullException>(() => connection.InsertNoteSync(items, TemporaryNotes));
 
         thrown.ParamName.ShouldBe("parameters");
-        thrown.Message.ShouldStartWith("Item 1499 of the collection is null.");
+        thrown.Message.ShouldStartWith($"Item {LaterFailureCount - 1} of the collection is null.");
         CountNotes(connection, null).ShouldBe(0);
         ShouldBeInNoTransaction(connection);
     }
@@ -415,12 +411,14 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
     public void InsertNoteNoTransactionSync_NullItemInTheSecondChunk_KeepsTheFirstChunk()
     {
         using var connection = OpenWithTemporaryNotes(EndToEndSources.App(sqlServer));
-        var items = Items(1500);
-        items[1499] = null!;
+        var items = Items(LaterFailureCount);
+        items[LaterFailureCount - 1] = null!;
 
-        var thrown = Should.Throw<ArgumentNullException>(() => connection.InsertNoteNoTransactionSync(items, Notes));
+        var thrown = Should.Throw<ArgumentNullException>(() =>
+            connection.InsertNoteNoTransactionSync(items, TemporaryNotes)
+        );
 
-        thrown.Message.ShouldStartWith("Item 1499 of the collection is null.");
+        thrown.Message.ShouldStartWith($"Item {LaterFailureCount - 1} of the collection is null.");
         CountNotes(connection, null).ShouldBe(ChunkSize);
         ShouldBeInNoTransaction(connection);
     }
@@ -433,7 +431,7 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
         using var connection = OpenWithTemporaryNotes(EndToEndSources.App(sqlServer));
         NoteToAdd[] items = [new(101, "First.", 1), new(102, "Lost.", 99), new(103, "Third.", 2)];
 
-        var thrown = Should.Throw<UnexpectedRowCountException>(() => connection.InsertNoteSync(items, Notes));
+        var thrown = Should.Throw<UnexpectedRowCountException>(() => connection.InsertNoteSync(items, TemporaryNotes));
 
         thrown.QueryName.ShouldBe("InsertNoteSync");
         thrown.ItemIndex.ShouldBe(1);
@@ -450,7 +448,9 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
         using var connection = OpenWithTemporaryNotes(EndToEndSources.App(sqlServer));
         NoteToAdd[] items = [new(101, "First.", 1), new(102, "int:x", 2), new(103, "Third.", 3)];
 
-        var thrown = Should.Throw<CollectionItemException>(() => connection.InsertConvertedNoteSync(items, Notes));
+        var thrown = Should.Throw<CollectionItemException>(() =>
+            connection.InsertConvertedNoteSync(items, TemporaryNotes)
+        );
 
         thrown.QueryName.ShouldBe("InsertConvertedNoteSync");
         thrown.ItemIndex.ShouldBe(1);
@@ -467,7 +467,7 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
         using var connection = OpenUnpooledWithXactAbort();
 
         var thrown = Should.Throw<CollectionItemException>(() =>
-            connection.InsertNoteSync(DuplicateAtItemTwo(), Notes)
+            connection.InsertNoteSync(DuplicateAtItemTwo(), TemporaryNotes)
         );
 
         thrown.ItemIndex.ShouldBe(2);
@@ -484,7 +484,7 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
         using var connection = OpenUnpooledWithXactAbort();
 
         var thrown = Should.Throw<CollectionItemException>(() =>
-            connection.InsertNoteNoTransactionSync(DuplicateAtItemTwo(), Notes)
+            connection.InsertNoteNoTransactionSync(DuplicateAtItemTwo(), TemporaryNotes)
         );
 
         thrown.ItemIndex.ShouldBe(2);
@@ -501,7 +501,7 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
         var items = Items(3);
         using var transaction = connection.BeginTransaction();
 
-        var rows = connection.InsertNoteSync(items, Notes, transaction);
+        var rows = connection.InsertNoteSync(items, TemporaryNotes, transaction);
         var during = CountNotes(connection, transaction);
         transaction.Rollback();
 
@@ -519,7 +519,7 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
         transaction.Commit();
 
         var thrown = Should.Throw<InvalidOperationException>(() =>
-            connection.InsertNoteSync(Items(1), Notes, transaction)
+            connection.InsertNoteSync(Items(1), TemporaryNotes, transaction)
         );
 
         thrown.Message.ShouldBe(
@@ -538,7 +538,7 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
         using var transaction = connection.BeginTransaction();
 
         var thrown = Should.Throw<CollectionItemException>(() =>
-            connection.InsertNoteSync(DuplicateAtItemTwo(), Notes, transaction)
+            connection.InsertNoteSync(DuplicateAtItemTwo(), TemporaryNotes, transaction)
         );
         _ = transaction.Connection.ShouldNotBeNull();
         transaction.Commit();
@@ -548,8 +548,8 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
         Ids(connection, null).ShouldBe([101, 102, 104]);
     }
 
-    // Item 1,200 repeats the first's id, in the second chunk of the caller's transaction: the transaction holds every
-    // other item until the caller rolls it back, after which nothing is left.
+    // Item SecondChunkFailure repeats the first's id, in the second chunk of the caller's transaction: the transaction
+    // holds every other item until the caller rolls it back, after which nothing is left.
     [Fact]
     public void InsertNoteSync_DuplicateKeyInTheSecondChunkOfTheCallersTransaction_LeavesItsRollbackToTheCaller()
     {
@@ -557,14 +557,14 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
         using var transaction = connection.BeginTransaction();
 
         var thrown = Should.Throw<CollectionItemException>(() =>
-            connection.InsertNoteSync(DuplicateInTheSecondChunk(), Notes, transaction)
+            connection.InsertNoteSync(DuplicateInTheSecondChunk(), TemporaryNotes, transaction)
         );
         var during = CountNotes(connection, transaction);
         transaction.Rollback();
 
-        thrown.ItemIndex.ShouldBe(1200);
+        thrown.ItemIndex.ShouldBe(SecondChunkFailure);
         thrown.InnerException.ShouldBeOfType<SqlException>().Number.ShouldBe(DuplicateKey);
-        during.ShouldBe(1499);
+        during.ShouldBe(LaterFailureCount - 1);
         CountNotes(connection, null).ShouldBe(0);
     }
 
@@ -578,7 +578,7 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
         using var transaction = connection.BeginTransaction();
 
         var thrown = Should.Throw<CollectionItemException>(() =>
-            connection.InsertNoteSync(DuplicateAtItemTwo(), Notes, transaction)
+            connection.InsertNoteSync(DuplicateAtItemTwo(), TemporaryNotes, transaction)
         );
 
         thrown.ItemIndex.ShouldBe(2);
@@ -597,7 +597,7 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
         NoteToAdd[] items = [new(101, "First.", 1), new(101, "Again.", 2), new(103, "Third.", 3), new(104, "int:x", 1)];
 
         var thrown = Should.Throw<TransactionRolledBackException>(() =>
-            connection.InsertConvertedNoteSync(items, Notes, transaction)
+            connection.InsertConvertedNoteSync(items, TemporaryNotes, transaction)
         );
 
         thrown.QueryName.ShouldBe("InsertConvertedNoteSync");
@@ -619,7 +619,7 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
         NoteToAdd[] items = [new(101, "First.", 1), new(102, "Lost.", 99), new(103, "Third.", 3), new(104, "int:x", 1)];
 
         var thrown = Should.Throw<TransactionRolledBackException>(() =>
-            connection.InsertConvertedNoteSync(items, Notes, transaction)
+            connection.InsertConvertedNoteSync(items, TemporaryNotes, transaction)
         );
 
         thrown.InnerException.ShouldBeOfType<UnexpectedRowCountException>().ItemIndex.ShouldBe(1);
@@ -725,7 +725,9 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
     {
         using var connection = OpenWithTemporaryNotes(EndToEndSources.App(sqlServer));
 
-        var thrown = Should.Throw<InvalidOperationException>(() => connection.InsertNoteThenOtherSync(Items(2), Notes));
+        var thrown = Should.Throw<InvalidOperationException>(() =>
+            connection.InsertNoteThenOtherSync(Items(2), TemporaryNotes)
+        );
 
         thrown.Message.ShouldStartWith(
             "The query 'InsertNoteThenOtherSync' returned a result set of another shape, or none, for one of the items "
@@ -859,7 +861,7 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
         using var connection = OpenWithTemporaryNotes(EndToEndSources.AppUnpooled(sqlServer));
         using var transaction = connection.BeginTransaction(System.Data.IsolationLevel.RepeatableRead);
 
-        var rows = connection.InsertNoteSerializableSync(Items(2), Notes, transaction);
+        var rows = connection.InsertNoteSerializableSync(Items(2), TemporaryNotes, transaction);
 
         rows.ShouldBe([new(FirstId, "3"), new(FirstId + 1, "3")]);
         SessionLevel(connection, transaction).ShouldBe(3);
@@ -877,7 +879,7 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
         using (new TransactionScope(TransactionScopeOption.Required, options))
         {
             connection.EnlistTransaction(Transaction.Current);
-            rows = connection.InsertNoteSerializableSync(Items(2), Notes);
+            rows = connection.InsertNoteSerializableSync(Items(2), TemporaryNotes);
             during = SessionLevel(connection, null);
         }
 
@@ -901,7 +903,7 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
         using (new TransactionScope(TransactionScopeOption.Required, options))
         {
             connection.EnlistTransaction(Transaction.Current);
-            rows = connection.InsertNoteSerializableSync(items, Notes);
+            rows = connection.InsertNoteSerializableSync(items, TemporaryNotes);
             during = CountNotes(connection, null);
         }
 
@@ -916,7 +918,7 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
         using var connection = OpenWithTemporaryNotes(EndToEndSources.App(sqlServer));
         var items = Items(3);
 
-        var rows = connection.InsertNoteBoth(items, Notes);
+        var rows = connection.InsertNoteBoth(items, TemporaryNotes);
 
         rows.ShouldBe(RowsOf(items));
         CountNotes(connection, null).ShouldBe(3);
@@ -925,28 +927,16 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
 
     // The asynchronous collection method beside the synchronous one, which the test above runs, awaited throughout.
     [Fact]
-    [SuppressMessage(
-        "Security",
-        "CA2100:Review SQL queries for security vulnerabilities",
-        Justification = "The name is Notes, the test's own constant."
-    )]
     public async Task InsertNoteBothAsync_ThreeItems_InsertsThem()
     {
         var token = TestContext.Current.CancellationToken;
-        await using var connection = EndToEndSources.App(sqlServer);
-        await connection.OpenAsync(token);
-        await using (var create = new SqlCommand(CreateNotes(Notes), connection))
-        {
-            _ = await create.ExecuteNonQueryAsync(token);
-        }
-
+        await using var connection = await OpenWithTemporaryNotesAsync(EndToEndSources.App(sqlServer), token);
         var items = Items(3);
 
-        var rows = await connection.InsertNoteBothAsync(items, Notes, cancellationToken: token);
+        var rows = await connection.InsertNoteBothAsync(items, TemporaryNotes, cancellationToken: token);
 
         rows.ShouldBe(RowsOf(items));
-        await using var count = new SqlCommand("SELECT COUNT(*) FROM " + Notes, connection);
-        ((int)await count.ExecuteScalarAsync(token)).ShouldBe(3);
+        (await CountNotesAsync(connection, null, token)).ShouldBe(3);
     }
 
     // A stream's collection method returns an array, as the query has no list of its own to return.
@@ -999,12 +989,12 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
     }
 
     // The copy of InsertNoteSerializableSync at the level, or under on, whose transaction SqlClient begins at read
-    // committed, into the notes given, Notes unless another is named.
+    // committed, into the notes given, TemporaryNotes unless another is named.
     private static IReadOnlyList<IsolatedNote> InsertAtLevel(
         SqlConnection connection,
         string level,
         NoteToAdd[] items,
-        string notes = Notes
+        string notes = TemporaryNotes
     ) =>
         level switch
         {
@@ -1061,11 +1051,6 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
         };
 
     // Sets the level of the session's later transactions and statements.
-    [SuppressMessage(
-        "Security",
-        "CA2100:Review SQL queries for security vulnerabilities",
-        Justification = "The level is one of the test's own constants."
-    )]
     private static void SetSessionLevel(SqlConnection connection, string level)
     {
         using var set = new SqlCommand("SET TRANSACTION ISOLATION LEVEL " + level.ToUpperInvariant(), connection);
@@ -1092,100 +1077,11 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
         return connection;
     }
 
-    // Four notes whose third repeats the first's id.
-    private static NoteToAdd[] DuplicateAtItemTwo()
-    {
-        var items = Items(4);
-        items[2] = items[2] with { Id = FirstId };
-        return items;
-    }
-
-    // 1,500 notes whose item 1,200, in the second chunk, repeats the first's id.
-    private static NoteToAdd[] DuplicateInTheSecondChunk()
-    {
-        var items = Items(1500);
-        items[1200] = items[1200] with { Id = FirstId };
-        return items;
-    }
-
     // SqlClient refuses a command without the transaction that its connection is in, and the server counts the
     // session's open transactions, so a method that left its own open fails this.
     private static void ShouldBeInNoTransaction(SqlConnection connection)
     {
         using var count = new SqlCommand("SELECT @@TRANCOUNT", connection);
         count.ExecuteScalar().ShouldBe(0);
-    }
-
-    // Notes with the ids from FirstId on, to the seed's three accounts in turn.
-    private static NoteToAdd[] Items(int count) =>
-        [.. Enumerable.Range(0, count).Select(static i => new NoteToAdd(FirstId + i, "Note " + i + ".", (i % 3) + 1))];
-
-    private static BatchNote[] RowsOf(IEnumerable<NoteToAdd> items) =>
-        [.. items.Select(static item => new BatchNote(item.Id, item.AccountId, item.Body))];
-
-    // The table of the name, empty, with the columns of dbo.notes that the inserts write, and no identity, so that an
-    // insert writes the id it is given.
-    private static string CreateNotes(string notes) =>
-        "CREATE TABLE "
-        + notes
-        + " (id int PRIMARY KEY, account_id int NOT NULL, kind varchar(10) NOT NULL, "
-        + "body nvarchar(max) NOT NULL, written_at datetime2(3) NOT NULL)";
-
-    // Opens the connection and makes the temporary table Notes on it, which ends with the session.
-    private static SqlConnection OpenWithTemporaryNotes(SqlConnection connection) => OpenWithNotes(connection, Notes);
-
-    // Opens the connection and makes the table of the name on it, as Notes is made: a temporary one, or one of app.
-    [SuppressMessage(
-        "Security",
-        "CA2100:Review SQL queries for security vulnerabilities",
-        Justification = "The name is Notes or one the test makes of a GUID."
-    )]
-    private static SqlConnection OpenWithNotes(SqlConnection connection, string notes)
-    {
-        connection.Open();
-        using var create = new SqlCommand(CreateNotes(notes), connection);
-        _ = create.ExecuteNonQuery();
-        return connection;
-    }
-
-    // Drops the table of the name.
-    [SuppressMessage(
-        "Security",
-        "CA2100:Review SQL queries for security vulnerabilities",
-        Justification = "The name is one the test makes of a GUID."
-    )]
-    private static void Drop(SqlConnection connection, string table)
-    {
-        using var drop = new SqlCommand("DROP TABLE " + table, connection);
-        _ = drop.ExecuteNonQuery();
-    }
-
-    private static int CountNotes(SqlConnection connection, DbTransaction? transaction)
-    {
-        using var count = new SqlCommand("SELECT COUNT(*) FROM " + Notes, connection, (SqlTransaction?)transaction);
-        return (int)count.ExecuteScalar();
-    }
-
-    private static int MaxNoteId(SqlConnection connection)
-    {
-        using var max = new SqlCommand("SELECT MAX(id) FROM " + Notes, connection);
-        return (int)max.ExecuteScalar();
-    }
-
-    private static List<int> Ids(SqlConnection connection, DbTransaction? transaction)
-    {
-        using var select = new SqlCommand(
-            "SELECT id FROM " + Notes + " ORDER BY id",
-            connection,
-            (SqlTransaction?)transaction
-        );
-        using var reader = select.ExecuteReader();
-        var ids = new List<int>();
-        while (reader.Read())
-        {
-            ids.Add(reader.GetInt32(0));
-        }
-
-        return ids;
     }
 }

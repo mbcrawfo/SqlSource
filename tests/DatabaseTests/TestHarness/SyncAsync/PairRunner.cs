@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.Common;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Reflection;
 using System.Text;
@@ -244,11 +243,6 @@ internal static class PairRunner
     }
 
     // A command of the connection, since a command of a data source refuses a connection, as Npgsql's does.
-    [SuppressMessage(
-        "Security",
-        "CA2100:Review SQL queries for security vulnerabilities",
-        Justification = "The SQL is a scenario's, written in a test."
-    )]
     private static DbCommand CommandOf(DbConnection connection, DbTransaction? transaction, string sql)
     {
         var command = connection.CreateCommand();

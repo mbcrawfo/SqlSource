@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.SqlClient;
 using SqlSource.DatabaseTests.TestHarness;
+using SqlSource.DatabaseTests.TestHarness.EndToEnd;
 
 namespace SqlSource.DatabaseTests.SqlServer.SyncAsync;
 
@@ -59,8 +60,7 @@ public sealed class SqlServerDatabases() : SqlServerContainer(SqlClientFactory.I
         await TestDatabases.ExecuteAsync(
             server,
             $"CREATE TABLE {AppDatabase}.{BatchNotes} (id int CONSTRAINT batch_notes_key PRIMARY KEY, "
-                + "account_id int NOT NULL, kind varchar(10) NOT NULL, body nvarchar(max) NOT NULL, "
-                + "written_at datetime2(3) NOT NULL)",
+                + $"{NoteBatches.SqlServerNoteColumns})",
             token
         );
         foreach (var database in Seeded)

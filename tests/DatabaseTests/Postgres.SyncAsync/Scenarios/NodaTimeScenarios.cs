@@ -3,7 +3,7 @@ using NodaTime;
 using NpgsqlTypes;
 using SqlSource.DatabaseTests.Postgres.SyncAsync.NodaTime;
 using SqlSource.DatabaseTests.TestHarness.SyncAsync;
-using static SqlSource.DatabaseTests.Postgres.SyncAsync.Scenarios.Calls;
+using static SqlSource.DatabaseTests.TestHarness.SyncAsync.ScenarioCalls;
 
 namespace SqlSource.DatabaseTests.Postgres.SyncAsync.Scenarios;
 
@@ -109,25 +109,24 @@ internal static class NodaTimeScenarios
     );
 
     // The row as text, which keeps every fraction that a NodaTime value's own text leaves out.
-    private static readonly Setup Writes = new(
-        Source: "nodatime",
-        Writes: true,
-        Tables: ["SELECT noda_values::text FROM noda_values ORDER BY id"]
-    );
+    private static readonly Setup WritesOpen = Writes("SELECT noda_values::text FROM noda_values ORDER BY id") with
+    {
+        Source = "nodatime",
+    };
 
-    private static readonly Setup WritesClosed = Writes with { Connection = ConnectionStart.Closed };
+    private static readonly Setup WritesClosed = WritesOpen.WhenClosed;
 
-    private static readonly Setup WritesInTransaction = Writes with { Transaction = CallerTransaction.Begun };
+    private static readonly Setup WritesInTransaction = WritesOpen.WhenInTransaction;
 
     public static IEnumerable<Scenario> All
     {
         get
         {
             var host = typeof(NodaTimeQueriesExtensions);
-            var withRow = Writes with { Prepare = InsertRow };
+            var withRow = WritesOpen with { Prepare = InsertRow };
             return
             [
-                Of(host, "InsertNodaValues", ScenarioTag.Ordinary, "every value, open", Writes, EveryValue),
+                Of(host, "InsertNodaValues", ScenarioTag.Ordinary, "every value, open", WritesOpen, EveryValue),
                 Of(host, "InsertNodaValues", ScenarioTag.Ordinary, "every value, closed", WritesClosed, EveryValue),
                 Of(
                     host,
@@ -154,10 +153,7 @@ internal static class NodaTimeScenarios
                     "GetNodaValues",
                     ScenarioTag.Ordinary,
                     "a row, closed",
-                    withRow with
-                    {
-                        Connection = ConnectionStart.Closed,
-                    },
+                    withRow.WhenClosed,
                     new GetNodaValuesArgs(RowId)
                 ),
                 Of(
@@ -165,10 +161,7 @@ internal static class NodaTimeScenarios
                     "GetNodaValues",
                     ScenarioTag.Ordinary,
                     "a row, in a transaction",
-                    withRow with
-                    {
-                        Transaction = CallerTransaction.Begun,
-                    },
+                    withRow.WhenInTransaction,
                     new GetNodaValuesArgs(RowId)
                 ),
                 Of(

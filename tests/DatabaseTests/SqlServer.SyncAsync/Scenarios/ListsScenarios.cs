@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using SqlSource.DatabaseTests.TestHarness.EndToEnd;
 using SqlSource.DatabaseTests.TestHarness.SyncAsync;
 using static SqlSource.DatabaseTests.SqlServer.SyncAsync.Scenarios.Calls;
+using static SqlSource.DatabaseTests.TestHarness.SyncAsync.ScenarioCalls;
 
 namespace SqlSource.DatabaseTests.SqlServer.SyncAsync.Scenarios;
 
@@ -124,10 +125,7 @@ internal static class ListsScenarios
                     "MarkAccountsWithIds",
                     ScenarioTag.Ordinary,
                     "closed",
-                    Writes(Accounts) with
-                    {
-                        Connection = ConnectionStart.Closed,
-                    },
+                    Writes(Accounts).WhenClosed,
                     new MarkAccountsWithIdsArgs([1, 3])
                 ),
                 Of(
@@ -135,10 +133,7 @@ internal static class ListsScenarios
                     "MarkAccountsWithIds",
                     ScenarioTag.Ordinary,
                     "in a transaction",
-                    Writes(Accounts) with
-                    {
-                        Transaction = CallerTransaction.Begun,
-                    },
+                    Writes(Accounts).WhenInTransaction,
                     new MarkAccountsWithIdsArgs([])
                 ),
             ];

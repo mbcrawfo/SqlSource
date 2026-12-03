@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using SqlSource.DatabaseTests.SqlServer.SyncAsync.Reporting;
 using SqlSource.DatabaseTests.TestHarness.SyncAsync;
-using static SqlSource.DatabaseTests.SqlServer.SyncAsync.Scenarios.Calls;
+using static SqlSource.DatabaseTests.TestHarness.SyncAsync.ScenarioCalls;
 using Reports = SqlSource.DatabaseTests.SqlServer.SyncAsync.Reporting;
 
 namespace SqlSource.DatabaseTests.SqlServer.SyncAsync.Scenarios;

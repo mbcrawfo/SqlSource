@@ -30,8 +30,7 @@ internal static class TestDatabases
             ? databases[0].Name
             : throw new InvalidOperationException($"{container.Name} names no database, and a container needs one.");
 
-    // Runs one statement of a test's own.  The command is made by the source, which CA2100 does not report; the
-    // statement is a test's, never a user's.
+    // Runs one statement of a test's own.
     public static async Task ExecuteAsync(DbDataSource source, string sql, CancellationToken token)
     {
         await using var command = source.CreateCommand(sql);

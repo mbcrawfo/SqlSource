@@ -8,11 +8,13 @@ using System.Transactions;
 using Npgsql;
 using Shouldly;
 using Xunit;
+using static SqlSource.DatabaseTests.Postgres.EndToEnd.BatchNotes;
+using static SqlSource.DatabaseTests.TestHarness.EndToEnd.NoteBatches;
 
 namespace SqlSource.DatabaseTests.Postgres.EndToEnd;
 
 // The synchronous collection methods of the copies under method-type=sync of Queries/Batches.sql, run as
-// BatchQueryTests runs their originals' asynchronous ones: each shape over one item, a few and more than 1,000, the
+// BatchQueryTests runs their originals' asynchronous ones: each shape over one item, a few and more than a chunk, the
 // rows of every item in the order of the items, an empty collection, a closed connection, which the method opens and
 // closes again whether it returns or throws, a failure in the second chunk under each value of transaction that
 // PostgreSQL has and in the caller's transaction, with what it leaves in the table, the item that
@@ -22,19 +24,10 @@ namespace SqlSource.DatabaseTests.Postgres.EndToEnd;
 // synchronous method.  A test whose method commits, or that shows a rollback, makes a temporary table notes on its own
 // connection first, as BatchQueryTests does, so that the inserts land there and the seed is left as it was; one that
 // reads runs on the seed's notes, and one that gives the method a TransactionScope writes there and is rolled back with
-// the scope.  Every insert writes the id it is given, from 101 on, past the seed's.
+// the scope.  Every insert writes the id it is given, from FirstId on, past the seed's.
 [Collection(UsesPostgres.Name)]
 public sealed class SynchronousBatchTests(PostgresDatabases postgres)
 {
-    // The size of a batch, the generator's constant.
-    private const int ChunkSize = 1000;
-
-    // The id of the first note that a test adds.
-    private const int FirstId = 101;
-
-    // The temporary table notes, empty, with the columns, defaults, keys and identity of the seed's.
-    private const string TemporaryNotes = "CREATE TEMPORARY TABLE notes (LIKE public.notes INCLUDING ALL)";
-
     private const BindingFlags Statics = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static;
 
     // The seed's three notes, as BatchNote reads them.
@@ -154,7 +147,7 @@ public sealed class SynchronousBatchTests(PostgresDatabases postgres)
         ShouldBeInNoTransaction(connection);
     }
 
-    // Two chunks, whose counts the method adds: the first of 1,000 and the second of one.
+    // Two chunks, whose counts the method adds: the first full and the second of one.
     [Fact]
     public void InsertNoteRowCountSync_OneThousandAndOneItems_SumsEveryChunk()
     {
@@ -378,8 +371,8 @@ public sealed class SynchronousBatchTests(PostgresDatabases postgres)
         CountNotes(connection).ShouldBe(1);
     }
 
-    // Item 1,200 repeats the first's id, in the second chunk, under the method's own transaction: it rolls back the
-    // first chunk with the second.
+    // Item SecondChunkFailure repeats the first's id, in the second chunk, under the method's own transaction: it rolls
+    // back the first chunk with the second.
     [Fact]
     public void InsertNoteSync_DuplicateKeyInTheSecondChunk_LeavesNothing()
     {
@@ -390,14 +383,15 @@ public sealed class SynchronousBatchTests(PostgresDatabases postgres)
             connection.InsertNoteSync(DuplicateInTheSecondChunk())
         );
 
-        thrown.ItemIndex.ShouldBe(1200);
+        thrown.ItemIndex.ShouldBe(SecondChunkFailure);
         thrown.InnerException.ShouldBeOfType<PostgresException>().SqlState.ShouldBe("23505");
         CountNotes(connection).ShouldBe(0);
         ShouldBeInNoTransaction(connection);
     }
 
     // With no transaction, Npgsql runs each batch in an implicit transaction of its own: the first batch commits, and
-    // the error at item 1,200 rolls back the whole of the second, the 200 items before it included.
+    // the error at item SecondChunkFailure rolls back the whole of the second, the items before it in that chunk
+    // included.
     [Fact]
     public void InsertNoteNoTransactionSync_DuplicateKeyInTheSecondChunk_KeepsTheFirstChunk()
     {
@@ -408,7 +402,7 @@ public sealed class SynchronousBatchTests(PostgresDatabases postgres)
             connection.InsertNoteNoTransactionSync(DuplicateInTheSecondChunk())
         );
 
-        thrown.ItemIndex.ShouldBe(1200);
+        thrown.ItemIndex.ShouldBe(SecondChunkFailure);
         thrown.InnerException.ShouldBeOfType<PostgresException>().SqlState.ShouldBe("23505");
         CountNotes(connection).ShouldBe(ChunkSize);
         MaxNoteId(connection).ShouldBe(FirstId + ChunkSize - 1);
@@ -422,13 +416,13 @@ public sealed class SynchronousBatchTests(PostgresDatabases postgres)
     {
         using var source = EndToEndSources.App(postgres);
         using var connection = OpenWithTemporaryNotes(source);
-        var items = Notes(1500);
-        items[1499] = null!;
+        var items = Notes(LaterFailureCount);
+        items[LaterFailureCount - 1] = null!;
 
         var thrown = Should.Throw<ArgumentNullException>(() => connection.InsertNoteSync(items));
 
         thrown.ParamName.ShouldBe("parameters");
-        thrown.Message.ShouldStartWith("Item 1499 of the collection is null.");
+        thrown.Message.ShouldStartWith($"Item {LaterFailureCount - 1} of the collection is null.");
         CountNotes(connection).ShouldBe(0);
         ShouldBeInNoTransaction(connection);
     }
@@ -440,12 +434,12 @@ public sealed class SynchronousBatchTests(PostgresDatabases postgres)
     {
         using var source = EndToEndSources.App(postgres);
         using var connection = OpenWithTemporaryNotes(source);
-        var items = Notes(1500);
-        items[1499] = null!;
+        var items = Notes(LaterFailureCount);
+        items[LaterFailureCount - 1] = null!;
 
         var thrown = Should.Throw<ArgumentNullException>(() => connection.InsertNoteNoTransactionSync(items));
 
-        thrown.Message.ShouldStartWith("Item 1499 of the collection is null.");
+        thrown.Message.ShouldStartWith($"Item {LaterFailureCount - 1} of the collection is null.");
         CountNotes(connection).ShouldBe(ChunkSize);
         ShouldBeInNoTransaction(connection);
     }
@@ -599,19 +593,13 @@ public sealed class SynchronousBatchTests(PostgresDatabases postgres)
     {
         var token = TestContext.Current.CancellationToken;
         await using var source = EndToEndSources.App(postgres);
-        await using var connection = await source.OpenConnectionAsync(token);
-        await using (var create = new NpgsqlCommand(TemporaryNotes, connection))
-        {
-            _ = await create.ExecuteNonQueryAsync(token);
-        }
-
+        await using var connection = await OpenWithTemporaryNotesAsync(source, token);
         var items = Notes(3);
 
         var rows = await connection.InsertNoteBothAsync(items, cancellationToken: token);
 
         rows.ShouldBe(RowsOf(items));
-        await using var count = new NpgsqlCommand("SELECT count(*) FROM notes", connection);
-        ((long)(await count.ExecuteScalarAsync(token))!).ShouldBe(3);
+        (await CountNotesAsync(connection, token)).ShouldBe(3);
     }
 
     // A stream's collection method returns an array, as the query has no list of its own to return.
@@ -678,68 +666,10 @@ public sealed class SynchronousBatchTests(PostgresDatabases postgres)
             _ => throw new ArgumentOutOfRangeException(nameof(level), level, "No copy runs at this level."),
         };
 
-    // 1,500 notes whose item 1,200, in the second chunk, repeats the first's id.
-    private static NoteToAdd[] DuplicateInTheSecondChunk()
-    {
-        var items = Notes(1500);
-        items[1200] = items[1200] with { Id = FirstId };
-        return items;
-    }
-
     // Npgsql refuses a transaction on a connection that is in one, so a method that left its own open fails this.
     private static void ShouldBeInNoTransaction(NpgsqlConnection connection)
     {
         using var transaction = connection.BeginTransaction();
         transaction.Rollback();
-    }
-
-    // Notes with the ids from FirstId on, to the seed's three accounts in turn.
-    private static NoteToAdd[] Notes(int count) =>
-        [.. Enumerable.Range(0, count).Select(static i => new NoteToAdd(FirstId + i, "Note " + i + ".", (i % 3) + 1))];
-
-    private static BatchNote[] RowsOf(IEnumerable<NoteToAdd> items) =>
-        [.. items.Select(static item => new BatchNote(item.Id, item.AccountId, item.Body))];
-
-    // A connection of the source with a temporary table notes, empty, with the columns, defaults, keys and identity of
-    // the seed's, which the queries' notes names until the connection closes.
-    private static NpgsqlConnection OpenWithTemporaryNotes(NpgsqlDataSource source)
-    {
-        var connection = source.OpenConnection();
-        using var create = new NpgsqlCommand(TemporaryNotes, connection);
-        _ = create.ExecuteNonQuery();
-        return connection;
-    }
-
-    // The same table with its key checked at the commit, and not at each insert.
-    private static NpgsqlConnection OpenWithDeferredTemporaryNotes(NpgsqlDataSource source)
-    {
-        var connection = source.OpenConnection();
-        using var create = new NpgsqlCommand(
-            "CREATE TEMPORARY TABLE notes (LIKE public.notes INCLUDING DEFAULTS INCLUDING IDENTITY, "
-                + "UNIQUE (id) DEFERRABLE INITIALLY DEFERRED)",
-            connection
-        );
-        _ = create.ExecuteNonQuery();
-        return connection;
-    }
-
-    private static long CountNotes(NpgsqlConnection connection)
-    {
-        using var count = new NpgsqlCommand("SELECT count(*) FROM notes", connection);
-        return (long)count.ExecuteScalar()!;
-    }
-
-    private static int MaxNoteId(NpgsqlConnection connection)
-    {
-        using var max = new NpgsqlCommand("SELECT max(id) FROM notes", connection);
-        return (int)max.ExecuteScalar()!;
-    }
-
-    // The notes of the seed's table that a test added, whose ids are from FirstId on.
-    private static long CountAddedNotes(NpgsqlConnection connection)
-    {
-        using var count = new NpgsqlCommand("SELECT count(*) FROM notes WHERE id >= $1", connection);
-        _ = count.Parameters.Add(new NpgsqlParameter<int> { TypedValue = FirstId });
-        return (long)count.ExecuteScalar()!;
     }
 }

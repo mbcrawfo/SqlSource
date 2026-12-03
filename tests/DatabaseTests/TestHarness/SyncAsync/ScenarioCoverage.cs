@@ -20,7 +20,7 @@ internal static class ScenarioCoverage
         var gaps = new List<string>();
         foreach (var pair in pairs)
         {
-            var own = scenarios.Where(scenario => Matches(pair, scenario)).ToList();
+            var own = scenarios.Where(pair.Matches).ToList();
             if (own.Count == 0)
             {
                 gaps.Add($"No scenario for {NameOf(pair)}.");
@@ -39,7 +39,7 @@ internal static class ScenarioCoverage
 
         gaps.AddRange(
             scenarios
-                .Where(scenario => !pairs.Any(pair => Matches(pair, scenario)))
+                .Where(scenario => !pairs.Any(pair => pair.Matches(scenario)))
                 .Select(scenario => $"No pair for scenario '{scenario.Name}'.")
         );
         gaps.AddRange(
@@ -50,9 +50,6 @@ internal static class ScenarioCoverage
         );
         return gaps;
     }
-
-    private static bool Matches(MethodPair pair, Scenario scenario) =>
-        pair.Host == scenario.Host && pair.Method == scenario.Method && pair.Kind == scenario.Kind;
 
     private static string NameOf(MethodPair pair) => $"{pair.Host.Name}.{pair.Method} ({pair.Kind})";
 }

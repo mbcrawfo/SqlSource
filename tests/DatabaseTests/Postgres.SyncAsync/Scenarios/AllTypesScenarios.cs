@@ -6,7 +6,7 @@ using System.Net;
 using System.Net.NetworkInformation;
 using NpgsqlTypes;
 using SqlSource.DatabaseTests.TestHarness.SyncAsync;
-using static SqlSource.DatabaseTests.Postgres.SyncAsync.Scenarios.Calls;
+using static SqlSource.DatabaseTests.TestHarness.SyncAsync.ScenarioCalls;
 
 namespace SqlSource.DatabaseTests.Postgres.SyncAsync.Scenarios;
 
@@ -19,11 +19,11 @@ internal static class AllTypesScenarios
     // The id of the row an insert adds, past the seed's two.
     private const int InsertedId = 3;
 
-    private static readonly Setup Writes = new(Writes: true, Tables: ["SELECT * FROM all_types ORDER BY id"]);
+    private static readonly Setup WritesOpen = Writes("SELECT * FROM all_types ORDER BY id");
 
-    private static readonly Setup WritesClosed = Writes with { Connection = ConnectionStart.Closed };
+    private static readonly Setup WritesClosed = WritesOpen.WhenClosed;
 
-    private static readonly Setup WritesInTransaction = Writes with { Transaction = CallerTransaction.Begun };
+    private static readonly Setup WritesInTransaction = WritesOpen.WhenInTransaction;
 
     private static readonly DateTime Timestamp = new(2024, 3, 15, 13, 45, 30, 123, 456, DateTimeKind.Unspecified);
 
@@ -172,7 +172,7 @@ internal static class AllTypesScenarios
             [
                 .. OpenAndClosed(host, "ListAllTypes"),
                 Of(host, "ListAllTypes", ScenarioTag.Ordinary, "in a transaction", InTransaction),
-                Of(host, "InsertAllTypes", ScenarioTag.Ordinary, "open", Writes, WhatDapperSends),
+                Of(host, "InsertAllTypes", ScenarioTag.Ordinary, "open", WritesOpen, WhatDapperSends),
                 Of(host, "InsertAllTypes", ScenarioTag.Ordinary, "closed", WritesClosed, WhatDapperSends),
                 Of(
                     host,
@@ -196,7 +196,7 @@ internal static class AllTypesScenarios
                         Id = 1,
                     }
                 ),
-                Of(host, "InsertEveryType", ScenarioTag.Ordinary, "every value, open", Writes, EveryValue),
+                Of(host, "InsertEveryType", ScenarioTag.Ordinary, "every value, open", WritesOpen, EveryValue),
                 Of(host, "InsertEveryType", ScenarioTag.Ordinary, "every value, closed", WritesClosed, EveryValue),
                 Of(host, "InsertEveryType", ScenarioTag.Ordinary, "nulls, closed", WritesClosed, Nulls),
                 Of(

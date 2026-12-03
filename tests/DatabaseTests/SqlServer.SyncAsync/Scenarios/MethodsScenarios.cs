@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using SqlSource.DatabaseTests.TestHarness.SyncAsync;
 using static SqlSource.DatabaseTests.SqlServer.SyncAsync.Scenarios.Calls;
+using static SqlSource.DatabaseTests.TestHarness.SyncAsync.ScenarioCalls;
 
 namespace SqlSource.DatabaseTests.SqlServer.SyncAsync.Scenarios;
 
@@ -12,9 +13,9 @@ internal static class MethodsScenarios
 {
     private static readonly Setup WritesOpen = Writes(Accounts, Notes);
 
-    private static readonly Setup WritesClosed = WritesOpen with { Connection = ConnectionStart.Closed };
+    private static readonly Setup WritesClosed = WritesOpen.WhenClosed;
 
-    private static readonly Setup WritesInTransaction = WritesOpen with { Transaction = CallerTransaction.Begun };
+    private static readonly Setup WritesInTransaction = WritesOpen.WhenInTransaction;
 
     // A session of its own with XACT_ABORT ON, under which nearly every error rolls the transaction back; the pool
     // would hand the setting to the next scenario.
