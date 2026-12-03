@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using Microsoft.CodeAnalysis;
 using SqlSource.Diagnostics;
 
@@ -62,40 +61,17 @@ internal sealed record NpgsqlProbe(bool Referenced, bool AtLeast8, bool AtLeast1
     }
 
     /// <summary>The version as a diagnostic names it: its first three parts, as a package's version has.</summary>
-    public string VersionText =>
-        Version is null
-            ? "of an unknown version"
-            : string.Format(
-                CultureInfo.InvariantCulture,
-                "{0}.{1}.{2}",
-                Version.Major,
-                Version.Minor,
-                Math.Max(Version.Build, 0)
-            );
+    public string VersionText => Version is null ? DriverProbes.UnknownVersion : DriverProbes.ThreePartText(Version);
 
     /// <summary>
     /// Reads the probe from <paramref name="compilation" />: three type lookups and the identities of its references.
     /// Of two references named <c>Npgsql</c>, the newer gives the version.  Never throws.
     /// </summary>
-    public static NpgsqlProbe Read(Compilation compilation)
-    {
-        Version? version = null;
-        foreach (var identity in compilation.ReferencedAssemblyNames)
-        {
-            if (
-                string.Equals(identity.Name, AssemblyName, StringComparison.OrdinalIgnoreCase)
-                && (version is null || identity.Version > version)
-            )
-            {
-                version = identity.Version;
-            }
-        }
-
-        return new NpgsqlProbe(
+    public static NpgsqlProbe Read(Compilation compilation) =>
+        new(
             DriverProbes.Has(compilation, "Npgsql.NpgsqlConnection"),
             DriverProbes.Has(compilation, "Npgsql.NpgsqlSlimDataSourceBuilder"),
             DriverProbes.Has(compilation, "NpgsqlTypes.NpgsqlCube"),
-            version
+            DriverProbes.NewestReferenced(compilation, AssemblyName)
         );
-    }
 }
