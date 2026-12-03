@@ -1,3 +1,4 @@
+using System;
 using System.Globalization;
 
 namespace SqlSource;
@@ -30,6 +31,28 @@ internal static class Versions
             out var major
         )
             ? major
+            : null;
+    }
+
+    /// <summary>
+    /// The leading numbers and dots of <paramref name="version" />, as 2.1.0 of <c>2.1.0-beta1</c>, with a build of 0
+    /// where it has none, so that 2.1 is 2.1.0.  Null when there is no version, or when they make none.
+    /// </summary>
+    public static Version? LeadingNumbers(string? version)
+    {
+        if (version is null)
+        {
+            return null;
+        }
+
+        var length = 0;
+        while (length < version.Length && (version[length] is (>= '0' and <= '9') or '.'))
+        {
+            length++;
+        }
+
+        return Version.TryParse(version.Substring(0, length), out var parsed)
+            ? new Version(parsed.Major, parsed.Minor, Math.Max(parsed.Build, 0))
             : null;
     }
 }

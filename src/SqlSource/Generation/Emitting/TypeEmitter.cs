@@ -27,9 +27,6 @@ internal static class TypeEmitter
         + "#pragma warning disable CS0108, CS0114 // A query can have the name of an inherited member.\n"
         + "#pragma warning disable CS8860, CS8981 // A nested class can be named in lower case, or record.\n";
 
-    // The lines, and the empty line after them.
-    internal const string Header = HeaderLines + "\n";
-
     // A file may ask for protected members of a sealed type, which is legal C#.  The compiler's warning (CS0628) is
     // about that choice, and would fail a project that treats warnings as errors on a file it did not write.  A file of
     // methods that writes such a member starts with the same line after the header's.
