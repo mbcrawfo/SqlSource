@@ -277,6 +277,24 @@ public sealed class DotEnvSearchTests : IDisposable
         notRead.ShouldBeEmpty();
     }
 
+    // The walk up from a project stops at the unit's folder however its case is spelled.
+    [Fact]
+    public void NotRead_UnitFolderSpelledInAnotherCase_StopsAtIt()
+    {
+        _ = _folder.CreateFolder("repo/.git");
+        _ = _folder.WriteFile("repo/.env", $"{KeyA}=Host=repo\n");
+        _ = _folder.CreateFolder("repo/src/Api");
+
+        var notRead = DotEnvSearch.NotRead(
+            _folder.PathOf("REPO"),
+            _folder.PathOf("other/.env"),
+            [_folder.PathOf("repo/src/Api")],
+            ToolHost.ReadText
+        );
+
+        notRead.ShouldBeEmpty();
+    }
+
     [Fact]
     public void NotRead_EnvInAFolderBetween_IsNamedOnce()
     {
