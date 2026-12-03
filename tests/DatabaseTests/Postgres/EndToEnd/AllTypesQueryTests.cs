@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.Immutable;
 using System.Data;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
@@ -248,18 +247,8 @@ public sealed class AllTypesQueryTests(PostgresDatabases postgres)
     )]
     private sealed record ColumnArgs<T>(int Id, T Value);
 
-    // A sequence of each kind for int4_array_value that is no array, which is copied once: a List<int>, an
-    // ImmutableArray<int> (an IList<int>) and a HashSet<int>.  EveryTypeTests sends an array, and
-    // Int4Array_LazySequence_IsEnumeratedOnce a lazy sequence.
-    private static IEnumerable<int> SequenceOf(string kind) =>
-        kind switch
-        {
-            "List" => (List<int>)[1, 2, 3],
-            "ImmutableArray" => (ImmutableArray<int>)[1, 2, 3],
-            "HashSet" => (HashSet<int>)[3, 1, 2],
-            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
-        };
-
+    // Each kind of sequence for int4_array_value that is no array, which is copied once.  EveryTypeTests sends an
+    // array, and Int4Array_LazySequence_IsEnumeratedOnce a lazy sequence.
     [Theory]
     [InlineData("List", true)]
     [InlineData("ImmutableArray", true)]
@@ -274,7 +263,7 @@ public sealed class AllTypesQueryTests(PostgresDatabases postgres)
         var row = await InsertWith(
             connection,
             transaction,
-            args => args with { Int4ArrayValue = SequenceOf(kind) },
+            args => args with { Int4ArrayValue = Int4Sequences.Of(kind) },
             token
         );
         await transaction.RollbackAsync(token);

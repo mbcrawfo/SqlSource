@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using SqlSource.DatabaseTests.TestHarness.EndToEnd;
 using SqlSource.DatabaseTests.TestHarness.SyncAsync;
-using static SqlSource.DatabaseTests.SqlServer.SyncAsync.Scenarios.Calls;
+using static SqlSource.DatabaseTests.TestHarness.SyncAsync.ScenarioCalls;
 
 namespace SqlSource.DatabaseTests.SqlServer.SyncAsync.Scenarios;
 
@@ -28,9 +28,9 @@ internal static class AllTypesScenarios
 
     private static readonly Setup WritesOpen = Writes(AllTypes);
 
-    private static readonly Setup WritesClosed = WritesOpen with { Connection = ConnectionStart.Closed };
+    private static readonly Setup WritesClosed = WritesOpen.WhenClosed;
 
-    private static readonly Setup WritesInTransaction = WritesOpen with { Transaction = CallerTransaction.Begun };
+    private static readonly Setup WritesInTransaction = WritesOpen.WhenInTransaction;
 
     private static readonly DateTime Second = new(2024, 3, 15, 13, 45, 30, DateTimeKind.Unspecified);
 

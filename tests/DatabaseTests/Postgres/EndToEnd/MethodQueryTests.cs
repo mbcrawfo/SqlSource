@@ -2,6 +2,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Npgsql;
 using Shouldly;
+using SqlSource.DatabaseTests.TestHarness.EndToEnd;
 using Xunit;
 
 namespace SqlSource.DatabaseTests.Postgres.EndToEnd;
@@ -313,8 +314,7 @@ public sealed class MethodQueryTests(PostgresDatabases postgres)
         thrown.SqlState.ShouldBe(PostgresErrorCodes.DivisionByZero);
     }
 
-    // Whether the transaction wrote the account's row: an update that changes no value still writes a new version of
-    // the row, whose xmin is the transaction's id.  An xmin is the low 32 bits of the transaction's 64-bit id.
+    // Whether the transaction wrote the account's row, by the harness's XminCheck.
     private static async Task<bool> UpdatedInThisTransactionAsync(
         NpgsqlConnection connection,
         NpgsqlTransaction transaction,
@@ -322,11 +322,7 @@ public sealed class MethodQueryTests(PostgresDatabases postgres)
         CancellationToken token
     )
     {
-        await using var command = new NpgsqlCommand(
-            "SELECT xmin::text::bigint = pg_current_xact_id()::text::bigint % 4294967296 FROM accounts WHERE id = $1",
-            connection,
-            transaction
-        );
+        await using var command = new NpgsqlCommand(XminCheck.UpdatedInThisTransaction, connection, transaction);
         _ = command.Parameters.Add(new NpgsqlParameter<int> { TypedValue = accountId });
         return (bool)(await command.ExecuteScalarAsync(token))!;
     }

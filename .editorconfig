@@ -255,9 +255,9 @@ dotnet_diagnostic.CA1515.severity = none
 # CA2007 (ConfigureAwait): xUnit1030 forbids the call in a test.
 dotnet_diagnostic.CA2007.severity = none
 
-[tests/DatabaseTests/TestHarness/EndToEndFiles.cs]
-# CA2100 (review SQL for user input): the place that makes a command of each batch of a file of the repository that
-# builds a test database, never of what a user writes.
+[tests/DatabaseTests/**.cs]
+# CA2100 (review SQL for user input): every command of the database tests runs SQL of the repository, a test's own
+# statements, a case's queries and samples and the scripts that build the test databases, never what a user writes.
 dotnet_diagnostic.CA2100.severity = none
 
 [src/SqlSource/Polyfills/*.cs]

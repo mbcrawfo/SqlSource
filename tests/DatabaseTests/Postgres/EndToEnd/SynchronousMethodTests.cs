@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Npgsql;
 using Shouldly;
 using SqlSource.DatabaseTests.Postgres.EndToEnd.Types;
+using SqlSource.DatabaseTests.TestHarness.EndToEnd;
 using SqlSource.Testing;
 using Xunit;
 
@@ -354,22 +355,14 @@ public sealed class SynchronousMethodTests(PostgresDatabases postgres)
 
         var streamed = await connection.StreamAccountsBothAsync(cancellationToken: token).ToListAsync(token);
 
-        streamed.ShouldBe([
-            new CollectedAccount(1, "alice"),
-            new CollectedAccount(2, "bob"),
-            new CollectedAccount(3, "carol"),
-        ]);
+        streamed.ShouldBe(SeedRows.Accounts);
         connection.State.ShouldBe(ConnectionState.Closed);
     }
 
     // Whether the transaction wrote the account's row, as MethodQueryTests reads it.
     private static bool UpdatedInThisTransaction(NpgsqlConnection connection, NpgsqlTransaction transaction, int id)
     {
-        using var command = new NpgsqlCommand(
-            "SELECT xmin::text::bigint = pg_current_xact_id()::text::bigint % 4294967296 FROM accounts WHERE id = $1",
-            connection,
-            transaction
-        );
+        using var command = new NpgsqlCommand(XminCheck.UpdatedInThisTransaction, connection, transaction);
         _ = command.Parameters.Add(new NpgsqlParameter<int> { TypedValue = id });
         return (bool)command.ExecuteScalar()!;
     }

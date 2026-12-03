@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using Microsoft.Data.SqlTypes;
 using SqlSource.DatabaseTests.TestHarness.SyncAsync;
-using static SqlSource.DatabaseTests.SqlServer.SyncAsync.Scenarios.Calls;
+using static SqlSource.DatabaseTests.TestHarness.SyncAsync.ScenarioCalls;
 
 namespace SqlSource.DatabaseTests.SqlServer.SyncAsync.Scenarios;
 
@@ -41,10 +41,7 @@ internal static class NewTypesScenarios
                     "WriteNewTypes",
                     ScenarioTag.Ordinary,
                     "nulls, closed",
-                    writes with
-                    {
-                        Connection = ConnectionStart.Closed,
-                    },
+                    writes.WhenClosed,
                     new WriteNewTypesArgs(3, null, null)
                 ),
                 Of(
@@ -52,10 +49,7 @@ internal static class NewTypesScenarios
                     "WriteNewTypes",
                     ScenarioTag.DatabaseError,
                     "a taken id, in a transaction",
-                    writes with
-                    {
-                        Transaction = CallerTransaction.Begun,
-                    },
+                    writes.WhenInTransaction,
                     new WriteNewTypesArgs(1, null, null)
                 ),
                 .. OpenAndClosed(host, "GetNewType", new GetNewTypeArgs(1)),

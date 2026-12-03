@@ -5,7 +5,7 @@ using SqlSource.DatabaseTests.Postgres.EndToEnd.Json.Types;
 using SqlSource.DatabaseTests.Postgres.SyncAsync.Json;
 using SqlSource.DatabaseTests.TestHarness.EndToEnd;
 using SqlSource.DatabaseTests.TestHarness.SyncAsync;
-using static SqlSource.DatabaseTests.Postgres.SyncAsync.Scenarios.Calls;
+using static SqlSource.DatabaseTests.TestHarness.SyncAsync.ScenarioCalls;
 
 namespace SqlSource.DatabaseTests.Postgres.SyncAsync.Scenarios;
 
@@ -73,33 +73,27 @@ internal static class JsonScenarios
         null
     );
 
-    private static readonly Setup Writes = new(
-        Writes: true,
-        Tables: ["SELECT json_values::text FROM json_values ORDER BY id"]
-    );
+    private static readonly Setup WritesOpen = Writes("SELECT json_values::text FROM json_values ORDER BY id");
 
-    private static readonly Setup WritesClosed = Writes with { Connection = ConnectionStart.Closed };
+    private static readonly Setup WritesClosed = WritesOpen.WhenClosed;
 
     public static IEnumerable<Scenario> All
     {
         get
         {
             var host = typeof(JsonQueriesExtensions);
-            var withRow = Writes with { Prepare = InsertRow };
-            var withNulls = Writes with { Prepare = InsertJsonNulls };
+            var withRow = WritesOpen with { Prepare = InsertRow };
+            var withNulls = WritesOpen with { Prepare = InsertJsonNulls };
             return
             [
-                Of(host, "InsertJsonValues", ScenarioTag.Ordinary, "every value, open", Writes, EveryValue),
+                Of(host, "InsertJsonValues", ScenarioTag.Ordinary, "every value, open", WritesOpen, EveryValue),
                 Of(host, "InsertJsonValues", ScenarioTag.Ordinary, "every value, closed", WritesClosed, EveryValue),
                 Of(
                     host,
                     "InsertJsonValues",
                     ScenarioTag.Ordinary,
                     "nulls, in a transaction",
-                    Writes with
-                    {
-                        Transaction = CallerTransaction.Begun,
-                    },
+                    WritesOpen.WhenInTransaction,
                     Nulls
                 ),
                 Of(
@@ -119,10 +113,7 @@ internal static class JsonScenarios
                     "GetJsonValues",
                     ScenarioTag.Ordinary,
                     "a row, closed",
-                    withRow with
-                    {
-                        Connection = ConnectionStart.Closed,
-                    },
+                    withRow.WhenClosed,
                     new GetJsonValuesArgs(RowId)
                 ),
                 Of(
@@ -130,10 +121,7 @@ internal static class JsonScenarios
                     "GetJsonValues",
                     ScenarioTag.Other,
                     "JSON nulls, in a transaction",
-                    withNulls with
-                    {
-                        Transaction = CallerTransaction.Begun,
-                    },
+                    withNulls.WhenInTransaction,
                     new GetJsonValuesArgs(RowId)
                 ),
                 Of(host, "GetJsonValues", ScenarioTag.NoRow, "no row, closed", Closed, new GetJsonValuesArgs(RowId)),
@@ -150,10 +138,7 @@ internal static class JsonScenarios
                     "GetRequiredJson",
                     ScenarioTag.Ordinary,
                     "a row, closed",
-                    withRow with
-                    {
-                        Connection = ConnectionStart.Closed,
-                    },
+                    withRow.WhenClosed,
                     new GetRequiredJsonArgs(RowId)
                 ),
                 // A JSON null is no SQL NULL: the read throws InvalidCastException for meta, which cannot be null.
@@ -162,10 +147,7 @@ internal static class JsonScenarios
                     "GetRequiredJson",
                     ScenarioTag.Other,
                     "JSON nulls, closed",
-                    withNulls with
-                    {
-                        Connection = ConnectionStart.Closed,
-                    },
+                    withNulls.WhenClosed,
                     new GetRequiredJsonArgs(RowId)
                 ),
                 Of(
@@ -173,10 +155,7 @@ internal static class JsonScenarios
                     "GetRequiredJson",
                     ScenarioTag.Other,
                     "JSON nulls, in a transaction",
-                    withNulls with
-                    {
-                        Transaction = CallerTransaction.Begun,
-                    },
+                    withNulls.WhenInTransaction,
                     new GetRequiredJsonArgs(RowId)
                 ),
                 Of(host, "GetRequiredJson", ScenarioTag.NoRow, "no row, open", Open, new GetRequiredJsonArgs(RowId)),

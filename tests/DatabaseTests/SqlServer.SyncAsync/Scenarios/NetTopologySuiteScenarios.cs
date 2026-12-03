@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using NetTopologySuite.Geometries;
 using SqlSource.DatabaseTests.SqlServer.SyncAsync.NetTopologySuite;
 using SqlSource.DatabaseTests.TestHarness.SyncAsync;
-using static SqlSource.DatabaseTests.SqlServer.SyncAsync.Scenarios.Calls;
+using static SqlSource.DatabaseTests.TestHarness.SyncAsync.ScenarioCalls;
 
 namespace SqlSource.DatabaseTests.SqlServer.SyncAsync.Scenarios;
 
@@ -37,9 +37,9 @@ internal static class NetTopologySuiteScenarios
             + "CAST(polygon_value AS varbinary(max)) AS polygon_value FROM dbo.spatial_values ORDER BY id"
     );
 
-    private static readonly Setup WritesClosed = WritesOpen with { Connection = ConnectionStart.Closed };
+    private static readonly Setup WritesClosed = WritesOpen.WhenClosed;
 
-    private static readonly Setup WritesInTransaction = WritesOpen with { Transaction = CallerTransaction.Begun };
+    private static readonly Setup WritesInTransaction = WritesOpen.WhenInTransaction;
 
     private static readonly Setup WithRows = WritesOpen with { Prepare = InsertRows };
 
@@ -111,10 +111,7 @@ internal static class NetTopologySuiteScenarios
                     "InsertSpatialValues",
                     ScenarioTag.DatabaseError,
                     "a duplicate id, closed",
-                    WithRows with
-                    {
-                        Connection = ConnectionStart.Closed,
-                    },
+                    WithRows.WhenClosed,
                     PointAndSquare
                 ),
                 Of(
@@ -154,10 +151,7 @@ internal static class NetTopologySuiteScenarios
                     "GetSpatialValues",
                     ScenarioTag.Ordinary,
                     "a row, closed",
-                    WithRows with
-                    {
-                        Connection = ConnectionStart.Closed,
-                    },
+                    WithRows.WhenClosed,
                     new GetSpatialValuesArgs(RowId)
                 ),
                 Of(
@@ -165,10 +159,7 @@ internal static class NetTopologySuiteScenarios
                     "GetSpatialValues",
                     ScenarioTag.Ordinary,
                     "a row of nulls, in a transaction",
-                    WithRows with
-                    {
-                        Transaction = CallerTransaction.Begun,
-                    },
+                    WithRows.WhenInTransaction,
                     new GetSpatialValuesArgs(RowId + 1)
                 ),
                 Of(
@@ -185,10 +176,7 @@ internal static class NetTopologySuiteScenarios
                     "ListGeographyValues",
                     ScenarioTag.Ordinary,
                     "two rows, in a transaction",
-                    WithRows with
-                    {
-                        Transaction = CallerTransaction.Begun,
-                    }
+                    WithRows.WhenInTransaction
                 ),
                 Of(host, "ListGeographyValues", ScenarioTag.Other, "no rows, closed", Closed),
                 Of(
@@ -220,10 +208,7 @@ internal static class NetTopologySuiteScenarios
                     "InsertSpatialOverrides",
                     ScenarioTag.DatabaseError,
                     "a duplicate id, closed",
-                    WithRows with
-                    {
-                        Connection = ConnectionStart.Closed,
-                    },
+                    WithRows.WhenClosed,
                     PointAndPolygon
                 ),
                 Of(
@@ -239,10 +224,7 @@ internal static class NetTopologySuiteScenarios
                     "GetSpatialOverrides",
                     ScenarioTag.Ordinary,
                     "a row of nulls, closed",
-                    WithRows with
-                    {
-                        Connection = ConnectionStart.Closed,
-                    },
+                    WithRows.WhenClosed,
                     new GetSpatialOverridesArgs(RowId + 1)
                 ),
                 Of(

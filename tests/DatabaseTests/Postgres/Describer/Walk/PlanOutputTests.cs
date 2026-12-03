@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -48,11 +47,6 @@ public sealed class PlanOutputTests(PostgresDatabases postgres)
 
     // The generic plan of a statement of one parameter, with a NULL for it, as the describer asks for it, and with
     // partition pruning or without.
-    [SuppressMessage(
-        "Security",
-        "CA2100:Review SQL queries for security vulnerabilities",
-        Justification = "The SQL and the type are the test's own constants."
-    )]
     private async Task<PlanNode> ExplainExecuteAsync(string sql, string type, bool pruning)
     {
         var token = TestContext.Current.CancellationToken;

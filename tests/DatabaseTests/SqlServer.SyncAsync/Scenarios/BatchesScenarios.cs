@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Data.Common;
+using System.Globalization;
 using System.Linq;
 using SqlSource.DatabaseTests.TestHarness.SyncAsync;
-using static SqlSource.DatabaseTests.SqlServer.SyncAsync.Scenarios.Calls;
+using static SqlSource.DatabaseTests.TestHarness.EndToEnd.NoteBatches;
+using static SqlSource.DatabaseTests.TestHarness.SyncAsync.ScenarioCalls;
 
 namespace SqlSource.DatabaseTests.SqlServer.SyncAsync.Scenarios;
 
@@ -11,23 +13,14 @@ namespace SqlSource.DatabaseTests.SqlServer.SyncAsync.Scenarios;
 // on a copy of the seed and the reads on the seed.  An insert is given SqlServerDatabases.BatchNotes by its token,
 // which has no identity, so that it writes the id it is given.  A collection method runs with no items, with one full
 // chunk, with a second chunk of one item, with a failure in its second chunk, and in the caller's transaction; an
-// insert's failure is its 1,500th item, at index 1,499, repeating the first item's id, and a read's, which no input can
-// make fail on the server, a null item.  Each transaction copy also fails under XACT_ABORT ON, on a session of its own,
-// which rolls back the transaction on the server, and the copies at an isolation level record the session's level after
-// the call.  The errors of the queries that return other result sets, a conversion that ends the batch, a later error
-// that rolls back the caller's transaction, and a completed transaction are run as the end-to-end tests run them.  The
-// repository's methods are BatchQueries' own, on the connection the scenario gives, and take no transaction.
+// insert's failure is its last item repeating the first item's id, and a read's, which no input can make fail on the
+// server, a null item.  Each transaction copy also fails under XACT_ABORT ON, on a session of its own, which rolls back
+// the transaction on the server, and the copies at an isolation level record the session's level after the call.  The
+// errors of the queries that return other result sets, a conversion that ends the batch, a later error that rolls back
+// the caller's transaction, and a completed transaction are run as the end-to-end tests run them.  The repository's
+// methods are BatchQueries' own, on the connection the scenario gives, and take no transaction.
 internal static class BatchesScenarios
 {
-    // The size of a chunk, the generator's constant.
-    private const int ChunkSize = 1000;
-
-    // The number of items of a failure in the second chunk, the last of them the one that fails.
-    private const int LaterFailureCount = 1500;
-
-    // The id of the first note an insert adds, past the seed's.
-    private const int FirstId = 101;
-
     private const string BatchNotes =
         "SELECT id, account_id, kind, body FROM " + SqlServerDatabases.BatchNotes + " ORDER BY id";
 
@@ -38,25 +31,27 @@ internal static class BatchesScenarios
 
     // A note of the id FirstId, which the table of the copy starts without, so that a query's method given the id is
     // refused.
-    private const string InsertFirst =
+    private static readonly string InsertFirst =
         "INSERT INTO "
         + SqlServerDatabases.BatchNotes
-        + " (id, account_id, kind, body, written_at) VALUES (101, 1, 'call', N'Already here.', '2024-01-01')";
+        + " (id, account_id, kind, body, written_at) VALUES ("
+        + FirstId.ToString(CultureInfo.InvariantCulture)
+        + ", 1, 'call', N'Already here.', '2024-01-01')";
 
     private static readonly Dictionary<string, string> NotesToken = new(StringComparer.Ordinal)
     {
         ["notes"] = SqlServerDatabases.BatchNotes,
     };
 
-    private static readonly Setup Writes = new(Writes: true, Tables: [BatchNotes]);
+    private static readonly Setup WritesOpen = Writes(BatchNotes);
 
-    private static readonly Setup WritesClosed = Writes with { Connection = ConnectionStart.Closed };
+    private static readonly Setup WritesClosed = WritesOpen.WhenClosed;
 
-    private static readonly Setup WritesInTransaction = Writes with { Transaction = CallerTransaction.Begun };
+    private static readonly Setup WritesInTransaction = WritesOpen.WhenInTransaction;
 
     // A session of its own with XACT_ABORT ON, under which a duplicate key rolls back the transaction it is in; the
     // pool would hand the setting to the next scenario.
-    private static readonly Setup XactAbort = Writes with { Source = "unpooled", Prepare = "SET XACT_ABORT ON" };
+    private static readonly Setup XactAbort = WritesOpen with { Source = "unpooled", Prepare = "SET XACT_ABORT ON" };
 
     // An empty collection writes nothing, so it runs on the seed, whose table it records all the same.
     private static readonly Setup NoWritesClosed = new(ConnectionStart.Closed, Tables: [BatchNotes]);
@@ -166,7 +161,7 @@ internal static class BatchesScenarios
                 Tokens = NotesToken,
             };
 
-        yield return Query(ScenarioTag.Ordinary, "open", Writes, Note(FirstId, 2));
+        yield return Query(ScenarioTag.Ordinary, "open", WritesOpen, Note(FirstId, 2));
         yield return Query(ScenarioTag.Ordinary, "closed", WritesClosed, Note(FirstId, 2));
         yield return NoRowCountOf.Contains(method)
             ? Query(ScenarioTag.Other, "no such account, closed", WritesClosed, Note(FirstId, 99))
@@ -194,7 +189,7 @@ internal static class BatchesScenarios
         }
 
         yield return Collection(ScenarioTag.Empty, "no items, closed", NoWritesClosed, Array.Empty<NoteToAdd>());
-        yield return Collection(ScenarioTag.ChunkBoundary, "one full chunk, open", Writes, Notes(ChunkSize));
+        yield return Collection(ScenarioTag.ChunkBoundary, "one full chunk, open", WritesOpen, Notes(ChunkSize));
         yield return Collection(
             ScenarioTag.ChunkBoundary,
             "a second chunk of one item, closed",
@@ -204,7 +199,7 @@ internal static class BatchesScenarios
         yield return Collection(
             ScenarioTag.LaterChunkFailure,
             "a duplicate id in the second chunk, open",
-            Writes,
+            WritesOpen,
             LaterFailure()
         );
         if (instance is null)
@@ -301,10 +296,7 @@ internal static class BatchesScenarios
             "InsertNote",
             ScenarioTag.DatabaseError,
             "a duplicate id at the third item under XACT_ABORT ON, in a transaction",
-            XactAbort with
-            {
-                Transaction = CallerTransaction.Begun,
-            },
+            XactAbort.WhenInTransaction,
             DuplicateAtItemTwo()
         );
 
@@ -314,14 +306,14 @@ internal static class BatchesScenarios
             "InsertNote",
             ScenarioTag.LaterChunkFailure,
             "a null item in the second chunk, open",
-            Writes,
+            WritesOpen,
             WithNullAt(Notes(LaterFailureCount), LaterFailureCount - 1)
         );
         yield return Collection(
             "InsertNoteNoTransaction",
             ScenarioTag.LaterChunkFailure,
             "a null item in the second chunk, open",
-            Writes,
+            WritesOpen,
             WithNullAt(Notes(LaterFailureCount), LaterFailureCount - 1)
         );
 
@@ -385,7 +377,7 @@ internal static class BatchesScenarios
             "InsertConvertedNote",
             ScenarioTag.DatabaseError,
             "a conversion at the second item, open",
-            Writes,
+            WritesOpen,
             Converted(3, 1)
         );
         yield return Collection(
@@ -399,7 +391,7 @@ internal static class BatchesScenarios
             "InsertConvertedNoteNoTransaction",
             ScenarioTag.DatabaseError,
             "a conversion at the second item, open",
-            Writes,
+            WritesOpen,
             Converted(3, 1)
         );
         yield return Collection(
@@ -687,8 +679,7 @@ internal static class BatchesScenarios
         return items;
     }
 
-    // Notes whose last, the 1,500th at index 1,499, in the second chunk, repeats the first's id, which the primary key
-    // refuses.
+    // LaterFailureCount notes whose last, in the second chunk, repeats the first's id, which the primary key refuses.
     private static NoteToAdd[] LaterFailure()
     {
         var items = Notes(LaterFailureCount);

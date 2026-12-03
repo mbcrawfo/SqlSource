@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using SqlSource.DatabaseTests.SqlServer.EndToEnd.Billing;
 using SqlSource.DatabaseTests.TestHarness.SyncAsync;
-using static SqlSource.DatabaseTests.SqlServer.SyncAsync.Scenarios.Calls;
+using static SqlSource.DatabaseTests.TestHarness.SyncAsync.ScenarioCalls;
 
 namespace SqlSource.DatabaseTests.SqlServer.SyncAsync.Scenarios;
 
@@ -11,9 +11,9 @@ internal static class InvoicesScenarios
 {
     private static readonly Setup Billing = new(Source: "billing");
 
-    private static readonly Setup BillingClosed = Billing with { Connection = ConnectionStart.Closed };
+    private static readonly Setup BillingClosed = Billing.WhenClosed;
 
-    private static readonly Setup BillingInTransaction = Billing with { Transaction = CallerTransaction.Begun };
+    private static readonly Setup BillingInTransaction = Billing.WhenInTransaction;
 
     public static IEnumerable<Scenario> All
     {
