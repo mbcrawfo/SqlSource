@@ -44,13 +44,21 @@ namespace SqlSource.DatabaseTests.QueryMethodAllocation.SqlServer;
 // calls, one of each method, which CallAllocations explains.  GC.GetTotalAllocatedBytes(true) counts every thread,
 // where the driver completes the continuations of an asynchronous call, so the class is in the collection
 // MeasuresSqlServer, which runs alone on a container of its own, and the assembly runs no two tests at once, and it
-// skips under coverage, whose collector allocates in the process too.
+// skips under coverage, whose collector allocates in the process too.  Each test gets a connection of its own, which
+// the class makes and disposes, and first checks the result of one call of each method.
 [Collection(MeasuresSqlServer.Name)]
-public sealed partial class AllocationTests(SqlServerApp sqlServer)
+public sealed partial class AllocationTests(SqlServerApp sqlServer) : IAsyncDisposable
 {
     // The SQL of SearchAccounts, as the generated method sends it.
+    [SqlOf(
+        "../SqlServer/EndToEnd/Queries/Shapes.sql",
+        "SearchAccounts",
+        "SearchAccountsUnpooled",
+        "SearchAccountsSync",
+        "SearchAccountsUnpooledSync"
+    )]
     private const string SearchAccountsSql =
-        "SELECT id, name\nFROM dbo.accounts\nWHERE name LIKE @name OR id = @accountId\nORDER BY id;";
+        "SELECT\n    id,\n    name\nFROM dbo.accounts\nWHERE name LIKE @name OR id = @accountId\nORDER BY id;";
 
     // The first calls pay for one-off work: JIT compilation, the driver's static state, the pool's connection and the
     // server's plan of the query.  Fifty of each were enough on both images when the counts were set: the calls after
@@ -88,9 +96,11 @@ public sealed partial class AllocationTests(SqlServerApp sqlServer)
     private const long LeastBytesPerCall = 1024;
 
     // The SQL of StreamAccounts, as the generated method sends it.
-    private const string StreamAccountsSql = "SELECT id, name\nFROM dbo.accounts\nORDER BY id;";
+    [SqlOf("../SqlServer/EndToEnd/Queries/Streaming.sql", "StreamAccounts")]
+    private const string StreamAccountsSql = "SELECT\n    id,\n    name\nFROM dbo.accounts\nORDER BY id;";
 
     // The SQL of InsertNodaValues and GetNodaValues of NodaTime.sql, as the generated methods send it.
+    [SqlOf("../SqlServer/EndToEnd/NodaTime/Queries/NodaTime.sql", "InsertNodaValues", "InsertNodaValuesSync")]
     private const string InsertNodaValuesSql =
         "INSERT INTO dbo.noda_values (\n"
         + "    id, date_value, time_value, datetime2_value, datetime_value, smalldatetime_value, "
@@ -98,13 +108,35 @@ public sealed partial class AllocationTests(SqlServerApp sqlServer)
         + "    @id, @dateValue, @timeValue, @datetime2Value, @datetimeValue, @smalldatetimeValue, "
         + "@datetimeoffsetValue\n);";
 
+    [SqlOf("../SqlServer/EndToEnd/NodaTime/Queries/NodaTime.sql", "GetNodaValues", "GetNodaValuesSync")]
     private const string GetNodaValuesSql =
-        "SELECT id, date_value, time_value, datetime2_value, datetime_value, smalldatetime_value, "
-        + "datetimeoffset_value\nFROM dbo.noda_values\nWHERE id = @id;";
+        "SELECT\n    id,\n    date_value,\n    time_value,\n    datetime2_value,\n    datetime_value,\n"
+        + "    smalldatetime_value,\n    datetimeoffset_value\nFROM dbo.noda_values\nWHERE id = @id;";
 
     // The SQL of the numbers queries of RowBuffers.sql, as the generated methods send it.
+    [SqlOf(
+        "../SqlServer/EndToEnd/Queries/RowBuffers.sql",
+        "NumbersAsArray",
+        "NumbersAsArraySync",
+        "NumbersAsList",
+        "NumbersAsListSync",
+        "NumbersAsIList",
+        "NumbersAsIListSync",
+        "NumbersAsICollection",
+        "NumbersAsICollectionSync",
+        "NumbersAsImmutableArray",
+        "NumbersAsImmutableArraySync",
+        "NumbersNoPoolAsList",
+        "NumbersNoPoolAsListSync",
+        "NumbersNoPoolAsIList",
+        "NumbersNoPoolAsIListSync",
+        "NumbersNoPoolAsICollection",
+        "NumbersNoPoolAsICollectionSync",
+        "NumbersNoPoolAsImmutableArray",
+        "NumbersNoPoolAsImmutableArraySync"
+    )]
     private const string NumbersSql =
-        "WITH digits (v) AS (SELECT v FROM (VALUES (0), (1), (2), (3), (4), (5), (6), (7), (8), (9)) AS d (v))\n"
+        "WITH digits (v) AS (SELECT v FROM (VALUES (0), (1), (2), (3), (4), (5), (6), (7), (8), (9)) AS d(v))\n"
         + "SELECT n\nFROM (\n    SELECT d1.v + 10 * d2.v + 100 * d3.v + 1000 * d4.v + 1 AS n\n    FROM digits AS d1\n"
         + "    CROSS JOIN digits AS d2\n    CROSS JOIN digits AS d3\n    CROSS JOIN digits AS d4\n) AS numbers\n"
         + "WHERE n <= @count\nORDER BY n;";
@@ -179,6 +211,13 @@ public sealed partial class AllocationTests(SqlServerApp sqlServer)
 
     private static readonly MeasureSettings Settings = new(WarmUpCalls, Pairs, LeastBytesPerCall);
 
+    // The connection of the test, which the test puts in the state of its row itself, asynchronously or synchronously
+    // as it measures.
+    private readonly SqlConnection _connection = new(sqlServer.ConnectionString);
+
+    // xunit disposes the class after each test.
+    public ValueTask DisposeAsync() => _connection.DisposeAsync();
+
     // A closed connection is opened and closed again by each call; an open one is left open.
     [Theory]
     [InlineData(ConnectionState.Closed)]
@@ -186,16 +225,12 @@ public sealed partial class AllocationTests(SqlServerApp sqlServer)
     public async Task SearchAccounts_ThroughThePool_AllocatesNoMoreThanByHand(ConnectionState state)
     {
         var token = TestContext.Current.CancellationToken;
-        await using var connection = new SqlConnection(sqlServer.ConnectionString);
-        await Allocations.InStateAsync(connection, state, token);
-
-        var generatedRows = await ShapeQueries.SearchAccounts(connection, Filter, cancellationToken: token);
-        generatedRows.ShouldBe(Rows);
-        (await SearchAccountsPooledByHandAsync(connection, Filter, cancellationToken: token)).ShouldBe(generatedRows);
+        await Allocations.InStateAsync(_connection, state, token);
 
         await Allocations.ShouldAllocateNoMoreThanByHandAsync(
-            () => ShapeQueries.SearchAccounts(connection, Filter, cancellationToken: token),
-            () => SearchAccountsPooledByHandAsync(connection, Filter, cancellationToken: token),
+            () => ShapeQueries.SearchAccounts(_connection, Filter, cancellationToken: token),
+            () => SearchAccountsPooledByHandAsync(_connection, Filter, cancellationToken: token),
+            (IEnumerable<SearchAccountsView> rows) => rows.ShouldBe(Rows),
             MarginInBytesPerCall,
             Settings
         );
@@ -207,16 +242,12 @@ public sealed partial class AllocationTests(SqlServerApp sqlServer)
     public async Task SearchAccountsUnpooled_UnderArrayPoolOff_AllocatesNoMoreThanByHand(ConnectionState state)
     {
         var token = TestContext.Current.CancellationToken;
-        await using var connection = new SqlConnection(sqlServer.ConnectionString);
-        await Allocations.InStateAsync(connection, state, token);
-
-        var generatedRows = await ShapeQueries.SearchAccountsUnpooled(connection, Filter, cancellationToken: token);
-        generatedRows.ShouldBe(Rows);
-        (await SearchAccountsUnpooledByHandAsync(connection, Filter, cancellationToken: token)).ShouldBe(generatedRows);
+        await Allocations.InStateAsync(_connection, state, token);
 
         await Allocations.ShouldAllocateNoMoreThanByHandAsync(
-            () => ShapeQueries.SearchAccountsUnpooled(connection, Filter, cancellationToken: token),
-            () => SearchAccountsUnpooledByHandAsync(connection, Filter, cancellationToken: token),
+            () => ShapeQueries.SearchAccountsUnpooled(_connection, Filter, cancellationToken: token),
+            () => SearchAccountsUnpooledByHandAsync(_connection, Filter, cancellationToken: token),
+            (IEnumerable<SearchAccountsView> rows) => rows.ShouldBe(Rows),
             MarginInBytesPerCall,
             Settings
         );
@@ -228,18 +259,14 @@ public sealed partial class AllocationTests(SqlServerApp sqlServer)
     public async Task NumbersAsList_ThreeRowsThroughThePool_AllocatesNoMoreThanByHand(ConnectionState state)
     {
         var token = TestContext.Current.CancellationToken;
-        await using var connection = new SqlConnection(sqlServer.ConnectionString);
-        await Allocations.InStateAsync(connection, state, token);
+        await Allocations.InStateAsync(_connection, state, token);
 
         var parameters = new NumbersCount(CountedRows);
-        (await connection.NumbersAsList(parameters, cancellationToken: token)).ShouldBe(CountedNumbers);
-        (await NumbersAsListPooledByHandAsync(connection, parameters, cancellationToken: token)).ShouldBe(
-            CountedNumbers
-        );
 
         await Allocations.ShouldAllocateNoMoreThanByHandAsync(
-            () => connection.NumbersAsList(parameters, cancellationToken: token),
-            () => NumbersAsListPooledByHandAsync(connection, parameters, cancellationToken: token),
+            () => _connection.NumbersAsList(parameters, cancellationToken: token),
+            () => NumbersAsListPooledByHandAsync(_connection, parameters, cancellationToken: token),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(CountedNumbers),
             MarginInBytesPerCall,
             Settings
         );
@@ -251,18 +278,14 @@ public sealed partial class AllocationTests(SqlServerApp sqlServer)
     public async Task NumbersAsIList_ThreeRowsThroughThePool_AllocatesNoMoreThanByHand(ConnectionState state)
     {
         var token = TestContext.Current.CancellationToken;
-        await using var connection = new SqlConnection(sqlServer.ConnectionString);
-        await Allocations.InStateAsync(connection, state, token);
+        await Allocations.InStateAsync(_connection, state, token);
 
         var parameters = new NumbersCount(CountedRows);
-        (await connection.NumbersAsIList(parameters, cancellationToken: token)).ShouldBe(CountedNumbers);
-        (await NumbersAsListPooledByHandAsync(connection, parameters, cancellationToken: token)).ShouldBe(
-            CountedNumbers
-        );
 
         await Allocations.ShouldAllocateNoMoreThanByHandAsync(
-            () => connection.NumbersAsIList(parameters, cancellationToken: token),
-            () => NumbersAsListPooledByHandAsync(connection, parameters, cancellationToken: token),
+            () => _connection.NumbersAsIList(parameters, cancellationToken: token),
+            () => NumbersAsListPooledByHandAsync(_connection, parameters, cancellationToken: token),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(CountedNumbers),
             MarginInBytesPerCall,
             Settings
         );
@@ -274,18 +297,14 @@ public sealed partial class AllocationTests(SqlServerApp sqlServer)
     public async Task NumbersAsICollection_ThreeRowsThroughThePool_AllocatesNoMoreThanByHand(ConnectionState state)
     {
         var token = TestContext.Current.CancellationToken;
-        await using var connection = new SqlConnection(sqlServer.ConnectionString);
-        await Allocations.InStateAsync(connection, state, token);
+        await Allocations.InStateAsync(_connection, state, token);
 
         var parameters = new NumbersCount(CountedRows);
-        (await connection.NumbersAsICollection(parameters, cancellationToken: token)).ShouldBe(CountedNumbers);
-        (await NumbersAsListPooledByHandAsync(connection, parameters, cancellationToken: token)).ShouldBe(
-            CountedNumbers
-        );
 
         await Allocations.ShouldAllocateNoMoreThanByHandAsync(
-            () => connection.NumbersAsICollection(parameters, cancellationToken: token),
-            () => NumbersAsListPooledByHandAsync(connection, parameters, cancellationToken: token),
+            () => _connection.NumbersAsICollection(parameters, cancellationToken: token),
+            () => NumbersAsListPooledByHandAsync(_connection, parameters, cancellationToken: token),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(CountedNumbers),
             MarginInBytesPerCall,
             Settings
         );
@@ -297,18 +316,14 @@ public sealed partial class AllocationTests(SqlServerApp sqlServer)
     public async Task NumbersAsImmutableArray_ThreeRowsThroughThePool_AllocatesNoMoreThanByHand(ConnectionState state)
     {
         var token = TestContext.Current.CancellationToken;
-        await using var connection = new SqlConnection(sqlServer.ConnectionString);
-        await Allocations.InStateAsync(connection, state, token);
+        await Allocations.InStateAsync(_connection, state, token);
 
         var parameters = new NumbersCount(CountedRows);
-        (await connection.NumbersAsImmutableArray(parameters, cancellationToken: token)).ShouldBe(CountedNumbers);
-        (await NumbersAsImmutableArrayPooledByHandAsync(connection, parameters, cancellationToken: token)).ShouldBe(
-            CountedNumbers
-        );
 
         await Allocations.ShouldAllocateNoMoreThanByHandAsync(
-            () => connection.NumbersAsImmutableArray(parameters, cancellationToken: token),
-            () => NumbersAsImmutableArrayPooledByHandAsync(connection, parameters, cancellationToken: token),
+            () => _connection.NumbersAsImmutableArray(parameters, cancellationToken: token),
+            () => NumbersAsImmutableArrayPooledByHandAsync(_connection, parameters, cancellationToken: token),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(CountedNumbers),
             MarginInBytesPerCall,
             Settings
         );
@@ -320,18 +335,14 @@ public sealed partial class AllocationTests(SqlServerApp sqlServer)
     public async Task NumbersNoPoolAsList_ThreeRows_AllocatesNoMoreThanByHand(ConnectionState state)
     {
         var token = TestContext.Current.CancellationToken;
-        await using var connection = new SqlConnection(sqlServer.ConnectionString);
-        await Allocations.InStateAsync(connection, state, token);
+        await Allocations.InStateAsync(_connection, state, token);
 
         var parameters = new NumbersCount(CountedRows);
-        (await connection.NumbersNoPoolAsList(parameters, cancellationToken: token)).ShouldBe(CountedNumbers);
-        (await NumbersAsListUnpooledByHandAsync(connection, parameters, cancellationToken: token)).ShouldBe(
-            CountedNumbers
-        );
 
         await Allocations.ShouldAllocateNoMoreThanByHandAsync(
-            () => connection.NumbersNoPoolAsList(parameters, cancellationToken: token),
-            () => NumbersAsListUnpooledByHandAsync(connection, parameters, cancellationToken: token),
+            () => _connection.NumbersNoPoolAsList(parameters, cancellationToken: token),
+            () => NumbersAsListUnpooledByHandAsync(_connection, parameters, cancellationToken: token),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(CountedNumbers),
             MarginInBytesPerCall,
             Settings
         );
@@ -343,18 +354,14 @@ public sealed partial class AllocationTests(SqlServerApp sqlServer)
     public async Task NumbersNoPoolAsIList_ThreeRows_AllocatesNoMoreThanByHand(ConnectionState state)
     {
         var token = TestContext.Current.CancellationToken;
-        await using var connection = new SqlConnection(sqlServer.ConnectionString);
-        await Allocations.InStateAsync(connection, state, token);
+        await Allocations.InStateAsync(_connection, state, token);
 
         var parameters = new NumbersCount(CountedRows);
-        (await connection.NumbersNoPoolAsIList(parameters, cancellationToken: token)).ShouldBe(CountedNumbers);
-        (await NumbersAsListUnpooledByHandAsync(connection, parameters, cancellationToken: token)).ShouldBe(
-            CountedNumbers
-        );
 
         await Allocations.ShouldAllocateNoMoreThanByHandAsync(
-            () => connection.NumbersNoPoolAsIList(parameters, cancellationToken: token),
-            () => NumbersAsListUnpooledByHandAsync(connection, parameters, cancellationToken: token),
+            () => _connection.NumbersNoPoolAsIList(parameters, cancellationToken: token),
+            () => NumbersAsListUnpooledByHandAsync(_connection, parameters, cancellationToken: token),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(CountedNumbers),
             MarginInBytesPerCall,
             Settings
         );
@@ -366,18 +373,14 @@ public sealed partial class AllocationTests(SqlServerApp sqlServer)
     public async Task NumbersNoPoolAsICollection_ThreeRows_AllocatesNoMoreThanByHand(ConnectionState state)
     {
         var token = TestContext.Current.CancellationToken;
-        await using var connection = new SqlConnection(sqlServer.ConnectionString);
-        await Allocations.InStateAsync(connection, state, token);
+        await Allocations.InStateAsync(_connection, state, token);
 
         var parameters = new NumbersCount(CountedRows);
-        (await connection.NumbersNoPoolAsICollection(parameters, cancellationToken: token)).ShouldBe(CountedNumbers);
-        (await NumbersAsListUnpooledByHandAsync(connection, parameters, cancellationToken: token)).ShouldBe(
-            CountedNumbers
-        );
 
         await Allocations.ShouldAllocateNoMoreThanByHandAsync(
-            () => connection.NumbersNoPoolAsICollection(parameters, cancellationToken: token),
-            () => NumbersAsListUnpooledByHandAsync(connection, parameters, cancellationToken: token),
+            () => _connection.NumbersNoPoolAsICollection(parameters, cancellationToken: token),
+            () => NumbersAsListUnpooledByHandAsync(_connection, parameters, cancellationToken: token),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(CountedNumbers),
             MarginInBytesPerCall,
             Settings
         );
@@ -389,18 +392,14 @@ public sealed partial class AllocationTests(SqlServerApp sqlServer)
     public async Task NumbersNoPoolAsImmutableArray_ThreeRows_AllocatesNoMoreThanByHand(ConnectionState state)
     {
         var token = TestContext.Current.CancellationToken;
-        await using var connection = new SqlConnection(sqlServer.ConnectionString);
-        await Allocations.InStateAsync(connection, state, token);
+        await Allocations.InStateAsync(_connection, state, token);
 
         var parameters = new NumbersCount(CountedRows);
-        (await connection.NumbersNoPoolAsImmutableArray(parameters, cancellationToken: token)).ShouldBe(CountedNumbers);
-        (await NumbersAsImmutableArrayUnpooledByHandAsync(connection, parameters, cancellationToken: token)).ShouldBe(
-            CountedNumbers
-        );
 
         await Allocations.ShouldAllocateNoMoreThanByHandAsync(
-            () => connection.NumbersNoPoolAsImmutableArray(parameters, cancellationToken: token),
-            () => NumbersAsImmutableArrayUnpooledByHandAsync(connection, parameters, cancellationToken: token),
+            () => _connection.NumbersNoPoolAsImmutableArray(parameters, cancellationToken: token),
+            () => NumbersAsImmutableArrayUnpooledByHandAsync(_connection, parameters, cancellationToken: token),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(CountedNumbers),
             MarginInBytesPerCall,
             Settings
         );
@@ -416,17 +415,15 @@ public sealed partial class AllocationTests(SqlServerApp sqlServer)
     public async Task NumbersAsArray_AFewHundredRows_AllocatesLessThanAListCopiedToAnArray(ConnectionState state)
     {
         var token = TestContext.Current.CancellationToken;
-        await using var connection = new SqlConnection(sqlServer.ConnectionString);
-        await Allocations.InStateAsync(connection, state, token);
+        await Allocations.InStateAsync(_connection, state, token);
 
         var parameters = new NumbersCount(FewHundredRows);
         var expected = Enumerable.Range(1, FewHundredRows).Select(n => new CountedNumber(n)).ToArray();
-        (await connection.NumbersAsArray(parameters, cancellationToken: token)).ShouldBe(expected);
-        (await NumbersAsArrayUnpooledByHandAsync(connection, parameters, cancellationToken: token)).ShouldBe(expected);
 
         await Allocations.ShouldSaveAtLeastAsync(
-            () => connection.NumbersAsArray(parameters, cancellationToken: token),
-            () => NumbersAsArrayUnpooledByHandAsync(connection, parameters, cancellationToken: token),
+            () => _connection.NumbersAsArray(parameters, cancellationToken: token),
+            () => NumbersAsArrayUnpooledByHandAsync(_connection, parameters, cancellationToken: token),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(expected),
             LeastSavingInBytesPerCall,
             Settings
         );
@@ -441,17 +438,15 @@ public sealed partial class AllocationTests(SqlServerApp sqlServer)
     public async Task NumbersAsList_AFewHundredRows_AllocatesLessThanAGrownList(ConnectionState state)
     {
         var token = TestContext.Current.CancellationToken;
-        await using var connection = new SqlConnection(sqlServer.ConnectionString);
-        await Allocations.InStateAsync(connection, state, token);
+        await Allocations.InStateAsync(_connection, state, token);
 
         var parameters = new NumbersCount(FewHundredRows);
         var expected = Enumerable.Range(1, FewHundredRows).Select(n => new CountedNumber(n)).ToArray();
-        (await connection.NumbersAsList(parameters, cancellationToken: token)).ShouldBe(expected);
-        (await NumbersAsListUnpooledByHandAsync(connection, parameters, cancellationToken: token)).ShouldBe(expected);
 
         await Allocations.ShouldSaveAtLeastAsync(
-            () => connection.NumbersAsList(parameters, cancellationToken: token),
-            () => NumbersAsListUnpooledByHandAsync(connection, parameters, cancellationToken: token),
+            () => _connection.NumbersAsList(parameters, cancellationToken: token),
+            () => NumbersAsListUnpooledByHandAsync(_connection, parameters, cancellationToken: token),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(expected),
             LeastListSavingInBytesPerCall,
             Settings
         );
@@ -466,19 +461,15 @@ public sealed partial class AllocationTests(SqlServerApp sqlServer)
     public async Task NumbersAsImmutableArray_AFewHundredRows_AllocatesLessThanABuilder(ConnectionState state)
     {
         var token = TestContext.Current.CancellationToken;
-        await using var connection = new SqlConnection(sqlServer.ConnectionString);
-        await Allocations.InStateAsync(connection, state, token);
+        await Allocations.InStateAsync(_connection, state, token);
 
         var parameters = new NumbersCount(FewHundredRows);
         var expected = Enumerable.Range(1, FewHundredRows).Select(n => new CountedNumber(n)).ToArray();
-        (await connection.NumbersAsImmutableArray(parameters, cancellationToken: token)).ShouldBe(expected);
-        (await NumbersAsImmutableArrayUnpooledByHandAsync(connection, parameters, cancellationToken: token)).ShouldBe(
-            expected
-        );
 
         await Allocations.ShouldSaveAtLeastAsync(
-            () => connection.NumbersAsImmutableArray(parameters, cancellationToken: token),
-            () => NumbersAsImmutableArrayUnpooledByHandAsync(connection, parameters, cancellationToken: token),
+            () => _connection.NumbersAsImmutableArray(parameters, cancellationToken: token),
+            () => NumbersAsImmutableArrayUnpooledByHandAsync(_connection, parameters, cancellationToken: token),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(expected),
             LeastImmutableArraySavingInBytesPerCall,
             Settings
         );
@@ -493,19 +484,15 @@ public sealed partial class AllocationTests(SqlServerApp sqlServer)
     public async Task StreamAccounts_ToTheEnd_AllocatesNoMoreThanByHand(ConnectionState state)
     {
         var token = TestContext.Current.CancellationToken;
-        await using var connection = new SqlConnection(sqlServer.ConnectionString);
-        await Allocations.InStateAsync(connection, state, token);
-
-        (await connection.StreamAccounts(cancellationToken: token).ToListAsync(token)).ShouldBe(CollectedAccounts);
-        (await StreamAccountsByHand(connection, cancellationToken: token).ToListAsync(token)).ShouldBe(
-            CollectedAccounts
-        );
+        await Allocations.InStateAsync(_connection, state, token);
 
         await Allocations.ShouldAllocateNoMoreThanByHandAsync(
             async () =>
             {
                 var sum = 0;
-                await foreach (var account in connection.StreamAccounts(cancellationToken: token).ConfigureAwait(false))
+                await foreach (
+                    var account in _connection.StreamAccounts(cancellationToken: token).ConfigureAwait(false)
+                )
                 {
                     sum += account.Id;
                 }
@@ -516,7 +503,7 @@ public sealed partial class AllocationTests(SqlServerApp sqlServer)
             {
                 var sum = 0;
                 await foreach (
-                    var account in StreamAccountsByHand(connection, cancellationToken: token).ConfigureAwait(false)
+                    var account in StreamAccountsByHand(_connection, cancellationToken: token).ConfigureAwait(false)
                 )
                 {
                     sum += account.Id;
@@ -524,6 +511,7 @@ public sealed partial class AllocationTests(SqlServerApp sqlServer)
 
                 return sum;
             },
+            (int sum) => sum.ShouldBe(CollectedAccounts.Sum(account => account.Id)),
             MarginInBytesPerCall,
             Settings
         );
@@ -539,18 +527,13 @@ public sealed partial class AllocationTests(SqlServerApp sqlServer)
     {
         var token = TestContext.Current.CancellationToken;
         await DeleteNodaValuesAsync(token);
-        await using var connection = new SqlConnection(sqlServer.ConnectionString);
-        await Allocations.InStateAsync(connection, state, token);
+        await Allocations.InStateAsync(_connection, state, token);
         var id = 0;
 
-        (await connection.InsertNodaValues(NodaValues with { Id = ++id }, cancellationToken: token)).ShouldBe(1);
-        (
-            await InsertNodaValuesByHandAsync(connection, NodaValues with { Id = ++id }, cancellationToken: token)
-        ).ShouldBe(1);
-
         await Allocations.ShouldAllocateNoMoreThanByHandAsync(
-            () => connection.InsertNodaValues(NodaValues with { Id = ++id }, cancellationToken: token),
-            () => InsertNodaValuesByHandAsync(connection, NodaValues with { Id = ++id }, cancellationToken: token),
+            () => _connection.InsertNodaValues(NodaValues with { Id = ++id }, cancellationToken: token),
+            () => InsertNodaValuesByHandAsync(_connection, NodaValues with { Id = ++id }, cancellationToken: token),
+            (int written) => written.ShouldBe(1),
             MarginInBytesPerCall,
             Settings
         );
@@ -564,29 +547,25 @@ public sealed partial class AllocationTests(SqlServerApp sqlServer)
     {
         var token = TestContext.Current.CancellationToken;
         await DeleteNodaValuesAsync(token);
-        await using var connection = new SqlConnection(sqlServer.ConnectionString);
-        await Allocations.InStateAsync(connection, state, token);
+        await Allocations.InStateAsync(_connection, state, token);
         var row = NodaValues with { Id = 1 };
-        _ = await connection.InsertNodaValues(row, cancellationToken: token);
+        _ = await _connection.InsertNodaValues(row, cancellationToken: token);
         var parameters = new GetNodaValuesArgs(row.Id);
 
-        var generatedRow = await connection.GetNodaValues(parameters, cancellationToken: token);
-        generatedRow.ShouldBe(
-            new GetNodaValuesDto(
-                row.Id,
-                row.DateValue,
-                row.TimeValue,
-                row.Datetime2Value,
-                row.DatetimeValue,
-                row.SmalldatetimeValue,
-                row.DatetimeoffsetValue
-            )
+        var expected = new GetNodaValuesDto(
+            row.Id,
+            row.DateValue,
+            row.TimeValue,
+            row.Datetime2Value,
+            row.DatetimeValue,
+            row.SmalldatetimeValue,
+            row.DatetimeoffsetValue
         );
-        (await GetNodaValuesByHandAsync(connection, parameters, cancellationToken: token)).ShouldBe(generatedRow);
 
         await Allocations.ShouldAllocateNoMoreThanByHandAsync(
-            () => connection.GetNodaValues(parameters, cancellationToken: token),
-            () => GetNodaValuesByHandAsync(connection, parameters, cancellationToken: token),
+            () => _connection.GetNodaValues(parameters, cancellationToken: token),
+            () => GetNodaValuesByHandAsync(_connection, parameters, cancellationToken: token),
+            (GetNodaValuesDto values) => values.ShouldBe(expected),
             MarginInBytesPerCall,
             Settings
         );
