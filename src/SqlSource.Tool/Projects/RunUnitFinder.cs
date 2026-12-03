@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using Microsoft.CodeAnalysis;
@@ -12,6 +13,15 @@ namespace SqlSource.Tool.Projects;
 /// </summary>
 internal static class RunUnitFinder
 {
+    /// <summary>The extension of a project the tool runs on: a C# project.</summary>
+    public const string ProjectExtension = ".csproj";
+
+    /// <summary>The extensions of a solution, ignoring case.</summary>
+    public static ImmutableArray<string> SolutionExtensions { get; } = [".sln", ".slnx"];
+
+    /// <summary>The extensions of a unit, ignoring case: those of a solution and a project's.</summary>
+    public static ImmutableArray<string> Extensions { get; } = [.. SolutionExtensions, ProjectExtension];
+
     /// <summary>
     /// The unit, or the error that says why there is none.
     /// </summary>
@@ -88,15 +98,12 @@ internal static class RunUnitFinder
 
     private static RunUnitKind? KindOf(string path)
     {
-        var extension = Path.GetExtension(path.AsSpan());
-        if (
-            extension.Equals(".sln", StringComparison.OrdinalIgnoreCase)
-            || extension.Equals(".slnx", StringComparison.OrdinalIgnoreCase)
-        )
+        var extension = Path.GetExtension(path);
+        if (SolutionExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase))
         {
             return RunUnitKind.Solution;
         }
 
-        return extension.Equals(".csproj", StringComparison.OrdinalIgnoreCase) ? RunUnitKind.Project : null;
+        return extension.Equals(ProjectExtension, StringComparison.OrdinalIgnoreCase) ? RunUnitKind.Project : null;
     }
 }

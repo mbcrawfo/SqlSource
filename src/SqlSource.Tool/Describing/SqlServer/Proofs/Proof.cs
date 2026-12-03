@@ -30,9 +30,6 @@ internal abstract record Proof
     public bool Holds(IReadOnlyList<OperandFacts>? answers) =>
         Evaluate(index => answers is not null && index < answers.Count ? answers[index] : default);
 
-    /// <summary>The same proof with each operand's index moved by <paramref name="offset" />.</summary>
-    public Proof Shifted(int offset) => Renumbered(index => index + offset);
-
     /// <summary>The same proof with each operand's index replaced by its place in the answers.</summary>
     /// <param name="place">The place of the operand of each index.</param>
     /// <remarks>

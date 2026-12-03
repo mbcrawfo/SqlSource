@@ -64,9 +64,6 @@ public sealed class ProofTests
     [Fact]
     public void Holds_ClrWithoutAnswers_DoesNotHold() => new Proof.Clr(0).Holds(null).ShouldBeFalse();
 
-    [Fact]
-    public void Shifted_Clr_MovesItsIndex() => new Proof.Clr(1).Shifted(2).ShouldBe(new Proof.Clr(3));
-
     // A CTE's column and the proofs of the text alone have no operand to move.
     [Fact]
     public void Renumbered_MovesEveryOperandOfEveryKind()

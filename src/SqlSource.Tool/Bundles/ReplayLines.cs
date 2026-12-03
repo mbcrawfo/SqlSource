@@ -2,9 +2,9 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text;
-using System.Text.Encodings.Web;
 using System.Text.Json;
 using SqlSource.Parsing;
+using SqlSource.Tool.Describing.Capture;
 using SqlSource.Tool.Logging;
 using SqlSource.Tool.Reporting;
 
@@ -25,11 +25,6 @@ namespace SqlSource.Tool.Bundles;
 internal sealed class ReplayLines(IRunLog inner, TextWriter output, bool verbose) : IRunLog
 {
     private static readonly string[] Decisions = ["walk.node", "walk.column", "table-match"];
-
-    private static readonly JsonWriterOptions ValueOptions = new()
-    {
-        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-    };
 
     // Each event is made, since one of them is printed.
     public bool Writes => true;
@@ -72,7 +67,7 @@ internal sealed class ReplayLines(IRunLog inner, TextWriter output, bool verbose
     private static string Json(LogValue value)
     {
         using var stream = new MemoryStream();
-        using (var json = new Utf8JsonWriter(stream, ValueOptions))
+        using (var json = new Utf8JsonWriter(stream, JsonFile.CompactOptions))
         {
             WriteValue(json, value);
         }

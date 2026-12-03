@@ -67,11 +67,7 @@ internal static class RenamingBundles
         BundleOutcome outcome;
         await using (var session = opened.Value.ShouldNotBeNull())
         {
-            var sql = query.Query;
-            var described = await session.DescribeAsync(
-                new DescribeRequest(sql.Name, SampleSql.Build(sql, dialect), sql.Parameters),
-                token
-            );
+            var described = await session.DescribeAsync(SampleSql.RequestOf(query.Query, dialect), token);
             if (described.Value is { } description)
             {
                 var entry = EntryBuilder.Build(query, dialect, database, session.Server, description);

@@ -846,6 +846,7 @@ public sealed class WatchSetTests
     [InlineData("Shared/Orders.cs", false, false)]
     [InlineData("Shared/sqlsource.json", true, false)]
     [InlineData("Shared/sqlsource.json", false, false)]
+    [InlineData("Shared/SqlSource.json", true, false)]
     [InlineData("Shared/Queries", true, true)]
     [InlineData("Shared/Queries", false, true)]
     public void Classify_NewContentForAListedFileOutsideTheProject_IsEvaluate(string path, bool solution, bool isFolder)

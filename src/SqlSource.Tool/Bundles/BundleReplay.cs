@@ -257,11 +257,7 @@ internal static class BundleReplay
             }
 
             await using var session = opened.Value;
-            var sql = query.Query;
-            var described = await session.DescribeAsync(
-                new DescribeRequest(sql.Name, SampleSql.Build(sql, dialect), sql.Parameters),
-                token
-            );
+            var described = await session.DescribeAsync(SampleSql.RequestOf(query.Query, dialect), token);
             return described.Succeeded
                 ? new ReplayOutcome.Described(
                     EntryBuilder.Build(query, dialect, database, session.Server, described.Value)
