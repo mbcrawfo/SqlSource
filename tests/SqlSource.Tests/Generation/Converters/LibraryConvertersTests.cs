@@ -89,7 +89,7 @@ public sealed class LibraryConvertersTests
             edge.Origin.ShouldBe(ConverterOrigin.Library);
             edge.Fault.ShouldBeNull();
             edge.Location.ShouldBeNull();
-            edge.WarningIds.Count.ShouldBe(0);
+            edge.WarningIds.ShouldBeEmpty();
             edge.ArgumentIsValueType.ShouldBeTrue();
             edge.ReturnIsValueType.ShouldBeTrue();
             edge.Library.ShouldBe(new LibraryScope(SqlLibrary.NodaTime, ConverterTargets.SqlServer));
@@ -211,7 +211,7 @@ public sealed class LibraryConvertersTests
             edge.Origin.ShouldBe(ConverterOrigin.Library);
             edge.Fault.ShouldBeNull();
             edge.Location.ShouldBeNull();
-            edge.WarningIds.Count.ShouldBe(0);
+            edge.WarningIds.ShouldBeEmpty();
             edge.ArgumentIsValueType.ShouldBe(edge.ArgumentText == JsonTypes.Element);
             edge.ReturnIsValueType.ShouldBe(edge.ReturnText == JsonTypes.Element);
             edge.Library.ShouldNotBeNull().Library.ShouldBe(SqlLibrary.Json);

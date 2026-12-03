@@ -45,7 +45,7 @@ public sealed class RunPlannerErrorTests : IDisposable
         error.Position.ShouldBe(new LinePosition(1, 7));
         var file = result.Plan.Files.ShouldHaveSingleItem();
         file.State.ShouldBe(PlannedFileState.HasParseErrors);
-        file.Queries.Count.ShouldBe(0);
+        file.Queries.ShouldBeEmpty();
     }
 
     // The tool describes the form without comments, so a keyword in braces in a kept comment, an error only for a
@@ -200,7 +200,7 @@ public sealed class RunPlannerErrorTests : IDisposable
         result.Errors.ShouldBe([ToolDiagnostic.ForFile(ToolDiagnostics.FileNotUtf8, sql)]);
         var file = result.Plan.Files.ShouldHaveSingleItem();
         file.State.ShouldBe(PlannedFileState.NotUtf8);
-        file.Queries.Count.ShouldBe(0);
+        file.Queries.ShouldBeEmpty();
     }
 
     [Fact]

@@ -20,7 +20,7 @@ public sealed class ColumnProofsTests
         var proofs = Read("SELECT COUNT(*) AS n FROM dbo.users", ExpressionRow(1, "n"));
 
         proofs.OperandQueries.ShouldBeEmpty();
-        proofs.OperandQueries.Count.ShouldBe(0);
+        proofs.OperandQueries.ShouldBeEmpty();
         Nullability(proofs.Apply(null)).ShouldBe([(false, SidecarValues.NullableSource.Expression)]);
     }
 

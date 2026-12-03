@@ -55,40 +55,27 @@ public sealed class SampleSqlTests : IDisposable
             .ShouldBe("SELECT 1 FROM t WHERE ((SELECT NULL) IS NULL OR id IN (@ids));");
 
     // PostgreSQL refuses a subquery in the index predicate of ON CONFLICT, which reduces no join, so the test there is
-    // NULL.
-    [Fact]
-    public void Build_NullTestInAnIndexPredicate_IsNull() =>
-        Sample(
-                "-- name: A\nINSERT INTO t (id, kind) VALUES (1, 'a') "
-                    + "ON CONFLICT (id) WHERE (@kinds IS NULL OR kind IN @kinds) DO NOTHING;\n"
-            )
-            .ShouldBe(
-                "INSERT INTO t (id, kind) VALUES (1, 'a') "
-                    + "ON CONFLICT (id) WHERE (NULL IS NULL OR kind IN (@kinds)) DO NOTHING;"
-            );
-
-    [Fact]
-    public void Build_NullTestInAnIndexPredicateWithoutParentheses_IsNull() =>
-        Sample(
-                "-- name: A\ninsert into t (id, kind) values (1, 'a') "
-                    + "on conflict ((id + 0), kind) where @kinds is null or kind in @kinds do nothing;\n"
-            )
-            .ShouldBe(
-                "insert into t (id, kind) values (1, 'a') "
-                    + "on conflict ((id + 0), kind) where NULL is null or kind in (@kinds) do nothing;"
-            );
-
-    // A parenthesis closed inside the predicate does not end it.
-    [Fact]
-    public void Build_NullTestAfterAFunctionInAnIndexPredicate_IsNull() =>
-        Sample(
-                "-- name: A\nINSERT INTO t (id, kind) VALUES (1, 'a') "
-                    + "ON CONFLICT (id) WHERE (lower(kind) <> '' AND (@kinds IS NULL OR kind IN @kinds)) DO NOTHING;\n"
-            )
-            .ShouldBe(
-                "INSERT INTO t (id, kind) VALUES (1, 'a') "
-                    + "ON CONFLICT (id) WHERE (lower(kind) <> '' AND (NULL IS NULL OR kind IN (@kinds))) DO NOTHING;"
-            );
+    // NULL.  The predicate ends at its own end whether or not it is parenthesised, and a parenthesis closed inside it
+    // does not end it.
+    [Theory]
+    [InlineData(
+        "INSERT INTO t (id, kind) VALUES (1, 'a') ON CONFLICT (id) WHERE (@kinds IS NULL OR kind IN @kinds) DO NOTHING",
+        "INSERT INTO t (id, kind) VALUES (1, 'a') ON CONFLICT (id) WHERE (NULL IS NULL OR kind IN (@kinds)) DO NOTHING"
+    )]
+    [InlineData(
+        "insert into t (id, kind) values (1, 'a') "
+            + "on conflict ((id + 0), kind) where @kinds is null or kind in @kinds do nothing",
+        "insert into t (id, kind) values (1, 'a') "
+            + "on conflict ((id + 0), kind) where NULL is null or kind in (@kinds) do nothing"
+    )]
+    [InlineData(
+        "INSERT INTO t (id, kind) VALUES (1, 'a') "
+            + "ON CONFLICT (id) WHERE (lower(kind) <> '' AND (@kinds IS NULL OR kind IN @kinds)) DO NOTHING",
+        "INSERT INTO t (id, kind) VALUES (1, 'a') "
+            + "ON CONFLICT (id) WHERE (lower(kind) <> '' AND (NULL IS NULL OR kind IN (@kinds))) DO NOTHING"
+    )]
+    public void Build_NullTestInAnIndexPredicate_IsNull(string sql, string sample) =>
+        Sample("-- name: A\n" + sql + ";\n").ShouldBe(sample + ";");
 
     // A join ON a function named conflict, and the WHERE after it, is no conflict target: no DO ends its WHERE, and
     // NULL there would let the planner make the LEFT JOIN inner.
@@ -112,43 +99,32 @@ public sealed class SampleSqlTests : IDisposable
     public void Build_NullTestAfterAJoinOnAFunctionNamedConflict_IsASubqueryOfNull(string sql, string sample) =>
         Sample("-- name: A\n" + sql + ";\n").ShouldBe(sample + ";");
 
-    // A conflict target without a predicate leaves the WHERE of DO UPDATE a condition like any other.
-    [Fact]
-    public void Build_NullTestInTheWhereOfDoUpdateWithoutAPredicate_IsASubqueryOfNull() =>
-        Sample(
-                "-- name: A\nINSERT INTO t (id, kind) VALUES (1, 'a') "
-                    + "ON CONFLICT (id) DO UPDATE SET kind = 'b' WHERE (@kinds IS NULL OR t.kind IN @kinds);\n"
-            )
-            .ShouldBe(
-                "INSERT INTO t (id, kind) VALUES (1, 'a') "
-                    + "ON CONFLICT (id) DO UPDATE SET kind = 'b' WHERE ((SELECT NULL) IS NULL OR t.kind IN (@kinds));"
-            );
-
-    // The predicate ends at the DO of the action, whose WHERE is a condition like any other.
-    [Fact]
-    public void Build_NullTestInTheWhereOfDoUpdate_IsASubqueryOfNull() =>
-        Sample(
-                "-- name: A\nINSERT INTO t (id, kind) VALUES (1, 'a') "
-                    + "ON CONFLICT (id) WHERE (@kinds IS NULL OR kind IN @kinds) "
-                    + "DO UPDATE SET kind = 'b' WHERE (@kinds IS NULL OR t.kind IN @kinds);\n"
-            )
-            .ShouldBe(
-                "INSERT INTO t (id, kind) VALUES (1, 'a') "
-                    + "ON CONFLICT (id) WHERE (NULL IS NULL OR kind IN (@kinds)) "
-                    + "DO UPDATE SET kind = 'b' WHERE ((SELECT NULL) IS NULL OR t.kind IN (@kinds));"
-            );
-
-    // A conflict on a constraint names no index, and has no predicate.
-    [Fact]
-    public void Build_NullTestAfterOnConstraint_IsASubqueryOfNull() =>
-        Sample(
-                "-- name: A\nINSERT INTO t (id, kind) VALUES (1, 'a') ON CONFLICT ON CONSTRAINT t_pkey "
-                    + "DO UPDATE SET kind = 'b' WHERE (@kinds IS NULL OR t.kind IN @kinds);\n"
-            )
-            .ShouldBe(
-                "INSERT INTO t (id, kind) VALUES (1, 'a') ON CONFLICT ON CONSTRAINT t_pkey "
-                    + "DO UPDATE SET kind = 'b' WHERE ((SELECT NULL) IS NULL OR t.kind IN (@kinds));"
-            );
+    // A conflict target without a predicate leaves the WHERE of DO UPDATE a condition like any other, and so does a
+    // conflict on a constraint, which names no index and has no predicate.  Where there is a predicate, it ends at the
+    // DO of the action.
+    [Theory]
+    [InlineData(
+        "INSERT INTO t (id, kind) VALUES (1, 'a') "
+            + "ON CONFLICT (id) DO UPDATE SET kind = 'b' WHERE (@kinds IS NULL OR t.kind IN @kinds)",
+        "INSERT INTO t (id, kind) VALUES (1, 'a') "
+            + "ON CONFLICT (id) DO UPDATE SET kind = 'b' WHERE ((SELECT NULL) IS NULL OR t.kind IN (@kinds))"
+    )]
+    [InlineData(
+        "INSERT INTO t (id, kind) VALUES (1, 'a') "
+            + "ON CONFLICT (id) WHERE (@kinds IS NULL OR kind IN @kinds) "
+            + "DO UPDATE SET kind = 'b' WHERE (@kinds IS NULL OR t.kind IN @kinds)",
+        "INSERT INTO t (id, kind) VALUES (1, 'a') "
+            + "ON CONFLICT (id) WHERE (NULL IS NULL OR kind IN (@kinds)) "
+            + "DO UPDATE SET kind = 'b' WHERE ((SELECT NULL) IS NULL OR t.kind IN (@kinds))"
+    )]
+    [InlineData(
+        "INSERT INTO t (id, kind) VALUES (1, 'a') ON CONFLICT ON CONSTRAINT t_pkey "
+            + "DO UPDATE SET kind = 'b' WHERE (@kinds IS NULL OR t.kind IN @kinds)",
+        "INSERT INTO t (id, kind) VALUES (1, 'a') ON CONFLICT ON CONSTRAINT t_pkey "
+            + "DO UPDATE SET kind = 'b' WHERE ((SELECT NULL) IS NULL OR t.kind IN (@kinds))"
+    )]
+    public void Build_NullTestInTheWhereOfDoUpdate_IsASubqueryOfNull(string sql, string sample) =>
+        Sample("-- name: A\n" + sql + ";\n").ShouldBe(sample + ";");
 
     // Words in a string or a quoted name are no clause, a DO among them included.
     [Theory]

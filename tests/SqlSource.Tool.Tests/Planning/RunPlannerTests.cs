@@ -194,7 +194,7 @@ public sealed class RunPlannerTests : IDisposable
         var result = Plans.Result(project);
 
         result.Errors.ShouldBeEmpty();
-        result.Plan.Files.Count.ShouldBe(0);
+        result.Plan.Files.ShouldBeEmpty();
     }
 
     [Fact]

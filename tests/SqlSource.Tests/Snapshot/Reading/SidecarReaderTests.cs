@@ -1200,7 +1200,7 @@ public sealed class SidecarReaderTests
                 "{'formatVersion': 1, 'toolVersion': '1.2.3', 'queries': {}}"
             )
         )
-            .Queries.Count.ShouldBe(0);
+            .Queries.ShouldBeEmpty();
 
     // The bind name is the driver's name for the type of a parameter, and a key of that type alone.
     [Theory]

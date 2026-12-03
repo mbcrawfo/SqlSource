@@ -55,43 +55,21 @@ public sealed class SqlServerBundleLeaksTests
         found.ShouldNotContain(place => place.EndsWith("in query.sql"));
     }
 
-    [Fact]
-    public void Find_LiteralOfOneLetter_IsFoundAsAWholeTokenOnly()
+    [Theory]
+    [InlineData("SELECT 'xml' AS a, 'x' AS b;", "SELECT N'x';", "x in query.sql")]
+    [InlineData("SELECT 'big red dog' AS a;", "SELECT 'red dog';", "'red dog' in query.sql")]
+    [InlineData("SELECT a, b, 'ab, cd' AS c;", "SELECT ', ', 'ab, cd';", "'ab, cd' in query.sql")]
+    public void Find_LiteralOfTheUser_IsFoundByItsTokensAsAWholeOrAnywhereInAString(
+        string query,
+        string text,
+        string leak
+    )
     {
-        var raw = SqlServerRenamings.Raw("select-left-join") with
-        {
-            Query = "-- name: q_1\nSELECT 'xml' AS a, 'x' AS b;\n",
-        };
+        var raw = SqlServerRenamings.Raw("select-left-join") with { Query = "-- name: q_1\n" + query + "\n" };
 
-        var found = SqlServerBundleLeaks.Find(raw, SqlServerRenamings.Part, raw, "SELECT N'x';");
+        var found = SqlServerBundleLeaks.Find(raw, SqlServerRenamings.Part, raw, text);
 
-        found.ShouldBe(["x in query.sql"]);
-    }
-
-    [Fact]
-    public void Find_LiteralOfTwoWords_IsFoundAnywhereInAString()
-    {
-        var raw = SqlServerRenamings.Raw("select-left-join") with
-        {
-            Query = "-- name: q_1\nSELECT 'big red dog' AS a;\n",
-        };
-
-        var found = SqlServerBundleLeaks.Find(raw, SqlServerRenamings.Part, raw, "SELECT 'red dog';");
-
-        found.ShouldBe(["'red dog' in query.sql"]);
-    }
-
-    [Fact]
-    public void Find_LiteralWithNoToken_IsNoLeak()
-    {
-        var raw = SqlServerRenamings.Raw("select-left-join") with
-        {
-            Query = "-- name: q_1\nSELECT a, b, 'ab, cd' AS c;\n",
-        };
-
-        var found = SqlServerBundleLeaks.Find(raw, SqlServerRenamings.Part, raw, "SELECT ', ', 'ab, cd';");
-
-        found.ShouldBe(["'ab, cd' in query.sql"]);
+        found.ShouldBe([leak]);
     }
 
     [Fact]

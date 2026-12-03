@@ -113,29 +113,16 @@ public sealed class ShortNameIndexTests
         ShortNameIndex.MetadataNamesOf(compilation, "Crate", 0).ShouldBe(["App.Crate", "Lib.Deep.Crate"]);
     }
 
-    [Fact]
-    public void MetadataNamesOf_NestedType_IsNotGiven()
-    {
-        var compilation = Project();
-
-        ShortNameIndex.MetadataNamesOf(compilation, "Nested", 0).ShouldBeEmpty();
-    }
-
     // A reference's internal type is not accessible to a project that it shows no internals.
-    [Fact]
-    public void MetadataNamesOf_TypeNotAccessible_IsNotGiven()
+    [Theory]
+    [InlineData("Nested")]
+    [InlineData("LibSecret")]
+    [InlineData("NoTypeHasThisName")]
+    public void MetadataNamesOf_NestedInaccessibleOrAbsentType_IsNotGiven(string name)
     {
         var compilation = Project();
 
-        ShortNameIndex.MetadataNamesOf(compilation, "LibSecret", 0).ShouldBeEmpty();
-    }
-
-    [Fact]
-    public void MetadataNamesOf_NoTypeOfTheName_IsEmpty()
-    {
-        var compilation = Project();
-
-        ShortNameIndex.MetadataNamesOf(compilation, "NoTypeHasThisName", 0).ShouldBeEmpty();
+        ShortNameIndex.MetadataNamesOf(compilation, name, 0).ShouldBeEmpty();
     }
 
     // Generated code writes global::Lib.UserId, which cannot reach a type behind extern alias Ext.
