@@ -3,27 +3,19 @@ using System.Collections.Generic;
 using System.Data.Common;
 using System.Linq;
 using SqlSource.DatabaseTests.TestHarness.SyncAsync;
-using static SqlSource.DatabaseTests.Postgres.SyncAsync.Scenarios.Calls;
+using static SqlSource.DatabaseTests.TestHarness.EndToEnd.NoteBatches;
+using static SqlSource.DatabaseTests.TestHarness.SyncAsync.ScenarioCalls;
 
 namespace SqlSource.DatabaseTests.Postgres.SyncAsync.Scenarios;
 
 // Queries/Batches.sql, claimed by BatchQueries: the query's method and the collection method of each query, the inserts
 // on a copy of the seed and the reads on the seed.  A collection method runs with no items, with one full chunk, with a
 // second chunk of one item, with a failure in its second chunk, and in the caller's transaction; an insert's failure is
-// item 1,500 repeating the first item's id, and a read's, which no input can make fail on the server, a null item.  The
-// repository's methods, InsertNoteInRepository and InsertNoteInRepositoryCallerOpens, are BatchQueries' own, on the
+// its last item repeating the first item's id, and a read's, which no input can make fail on the server, a null item.
+// The repository's methods, InsertNoteInRepository and InsertNoteInRepositoryCallerOpens, are BatchQueries' own, on the
 // connection the scenario gives.
 internal static class BatchesScenarios
 {
-    // The size of a chunk, the generator's constant.
-    private const int ChunkSize = 1000;
-
-    // The number of items of a failure in the second chunk, the last of them the one that fails.
-    private const int LaterFailureCount = 1500;
-
-    // The id of the first note an insert adds, past the seed's.
-    private const int FirstId = 101;
-
     // The advisory lock that InsertNoteAfterLock takes, which no connection holds.
     private const long FreeLock = 114;
 
@@ -33,11 +25,11 @@ internal static class BatchesScenarios
     private const string DeferredUniqueBody =
         "ALTER TABLE notes ADD CONSTRAINT notes_body_key UNIQUE (body) DEFERRABLE INITIALLY DEFERRED";
 
-    private static readonly Setup Writes = new(Writes: true, Tables: [BatchNotes]);
+    private static readonly Setup WritesOpen = Writes(BatchNotes);
 
-    private static readonly Setup WritesClosed = Writes with { Connection = ConnectionStart.Closed };
+    private static readonly Setup WritesClosed = WritesOpen.WhenClosed;
 
-    private static readonly Setup WritesInTransaction = Writes with { Transaction = CallerTransaction.Begun };
+    private static readonly Setup WritesInTransaction = WritesOpen.WhenInTransaction;
 
     // The inserts whose methods extend the connection, each given its query's method and its collection method by
     // InsertScenarios; the repository's two are listed in All.
@@ -121,7 +113,7 @@ internal static class BatchesScenarios
                     method,
                     ScenarioTag.DatabaseError,
                     "a deferred constraint that fails at the commit, open",
-                    Writes with
+                    WritesOpen with
                     {
                         Prepare = DeferredUniqueBody,
                     },
@@ -215,7 +207,7 @@ internal static class BatchesScenarios
         Scenario Collection(ScenarioTag tag, string what, Setup setup, object items) =>
             OfCollection(host, method, tag, what, setup, items, instance);
 
-        yield return Query(ScenarioTag.Ordinary, "open", Writes, One(method, FirstId, 2));
+        yield return Query(ScenarioTag.Ordinary, "open", WritesOpen, One(method, FirstId, 2));
         yield return Query(ScenarioTag.Ordinary, "closed", WritesClosed, One(method, FirstId, 2));
         if (!NoRowCountOf.Contains(method))
         {
@@ -235,7 +227,7 @@ internal static class BatchesScenarios
         }
 
         yield return Collection(ScenarioTag.Empty, "no items, closed", WritesClosed, Many(method, 0));
-        yield return Collection(ScenarioTag.ChunkBoundary, "one full chunk, open", Writes, Many(method, ChunkSize));
+        yield return Collection(ScenarioTag.ChunkBoundary, "one full chunk, open", WritesOpen, Many(method, ChunkSize));
         yield return Collection(
             ScenarioTag.ChunkBoundary,
             "a second chunk of one item, closed",
@@ -245,7 +237,7 @@ internal static class BatchesScenarios
         yield return Collection(
             ScenarioTag.LaterChunkFailure,
             "a duplicate id in the second chunk, open",
-            Writes,
+            WritesOpen,
             LaterFailure(method)
         );
         if (instance is null)
@@ -304,7 +296,7 @@ internal static class BatchesScenarios
     // The items of the method's collection: notes with the ids from FirstId on, to the seed's three accounts in turn.
     private static Array Many(string method, int count) => ItemsOf(method, IdsFrom(count));
 
-    // Notes whose last, item 1,500, in the second chunk, repeats the first's id, which the primary key refuses.
+    // LaterFailureCount notes whose last, in the second chunk, repeats the first's id, which the primary key refuses.
     private static Array LaterFailure(string method) =>
         ItemsOf(method, [.. IdsFrom(LaterFailureCount - 1), (FirstId, 1)]);
 

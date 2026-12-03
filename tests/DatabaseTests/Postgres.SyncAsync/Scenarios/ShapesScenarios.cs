@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using SqlSource.DatabaseTests.Postgres.EndToEnd.Shapes;
 using SqlSource.DatabaseTests.Postgres.EndToEnd.Shared;
 using SqlSource.DatabaseTests.TestHarness.SyncAsync;
-using static SqlSource.DatabaseTests.Postgres.SyncAsync.Scenarios.Calls;
+using static SqlSource.DatabaseTests.TestHarness.SyncAsync.ScenarioCalls;
 
 namespace SqlSource.DatabaseTests.Postgres.SyncAsync.Scenarios;
 

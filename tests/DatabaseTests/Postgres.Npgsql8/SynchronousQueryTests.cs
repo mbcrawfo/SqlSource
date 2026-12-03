@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Data;
 using Npgsql;
 using Shouldly;
+using SqlSource.DatabaseTests.TestHarness.EndToEnd;
 using Xunit;
 
 namespace SqlSource.DatabaseTests.Postgres.Npgsql8;
@@ -94,11 +95,7 @@ public sealed class SynchronousQueryTests(AppContainer app)
     // Whether the transaction wrote the account's row, as the end-to-end project's SynchronousMethodTests reads it.
     private static bool UpdatedInThisTransaction(NpgsqlConnection connection, NpgsqlTransaction transaction, int id)
     {
-        using var command = new NpgsqlCommand(
-            "SELECT xmin::text::bigint = pg_current_xact_id()::text::bigint % 4294967296 FROM accounts WHERE id = $1",
-            connection,
-            transaction
-        );
+        using var command = new NpgsqlCommand(XminCheck.UpdatedInThisTransaction, connection, transaction);
         _ = command.Parameters.Add(new NpgsqlParameter<int> { TypedValue = id });
         return (bool)command.ExecuteScalar()!;
     }

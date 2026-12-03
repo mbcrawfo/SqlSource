@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using SqlSource.DatabaseTests.Postgres.EndToEnd.Types;
 using SqlSource.DatabaseTests.TestHarness.SyncAsync;
-using static SqlSource.DatabaseTests.Postgres.SyncAsync.Scenarios.Calls;
+using static SqlSource.DatabaseTests.TestHarness.SyncAsync.ScenarioCalls;
 
 namespace SqlSource.DatabaseTests.Postgres.SyncAsync.Scenarios;
 

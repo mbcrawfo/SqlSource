@@ -2,6 +2,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Data.SqlClient;
 using Shouldly;
+using SqlSource.DatabaseTests.TestHarness.EndToEnd;
 using Xunit;
 
 namespace SqlSource.DatabaseTests.SqlServer.SqlClient61;
@@ -15,10 +16,6 @@ public sealed class StreamingQueryTests(AppContainer app)
 {
     // The seed's three accounts.
     private static readonly CollectedAccount[] Accounts = [new(1, "alice"), new(2, "bob"), new(3, "carol")];
-
-    // The count of the numbers that a break leaves unread.  The query sorts them, so the server has all of them before
-    // it sends the first and is still sending when the loop stops.
-    private const int ManyRows = 1_000_000;
 
     [Fact]
     public async Task StreamAccounts_EveryAccount_YieldsEveryRow()
@@ -40,8 +37,7 @@ public sealed class StreamingQueryTests(AppContainer app)
         var token = TestContext.Current.CancellationToken;
         await using var connection = new SqlConnection(app.ConnectionString);
         await connection.OpenAsync(token);
-        // Keep this clear and the read below in step with tests/DatabaseTests/SqlServer/EndToEnd/SessionMark.cs.
-        await using (var clear = new SqlCommand("SET CONTEXT_INFO 0x00", connection))
+        await using (var clear = new SqlCommand(SessionMarkTexts.Clear, connection))
         {
             _ = await clear.ExecuteNonQueryAsync(token);
         }
@@ -49,7 +45,7 @@ public sealed class StreamingQueryTests(AppContainer app)
         var rows = 0;
         await foreach (
             var row in connection.StreamNumbersThenMark(
-                new StreamNumbersThenMarkArgs(ManyRows),
+                new StreamNumbersThenMarkArgs(StreamingBreaks.ManyRows),
                 cancellationToken: token
             )
         )
@@ -61,7 +57,7 @@ public sealed class StreamingQueryTests(AppContainer app)
         }
 
         rows.ShouldBe(10);
-        await using var select = new SqlCommand("SELECT CAST(SUBSTRING(CONTEXT_INFO(), 1, 1) AS int)", connection);
+        await using var select = new SqlCommand(SessionMarkTexts.Read, connection);
         (await select.ExecuteScalarAsync(token)).ShouldBe(1);
     }
 }

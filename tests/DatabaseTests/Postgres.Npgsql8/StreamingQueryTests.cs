@@ -2,6 +2,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Npgsql;
 using Shouldly;
+using SqlSource.DatabaseTests.TestHarness.EndToEnd;
 using Xunit;
 
 namespace SqlSource.DatabaseTests.Postgres.Npgsql8;
@@ -14,12 +15,6 @@ public sealed class StreamingQueryTests(AppContainer app)
 {
     // The seed's three accounts.
     private static readonly CollectedAccount[] Accounts = [new(1, "alice"), new(2, "bob"), new(3, "carol")];
-
-    // The count of the numbers the stream is asked for, all but ten of which the break leaves unread.  The query sorts
-    // them, so the server is still sending when the loop stops, and a stream that cancelled its command on the break
-    // would abort the transaction of the caller; with 10,000 rows the server has sent them all by then and a cancel
-    // changes nothing.
-    private const int ManyRows = 1_000_000;
 
     [Fact]
     public async Task StreamAccounts_EveryAccount_YieldsEveryRow()
@@ -43,13 +38,13 @@ public sealed class StreamingQueryTests(AppContainer app)
         var token = TestContext.Current.CancellationToken;
         await using var source = NpgsqlDataSource.Create(app.ConnectionString);
         await using var connection = await source.OpenConnectionAsync(token);
-        await using (var create = new NpgsqlCommand("CREATE TEMPORARY TABLE streamed (n integer)", connection))
+        await using (var create = new NpgsqlCommand(StreamingBreaks.PostgresCreateStreamed, connection))
         {
             _ = await create.ExecuteNonQueryAsync(token);
         }
 
         await using var transaction = await connection.BeginTransactionAsync(token);
-        await using (var insert = new NpgsqlCommand("INSERT INTO streamed (n) VALUES (7)", connection, transaction))
+        await using (var insert = new NpgsqlCommand(StreamingBreaks.PostgresInsertStreamed, connection, transaction))
         {
             _ = await insert.ExecuteNonQueryAsync(token);
         }
@@ -57,7 +52,7 @@ public sealed class StreamingQueryTests(AppContainer app)
         var rows = 0;
         await foreach (
             var row in connection.StreamNumbers(
-                new StreamNumbersArgs(ManyRows),
+                new StreamNumbersArgs(StreamingBreaks.ManyRows),
                 transaction: transaction,
                 cancellationToken: token
             )
@@ -72,7 +67,7 @@ public sealed class StreamingQueryTests(AppContainer app)
         await transaction.CommitAsync(token);
 
         rows.ShouldBe(10);
-        await using var select = new NpgsqlCommand("SELECT n FROM streamed", connection);
+        await using var select = new NpgsqlCommand(StreamingBreaks.PostgresSelectStreamed, connection);
         (await select.ExecuteScalarAsync(token)).ShouldBe(7);
     }
 }

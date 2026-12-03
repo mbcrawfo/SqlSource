@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using Microsoft.Data.SqlClient;
 using Shouldly;
 using Xunit;
+using static SqlSource.DatabaseTests.TestHarness.EndToEnd.NoteBatches;
 
 namespace SqlSource.DatabaseTests.SqlServer.SqlClient61;
 
@@ -15,26 +16,16 @@ namespace SqlSource.DatabaseTests.SqlServer.SqlClient61;
 [Collection(UsesApp.Name)]
 public sealed class BatchQueryTests(AppContainer app)
 {
-    // The temporary table that the inserts write into, by their token.
-    private const string Notes = "#notes";
-
-    // The table #notes, empty, with the columns of dbo.notes that the inserts write and no identity.
-    private const string CreateNotes =
-        "CREATE TABLE "
-        + Notes
-        + " (id int PRIMARY KEY, account_id int NOT NULL, kind varchar(10) NOT NULL, "
-        + "body nvarchar(max) NOT NULL, written_at datetime2(3) NOT NULL)";
-
     // The error number of a duplicate key.
     private const int DuplicateKey = 2627;
 
     // The third item repeats the first's id, which the primary key refuses, and the rollback takes the others.
     private static readonly NoteToAdd[] Items =
     [
-        new(101, "First.", 1),
-        new(102, "Second.", 2),
-        new(101, "Again.", 3),
-        new(104, "Fourth.", 1),
+        new(FirstId, "First.", 1),
+        new(FirstId + 1, "Second.", 2),
+        new(FirstId, "Again.", 3),
+        new(FirstId + 3, "Fourth.", 1),
     ];
 
     [Fact]
@@ -44,7 +35,7 @@ public sealed class BatchQueryTests(AppContainer app)
         await using var connection = await OpenWithTemporaryNotesAsync(token);
 
         var thrown = await Should.ThrowAsync<CollectionItemException>(() =>
-            connection.InsertNote(Items, Notes, cancellationToken: token)
+            connection.InsertNote(Items, SqlServerTemporaryNotes, cancellationToken: token)
         );
 
         thrown.ItemIndex.ShouldBe(2);
@@ -60,7 +51,7 @@ public sealed class BatchQueryTests(AppContainer app)
         await using var connection = await OpenWithTemporaryNotesAsync(token);
 
         var thrown = await Should.ThrowAsync<CollectionItemException>(() =>
-            connection.InsertNoteRowCount(Items, Notes, cancellationToken: token)
+            connection.InsertNoteRowCount(Items, SqlServerTemporaryNotes, cancellationToken: token)
         );
 
         thrown.ItemIndex.ShouldBe(2);
@@ -76,7 +67,7 @@ public sealed class BatchQueryTests(AppContainer app)
         await using var connection = await OpenWithTemporaryNotesAsync(token);
 
         var thrown = await Should.ThrowAsync<CollectionItemException>(() =>
-            new BatchQueries(connection).InsertNoteInRepository(Items, Notes, token)
+            new BatchQueries(connection).InsertNoteInRepository(Items, SqlServerTemporaryNotes, token)
         );
 
         thrown.ItemIndex.ShouldBe(2);
@@ -90,7 +81,9 @@ public sealed class BatchQueryTests(AppContainer app)
     {
         using var connection = OpenWithTemporaryNotes();
 
-        var thrown = Should.Throw<CollectionItemException>(() => connection.InsertNoteSync(Items, Notes));
+        var thrown = Should.Throw<CollectionItemException>(() =>
+            connection.InsertNoteSync(Items, SqlServerTemporaryNotes)
+        );
 
         thrown.ItemIndex.ShouldBe(2);
         thrown.InnerException.ShouldBeOfType<SqlException>().Number.ShouldBe(DuplicateKey);
@@ -103,26 +96,29 @@ public sealed class BatchQueryTests(AppContainer app)
     {
         using var connection = OpenWithTemporaryNotes();
 
-        var thrown = Should.Throw<CollectionItemException>(() => connection.InsertNoteRowCountSync(Items, Notes));
+        var thrown = Should.Throw<CollectionItemException>(() =>
+            connection.InsertNoteRowCountSync(Items, SqlServerTemporaryNotes)
+        );
 
         thrown.ItemIndex.ShouldBe(2);
         thrown.InnerException.ShouldBeOfType<SqlException>().Number.ShouldBe(DuplicateKey);
         CountNotes(connection).ShouldBe(0);
     }
 
-    // A connection of "app" with an empty #notes, made by CreateNotes, which ends with the session.
+    // A connection of "app" with an empty #notes, with the columns of dbo.notes that the inserts write and no identity,
+    // which ends with the session.
     private async Task<SqlConnection> OpenWithTemporaryNotesAsync(CancellationToken token)
     {
         var connection = new SqlConnection(app.ConnectionString);
         await connection.OpenAsync(token);
-        await using var create = new SqlCommand(CreateNotes, connection);
+        await using var create = new SqlCommand(SqlServerCreateTemporaryNotes, connection);
         _ = await create.ExecuteNonQueryAsync(token);
         return connection;
     }
 
     private static async Task<int> CountNotesAsync(SqlConnection connection, CancellationToken token)
     {
-        await using var count = new SqlCommand("SELECT COUNT(*) FROM " + Notes, connection);
+        await using var count = new SqlCommand(SqlServerCountNotes, connection);
         return (int)await count.ExecuteScalarAsync(token);
     }
 
@@ -130,14 +126,14 @@ public sealed class BatchQueryTests(AppContainer app)
     {
         var connection = new SqlConnection(app.ConnectionString);
         connection.Open();
-        using var create = new SqlCommand(CreateNotes, connection);
+        using var create = new SqlCommand(SqlServerCreateTemporaryNotes, connection);
         _ = create.ExecuteNonQuery();
         return connection;
     }
 
     private static int CountNotes(SqlConnection connection)
     {
-        using var count = new SqlCommand("SELECT COUNT(*) FROM " + Notes, connection);
+        using var count = new SqlCommand(SqlServerCountNotes, connection);
         return (int)count.ExecuteScalar();
     }
 }

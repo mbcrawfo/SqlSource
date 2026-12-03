@@ -47,7 +47,7 @@ It is a project of its own, apart from SQL Server's, since the generator finds a
 
 ## The scenarios
 
-`Scenarios/` has a file for each query file of the end-to-end project, `<File>Scenarios.cs`, whose `All` lists its scenarios, and `AllScenarios.cs` lists the files.  `Calls.cs` has the setups they share and the helpers that name a scenario `<Host>.<Method>: <what>`, or `<Host>.<Method>, collection: <what>` for a collection method.  A scenario names its pair by the type that declares both methods and the synchronous method's name, and gives:
+`Scenarios/` has a file for each query file of the end-to-end project, `<File>Scenarios.cs`, whose `All` lists its scenarios, and `AllScenarios.cs` lists the files.  `Calls.cs` has the `SELECT`s of this engine's tables that they record, and [`ScenarioCalls`](../TestHarness/SyncAsync/ScenarioCalls.cs), shared with the other engine's project, the setups they use most and the helpers that name a scenario `<Host>.<Method>: <what>`, or `<Host>.<Method>, collection: <what>` for a collection method; a setup's `WhenClosed` and `WhenInTransaction` are the same setup on a closed connection and in a caller's transaction.  A scenario names its pair by the type that declares both methods and the synchronous method's name, and gives:
 
 - its input model or a collection method's items, and its tokens;
 - its setup: a connection open or closed, a caller's transaction begun or none, the data source by name (`default`, `multiplexing`, `nodatime`, `unmapped`, `gis` or `billing`, each set up as `EndToEndSources` of the end-to-end project sets up its own), SQL to run on the connection before the call, whether it writes, and the `SELECT`s whose rows the outcome records;

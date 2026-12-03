@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using NetTopologySuite.Geometries;
 using SqlSource.DatabaseTests.Postgres.SyncAsync.NetTopologySuite;
 using SqlSource.DatabaseTests.TestHarness.SyncAsync;
-using static SqlSource.DatabaseTests.Postgres.SyncAsync.Scenarios.Calls;
+using static SqlSource.DatabaseTests.TestHarness.SyncAsync.ScenarioCalls;
 
 namespace SqlSource.DatabaseTests.Postgres.SyncAsync.Scenarios;
 
@@ -48,21 +48,19 @@ internal static class NetTopologySuiteScenarios
     private static readonly Setup Gis = new(Source: "gis");
 
     // The rows as text, the hex of each geometry with its SRID and its Z and M.
-    private static readonly Setup Writes = Gis with
-    {
-        Writes = true,
-        Tables = ["SELECT spatial_values::text FROM spatial_values ORDER BY id"],
-    };
+    private const string SpatialRows = "SELECT spatial_values::text FROM spatial_values ORDER BY id";
 
-    private static readonly Setup WritesClosed = Writes with { Connection = ConnectionStart.Closed };
+    private static readonly Setup WritesOpen = Writes(SpatialRows) with { Source = "gis" };
+
+    private static readonly Setup WritesClosed = WritesOpen.WhenClosed;
 
     public static IEnumerable<Scenario> All
     {
         get
         {
             var host = typeof(NetTopologySuiteQueriesExtensions);
-            var closed = Gis with { Connection = ConnectionStart.Closed };
-            var inTransaction = Gis with { Transaction = CallerTransaction.Begun };
+            var closed = Gis.WhenClosed;
+            var inTransaction = Gis.WhenInTransaction;
             return
             [
                 Of(host, "GetSpatialValues", ScenarioTag.Ordinary, "open", Gis, new GetSpatialValuesArgs(1)),
@@ -89,7 +87,7 @@ internal static class NetTopologySuiteScenarios
                     inTransaction,
                     new GetPolygonValueArgs(99)
                 ),
-                Of(host, "InsertSpatialValues", ScenarioTag.Ordinary, "every value, open", Writes, EveryValue),
+                Of(host, "InsertSpatialValues", ScenarioTag.Ordinary, "every value, open", WritesOpen, EveryValue),
                 Of(host, "InsertSpatialValues", ScenarioTag.Ordinary, "every value, closed", WritesClosed, EveryValue),
                 Of(host, "InsertSpatialValues", ScenarioTag.Ordinary, "nulls, closed", WritesClosed, Nulls),
                 Of(
@@ -108,10 +106,7 @@ internal static class NetTopologySuiteScenarios
                     "InsertSpatialValues",
                     ScenarioTag.DatabaseError,
                     "a polygon in the column of points, in a transaction",
-                    Writes with
-                    {
-                        Transaction = CallerTransaction.Begun,
-                    },
+                    WritesOpen.WhenInTransaction,
                     Nulls with
                     {
                         PointValue = Square,

@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.SqlClient;
 using Shouldly;
+using SqlSource.DatabaseTests.TestHarness.EndToEnd;
 using Xunit;
 
 namespace SqlSource.DatabaseTests.SqlServer.EndToEnd;
@@ -399,7 +400,7 @@ public sealed class StreamingBatchTests(SqlServerDatabases sqlServer)
         var rows = 0;
         await foreach (
             var row in connection.StreamNumbersThenMark(
-                new StreamNumbersThenMarkArgs(StreamingRows.ManyRows),
+                new StreamNumbersThenMarkArgs(StreamingBreaks.ManyRows),
                 cancellationToken: cancellation.Token
             )
         )
@@ -429,7 +430,7 @@ public sealed class StreamingBatchTests(SqlServerDatabases sqlServer)
         var rows = 0;
         await foreach (
             var row in connection.StreamNumbersThenMark(
-                new StreamNumbersThenMarkArgs(StreamingRows.ManyRows),
+                new StreamNumbersThenMarkArgs(StreamingBreaks.ManyRows),
                 cancellationToken: token
             )
         )

@@ -15,7 +15,9 @@
         <!-- The containers of both engines: Testcontainers brings no database driver. -->
         <PackageReference Include="Testcontainers.MsSql" />
         <PackageReference Include="Testcontainers.PostgreSql" />
-        <!-- Assert.SkipWhen and Assert.SkipUnless, for EngineImage. -->
+        <!--
+            Assert.SkipWhen and Assert.SkipUnless, for EngineImage, and Assert.Skip and Assert.Fail, for PairVerdict.
+        -->
         <PackageReference Include="xunit.v3.assert" />
         <!-- TestContext and IAsyncLifetime, without what makes a project a test executable. -->
         <PackageReference Include="xunit.v3.extensibility.core" />
