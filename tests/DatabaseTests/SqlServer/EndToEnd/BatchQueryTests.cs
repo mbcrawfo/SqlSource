@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.Common;
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
 using System.Threading;
@@ -1217,11 +1216,6 @@ public sealed class BatchQueryTests(SqlServerDatabases sqlServer)
         };
 
     // Sets the level of the session's later transactions and statements.
-    [SuppressMessage(
-        "Security",
-        "CA2100:Review SQL queries for security vulnerabilities",
-        Justification = "The level is one of the test's own constants."
-    )]
     private static async Task SetSessionLevelAsync(SqlConnection connection, string level, CancellationToken token)
     {
         await using var set = new SqlCommand("SET TRANSACTION ISOLATION LEVEL " + level.ToUpperInvariant(), connection);
@@ -1280,11 +1274,6 @@ public sealed class BatchQueryTests(SqlServerDatabases sqlServer)
         OpenWithNotesAsync(connection, Notes, token);
 
     // Opens the connection and makes the table of the name on it, as Notes is made: a temporary one, or one of app.
-    [SuppressMessage(
-        "Security",
-        "CA2100:Review SQL queries for security vulnerabilities",
-        Justification = "The name is Notes or one the test makes of a GUID."
-    )]
     private static async Task<SqlConnection> OpenWithNotesAsync(
         SqlConnection connection,
         string notes,
@@ -1304,11 +1293,6 @@ public sealed class BatchQueryTests(SqlServerDatabases sqlServer)
     }
 
     // Drops the table of the name.
-    [SuppressMessage(
-        "Security",
-        "CA2100:Review SQL queries for security vulnerabilities",
-        Justification = "The name is one the test makes of a GUID."
-    )]
     private static async Task DropAsync(SqlConnection connection, string table, CancellationToken token)
     {
         await using var drop = new SqlCommand("DROP TABLE " + table, connection);

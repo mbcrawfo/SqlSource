@@ -111,11 +111,6 @@ internal sealed class WrappingCommand(WrappingConnection connection, DbCommand i
     public override string CommandText
     {
         get => inner.CommandText;
-        [SuppressMessage(
-            "Security",
-            "CA2100:Review SQL queries for security vulnerabilities",
-            Justification = "It forwards the text that the generated method sets to the wrapped command."
-        )]
         set => inner.CommandText = value;
     }
 

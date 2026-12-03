@@ -1,6 +1,5 @@
 using System;
 using System.Data;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -22,11 +21,6 @@ internal static class RealisticNullabilityOracle
     // Runs the batch of RealisticSamples, with the query's text and its declarations as parameters of their own, and
     // reads every row of its first result set, as the describer describes the first.  It runs in a transaction that is
     // rolled back, so that a query that writes leaves the seed as it was.
-    [SuppressMessage(
-        "Security",
-        "CA2100:Review SQL queries for security vulnerabilities",
-        Justification = "The SQL is a case's own query, from the repository, with the case's own sample literals."
-    )]
     public static async Task<NullabilityRun> RunAsync(string connection, SampleBatch batch)
     {
         var token = TestContext.Current.CancellationToken;

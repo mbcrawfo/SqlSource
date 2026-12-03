@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.Common;
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
 using System.Reflection;
@@ -925,11 +924,6 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
 
     // The asynchronous collection method beside the synchronous one, which the test above runs, awaited throughout.
     [Fact]
-    [SuppressMessage(
-        "Security",
-        "CA2100:Review SQL queries for security vulnerabilities",
-        Justification = "The name is Notes, the test's own constant."
-    )]
     public async Task InsertNoteBothAsync_ThreeItems_InsertsThem()
     {
         var token = TestContext.Current.CancellationToken;
@@ -1061,11 +1055,6 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
         };
 
     // Sets the level of the session's later transactions and statements.
-    [SuppressMessage(
-        "Security",
-        "CA2100:Review SQL queries for security vulnerabilities",
-        Justification = "The level is one of the test's own constants."
-    )]
     private static void SetSessionLevel(SqlConnection connection, string level)
     {
         using var set = new SqlCommand("SET TRANSACTION ISOLATION LEVEL " + level.ToUpperInvariant(), connection);
@@ -1135,11 +1124,6 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
     private static SqlConnection OpenWithTemporaryNotes(SqlConnection connection) => OpenWithNotes(connection, Notes);
 
     // Opens the connection and makes the table of the name on it, as Notes is made: a temporary one, or one of app.
-    [SuppressMessage(
-        "Security",
-        "CA2100:Review SQL queries for security vulnerabilities",
-        Justification = "The name is Notes or one the test makes of a GUID."
-    )]
     private static SqlConnection OpenWithNotes(SqlConnection connection, string notes)
     {
         connection.Open();
@@ -1149,11 +1133,6 @@ public sealed class SynchronousBatchTests(SqlServerDatabases sqlServer)
     }
 
     // Drops the table of the name.
-    [SuppressMessage(
-        "Security",
-        "CA2100:Review SQL queries for security vulnerabilities",
-        Justification = "The name is one the test makes of a GUID."
-    )]
     private static void Drop(SqlConnection connection, string table)
     {
         using var drop = new SqlCommand("DROP TABLE " + table, connection);

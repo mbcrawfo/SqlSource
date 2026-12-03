@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Data.SqlClient;
@@ -41,11 +40,6 @@ internal static class RealisticParameters
     // The input model of the sample, built by RealisticInputs.ModelOf from the values the server reads its expressions
     // as, on an open connection that holds no transaction, since SqlClient refuses a command that is not given the one
     // it holds.
-    [SuppressMessage(
-        "Security",
-        "CA2100:Review SQL queries for security vulnerabilities",
-        Justification = "The SQL is a case's own samples, from the repository, cast to its parameters' types."
-    )]
     public static async Task<object> InputModelAsync(
         SqlConnection connection,
         Type input,

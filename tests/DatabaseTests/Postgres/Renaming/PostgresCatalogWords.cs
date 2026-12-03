@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Data.Common;
-using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
 using SqlSource.Tool.Bundles.Renaming.Postgres;
@@ -44,11 +43,6 @@ internal static class PostgresCatalogWords
     // table's column may not take a system column's name, so neither is read.
     public static readonly IReadOnlyList<(string Sql, bool Quoted)> Names = [All[0], All[1], All[3]];
 
-    [SuppressMessage(
-        "Security",
-        "CA2100:Review SQL queries for security vulnerabilities",
-        Justification = "The SQL is a constant of this test."
-    )]
     public static async Task<SortedSet<string>> ReadAsync(
         DbDataSource source,
         IEnumerable<(string Sql, bool Quoted)> sources,
