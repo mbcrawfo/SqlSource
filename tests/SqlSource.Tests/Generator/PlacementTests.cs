@@ -707,6 +707,4 @@ public sealed class PlacementTests
         run.ShouldBeClean();
         run.Sources["App.Outer.Sample.g.cs"].ShouldContain(expected);
     }
-
-    // The entry of GetUser, which takes an id and reads it, written for the file's hash.
 }

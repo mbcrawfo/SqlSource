@@ -12,20 +12,20 @@ The review corrected each comment to say what the assertions check.  These 45 ga
 - `DatabaseTests/SqlServer/Describer/ProofTests.cs:1169`, `Set_AnsiWarningsOff_OverflowIsNull`: no run sets `ARITHABORT ON`, so `ANSI_WARNINGS ON` with it is not checked.
 - `DatabaseTests/SqlServer/EndToEnd/StreamingQueryTests.cs:183`, `StreamAccounts_DisposedBeforeTheFirstRow_OpensNothing`; `DatabaseTests/SqlServer/EndToEnd/BatchQueryTests.cs:89`, `InsertNote_Empty_ReturnsEmptyAndLeavesTheConnectionClosed`; and `DatabaseTests/SqlServer/EndToEnd/SynchronousBatchTests.cs:115`, `InsertNoteSync_Empty_ReturnsEmptyAndLeavesTheConnectionClosed`: each checks that the connection is closed after, which an open and a close would also give; none records that nothing opened it.
 - `DatabaseTests/SqlServer/EndToEnd/OpenConnectionTests.cs:389`, `InsertNoteCallerOpens_OpenConnection_RestoresTheSessionsIsolationLevel`: the level before and after is the same, so a transaction that never changed it passes too.
-- `SqlSource.Repository.Tests/Documentation/InboundSiteReferenceTests.cs:106`, `References_OfTheRepository_AreFound`: requires a reference of two forms only, not one of every form `References` reads.
+- `SqlSource.Repository.Tests/Documentation/InboundSiteReferenceTests.cs:107`, `References_OfTheRepository_AreFound`: requires a reference of two forms only, not one of every form `References` reads.
 - `SqlSource.Tests/GeneratorFolderTests.cs:10`, `GeneratorFolder_Files_AreAllTestClasses`: checks file names end in `Tests.cs`, not that each file is a test class; the name still claims more.
 - `SqlSource.Tests/Generation/Converters/ConverterReaderTests.cs:14`, `Run_ConvertersInAnExtensionBlock_ReportsSqlsrc277AtEachMethod`: nothing asserts that `GetId` gets no method.
 - `SqlSource.Tests/Generation/Methods/MethodArgumentsTests.cs:83`, `Of_BatchMethod_TakesTheItemsAsParameters`: never checks that no new name is reserved.
-- `SqlSource.Tests/Generation/Placement/TypePlacementTests.cs:520`, `Of_NestedClassMadePublicByAnotherQuery_IsUsable`: checks a class made protected; the name still says public.
+- `SqlSource.Tests/Generation/Placement/TypePlacementTests.cs:521`, `Of_NestedClassMadePublicByAnotherQuery_IsUsable`: checks a class made protected; the name still says public.
 - `SqlSource.Tests/Generation/Repositories/HeldFactoryReaderTests.cs:1020`, `Read_Holder_SaysWhetherItCanBeNull`: no class holder among the rows (elsewhere, `Read_ExplicitImplementation_IsCastFromEachHolderOfItsClass`).
-- `SqlSource.Tests/Generation/Repositories/HeldFactoryReaderTests.cs:1985`, `Read_ImplementationThatANewMemberHides_IsReachedThroughTheInterface`: `Location` is never checked (the property and default cases are elsewhere).
+- `SqlSource.Tests/Generation/Repositories/HeldFactoryReaderTests.cs:1986`, `Read_ImplementationThatANewMemberHides_IsReachedThroughTheInterface`: `Location` is never checked (the property and default cases are elsewhere).
 - `SqlSource.Tests/Generation/Types/MappedTypes/TransitivePackageAssembliesTests.cs:42`, `Of_EscapedEntry_IsDecoded`: `%23` alone is decoded only elsewhere, in `Of_Entries_AreDecodedSortedAndDistinct`.
-- `SqlSource.Tests/Generator/CachingTypeTests.cs:322`, `Run_ColumnTypesOfAFolderFileEdited_RetypesOnlyThatFoldersFile`: nothing reads the mapped types.
-- `SqlSource.Tests/Generator/CollectionMethodTests.cs:321`, `Run_QueryWithAList_CompilesTheCollectionMethod`: the list's count, check and SQL per item are not checked.
+- `SqlSource.Tests/Generator/CachingTypeTests.cs:323`, `Run_ColumnTypesOfAFolderFileEdited_RetypesOnlyThatFoldersFile`: nothing reads the mapped types.
+- `SqlSource.Tests/Generator/CollectionMethodTests.cs:318`, `Run_QueryWithAList_CompilesTheCollectionMethod`: the list's count, check and SQL per item are not checked.
 - `SqlSource.Tests/Generator/ConverterCompileTests.cs:16`: no query of the shape `none` is compiled.
 - `SqlSource.Tests/Generator/GeneratorParameterLevelTests.cs:91`, `Run_ReservedTokenInAKeptComment_IsReportedAndTheFileGivesNoMembers`: no row for `SettingLevel.Query`.
-- `SqlSource.Tests/Generator/RepositoryDiagnosticsTests.cs:352`, `Run_DefaultVisibilityReachableAsProtectedWithModels_ReportsSqlsrc123`: nothing checks that the models are still generated.
-- `SqlSource.Tests/Parsing/SqlFileParserParameterTests.cs:1123`, `Parse_SqlServerNegatedListInAWindowedAggregate_HasNone`: elsewhere, `Parse_SqlServerListThatTakesAnEmptyForm_HasNone`.
+- `SqlSource.Tests/Generator/RepositoryDiagnosticsTests.cs:345`, `Run_DefaultVisibilityReachableAsProtectedWithModels_ReportsSqlsrc123`: nothing checks that the models are still generated.
+- `SqlSource.Tests/Parsing/SqlFileParserParameterTests.cs:1106`, `Parse_SqlServerNegatedListInAWindowedAggregate_HasNone`: elsewhere, `Parse_SqlServerListThatTakesAnEmptyForm_HasNone`.
 - `SqlSource.Tests/Parsing/SqlDialectRulesTests.cs:201`, `IsSpace_ZeroWidthSpace_IsASpaceUnderSqlServerAlone`: elsewhere, `IsParameterNameCharacter_OfEachDialect_ReadsTheServersRuleUnderSqlServerAlone`.
 - `SqlSource.Tests/Parsing/Tokens/SqlListSegmentsTests.cs:209`, `Split_QueryWithoutAList_IsOneLiteral`: compares by value; identity is checked elsewhere, in `Split_NoList_ReturnsTheSameInstance`.
 - `SqlSource.Tests/SettingsFiles/SettingsFileReaderTests.cs:662`, `Read_LibraryTypesWithAMovedMember_LeavesTheLevelEqual`: the two levels differ, and only `LibraryTypes` is compared; the name still says the level is equal.
@@ -47,8 +47,8 @@ The review corrected each comment to say what the assertions check.  These 45 ga
 - `SqlSource.Tool.Tests/Describing/SqlServer/SqlServerSessionProofTests.cs:411`, `DescribeAsync_UpdateInsertedKeptByTheWhere_AsksTheTargetOnceForTheProofAndTheMatch`: the `lost` row's `nullable` is never asserted.
 - `SqlSource.Tool.Tests/Describing/SqlServer/Proofs/ColumnProofsOutputTests.cs:433`, `Output_ReviewCases_StayNullable`: no view or computed target (elsewhere, `Output_NoStoredColumnOfTheTarget_StaysNullable`); the name refers to an unnamed review.
 - `SqlSource.Tool.Tests/Describing/SqlServer/Proofs/ExpressionProofsTests.cs:440`, `Of_EveryForm_ProvedByBothReadings`: LAG and LEAD are left out (elsewhere, in the same file).
-- `SqlSource.Tool.Tests/Planning/RunPlannerErrorTests.cs:320`, `Plan_TwoClaimsWithTwoOutputs_NameTheGreaterInAMessage`: the diagnostic ids are not asserted.
-- `SqlSource.Tool.Tests/Watching/PollingFolderWatcherTests.cs:192`, `Poll_NotRecursiveIgnoredFolderCreated_RaisesCreatedFolder`: no test deletes an ignored folder under a watch that is not recursive.
+- `SqlSource.Tool.Tests/Planning/RunPlannerErrorTests.cs:321`, `Plan_TwoClaimsWithTwoOutputs_NameTheGreaterInAMessage`: the diagnostic ids are not asserted.
+- `SqlSource.Tool.Tests/Watching/PollingFolderWatcherTests.cs:193`, `Poll_NotRecursiveIgnoredFolderCreated_RaisesCreatedFolder`: no test deletes an ignored folder under a watch that is not recursive.
 - `SqlSource.Tool.Tests/Realistic/RealisticClaimsTests.cs:8`, `Parse_PathOutsideCases_Throws`: the message is not checked to name the class.
 
 ## Why it exists

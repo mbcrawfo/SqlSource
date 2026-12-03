@@ -892,6 +892,4 @@ public sealed class PlacementDiagnosticsTests
         $"SQLSRC122 {GeneratorHarness.UsersPath}{span}: The query '{query}' of 'App.Sample' cannot go in the "
         + $"extension class, which {place} sets, because its output is sql.  Only a query method extends the "
         + "connection.  Use class or nested-class.  Write -- visibility: or -- member-location: on the query.";
-
-    // The entry of GetUser, which takes an id and reads it, written for the file's hash.
 }

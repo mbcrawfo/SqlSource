@@ -336,7 +336,6 @@ public sealed class RepositoryDiagnosticsTests
         + (middle.Length > 0 ? "        }\n" : string.Empty)
         + "    }\n}\n";
 
-    // The entry of GetUser, which takes an id and reads it, written for the file's hash.
     // The compiler's warning of a parameter that the type captures and also passes to its base type, or stores.
     private static bool IsCaptureWarning(string diagnostic) =>
         diagnostic.StartsWith("CS9107 ", System.StringComparison.Ordinal)

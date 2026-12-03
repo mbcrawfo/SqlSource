@@ -626,6 +626,4 @@ public sealed class SharedConnectionMethodTests
                     + "the query.",
             ]);
     }
-
-    // The entry of GetUser: the parameter id and the column id.
 }
