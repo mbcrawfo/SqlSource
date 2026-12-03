@@ -1711,7 +1711,7 @@ public sealed class MethodCompileTests
             """
         );
         var sqlServer = new SqlFile(
-            "/app/Repo/Documents.sql",
+            GeneratorHarness.PathOf("Documents.sql"),
             """
             -- dialect: mssql
             -- name: FindDocument -> one-optional

@@ -26,7 +26,7 @@ public sealed class DialectTests
     // Valid only where a backslash does not escape.  Under plain MySQL the string is never closed.
     private const string PathQuery = "SELECT 'C:\\temp\\' AS p;\n";
 
-    private const string QueryPath = "/app/Repo/Q.sql";
+    private static readonly string QueryPath = GeneratorHarness.PathOf("Q.sql");
 
     // A bytes literal that ends with an escaped quote.
     private const string BytesWithAnEscapedQuote = "SELECT b'\\'' AS x; -- c\n";

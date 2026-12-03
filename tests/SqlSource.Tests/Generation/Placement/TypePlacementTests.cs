@@ -7,6 +7,7 @@ using SqlSource.Generation.Emitting;
 using SqlSource.Generation.Placement;
 using SqlSource.Parsing;
 using SqlSource.Settings;
+using SqlSource.Testing.Generator;
 using SqlSource.Testing.Snapshot;
 using Xunit;
 
@@ -863,7 +864,7 @@ public sealed class TypePlacementTests
 
     private static ParsedSqlFile File(string fileName, params SqlQuery[] queries) =>
         new(
-            "/app/Repo/" + fileName,
+            GeneratorHarness.PathOf(fileName),
             fileName,
             TestSidecars.Of(queries),
             TestSidecars.Of<DiagnosticInfo>(),
@@ -904,7 +905,7 @@ public sealed class TypePlacementTests
     // The start of a line of the file.
     private static LocationInfo At(string file, int line) =>
         new(
-            "/app/Repo/" + file,
+            GeneratorHarness.PathOf(file),
             new TextSpan(line * 20, 5),
             new LinePositionSpan(new LinePosition(line, 0), new LinePosition(line, 5))
         );

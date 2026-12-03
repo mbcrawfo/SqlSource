@@ -19,11 +19,11 @@ public sealed class GeneratedSourceOrderTests
         var run = GeneratorHarness.Run(
             OutputKind.Sql,
             GeneratorHarness.SampleSource(null),
-            new SqlFile("/app/Repo/c.sql", "-- name: Fifth\nSELECT 5;\n"),
-            new SqlFile("/app/Repo/B.sql", "-- name: Third\nSELECT 3;\n-- name: Fourth\nSELECT 4;\n"),
-            new SqlFile("/app/Repo/a.sql", "-- name: Second\nSELECT 2;\n"),
-            new SqlFile("/app/Repo/A_First.SQL", "SELECT 1;\n"),
-            new SqlFile("/app/Repo/Sub/Nested.sql", "SELECT 0;\n"),
+            new SqlFile(GeneratorHarness.PathOf("c.sql"), "-- name: Fifth\nSELECT 5;\n"),
+            new SqlFile(GeneratorHarness.PathOf("B.sql"), "-- name: Third\nSELECT 3;\n-- name: Fourth\nSELECT 4;\n"),
+            new SqlFile(GeneratorHarness.PathOf("a.sql"), "-- name: Second\nSELECT 2;\n"),
+            new SqlFile(GeneratorHarness.PathOf("A_First.SQL"), "SELECT 1;\n"),
+            new SqlFile(GeneratorHarness.PathOf("Sub/Nested.sql"), "SELECT 0;\n"),
             new SqlFile("/app/Other/Elsewhere.sql", "SELECT 0;\n")
         );
 
@@ -62,8 +62,8 @@ public sealed class GeneratedSourceOrderTests
             public partial class Sample;
             """,
             new SqlFile(GeneratorHarness.UsersPath, "-- name: FromRepo\nSELECT 1;\n"),
-            new SqlFile("/app/Repo/Sample.sql", "-- name: FromSample\nSELECT 5;\n"),
-            new SqlFile("/app/Repo/Sub/Users.sql", "-- name: FromSub\nSELECT 2;\n"),
+            new SqlFile(GeneratorHarness.PathOf("Sample.sql"), "-- name: FromSample\nSELECT 5;\n"),
+            new SqlFile(GeneratorHarness.PathOf("Sub/Users.sql"), "-- name: FromSub\nSELECT 2;\n"),
             new SqlFile("/app/Queries/Users.sql", "-- name: FromQueriesUsers\nSELECT 3;\n"),
             new SqlFile("/app/Queries/Orders.sql", "-- name: FromQueriesOrders\nSELECT 4;\n")
         );

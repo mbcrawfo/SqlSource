@@ -526,7 +526,7 @@ public sealed class PlacementTests
             GeneratorHarness.SampleSource(null),
             new SqlFile(GeneratorHarness.UsersPath, "-- name: 1x\nSELECT 1;\n"),
             GeneratorHarness.SettingsFile(
-                "/app/Repo/sqlsource.json", /*lang=json,strict*/
+                GeneratorHarness.PathOf("sqlsource.json"), /*lang=json,strict*/
                 """{"nestedClass": "Queries"}"""
             )
         );

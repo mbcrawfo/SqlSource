@@ -28,7 +28,7 @@ public sealed class SettingsFileTests
 
     private const string NotPostgres = "SELECT `--x` AS a";
 
-    private const string QueryPath = "/app/Repo/Q.sql";
+    private static readonly string QueryPath = GeneratorHarness.PathOf("Q.sql");
 
     private const string Kept = "-- name: Q\nSELECT 1 -- kept\n";
 
@@ -36,7 +36,7 @@ public sealed class SettingsFileTests
 
     private const string StrippedConstant = "public const string Q = \"SELECT 1\";";
 
-    private const string SettingsPath = "/app/Repo/sqlsource.json";
+    private static readonly string SettingsPath = GeneratorHarness.PathOf("sqlsource.json");
 
     private const string FartherSettingsPath = "/app/sqlsource.json";
 
@@ -68,7 +68,7 @@ public sealed class SettingsFileTests
             OutputKind.Sql,
             [
                 GeneratorHarness.SettingsFile(
-                    "/app/Repo/sqlsource.json", /*lang=json,strict*/
+                    GeneratorHarness.PathOf("sqlsource.json"), /*lang=json,strict*/
                     """{"generatorParameters":["keep-comments"]}"""
                 ),
                 new SqlFile(QueryPath, Kept),
@@ -99,7 +99,7 @@ public sealed class SettingsFileTests
                     """{"generatorParameters":["keep-comments"]}"""
                 ),
                 GeneratorHarness.SettingsFile(
-                    "/app/Repo/sqlsource.json", /*lang=json,strict*/
+                    GeneratorHarness.PathOf("sqlsource.json"), /*lang=json,strict*/
                     """{"generatorParameters":["default"]}"""
                 ),
                 new SqlFile(QueryPath, Kept),
@@ -644,7 +644,7 @@ public sealed class SettingsFileTests
             OutputKind.Sql,
             [
                 GeneratorHarness.SettingsFile(
-                    "/app/Repo/SqlSource.json", /*lang=json,strict*/
+                    GeneratorHarness.PathOf("SqlSource.json"), /*lang=json,strict*/
                     """{"dialect":"postgres","bogus":1}"""
                 ),
                 new SqlFile(QueryPath, Query),

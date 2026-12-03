@@ -260,7 +260,7 @@ internal static partial class QueryMethodCorpus
             engine,
             [
                 new SourceFile(GeneratorHarness.SourcePath, MethodRuns.KindsSource),
-                new SourceFile("/app/Repo/Email.cs", PostgresEmailSource),
+                new SourceFile(GeneratorHarness.PathOf("Email.cs"), PostgresEmailSource),
             ],
             MethodRuns.KindsOverride + "\n",
             types
@@ -310,7 +310,7 @@ internal static partial class QueryMethodCorpus
             engine,
             [
                 new SourceFile(GeneratorHarness.SourcePath, ConverterCases.AppSourceOf(ConverterCases.Class)),
-                new SourceFile("/app/Repo/ValueEmail.cs", ValueEmailSource),
+                new SourceFile(GeneratorHarness.PathOf("ValueEmail.cs"), ValueEmailSource),
             ],
             "-- type-override: public.email=App.Email\n-- type-override: int8=App.UserId\n\n",
             "Team",

@@ -227,8 +227,8 @@ public sealed class CollectionMethodTests
                 }
             }
             """;
-        var a = new SqlFile("/app/Repo/A.sql", AddUser().Text);
-        var b = new SqlFile("/app/Repo/B.sql", "-- name: AddUser -> one\nSELECT 1 AS id;\n");
+        var a = new SqlFile(GeneratorHarness.PathOf("A.sql"), AddUser().Text);
+        var b = new SqlFile(GeneratorHarness.PathOf("B.sql"), "-- name: AddUser -> one\nSELECT 1 AS id;\n");
 
         var run = MethodRuns.Run(
             Source,

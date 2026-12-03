@@ -411,8 +411,11 @@ public sealed class SynchronousMethodTests
                 public partial class Second;
             }
             """;
-        var a = new SqlFile("/app/Repo/A.sql", "-- generator: method-type=both\n-- name: Get\nSELECT id FROM users;\n");
-        var b = new SqlFile("/app/Repo/B.sql", "-- name: Get\nSELECT id FROM users;\n");
+        var a = new SqlFile(
+            GeneratorHarness.PathOf("A.sql"),
+            "-- generator: method-type=both\n-- name: Get\nSELECT id FROM users;\n"
+        );
+        var b = new SqlFile(GeneratorHarness.PathOf("B.sql"), "-- name: Get\nSELECT id FROM users;\n");
 
         var run = MethodRuns.Run(
             Source,

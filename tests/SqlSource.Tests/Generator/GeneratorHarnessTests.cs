@@ -58,7 +58,7 @@ public sealed class GeneratorHarnessTests
         var run = GeneratorHarness.Run(
             OutputKind.Sql,
             [GeneratorHarness.SampleSourceFile],
-            [new SqlFile("/app/Repo/Q.sql", Kept)],
+            [new SqlFile(GeneratorHarness.PathOf("Q.sql"), Kept)],
             generatorParameters: " sort-output  keep-comments "
         );
 
@@ -164,7 +164,7 @@ public sealed class GeneratorHarnessTests
         var run = GeneratorHarness.Run(
             null,
             GeneratorHarness.SampleSource(null),
-            new SqlFile("/app/Repo/Q.sql", Kept),
+            new SqlFile(GeneratorHarness.PathOf("Q.sql"), Kept),
             GeneratorHarness.SettingsFile(
                 GeneratorHarness.ProjectSettingsPath,
                 /*lang=json,strict*/

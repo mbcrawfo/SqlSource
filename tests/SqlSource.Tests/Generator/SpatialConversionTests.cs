@@ -76,7 +76,7 @@ public sealed class SpatialConversionTests
     public void Run_SpatialMethod_EmitsTheClassOnce()
     {
         var other = new SqlFile(
-            "/app/Repo/Other.sql",
+            GeneratorHarness.PathOf("Other.sql"),
             FindPlaces.Replace("FindPlaces", "FindMore", System.StringComparison.Ordinal)
         );
 

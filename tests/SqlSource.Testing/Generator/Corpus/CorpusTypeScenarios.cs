@@ -101,7 +101,7 @@ internal static partial class QueryMethodCorpus
         foreach (var (type, header) in Headers)
         {
             var file = new SqlFile(
-                "/app/Repo/" + type + ".sql",
+                GeneratorHarness.PathOf(type + ".sql"),
                 header
                     + "-- name: Get"
                     + type
@@ -147,7 +147,7 @@ internal static partial class QueryMethodCorpus
             """
         );
         var a = new SqlFile(
-            "/app/Repo/A.sql",
+            GeneratorHarness.PathOf("A.sql"),
             """
             -- name: Get
             SELECT id, name FROM users WHERE id = @id;
@@ -156,9 +156,9 @@ internal static partial class QueryMethodCorpus
 
             """
         );
-        var b = new SqlFile("/app/Repo/B.sql", "-- name: Get\nSELECT id, name FROM users;\n");
+        var b = new SqlFile(GeneratorHarness.PathOf("B.sql"), "-- name: Get\nSELECT id, name FROM users;\n");
         var blocked = new SqlFile(
-            "/app/Repo/Blocked.sql",
+            GeneratorHarness.PathOf("Blocked.sql"),
             "-- name: GetBlocked -> one\nSELECT id, name FROM users WHERE id = @id;\n"
         );
         var idParameter = IdParameter(engine);

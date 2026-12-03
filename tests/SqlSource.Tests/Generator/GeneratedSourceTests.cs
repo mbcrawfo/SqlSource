@@ -302,7 +302,7 @@ public sealed class GeneratedSourceTests
     public void CreateCompilation_LowercaseTypeName_ReportsCS8981()
     {
         var compilation = GeneratorHarness.CreateCompilation([
-            new SourceFile("/app/Repo/Lowercase.cs", "internal class lowercase { }\n"),
+            new SourceFile(GeneratorHarness.PathOf("Lowercase.cs"), "internal class lowercase { }\n"),
         ]);
 
         compilation

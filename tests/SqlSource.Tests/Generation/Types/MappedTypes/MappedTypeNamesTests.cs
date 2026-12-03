@@ -17,7 +17,10 @@ namespace SqlSource.Tests.Generation.Types.MappedTypes;
 public sealed class MappedTypeNamesTests
 {
     // A settings file nearer than TestPlaces.SettingsFile.
-    private static readonly SettingPlace Nearer = SettingPlace.OfSettingsFile("/app/Repo/sqlsource.json", 2);
+    private static readonly SettingPlace Nearer = SettingPlace.OfSettingsFile(
+        GeneratorHarness.PathOf("sqlsource.json"),
+        2
+    );
 
     [Fact]
     public void Collect_NoOverride_GivesNoNames()

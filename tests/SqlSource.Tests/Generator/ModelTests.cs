@@ -22,7 +22,7 @@ namespace SqlSource.Tests.Generator;
 // a warning.
 public sealed class ModelTests
 {
-    private const string OtherPath = "/app/Repo/Other.sql";
+    private static readonly string OtherPath = GeneratorHarness.PathOf("Other.sql");
 
     private const string OutputSealedRecord = $$"""
         {{GeneratedFile.ModelHeader}}
@@ -611,7 +611,7 @@ public sealed class ModelTests
     [Fact]
     public void Run_ModelWithoutASummary_NamesItsQueryAndFile()
     {
-        var file = new SqlFile("/app/Repo/A&B.sql", "-- name: GetUser\nSELECT id FROM users;\n");
+        var file = new SqlFile(GeneratorHarness.PathOf("A&B.sql"), "-- name: GetUser\nSELECT id FROM users;\n");
 
         var run = Run(file, Entry(file, "GetUser", [], [Column("id")]));
 
@@ -756,8 +756,14 @@ public sealed class ModelTests
                 public partial class Second;
             }
             """;
-        var first = new SqlFile("/app/Repo/First.sql", "-- member-location: nested-class\n\n-- name: Sql\nSELECT 1;\n");
-        var second = new SqlFile("/app/Repo/Second.sql", "-- member-location: class\n\n-- name: Sql\nSELECT 1;\n");
+        var first = new SqlFile(
+            GeneratorHarness.PathOf("First.sql"),
+            "-- member-location: nested-class\n\n-- name: Sql\nSELECT 1;\n"
+        );
+        var second = new SqlFile(
+            GeneratorHarness.PathOf("Second.sql"),
+            "-- member-location: class\n\n-- name: Sql\nSELECT 1;\n"
+        );
 
         var run = Run(
             source,
@@ -1012,7 +1018,7 @@ public sealed class ModelTests
     {
         var compilation = GeneratorHarness.CreateCompilation([
             new SourceFile(
-                "/app/Repo/Shapes.cs",
+                GeneratorHarness.PathOf("Shapes.cs"),
                 "public record R(int P); public sealed record S(int P); public class C; public sealed class D;"
             ),
         ]);

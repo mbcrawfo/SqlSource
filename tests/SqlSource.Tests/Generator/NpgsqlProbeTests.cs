@@ -141,7 +141,10 @@ public sealed class NpgsqlProbeTests
             },
         };
 
-    private static readonly SqlFile Orders = new("/app/Repo/Orders.sql", "-- name: GetOrder\nSELECT 2;\n");
+    private static readonly SqlFile Orders = new(
+        GeneratorHarness.PathOf("Orders.sql"),
+        "-- name: GetOrder\nSELECT 2;\n"
+    );
 
     private static readonly SqlFile[] UsersWithSidecar =
     [

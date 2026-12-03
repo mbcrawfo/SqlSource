@@ -20,9 +20,9 @@ namespace SqlSource.Tests.Generator;
 // 10, with an entry written for each query's current hash.
 public sealed class SharedModelTests
 {
-    private const string APath = "/app/Repo/A.sql";
+    private static readonly string APath = GeneratorHarness.PathOf("A.sql");
 
-    private const string BPath = "/app/Repo/B.sql";
+    private static readonly string BPath = GeneratorHarness.PathOf("B.sql");
 
     // The name of GetUser in Users, of GetA in A and of GetB in B.
     private const string GetUserName = $"{GeneratorHarness.UsersPath}(1,10)-(1,17)";

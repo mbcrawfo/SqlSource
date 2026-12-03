@@ -599,7 +599,7 @@ public sealed class SidecarTests
                 "[SqlSourceGenerate(Source = \"Users.sql\")]",
                 StringComparison.Ordinal
             );
-        var orders = new SqlFile("/app/Repo/Orders.sql", "-- name: GetOrder\nSELECT 2;\n");
+        var orders = new SqlFile(GeneratorHarness.PathOf("Orders.sql"), "-- name: GetOrder\nSELECT 2;\n");
 
         var run = GeneratorHarness.Run(
             OutputKind.Models,
@@ -620,7 +620,7 @@ public sealed class SidecarTests
     [Fact]
     public void Run_SidecarWithoutItsSqlFile_IsIgnored()
     {
-        var gone = new SqlFile("/app/Repo/Gone.sql", null);
+        var gone = new SqlFile(GeneratorHarness.PathOf("Gone.sql"), null);
 
         var run = Run(
             OutputKind.Models,
@@ -833,7 +833,7 @@ public sealed class SidecarTests
     public void Run_TwoSidecarsThatDifferOnlyByCase_ReadTheOneSpelledAsItsFile()
     {
         var current = Sidecars.Current(GeneratorHarness.UsersFile, SqlDialect.PostgreSql, "GetUser");
-        var other = new SqlFile("/app/Repo/users.sql.json", "{");
+        var other = new SqlFile(GeneratorHarness.PathOf("users.sql.json"), "{");
 
         var run = Run(OutputKind.Models, GeneratorHarness.UsersFile, current, other);
         var reversed = Run(OutputKind.Models, GeneratorHarness.UsersFile, other, current);
@@ -850,10 +850,10 @@ public sealed class SidecarTests
     public void Run_TwoSidecarsNeitherSpelledAsItsFile_ReadTheFirst()
     {
         var current = new SqlFile(
-            "/app/Repo/users.sql.json",
+            GeneratorHarness.PathOf("users.sql.json"),
             Sidecars.Current(GeneratorHarness.UsersFile, SqlDialect.PostgreSql, "GetUser").Text
         );
-        var other = new SqlFile("/app/Repo/USERS.sql.json", "{");
+        var other = new SqlFile(GeneratorHarness.PathOf("USERS.sql.json"), "{");
 
         var run = Run(OutputKind.Models, GeneratorHarness.UsersFile, current, other);
         var reversed = Run(OutputKind.Models, GeneratorHarness.UsersFile, other, current);
@@ -876,8 +876,8 @@ public sealed class SidecarTests
             "-- name: Current\nSELECT 1;\n\n-- name: Stale\nSELECT 2;\n\n-- name: Missing\nSELECT 3;\n\n"
                 + "-- name: OtherEngine\nSELECT 4;\n"
         );
-        var orders = new SqlFile("/app/Repo/Orders.sql", "-- name: GetOrder\nSELECT 5;\n");
-        var items = new SqlFile("/app/Repo/Items.sql", "-- name: GetItem\nSELECT 6;\n");
+        var orders = new SqlFile(GeneratorHarness.PathOf("Orders.sql"), "-- name: GetOrder\nSELECT 5;\n");
+        var items = new SqlFile(GeneratorHarness.PathOf("Items.sql"), "-- name: GetItem\nSELECT 6;\n");
         var otherEngine = Sidecars.Entry(
             "OtherEngine",
             Sidecars.HashOf(users, "OtherEngine", SqlDialect.PostgreSql),

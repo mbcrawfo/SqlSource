@@ -96,13 +96,13 @@ public sealed class SettingLevelTests
         var plain = GeneratorHarness.Run(
             null,
             GeneratorHarness.SampleSource(null),
-            new SqlFile("/app/Repo/Q.sql", plainSql)
+            new SqlFile(GeneratorHarness.PathOf("Q.sql"), plainSql)
         );
 
         var run = GeneratorHarness.Run(
             null,
             GeneratorHarness.SampleSource(null),
-            new SqlFile("/app/Repo/Q.sql", markedSql)
+            new SqlFile(GeneratorHarness.PathOf("Q.sql"), markedSql)
         );
 
         plain.Diagnostics.ShouldBe(plainDiagnostics);
@@ -120,7 +120,7 @@ public sealed class SettingLevelTests
         var run = GeneratorHarness.Run(
             OutputKind.Sql,
             GeneratorHarness.SampleSource(null),
-            new SqlFile("/app/Repo/Q.sql", "-- name: Q\n-- method-location: public\nSELECT 1; -- c\n")
+            new SqlFile(GeneratorHarness.PathOf("Q.sql"), "-- name: Q\n-- method-location: public\nSELECT 1; -- c\n")
         );
 
         // The line is an ordinary comment.
@@ -294,7 +294,7 @@ public sealed class SettingLevelTests
             [
                 UsersAtSql,
                 GeneratorHarness.SettingsFile(
-                    "/app/Repo/sqlsource.json", /*lang=json,strict*/
+                    GeneratorHarness.PathOf("sqlsource.json"), /*lang=json,strict*/
                     "{\"output\": \"Models\"}"
                 ),
             ],
