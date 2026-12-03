@@ -1,7 +1,5 @@
 # AGENTS.md - site
 
-Rules for the user documentation, this folder and the two packed readmes, beside root rule 4.
-
 ## Where a new thing goes
 
 | New thing | Goes in | What fails if it does not |
@@ -24,8 +22,8 @@ Rules for the user documentation, this folder and the two packed readmes, beside
 - **Three folders, one job each.**  `start/` is the path of a newcomer, read in order; `guides/` holds one task on each page; `reference/` is look-up, one page for each thing.  The root holds `index.md`, the landing page and the site's root, and `diagnostics.md`.
 - **A fact has one home.**  A rule, a value, a default or a limit is stated in one reference section; every other page restates it in a sentence or two and links there.
 - **A new page** gets an entry in the `toc.yml` of its folder, under its group.  Aim at 600 to 3,500 words for a page and at most nine entries for a group; a reviewer holds both.
-- **The two packed readmes.**  `src/SqlSource.Tool/README.md` states nothing that a page of this folder does not own; the owner maintains `README.md`.
-- **The site.**  `tools/build-site.sh` builds it and fails on any docfx warning.  The tests are in `tests/SqlSource.Repository.Tests/Documentation/` and `Diagnostics/`; none checks whether a page is true and free of internals.
+- **The tests** are in `tests/SqlSource.Repository.Tests/Documentation/` and `Diagnostics/`; none checks whether a page is true and free of internals.
+- **`reference/databases/index.md#supported-versions` is the one home of the supported versions.**  A new statement of a supported version is a cell of its table, in the form `SupportedVersionsTests` reads, and every other page links the table.  Azure SQL is "accepted, and not tested", never "supported".
 
 ## Write effects, never internals
 
@@ -41,7 +39,7 @@ $ grep -n -i -E "describer|EXPLAIN|heuristic|nullableSource|provenance|capture|t
 
 ## Writing
 
-- **State what SqlSource does, as fact.**  No page says that a feature is coming, works "today" or is in development; `StatusLanguageTests` holds the phrases.  A sentence that says something is not tested, or was checked on one platform, is a fact about support and stays.
+- `StatusLanguageTests` holds the status phrases that root rule 4 bans.
 - **Plain language**, by ASD-STE100 as a guideline, for text you write or change; a reviewer holds it.  One instruction in a sentence.  At most 20 words in a step and 25 in a description.  A paragraph has one topic and at most six sentences.
 - Active voice and present tense, not "will".  A condition comes first: "If the column can be null, ...".  "Must" for what is required and "can" for what is allowed.  A list for conditions and alternatives.
 - **Terms.**  One term for one thing.  Say *query parameter*, *generator parameter* or *logical database* where "parameter" or "database" alone is unclear, *inside a query*, and *folder*, never "directory" in prose.  A term is defined once, in the reference section that documents the thing.
@@ -51,7 +49,8 @@ $ grep -n -i -E "describer|EXPLAIN|heuristic|nullableSource|provenance|capture|t
 - **Anchors.**  A heading of this folder linked from anywhere gets an `<a id>` anchor on the line above, kept when the heading is reworded.
 - **Links.**  Pages of this folder link to each other relatively, and to any other file of the repository by `https://github.com/mbcrawfo/SqlSource/blob/main/<path>`: only this folder is published.
 - **SQL samples** are marked by the info strings `UserDocsSamplesTests` reads; never weaken the test.  Put no fence inside a blockquote.
-- **No `--prerelease`.**  Install and update commands are written for a stable release, with no `--prerelease` and no sentence about previews.
+- Install and update commands are written for a stable release, with no `--prerelease` and no sentence about previews.
+- **A tab for one database has its folder's name under `reference/databases/` as its tab id**, `#tab/postgresql` or `#tab/sqlserver`.  `SiteStructureTests` fails on a tab group that has one and not the other.
 
 ## Limits and diagnostics
 

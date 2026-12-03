@@ -640,7 +640,9 @@ internal static class QueryTyper
     // The lookup of the type override for the markers, of the file's engine's entries, the merged column types, and
     // the libraries that are on, made once for each distinct level of markers, by reference: a query without markers
     // of its own holds its file header's level.  No lookup for an empty map.  A map of defaults alone is asked, since a
-    // default of an array's own key maps nothing and is reported.
+    // default of an array's own key maps nothing and is reported.  This method makes the type override's lookup, with
+    // its engine's delegate alone, the merged column types and the libraries once for each distinct level of markers,
+    // never for each query or type.
     private static LevelTypes LevelTypesOf(
         SettingsLevel markers,
         FileTypesInput input,

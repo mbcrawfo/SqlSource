@@ -9,6 +9,6 @@
   uv run --isolated --no-project --with-editable . --with sqlfluff==4.5.0 --with pytest==9.2.0 pytest
   ```
 
-- Never edit `version` in `pyproject.toml`; CI sets it when it publishes.
+- **`tools/sqlfluff.Dockerfile.dockerignore` lets into the build of `tools/sqlfluff.sh`'s image only what installing the templater reads**, so a file that the package comes to need is added there, or the image is built without it.
 
 > Maintenance: this file names specific files and commands.  If you rename, move, or remove them, update this file in the same commit.

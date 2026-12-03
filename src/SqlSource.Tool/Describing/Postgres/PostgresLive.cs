@@ -25,7 +25,9 @@ namespace SqlSource.Tool.Describing.Postgres;
 /// chooses among <c>pg_catalog</c>'s alone: a user's operator of the same name would otherwise be taken before
 /// <c>pg_catalog</c> on the path, and after it too where its argument types are a comparison's exactly and those of
 /// <c>pg_catalog</c>'s are not, as for <c>(oid, integer)</c>, <c>(regclass, oid)</c> and <c>(smallint[],
-/// smallint[])</c>.
+/// smallint[])</c>.  Pair two arrays with <c>ROWS FROM (pg_catalog.unnest(...), pg_catalog.unnest(...))</c>, never
+/// <c>unnest(a, b)</c>.  A new comparison gets an operator of its argument types in
+/// <c>ScratchSchema.ShadowingOperators</c> and a request in <c>ShadowingOperatorsCallTests</c> whose answer it changes.
 /// </para>
 /// </remarks>
 internal sealed class PostgresLive(PostgresConnection connection)

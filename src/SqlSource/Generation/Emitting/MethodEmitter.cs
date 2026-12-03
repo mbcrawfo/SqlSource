@@ -51,6 +51,10 @@ internal static class MethodEmitter
             return (methods.HintName, null, false);
         }
 
+        // A file with a method on the type or in a nested class, or a repository's interface, starts with
+        // TypeEmitter.HeaderLines as a type's file does, and a file of extension methods alone with
+        // GeneratedText.Header alone.  Then it disables only the warnings of a converter it calls or a property type
+        // it reads or binds that is obsolete or experimental, TypeMethods.WarningIds.
         var builder = new StringBuilder(writesType ? TypeEmitter.HeaderLines : GeneratedText.Header);
         if (writesType && methods.DisablesProtectedWarning)
         {

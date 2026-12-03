@@ -18,6 +18,10 @@ namespace SqlSource.Generation.Repositories;
 /// </summary>
 internal static class ConnectionCandidateReader
 {
+    // DbConnection, DbDataSource, Task, ValueTask and CancellationToken are matched by name and namespace, never by a
+    // type's display, which carries a nullable annotation's ?.  The attribute is matched by its name, then
+    // AttributeSource.ConnectionAttributeMetadataName, never by a symbol the compilation looks up, so that a marked
+    // member of a base type in a referenced assembly matches too.
     private const string AttributeName = "SqlSourceConnectionAttribute";
 
     private const string DataNamespace = "System.Data.Common";

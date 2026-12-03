@@ -77,7 +77,7 @@ The actions:
 
 - `tests/SqlSource.Tests.RoslynFloor` compiling `tests/SqlSource.Tests/Generator/` a second time, and the two driver-floor projects, `tests/DatabaseTests/Postgres.Npgsql8` and `tests/DatabaseTests/SqlServer.SqlClient61`, repeating tests on the oldest supported driver.
 - The same behaviour proved once on each engine, and a test that a version gate skips on some images.
-- The allocation budgets that `tests/AGENTS.md` lists, and `tests/DatabaseTests/QueryMethodAllocation`.
+- The allocation budgets that `tests/SqlSource.Tests/AGENTS.md` lists, and `tests/DatabaseTests/QueryMethodAllocation`.
 - The golden corpus of query methods, the one place where a whole generated text is the assertion; the realistic corpora; the recorded fixtures of the describers; the bundle cases.  A broad test is not a finding for being broad or slow.
 - The comparisons of `tests/DatabaseTests/Postgres.SyncAsync` and `tests/DatabaseTests/SqlServer.SyncAsync`, each synchronous method beside its asynchronous twin.
 - The one test of each project that starts the built tool as a process, and the builds of `OnlineBuildTests`.

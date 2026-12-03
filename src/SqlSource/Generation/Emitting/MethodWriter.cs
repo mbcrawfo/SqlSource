@@ -16,7 +16,11 @@ namespace SqlSource.Generation.Emitting;
 /// <remarks>
 /// Any identifier that is not a reserved keyword can be a token name, and so a parameter name.  Nothing the method
 /// writes may be an identifier that a parameter can hide: the state is read by position, the lambda's parameters get
-/// names no token has, and a framework type is written from <c>global::</c>.
+/// names no token has, and a framework type is written from <c>global::</c>.  A new identifier the method writes needs
+/// the same care, and a row in both awkward-name tests: <c>Run_TokenWithAnAwkwardName_Compiles</c> of
+/// <c>tests/SqlSource.Tests/Generator/GeneratedSourceMethodTests.cs</c>, at C# 12 on the Roslyn floor too, and
+/// <c>Run_TokenWithAnAwkwardName_CompilesOnTheNewestCSharp</c> of
+/// <c>tests/SqlSource.Tests/Generation/Emitting/MethodWriterTests.cs</c>, at <c>LanguageVersion.Latest</c>.
 /// </remarks>
 internal static class MethodWriter
 {

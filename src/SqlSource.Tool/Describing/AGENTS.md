@@ -3,8 +3,7 @@
 ## The steps of a run
 
 - **`Describing/DescribeRun.cs` calls the steps in order, and they stay apart** ([a describe run](../../../docs/architecture/tool.md#a-describe-run)).  The step that decides never writes, the step that writes never decides, and the one that compares does neither.
-- **`--check` shares the run and replaces only the step that writes**, `SidecarStore`, with `Describing/SidecarCheck.cs`, which returns the differences as data.  It takes what it says of a sidecar to delete from `FileOutcomes`.
-- **A sidecar is written whole or not at all, through `SidecarStore`**, whose remarks name the leftover files a run removes.
+- **`--check` shares the run and replaces only the step that writes**, `SidecarStore`, with `Describing/SidecarCheck.cs`, which returns the differences as data.
 - **A run never leaves an entry of an older revision beside a new one.**  A file's target holds an entry for each query that needs one, described in this run or current (`SidecarEntry.IsCurrentFor`); a file with a query that has neither is left as it was, and one where nothing was described is not rewritten.
 - **A run never writes over a newer entry or format without `--overwrite-newer`**: it reports `SQLSRC221` and leaves the file.
 
@@ -19,8 +18,6 @@
 - **`SQLSOURCE_CONNECTION` is for a run with one database in `RunDecisions.DescribableDatabases`**: a selected database whose every selected query the plan failed is none of them, and `SQLSRC215` neither counts nor names it ([connections](../../../docs/architecture/tool.md#connections)).
 - **A query the plan could not describe, and every query of a file not `Ready`, counts as failed with no further error.**
 - **A described entry or a capture that holds the secret is refused, not cleaned** ([where a connection's value goes](../../../docs/architecture/tool.md#where-a-connections-value-goes)).  `Describing/EntrySecretCheck.cs` searches an entry for the whole forms alone, inside the guard of `Describing/DatabaseRuns.cs`; a finding is `SQLSRC200`, and no sidecar is written.
-- **A member of an entry that a describer gives must be left out in `EntrySecretCheck.WithoutTheDescribersPart`**, or a value in it is never found, and gets a fact in `tests/SqlSource.Tool.Tests/Describing/EntrySecretCheckTests.cs`.
-- **A capture is written through `CaptureJson.Write(DescribeCapture, ConnectionSecret)`**, which refuses one that holds a whole form or a part: `CapturingExchange` records answers as given.  The overload without it is for a capture known to hold no connection.
 
 ## Describers
 
@@ -29,9 +26,6 @@
 - **A describer is registered in the `DescriberRegistry` of `ToolHost.Create`** ([the host](../../../docs/architecture/tool.md#the-host)), and a query in a dialect with none registered is `SQLSRC216`.
 - **Every call a describer makes to an engine goes through `IDescribeExchange`**, the one it is given in its `OpenRequest`, so that a run can be recorded and replayed ([the exchange](../../../docs/architecture/postgres-describer.md#the-exchange)).
 - **The fixtures of a describer are in `tests/SqlSource.Tool.Tests/Fixtures/Describers/<engine>/<case>/`**, beside the engine's `schema.sql`; [PostgreSQL's](../../../tests/DatabaseTests/Postgres/README.md#the-describers-fixtures) and [SQL Server's](../../../tests/DatabaseTests/SqlServer/README.md#the-describers-fixtures) readmes say what a case holds and how one is recorded.  A case's `query.sql` is a complete SqlSource file with exactly one query.
-- **The fixtures are compared byte for byte**: `Fixtures/Describers/` and `Fixtures/Bundles/` are `text eol=lf` in `.gitattributes` and have `.editorconfig` sections.
-- **A change to an engine's `schema.sql` records every case of that engine again.**  `postgres/schema.sql` is what `tests/DatabaseTests/Postgres` applies to its container, and a change can move the OIDs that the captures hold.
-- **`tests/SqlSource.Tool.Tests/FakeDescriber.cs` is a describer written by these rules** ([test describers](../../../docs/architecture/postgres-describer.md#fixtures-and-test-describers)).  Its `OpenAsync` makes its `Outcome` with the constructor, as every opener does.
 
 ## Requests, answers and captures
 

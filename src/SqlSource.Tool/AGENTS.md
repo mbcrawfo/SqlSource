@@ -10,9 +10,10 @@ Where each of the tool's tests goes: [`tests/README.md`](../../tests/README.md).
 
 - **The tool shares the generator's code and never copies it.**  It references `src/SqlSource/SqlSource.csproj` and sees its internals ([folders](../../docs/architecture/tool.md#folders)).  Code that both need goes in the generator's project, where `netstandard2.0` and Roslyn 4.14.0 bound it.
 - **It targets `net8.0` with `RollForward` `Major`, and references a current Roslyn by `VersionOverride`.**  Do not raise the target: a user with only the .NET 8 SDK must be able to run it.  `tools/check-tool-install.sh` runs the packed tool on the newest runtime the machine has.
-- **The tool writes English**, and `SatelliteResourceLanguages` keeps other languages out of the package.  A test compares no text that System.CommandLine wrote.
+- **The tool writes English**, and `SatelliteResourceLanguages` keeps other languages out of the package.
 - **`README.md` here is the package's short page on nuget.org**: what the tool is for, how to install it, its commonest commands, and links to the manual and the repository's `README.md`.
 - **The tool is documented in `site/reference/`**: `cli.md`, where a new command, option, environment variable or exit code goes, `describing.md`, `online-build.md`, `connections.md`, `sidecars.md`, `bundles.md` and `databases/`.  The `database` setting is in `settings.md`.
+- **`README.md` states nothing that a page of `site/` does not own.**
 
 ## The host
 

@@ -3,9 +3,6 @@
 Items include shortcuts, workarounds, suppressed warnings, known bugs left in place, and fragile or slow code accepted for now.
 
 - If planned work is simply missing, it belongs in `docs/deferred`, not here.
-- Record problems you find in code you did not write or change, too.  Finding it and not fixing it is what triggers the rule.
-
-`README.md` holds the table of active items.  Each item is documented in its own file in this folder.
 
 ## Adding an item
 

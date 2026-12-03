@@ -5,8 +5,6 @@ Tracks planned work that was not delivered as planned: scope cut from a spec or 
 - If the work shipped but is flawed or knowingly sub-optimal, it belongs in `docs/tech-debt`, not here.
 - A spec that drifted from the code is not by itself a deferred item.  Record one only when the change leaves planned work undelivered.
 
-`README.md` holds the table of active items.  Each item is documented in its own file in this folder.
-
 ## Adding an item
 
 Do all of this in the same PR that defers the work.

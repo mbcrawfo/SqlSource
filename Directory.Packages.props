@@ -3,6 +3,12 @@
         <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
         <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
     </PropertyGroup>
+    <!--
+        A comment in this file holds only what someone changing that pin must know and could not learn elsewhere: a
+        coupling no test enforces, why a transitive or unreferenced pin exists and when to remove it, or a licence
+        decision.  Never say what a package is or who uses it, or repeat a test, a project file, an AGENTS.md or the
+        docs.
+    -->
     <ItemGroup>
         <PackageVersion Include="Bogus" Version="35.6.5" />
         <!-- examples/PostgresExamples/README.md and examples/SqlServerExamples/README.md list this version. -->

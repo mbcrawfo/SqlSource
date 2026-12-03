@@ -18,13 +18,14 @@
      - Install and update commands are written for a stable release: no `--prerelease`, and no sentence about previews.  The NuGet badge is `nuget/vpre` until step 3 of `docs/publishing.md` changes it at the first stable release.
      - A `sql` sample's info string names its dialect (`sql postgres`), or says `fragment` or `error`, since a test parses it.
      - Never name the describer, a plan or `EXPLAIN`, a field of the sidecar, or a tech-debt or deferred id.
-   - `site/` is the manual, published as the site `https://mbcrawfo.github.io/SqlSource/`.  Its root holds the landing page, `site/index.md`, which routes a reader by need, and `site/diagnostics.md`.  Every other page is in one of three folders: `site/start/`, the path of a newcomer; `site/guides/`, one task on each page; and `site/reference/`, look-up with one page for each thing.  A fact has one home, and other pages link to it.
+   - `site/` is the manual, published as the site `https://mbcrawfo.github.io/SqlSource/`.
    - `site/diagnostics.md` is the manual's list of diagnostics: what each `SQLSRC` error means and how to fix it.  A change that adds, removes or changes a diagnostic updates it.  A test in `tests/SqlSource.Repository.Tests/Diagnostics/` fails when its sections and the descriptors disagree; the explanations are yours to keep true.
    - `CONTRIBUTING.md` is the developer readme.  It holds the required tools, one sentence per project, and the commands to build, test, check, pack and run, with detail in the documents it links to.  A change to a required tool, or to how the project is built, tested, checked or packed, updates it.  So does adding or removing a project.
    - `docs/architecture/` explains how the components work and hand work to each other, as the code is today, for a developer who needs to understand one before changing it.  A change that makes a page wrong updates it.  A new component, such as another describer, gets its page or section in the change that adds it.
    - `tests/README.md`, `tests/DatabaseTests/README.md`, `tests/DatabaseTests/Postgres/README.md`, `tests/DatabaseTests/SqlServer/README.md`, `tools/README.md` and `.github/workflows/README.md` each hold the procedures of their area.  A change to a project, script, workflow or procedure they describe updates them in the same PR.
    - **`examples/` shows what a user writes and gets.**  A change to what a user writes, gets or sees updates the example projects that show it, in the same PR, and a change that delivers a feature adds an example of it to each example project the feature applies to.  The examples build with the solution, and their sidecars are written by `tools/describe-end-to-end.sh`.
    - **The sqlfluff templater reads `.sql` files as SqlSource does.**  A change to SqlSource's syntax or to how it parses a file updates `src/sqlfluff-templater-sqlsource/`, its corpus and `site/guides/sqlfluff.md` in the same PR.
+     - Moving or renaming a `.sql` file writes the templater's corpus again, which holds a case at each `.sql` file's path: run `TemplatingCorpusTests` of `tests/SqlSource.Tests` with `SQLSOURCE_UPDATE_TEMPLATER_CORPUS=1` in the same change ([the corpus](tests/README.md#the-templaters-corpus)).
    - `docs/publishing.md` covers the version scheme, the release procedure and the configuration outside the repository that releasing depends on.  A change to any of those updates it.
 5. **Pin every test database to its version.**  A PostgreSQL image the tests run names a major and a minor, `postgres:18.6` and never `postgres:18`.
    - A SQL Server image names its update, `<year>-CU<n>` with `-GDR<n>` when the build has one, then `-ubuntu-<version>`, and never `-latest`, a bare year or an on-demand hotfix, and `SqlServerContainer.ImageBuilds` in `tests/DatabaseTests/TestHarness/SqlServerContainer.cs` holds the build its server reports.
@@ -44,7 +45,7 @@
    - A run only covers the tree it ran on; an edit made after a passing run, however small, needs another run.
 2. **CI validates the whole branch.**  A pull request runs every check, the floor images and the lowest sqlfluff included, but RoslynFloor's tests, which a plain run and the nightly run, and it merges only when its `ci` job passes.  No full local run is required before a push or a pull request.
    - `./pre-commit-validation.sh --full` runs locally every check but those floors.  Run it when you want a failure found before CI, as after a change that reaches many projects.
-   - The floor runs have local commands too: the describers' in [`tests/DatabaseTests/README.md`](tests/DatabaseTests/README.md#running), the templater's in [`src/sqlfluff-templater-sqlsource/AGENTS.md`](src/sqlfluff-templater-sqlsource/AGENTS.md).
+   - The describers' floor runs have local commands too, in [`tests/DatabaseTests/README.md`](tests/DatabaseTests/README.md#running).
    - When CI fails on your branch, fix it there before anything else.
 3. **Never skip a check.**  Do not commit or push past a failure you know of, and do not edit the script to make one go away.  If a check is wrong, tell the user.
 4. **It needs the full toolchain.**  The script fails when Docker is not running, uv is not installed or the local tools have not been restored.  Fix the environment; see `CONTRIBUTING.md`.
@@ -56,10 +57,6 @@
    - When the work on a branch is complete, run `branch-review:review` on your own, without waiting to be asked, address its findings and run it again until it comes back clean, and only then offer to open a pull request.
    - After that, run it again the same way before every push, on the branch exactly as it will be pushed.
    - A review covers only the commits it saw: a commit made after a clean review needs another one.
-
-## Package versions
-
-1. **A comment in `Directory.Packages.props` holds only what someone changing that pin must know and could not learn elsewhere.**  That is a coupling no test enforces, why a transitive or unreferenced pin exists and when to remove it, or a licence decision.  Never say what a package is or who uses it, or repeat a test, a project file, an AGENTS.md or the docs.
 
 ## Reviewing maintainability
 

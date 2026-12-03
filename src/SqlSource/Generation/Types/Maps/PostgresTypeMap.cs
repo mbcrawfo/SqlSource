@@ -186,6 +186,8 @@ internal static class PostgresTypeMap
         return given;
     }
 
+    // A type added to this map adds its key to MapWritten or MapLeftOut of
+    // tests/DatabaseTests/Postgres/EndToEnd/ModelShapeTests.cs.
     private static Dictionary<string, Row> BuildRows()
     {
         var rows = new Dictionary<string, Row>(StringComparer.OrdinalIgnoreCase);

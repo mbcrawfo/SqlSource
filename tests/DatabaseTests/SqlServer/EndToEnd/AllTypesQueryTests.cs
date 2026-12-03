@@ -23,7 +23,9 @@ public sealed class AllTypesQueryTests(SqlServerDatabases sqlServer)
     private const int InsertedId = 3;
 
     // The columns that InsertAllTypes does not write, by the property of AllTypesDto, each with what Dapper, SqlClient
-    // or the server did when its parameter was sent.  Their values are proved by the read side.
+    // or the server did when its parameter was sent.  Their values are proved by the read side.  A change to
+    // WriteSideLeftOut changes the list of parameters Dapper cannot send in
+    // site/guides/dapper.md#dapper-with-sql-server.
     internal static IReadOnlyDictionary<string, string> WriteSideLeftOut { get; } =
         new Dictionary<string, string>(StringComparer.Ordinal)
         {

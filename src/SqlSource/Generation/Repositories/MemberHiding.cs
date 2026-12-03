@@ -131,6 +131,8 @@ internal static class MemberHiding
 
     // Whether C# would bind the call that the build writes for the method to the overload of a more derived type: with
     // no argument, or with one CancellationToken, the method's or a default of its type.
+    // CommandWriter.AppendSourceOrThrow writes this call.  An untyped default would bind to other overloads, so a
+    // change to its arguments changes this check too.
     private static bool TakesTheCallOf(IMethodSymbol called, IMethodSymbol overload, Compilation compilation)
     {
         if (called.MethodKind != MethodKind.Ordinary || called.IsGenericMethod)

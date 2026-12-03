@@ -13,16 +13,7 @@
 
 ## The order of a describe
 
-- **`SqlServerSession.DescribeAsync`, with `ResultAsync`, `ProvedAsync` and `MatchAsync`, holds the order of a describe** ([one describe, step by step](../../../../docs/architecture/sqlserver-describer.md#one-describe-step-by-step)):
-  1. every declared type read before anything is sent;
-  2. `declared` once for each declared parameter, before `parameters`, so that a `2715` or `2724` belongs to one declaration;
-  3. the lists compared before any `probe`;
-  4. a `probe` only for a reused parameter whose copies' types differ;
-  5. `columns` once the parameters are typed, with every parameter declared, then `batch` only for a query with no parameter that it refused with syntax errors alone;
-  6. then `operands`, only when a proof needs the server, with the declarations of `columns`;
-  7. then `origins`, the text of `columns` in browse mode 1, only when a column of a CLR type answered not null is a view's or an inline function's;
-  8. then `table` for each of `ColumnProofs.ProofTables`, a computed column's table or an `UPDATE`'s target whose `inserted` column the `WHERE` may prove, whose failure proves nothing;
-  9. and `table` for the match only when every column has an origin in one table, since a call that fails for a table the match never reads would fail the query, reusing step 8's answer for it.
+- **`SqlServerSession.DescribeAsync`, with `ResultAsync`, `ProvedAsync` and `MatchAsync`, holds the order of a describe**: [one describe, step by step](../../../../docs/architecture/sqlserver-describer.md#one-describe-step-by-step) gives each call's place and the reason for it.
 - **A `parameters` that fails with `11501` asks `columns` with the declared parameters alone**, and `SqlServerErrors.AfterRefusal` reports the two answers.
 - **A parameter is declared only when its `-- param:` marker gives a type.**
 - **The type of an inferred one is declared to `columns` by `Types/SqlServerTypes.Declared`, a user type's names in brackets, and never by `Spelled`, which is for messages**: the server refuses `dbo.User`, a keyword.
@@ -43,6 +34,7 @@
 - **What `operands` and `origins` answer never fails the describe**: an answer of `operands` that proves nothing leaves the column as the server answered it, and one of `origins` that shows nothing leaves a CLR column nullable.
 - **Nothing but `ColumnProofs`, which reads the text for a table no join makes `NULL`, acts on a row's `PersistedNotNull` or `ComputedDefinition`**: they say what the catalog holds, not what the query reads, and through an outer join the column is `NULL` while the server still names it as the source.
 - **`table`'s text is built from the catalog names the server gave as the origin, and never from the user's text** (`SqlServerLive.TableSelect`): each name in brackets with `]` written twice.
+- **A column's `nullable` is the server's `is_nullable`, narrowed only by a proof of `Proofs/` (`nullableSource` `expression`) or by a computed column read from a table no join makes `NULL` (`catalog` when `PERSISTED NOT NULL`, `expression` by its definition, [a computed column](../../../../docs/architecture/sqlserver-describer.md#a-computed-column)), and widened only for a CLR type that a set operator may have converted (`heuristic`)** ([columns](../../../../docs/architecture/sqlserver-describer.md#columns), [a column of a CLR type](../../../../docs/architecture/sqlserver-describer.md#a-column-of-a-clr-type)).
 
 ## Driver logging
 

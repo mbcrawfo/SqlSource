@@ -5,6 +5,6 @@
 - **A budget on what one input adds over another takes the median of paired differences, `PairedAllocations.Added`**: tier-up moves what the code allocates in steps, down and in Release partly back up, and a step that falls between two measures skews their difference.
 - **A new or renamed folder directly under this project, or a renamed namespace or class that a filter of `.claude/skills/reviewing-test-quality/scopes.txt` or a line of its `broad-tests.txt` names, changes those files in the same commit**, or `SkillDataTests` of `tests/SqlSource.Repository.Tests` fails.
 - **A test that changes the environment of the test process is in the collection `ChangesTheEnvironment`**, which runs alone, and puts back what it changed.
-- **The project runs without concurrent garbage collection**, which makes the count of a thread's allocations wrong ([why](SqlSource.Tests.csproj)).
+- **Allocation budgets are tests.**  `Parsing/SqlFileParserAllocationTests.cs`, `Generation/Paths/PathResolverAllocationTests.cs` and `Snapshot/Reading/SidecarReaderAllocationTests.cs` hold a number of bytes, and `ChainOf_PathFarBelowItsNearestFile_AllocatesNothing` of `Generation/Chains/SettingsFileSetTests.cs` and `GetEnumerator_AndEachForm_AllocatesNothing` of `Generation/Methods/MethodArgumentsTests.cs` and `Settings/PerEngineAllocationTests.cs` hold none.  Lower one when the code improves; never raise one to make a change pass.
 
 > Maintenance: this file names specific files and folders.  If you rename, move, or remove them, update this file in the same commit.

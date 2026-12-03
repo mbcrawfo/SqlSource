@@ -113,7 +113,8 @@ public sealed class CheckTests(SqlServerDatabases sqlServer)
         );
     }
 
-    // "describe --check" over the real project, on the real MSBuild and the describers of the released tool.
+    // "describe --check" over the real project, on the real MSBuild and the describers of the released tool.  It runs
+    // over the real project, never a copy, through CliRun.Real, as ErrorPathTests does.
     private static async Task<CliResult> CheckAsync(IEnumerable<string> args)
     {
         using var run = CliRun.Real(RepositoryRoot.WorkingFolder);

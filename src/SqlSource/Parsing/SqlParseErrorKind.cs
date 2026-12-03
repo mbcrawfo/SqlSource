@@ -8,7 +8,9 @@ namespace SqlSource.Parsing;
 /// The problems the parser reports.  Each member says what <see cref="SqlParseError.Arguments" /> holds for it.
 /// </summary>
 /// <remarks>
-/// The parser's diagnostic ids follow the order of the members, so a new member goes at the end.
+/// The parser's diagnostic ids follow the order of the members, so a new member goes at the end.  The first
+/// twenty-one members are SQLSRC101 to SQLSRC121; the rest follow from SQLSRC126, since SQLSRC122 to SQLSRC125 are
+/// placement errors.
 /// </remarks>
 internal enum SqlParseErrorKind
 {
