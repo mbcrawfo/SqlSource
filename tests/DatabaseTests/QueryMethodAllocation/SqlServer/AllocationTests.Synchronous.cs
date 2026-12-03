@@ -25,16 +25,12 @@ public sealed partial class AllocationTests
     [InlineData(ConnectionState.Open)]
     public void SearchAccountsSync_ThroughThePool_AllocatesNoMoreThanByHand(ConnectionState state)
     {
-        using var connection = new SqlConnection(sqlServer.ConnectionString);
-        Allocations.InState(connection, state);
-
-        var generatedRows = ShapeQueries.SearchAccountsSync(connection, Filter);
-        generatedRows.ShouldBe(Rows);
-        SearchAccountsPooledByHand(connection, Filter).ShouldBe(generatedRows);
+        Allocations.InState(_connection, state);
 
         Allocations.ShouldAllocateNoMoreThanByHand(
-            () => ShapeQueries.SearchAccountsSync(connection, Filter),
-            () => SearchAccountsPooledByHand(connection, Filter),
+            () => ShapeQueries.SearchAccountsSync(_connection, Filter),
+            () => SearchAccountsPooledByHand(_connection, Filter),
+            (IEnumerable<SearchAccountsView> rows) => rows.ShouldBe(Rows),
             MarginInBytesPerCall,
             Settings
         );
@@ -45,16 +41,12 @@ public sealed partial class AllocationTests
     [InlineData(ConnectionState.Open)]
     public void SearchAccountsUnpooledSync_UnderArrayPoolOff_AllocatesNoMoreThanByHand(ConnectionState state)
     {
-        using var connection = new SqlConnection(sqlServer.ConnectionString);
-        Allocations.InState(connection, state);
-
-        var generatedRows = ShapeQueries.SearchAccountsUnpooledSync(connection, Filter);
-        generatedRows.ShouldBe(Rows);
-        SearchAccountsUnpooledByHand(connection, Filter).ShouldBe(generatedRows);
+        Allocations.InState(_connection, state);
 
         Allocations.ShouldAllocateNoMoreThanByHand(
-            () => ShapeQueries.SearchAccountsUnpooledSync(connection, Filter),
-            () => SearchAccountsUnpooledByHand(connection, Filter),
+            () => ShapeQueries.SearchAccountsUnpooledSync(_connection, Filter),
+            () => SearchAccountsUnpooledByHand(_connection, Filter),
+            (IEnumerable<SearchAccountsView> rows) => rows.ShouldBe(Rows),
             MarginInBytesPerCall,
             Settings
         );
@@ -65,16 +57,14 @@ public sealed partial class AllocationTests
     [InlineData(ConnectionState.Open)]
     public void NumbersAsListSync_ThreeRowsThroughThePool_AllocatesNoMoreThanByHand(ConnectionState state)
     {
-        using var connection = new SqlConnection(sqlServer.ConnectionString);
-        Allocations.InState(connection, state);
+        Allocations.InState(_connection, state);
 
         var parameters = new NumbersCount(CountedRows);
-        connection.NumbersAsListSync(parameters).ShouldBe(CountedNumbers);
-        NumbersAsListPooledByHand(connection, parameters).ShouldBe(CountedNumbers);
 
         Allocations.ShouldAllocateNoMoreThanByHand(
-            () => connection.NumbersAsListSync(parameters),
-            () => NumbersAsListPooledByHand(connection, parameters),
+            () => _connection.NumbersAsListSync(parameters),
+            () => NumbersAsListPooledByHand(_connection, parameters),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(CountedNumbers),
             MarginInBytesPerCall,
             Settings
         );
@@ -85,16 +75,14 @@ public sealed partial class AllocationTests
     [InlineData(ConnectionState.Open)]
     public void NumbersAsIListSync_ThreeRowsThroughThePool_AllocatesNoMoreThanByHand(ConnectionState state)
     {
-        using var connection = new SqlConnection(sqlServer.ConnectionString);
-        Allocations.InState(connection, state);
+        Allocations.InState(_connection, state);
 
         var parameters = new NumbersCount(CountedRows);
-        connection.NumbersAsIListSync(parameters).ShouldBe(CountedNumbers);
-        NumbersAsListPooledByHand(connection, parameters).ShouldBe(CountedNumbers);
 
         Allocations.ShouldAllocateNoMoreThanByHand(
-            () => connection.NumbersAsIListSync(parameters),
-            () => NumbersAsListPooledByHand(connection, parameters),
+            () => _connection.NumbersAsIListSync(parameters),
+            () => NumbersAsListPooledByHand(_connection, parameters),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(CountedNumbers),
             MarginInBytesPerCall,
             Settings
         );
@@ -105,16 +93,14 @@ public sealed partial class AllocationTests
     [InlineData(ConnectionState.Open)]
     public void NumbersAsICollectionSync_ThreeRowsThroughThePool_AllocatesNoMoreThanByHand(ConnectionState state)
     {
-        using var connection = new SqlConnection(sqlServer.ConnectionString);
-        Allocations.InState(connection, state);
+        Allocations.InState(_connection, state);
 
         var parameters = new NumbersCount(CountedRows);
-        connection.NumbersAsICollectionSync(parameters).ShouldBe(CountedNumbers);
-        NumbersAsListPooledByHand(connection, parameters).ShouldBe(CountedNumbers);
 
         Allocations.ShouldAllocateNoMoreThanByHand(
-            () => connection.NumbersAsICollectionSync(parameters),
-            () => NumbersAsListPooledByHand(connection, parameters),
+            () => _connection.NumbersAsICollectionSync(parameters),
+            () => NumbersAsListPooledByHand(_connection, parameters),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(CountedNumbers),
             MarginInBytesPerCall,
             Settings
         );
@@ -125,16 +111,14 @@ public sealed partial class AllocationTests
     [InlineData(ConnectionState.Open)]
     public void NumbersAsImmutableArraySync_ThreeRowsThroughThePool_AllocatesNoMoreThanByHand(ConnectionState state)
     {
-        using var connection = new SqlConnection(sqlServer.ConnectionString);
-        Allocations.InState(connection, state);
+        Allocations.InState(_connection, state);
 
         var parameters = new NumbersCount(CountedRows);
-        connection.NumbersAsImmutableArraySync(parameters).ShouldBe(CountedNumbers);
-        NumbersAsImmutableArrayPooledByHand(connection, parameters).ShouldBe(CountedNumbers);
 
         Allocations.ShouldAllocateNoMoreThanByHand(
-            () => connection.NumbersAsImmutableArraySync(parameters),
-            () => NumbersAsImmutableArrayPooledByHand(connection, parameters),
+            () => _connection.NumbersAsImmutableArraySync(parameters),
+            () => NumbersAsImmutableArrayPooledByHand(_connection, parameters),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(CountedNumbers),
             MarginInBytesPerCall,
             Settings
         );
@@ -145,16 +129,14 @@ public sealed partial class AllocationTests
     [InlineData(ConnectionState.Open)]
     public void NumbersNoPoolAsListSync_ThreeRows_AllocatesNoMoreThanByHand(ConnectionState state)
     {
-        using var connection = new SqlConnection(sqlServer.ConnectionString);
-        Allocations.InState(connection, state);
+        Allocations.InState(_connection, state);
 
         var parameters = new NumbersCount(CountedRows);
-        connection.NumbersNoPoolAsListSync(parameters).ShouldBe(CountedNumbers);
-        NumbersAsListUnpooledByHand(connection, parameters).ShouldBe(CountedNumbers);
 
         Allocations.ShouldAllocateNoMoreThanByHand(
-            () => connection.NumbersNoPoolAsListSync(parameters),
-            () => NumbersAsListUnpooledByHand(connection, parameters),
+            () => _connection.NumbersNoPoolAsListSync(parameters),
+            () => NumbersAsListUnpooledByHand(_connection, parameters),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(CountedNumbers),
             MarginInBytesPerCall,
             Settings
         );
@@ -165,16 +147,14 @@ public sealed partial class AllocationTests
     [InlineData(ConnectionState.Open)]
     public void NumbersNoPoolAsIListSync_ThreeRows_AllocatesNoMoreThanByHand(ConnectionState state)
     {
-        using var connection = new SqlConnection(sqlServer.ConnectionString);
-        Allocations.InState(connection, state);
+        Allocations.InState(_connection, state);
 
         var parameters = new NumbersCount(CountedRows);
-        connection.NumbersNoPoolAsIListSync(parameters).ShouldBe(CountedNumbers);
-        NumbersAsListUnpooledByHand(connection, parameters).ShouldBe(CountedNumbers);
 
         Allocations.ShouldAllocateNoMoreThanByHand(
-            () => connection.NumbersNoPoolAsIListSync(parameters),
-            () => NumbersAsListUnpooledByHand(connection, parameters),
+            () => _connection.NumbersNoPoolAsIListSync(parameters),
+            () => NumbersAsListUnpooledByHand(_connection, parameters),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(CountedNumbers),
             MarginInBytesPerCall,
             Settings
         );
@@ -185,16 +165,14 @@ public sealed partial class AllocationTests
     [InlineData(ConnectionState.Open)]
     public void NumbersNoPoolAsICollectionSync_ThreeRows_AllocatesNoMoreThanByHand(ConnectionState state)
     {
-        using var connection = new SqlConnection(sqlServer.ConnectionString);
-        Allocations.InState(connection, state);
+        Allocations.InState(_connection, state);
 
         var parameters = new NumbersCount(CountedRows);
-        connection.NumbersNoPoolAsICollectionSync(parameters).ShouldBe(CountedNumbers);
-        NumbersAsListUnpooledByHand(connection, parameters).ShouldBe(CountedNumbers);
 
         Allocations.ShouldAllocateNoMoreThanByHand(
-            () => connection.NumbersNoPoolAsICollectionSync(parameters),
-            () => NumbersAsListUnpooledByHand(connection, parameters),
+            () => _connection.NumbersNoPoolAsICollectionSync(parameters),
+            () => NumbersAsListUnpooledByHand(_connection, parameters),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(CountedNumbers),
             MarginInBytesPerCall,
             Settings
         );
@@ -205,16 +183,14 @@ public sealed partial class AllocationTests
     [InlineData(ConnectionState.Open)]
     public void NumbersNoPoolAsImmutableArraySync_ThreeRows_AllocatesNoMoreThanByHand(ConnectionState state)
     {
-        using var connection = new SqlConnection(sqlServer.ConnectionString);
-        Allocations.InState(connection, state);
+        Allocations.InState(_connection, state);
 
         var parameters = new NumbersCount(CountedRows);
-        connection.NumbersNoPoolAsImmutableArraySync(parameters).ShouldBe(CountedNumbers);
-        NumbersAsImmutableArrayUnpooledByHand(connection, parameters).ShouldBe(CountedNumbers);
 
         Allocations.ShouldAllocateNoMoreThanByHand(
-            () => connection.NumbersNoPoolAsImmutableArraySync(parameters),
-            () => NumbersAsImmutableArrayUnpooledByHand(connection, parameters),
+            () => _connection.NumbersNoPoolAsImmutableArraySync(parameters),
+            () => NumbersAsImmutableArrayUnpooledByHand(_connection, parameters),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(CountedNumbers),
             MarginInBytesPerCall,
             Settings
         );
@@ -226,17 +202,15 @@ public sealed partial class AllocationTests
     [InlineData(ConnectionState.Open)]
     public void NumbersAsArraySync_AFewHundredRows_AllocatesLessThanAListCopiedToAnArray(ConnectionState state)
     {
-        using var connection = new SqlConnection(sqlServer.ConnectionString);
-        Allocations.InState(connection, state);
+        Allocations.InState(_connection, state);
 
         var parameters = new NumbersCount(FewHundredRows);
         var expected = Enumerable.Range(1, FewHundredRows).Select(n => new CountedNumber(n)).ToArray();
-        connection.NumbersAsArraySync(parameters).ShouldBe(expected);
-        NumbersAsArrayUnpooledByHand(connection, parameters).ShouldBe(expected);
 
         Allocations.ShouldSaveAtLeast(
-            () => connection.NumbersAsArraySync(parameters),
-            () => NumbersAsArrayUnpooledByHand(connection, parameters),
+            () => _connection.NumbersAsArraySync(parameters),
+            () => NumbersAsArrayUnpooledByHand(_connection, parameters),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(expected),
             LeastSavingInBytesPerCall,
             Settings
         );
@@ -247,17 +221,15 @@ public sealed partial class AllocationTests
     [InlineData(ConnectionState.Open)]
     public void NumbersAsListSync_AFewHundredRows_AllocatesLessThanAGrownList(ConnectionState state)
     {
-        using var connection = new SqlConnection(sqlServer.ConnectionString);
-        Allocations.InState(connection, state);
+        Allocations.InState(_connection, state);
 
         var parameters = new NumbersCount(FewHundredRows);
         var expected = Enumerable.Range(1, FewHundredRows).Select(n => new CountedNumber(n)).ToArray();
-        connection.NumbersAsListSync(parameters).ShouldBe(expected);
-        NumbersAsListUnpooledByHand(connection, parameters).ShouldBe(expected);
 
         Allocations.ShouldSaveAtLeast(
-            () => connection.NumbersAsListSync(parameters),
-            () => NumbersAsListUnpooledByHand(connection, parameters),
+            () => _connection.NumbersAsListSync(parameters),
+            () => NumbersAsListUnpooledByHand(_connection, parameters),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(expected),
             LeastListSavingInBytesPerCall,
             Settings
         );
@@ -268,17 +240,15 @@ public sealed partial class AllocationTests
     [InlineData(ConnectionState.Open)]
     public void NumbersAsImmutableArraySync_AFewHundredRows_AllocatesLessThanABuilder(ConnectionState state)
     {
-        using var connection = new SqlConnection(sqlServer.ConnectionString);
-        Allocations.InState(connection, state);
+        Allocations.InState(_connection, state);
 
         var parameters = new NumbersCount(FewHundredRows);
         var expected = Enumerable.Range(1, FewHundredRows).Select(n => new CountedNumber(n)).ToArray();
-        connection.NumbersAsImmutableArraySync(parameters).ShouldBe(expected);
-        NumbersAsImmutableArrayUnpooledByHand(connection, parameters).ShouldBe(expected);
 
         Allocations.ShouldSaveAtLeast(
-            () => connection.NumbersAsImmutableArraySync(parameters),
-            () => NumbersAsImmutableArrayUnpooledByHand(connection, parameters),
+            () => _connection.NumbersAsImmutableArraySync(parameters),
+            () => NumbersAsImmutableArrayUnpooledByHand(_connection, parameters),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(expected),
             LeastImmutableArraySavingInBytesPerCall,
             Settings
         );
@@ -291,16 +261,14 @@ public sealed partial class AllocationTests
     public void InsertNodaValuesSync_EveryColumn_AllocatesNoMoreThanByHand(ConnectionState state)
     {
         DeleteNodaValues();
-        using var connection = new SqlConnection(sqlServer.ConnectionString);
-        Allocations.InState(connection, state);
+        Allocations.InState(_connection, state);
 
         var id = 0;
-        connection.InsertNodaValuesSync(NodaValues with { Id = ++id }).ShouldBe(1);
-        InsertNodaValuesByHand(connection, NodaValues with { Id = ++id }).ShouldBe(1);
 
         Allocations.ShouldAllocateNoMoreThanByHand(
-            () => connection.InsertNodaValuesSync(NodaValues with { Id = ++id }),
-            () => InsertNodaValuesByHand(connection, NodaValues with { Id = ++id }),
+            () => _connection.InsertNodaValuesSync(NodaValues with { Id = ++id }),
+            () => InsertNodaValuesByHand(_connection, NodaValues with { Id = ++id }),
+            (int written) => written.ShouldBe(1),
             MarginInBytesPerCall,
             Settings
         );
@@ -312,30 +280,26 @@ public sealed partial class AllocationTests
     public void GetNodaValuesSync_EveryColumn_AllocatesNoMoreThanByHand(ConnectionState state)
     {
         DeleteNodaValues();
-        using var connection = new SqlConnection(sqlServer.ConnectionString);
-        Allocations.InState(connection, state);
+        Allocations.InState(_connection, state);
 
         var row = NodaValues with { Id = 1 };
-        _ = connection.InsertNodaValuesSync(row);
+        _ = _connection.InsertNodaValuesSync(row);
         var parameters = new GetNodaValuesArgs(row.Id);
 
-        var generatedRow = connection.GetNodaValuesSync(parameters);
-        generatedRow.ShouldBe(
-            new GetNodaValuesDto(
-                row.Id,
-                row.DateValue,
-                row.TimeValue,
-                row.Datetime2Value,
-                row.DatetimeValue,
-                row.SmalldatetimeValue,
-                row.DatetimeoffsetValue
-            )
+        var expected = new GetNodaValuesDto(
+            row.Id,
+            row.DateValue,
+            row.TimeValue,
+            row.Datetime2Value,
+            row.DatetimeValue,
+            row.SmalldatetimeValue,
+            row.DatetimeoffsetValue
         );
-        GetNodaValuesByHand(connection, parameters).ShouldBe(generatedRow);
 
         Allocations.ShouldAllocateNoMoreThanByHand(
-            () => connection.GetNodaValuesSync(parameters),
-            () => GetNodaValuesByHand(connection, parameters),
+            () => _connection.GetNodaValuesSync(parameters),
+            () => GetNodaValuesByHand(_connection, parameters),
+            (GetNodaValuesDto values) => values.ShouldBe(expected),
             MarginInBytesPerCall,
             Settings
         );

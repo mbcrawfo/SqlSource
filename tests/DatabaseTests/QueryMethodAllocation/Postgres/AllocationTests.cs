@@ -37,14 +37,16 @@ namespace SqlSource.DatabaseTests.QueryMethodAllocation.Postgres;
 // call, from the first MoveNextAsync to the disposal.  In each pair the two make the same calls, so what the generated
 // method allocates beyond the hand-written one is the difference of their own state, which the margin holds, and an
 // object that it allocates on each call shows.  Both run on the same open connection of one data source, with the same
-// token, and ConfigureAwait(false) on each await.  The two are compared by the commonest difference of pairs of calls,
-// one of each method, which CallAllocations explains.  GC.GetTotalAllocatedBytes counts every thread, since an awaited
-// continuation runs where the driver completes it, so the class is in the collection MeasuresPostgres, which runs alone
-// on a container of its own, and the assembly runs no two tests at once.  That keeps other tests out of the count, but
-// not the process's own background work, which the commonest difference leaves out, and the class skips under coverage,
-// whose collector allocates in the process too often for it to leave out.
+// token, and ConfigureAwait(false) on each await; each test gets a data source and a connection of its own, which the
+// class makes and disposes, and first checks the result of one call of each method.  The two are compared by the
+// commonest difference of pairs of calls, one of each method, which CallAllocations explains.
+// GC.GetTotalAllocatedBytes counts every thread, since an awaited continuation runs where the driver completes it, so
+// the class is in the collection MeasuresPostgres, which runs alone on a container of its own, and the assembly runs no
+// two tests at once.  That keeps other tests out of the count, but not the process's own background work, which the
+// commonest difference leaves out, and the class skips under coverage, whose collector allocates in the process too
+// often for it to leave out.
 [Collection(MeasuresPostgres.Name)]
-public sealed partial class AllocationTests(PostgresApp postgres)
+public sealed partial class AllocationTests : IAsyncDisposable
 {
     // The bytes for each call that the generated method may allocate beyond the hand-written one, by the commonest
     // difference of a pair of calls, the same for every pair.  A call of the accounts queries allocated about 1.6 to
@@ -170,6 +172,30 @@ public sealed partial class AllocationTests(PostgresApp postgres)
     // The rows of a numbers query at CountedRows.
     private static readonly CountedNumber[] CountedNumbers = [new(1), new(2), new(3)];
 
+    // The rows of ListAccounts, as the seed of "app" writes them: name_length is the length of the name.
+    private static readonly AccountsDto[] Accounts =
+    [
+        new(1, "alice", "alice@example.com", "active", new DateTimeOffset(2024, 1, 1, 9, 0, 0, TimeSpan.Zero), null, 5),
+        new(
+            2,
+            "bob",
+            "bob@example.com",
+            "closed",
+            new DateTimeOffset(2024, 2, 1, 9, 30, 0, TimeSpan.Zero),
+            new DateTimeOffset(2024, 9, 1, 17, 45, 0, TimeSpan.Zero),
+            3
+        ),
+        new(
+            3,
+            "carol",
+            "carol@example.com",
+            "suspended",
+            new DateTimeOffset(2024, 3, 1, 10, 0, 0, TimeSpan.Zero),
+            null,
+            5
+        ),
+    ];
+
     // The rows of ListClosedBefore for a null date: every account, a NULL among them.
     private static readonly ListClosedBeforeDto[] ClosedBeforeRows =
     [
@@ -187,22 +213,35 @@ public sealed partial class AllocationTests(PostgresApp postgres)
 
     private static readonly MeasureSettings Settings = new(WarmUpCalls, Pairs, LeastBytesPerCall);
 
+    private readonly NpgsqlDataSource _source;
+
+    // The connection of the test, which the test puts in State itself, asynchronously or synchronously as it measures.
+    private readonly NpgsqlConnection _connection;
+
+    public AllocationTests(PostgresApp postgres)
+    {
+        _source = NpgsqlDataSource.Create(postgres.ConnectionString);
+        _connection = _source.CreateConnection();
+    }
+
+    // xunit disposes the class after each test.
+    public async ValueTask DisposeAsync()
+    {
+        await _connection.DisposeAsync();
+        await _source.DisposeAsync();
+    }
+
     [Fact]
     public async Task GetAccountName_ThroughThePool_AllocatesNoMoreThanByHand()
     {
         var token = TestContext.Current.CancellationToken;
-        await using var source = NpgsqlDataSource.Create(postgres.ConnectionString);
-        await using var connection = source.CreateConnection();
-        await Allocations.InStateAsync(connection, State, token);
+        await Allocations.InStateAsync(_connection, State, token);
         var parameters = new GetAccountNameArgs(1);
-        (await connection.GetAccountName(parameters, cancellationToken: token)).ShouldBe([new AccountName(1, "alice")]);
-        (await GetAccountNamePooledByHandAsync(connection, 1, cancellationToken: token)).ShouldBe([
-            new AccountName(1, "alice"),
-        ]);
 
         await Allocations.ShouldAllocateNoMoreThanByHandAsync(
-            () => connection.GetAccountName(parameters, cancellationToken: token),
-            () => GetAccountNamePooledByHandAsync(connection, 1, cancellationToken: token),
+            () => _connection.GetAccountName(parameters, cancellationToken: token),
+            () => GetAccountNamePooledByHandAsync(_connection, 1, cancellationToken: token),
+            (IEnumerable<AccountName> rows) => rows.ShouldBe([new AccountName(1, "alice")]),
             MarginInBytesPerCall,
             Settings
         );
@@ -212,20 +251,13 @@ public sealed partial class AllocationTests(PostgresApp postgres)
     public async Task GetAccountName_UnderArrayPoolOff_AllocatesNoMoreThanByHand()
     {
         var token = TestContext.Current.CancellationToken;
-        await using var source = NpgsqlDataSource.Create(postgres.ConnectionString);
-        await using var connection = source.CreateConnection();
-        await Allocations.InStateAsync(connection, State, token);
+        await Allocations.InStateAsync(_connection, State, token);
         var parameters = new GetAccountNameArgs(1);
-        (await connection.GetAccountNameUnpooled(parameters, cancellationToken: token)).ShouldBe([
-            new AccountName(1, "alice"),
-        ]);
-        (await GetAccountNameUnpooledByHandAsync(connection, 1, cancellationToken: token)).ShouldBe([
-            new AccountName(1, "alice"),
-        ]);
 
         await Allocations.ShouldAllocateNoMoreThanByHandAsync(
-            () => connection.GetAccountNameUnpooled(parameters, cancellationToken: token),
-            () => GetAccountNameUnpooledByHandAsync(connection, 1, cancellationToken: token),
+            () => _connection.GetAccountNameUnpooled(parameters, cancellationToken: token),
+            () => GetAccountNameUnpooledByHandAsync(_connection, 1, cancellationToken: token),
+            (IEnumerable<AccountName> rows) => rows.ShouldBe([new AccountName(1, "alice")]),
             MarginInBytesPerCall,
             Settings
         );
@@ -235,16 +267,12 @@ public sealed partial class AllocationTests(PostgresApp postgres)
     public async Task ListAccounts_ThroughThePool_AllocatesNoMoreThanByHand()
     {
         var token = TestContext.Current.CancellationToken;
-        await using var source = NpgsqlDataSource.Create(postgres.ConnectionString);
-        await using var connection = source.CreateConnection();
-        await Allocations.InStateAsync(connection, State, token);
-        var accounts = await connection.ListAccounts(cancellationToken: token);
-        accounts.Count.ShouldBe(3);
-        (await ListAccountsPooledByHandAsync(connection, cancellationToken: token)).ShouldBe(accounts);
+        await Allocations.InStateAsync(_connection, State, token);
 
         await Allocations.ShouldAllocateNoMoreThanByHandAsync(
-            () => connection.ListAccounts(cancellationToken: token),
-            () => ListAccountsPooledByHandAsync(connection, cancellationToken: token),
+            () => _connection.ListAccounts(cancellationToken: token),
+            () => ListAccountsPooledByHandAsync(_connection, cancellationToken: token),
+            (IEnumerable<AccountsDto> rows) => rows.ShouldBe(Accounts),
             MarginInBytesPerCall,
             Settings
         );
@@ -254,16 +282,12 @@ public sealed partial class AllocationTests(PostgresApp postgres)
     public async Task ListAccounts_UnderArrayPoolOff_AllocatesNoMoreThanByHand()
     {
         var token = TestContext.Current.CancellationToken;
-        await using var source = NpgsqlDataSource.Create(postgres.ConnectionString);
-        await using var connection = source.CreateConnection();
-        await Allocations.InStateAsync(connection, State, token);
-        var accounts = await connection.ListAccountsUnpooled(cancellationToken: token);
-        accounts.Count.ShouldBe(3);
-        (await ListAccountsUnpooledByHandAsync(connection, cancellationToken: token)).ShouldBe(accounts);
+        await Allocations.InStateAsync(_connection, State, token);
 
         await Allocations.ShouldAllocateNoMoreThanByHandAsync(
-            () => connection.ListAccountsUnpooled(cancellationToken: token),
-            () => ListAccountsUnpooledByHandAsync(connection, cancellationToken: token),
+            () => _connection.ListAccountsUnpooled(cancellationToken: token),
+            () => ListAccountsUnpooledByHandAsync(_connection, cancellationToken: token),
+            (IEnumerable<AccountsDto> rows) => rows.ShouldBe(Accounts),
             MarginInBytesPerCall,
             Settings
         );
@@ -274,18 +298,13 @@ public sealed partial class AllocationTests(PostgresApp postgres)
     public async Task ListClosedBefore_ThroughThePool_AllocatesNoMoreThanByHand()
     {
         var token = TestContext.Current.CancellationToken;
-        await using var source = NpgsqlDataSource.Create(postgres.ConnectionString);
-        await using var connection = source.CreateConnection();
-        await Allocations.InStateAsync(connection, State, token);
+        await Allocations.InStateAsync(_connection, State, token);
         var parameters = new ListClosedBeforeArgs(null);
-        (await connection.ListClosedBefore(parameters, cancellationToken: token)).ShouldBe(ClosedBeforeRows);
-        (await ListClosedBeforePooledByHandAsync(connection, null, cancellationToken: token)).ShouldBe(
-            ClosedBeforeRows
-        );
 
         await Allocations.ShouldAllocateNoMoreThanByHandAsync(
-            () => connection.ListClosedBefore(parameters, cancellationToken: token),
-            () => ListClosedBeforePooledByHandAsync(connection, null, cancellationToken: token),
+            () => _connection.ListClosedBefore(parameters, cancellationToken: token),
+            () => ListClosedBeforePooledByHandAsync(_connection, null, cancellationToken: token),
+            (IEnumerable<ListClosedBeforeDto> rows) => rows.ShouldBe(ClosedBeforeRows),
             MarginInBytesPerCall,
             Settings
         );
@@ -295,18 +314,13 @@ public sealed partial class AllocationTests(PostgresApp postgres)
     public async Task ListClosedBefore_UnderArrayPoolOff_AllocatesNoMoreThanByHand()
     {
         var token = TestContext.Current.CancellationToken;
-        await using var source = NpgsqlDataSource.Create(postgres.ConnectionString);
-        await using var connection = source.CreateConnection();
-        await Allocations.InStateAsync(connection, State, token);
+        await Allocations.InStateAsync(_connection, State, token);
         var parameters = new ListClosedBeforeArgs(null);
-        (await connection.ListClosedBeforeUnpooled(parameters, cancellationToken: token)).ShouldBe(ClosedBeforeRows);
-        (await ListClosedBeforeUnpooledByHandAsync(connection, null, cancellationToken: token)).ShouldBe(
-            ClosedBeforeRows
-        );
 
         await Allocations.ShouldAllocateNoMoreThanByHandAsync(
-            () => connection.ListClosedBeforeUnpooled(parameters, cancellationToken: token),
-            () => ListClosedBeforeUnpooledByHandAsync(connection, null, cancellationToken: token),
+            () => _connection.ListClosedBeforeUnpooled(parameters, cancellationToken: token),
+            () => ListClosedBeforeUnpooledByHandAsync(_connection, null, cancellationToken: token),
+            (IEnumerable<ListClosedBeforeDto> rows) => rows.ShouldBe(ClosedBeforeRows),
             MarginInBytesPerCall,
             Settings
         );
@@ -316,18 +330,13 @@ public sealed partial class AllocationTests(PostgresApp postgres)
     public async Task NumbersAsList_ThreeRowsThroughThePool_AllocatesNoMoreThanByHand()
     {
         var token = TestContext.Current.CancellationToken;
-        await using var source = NpgsqlDataSource.Create(postgres.ConnectionString);
-        await using var connection = source.CreateConnection();
-        await Allocations.InStateAsync(connection, State, token);
+        await Allocations.InStateAsync(_connection, State, token);
         var parameters = new NumbersAsListArgs(CountedRows);
-        (await connection.NumbersAsList(parameters, cancellationToken: token)).ShouldBe(CountedNumbers);
-        (await NumbersAsListPooledByHandAsync(connection, CountedRows, cancellationToken: token)).ShouldBe(
-            CountedNumbers
-        );
 
         await Allocations.ShouldAllocateNoMoreThanByHandAsync(
-            () => connection.NumbersAsList(parameters, cancellationToken: token),
-            () => NumbersAsListPooledByHandAsync(connection, CountedRows, cancellationToken: token),
+            () => _connection.NumbersAsList(parameters, cancellationToken: token),
+            () => NumbersAsListPooledByHandAsync(_connection, CountedRows, cancellationToken: token),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(CountedNumbers),
             MarginInBytesPerCall,
             Settings
         );
@@ -337,18 +346,13 @@ public sealed partial class AllocationTests(PostgresApp postgres)
     public async Task NumbersAsIList_ThreeRowsThroughThePool_AllocatesNoMoreThanByHand()
     {
         var token = TestContext.Current.CancellationToken;
-        await using var source = NpgsqlDataSource.Create(postgres.ConnectionString);
-        await using var connection = source.CreateConnection();
-        await Allocations.InStateAsync(connection, State, token);
+        await Allocations.InStateAsync(_connection, State, token);
         var parameters = new NumbersAsIListArgs(CountedRows);
-        (await connection.NumbersAsIList(parameters, cancellationToken: token)).ShouldBe(CountedNumbers);
-        (await NumbersAsListPooledByHandAsync(connection, CountedRows, cancellationToken: token)).ShouldBe(
-            CountedNumbers
-        );
 
         await Allocations.ShouldAllocateNoMoreThanByHandAsync(
-            () => connection.NumbersAsIList(parameters, cancellationToken: token),
-            () => NumbersAsListPooledByHandAsync(connection, CountedRows, cancellationToken: token),
+            () => _connection.NumbersAsIList(parameters, cancellationToken: token),
+            () => NumbersAsListPooledByHandAsync(_connection, CountedRows, cancellationToken: token),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(CountedNumbers),
             MarginInBytesPerCall,
             Settings
         );
@@ -358,18 +362,13 @@ public sealed partial class AllocationTests(PostgresApp postgres)
     public async Task NumbersAsICollection_ThreeRowsThroughThePool_AllocatesNoMoreThanByHand()
     {
         var token = TestContext.Current.CancellationToken;
-        await using var source = NpgsqlDataSource.Create(postgres.ConnectionString);
-        await using var connection = source.CreateConnection();
-        await Allocations.InStateAsync(connection, State, token);
+        await Allocations.InStateAsync(_connection, State, token);
         var parameters = new NumbersAsICollectionArgs(CountedRows);
-        (await connection.NumbersAsICollection(parameters, cancellationToken: token)).ShouldBe(CountedNumbers);
-        (await NumbersAsListPooledByHandAsync(connection, CountedRows, cancellationToken: token)).ShouldBe(
-            CountedNumbers
-        );
 
         await Allocations.ShouldAllocateNoMoreThanByHandAsync(
-            () => connection.NumbersAsICollection(parameters, cancellationToken: token),
-            () => NumbersAsListPooledByHandAsync(connection, CountedRows, cancellationToken: token),
+            () => _connection.NumbersAsICollection(parameters, cancellationToken: token),
+            () => NumbersAsListPooledByHandAsync(_connection, CountedRows, cancellationToken: token),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(CountedNumbers),
             MarginInBytesPerCall,
             Settings
         );
@@ -379,18 +378,13 @@ public sealed partial class AllocationTests(PostgresApp postgres)
     public async Task NumbersAsImmutableArray_ThreeRowsThroughThePool_AllocatesNoMoreThanByHand()
     {
         var token = TestContext.Current.CancellationToken;
-        await using var source = NpgsqlDataSource.Create(postgres.ConnectionString);
-        await using var connection = source.CreateConnection();
-        await Allocations.InStateAsync(connection, State, token);
+        await Allocations.InStateAsync(_connection, State, token);
         var parameters = new NumbersAsImmutableArrayArgs(CountedRows);
-        (await connection.NumbersAsImmutableArray(parameters, cancellationToken: token)).ShouldBe(CountedNumbers);
-        (await NumbersAsImmutableArrayPooledByHandAsync(connection, CountedRows, cancellationToken: token)).ShouldBe(
-            CountedNumbers
-        );
 
         await Allocations.ShouldAllocateNoMoreThanByHandAsync(
-            () => connection.NumbersAsImmutableArray(parameters, cancellationToken: token),
-            () => NumbersAsImmutableArrayPooledByHandAsync(connection, CountedRows, cancellationToken: token),
+            () => _connection.NumbersAsImmutableArray(parameters, cancellationToken: token),
+            () => NumbersAsImmutableArrayPooledByHandAsync(_connection, CountedRows, cancellationToken: token),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(CountedNumbers),
             MarginInBytesPerCall,
             Settings
         );
@@ -400,18 +394,13 @@ public sealed partial class AllocationTests(PostgresApp postgres)
     public async Task NumbersNoPoolAsList_ThreeRows_AllocatesNoMoreThanByHand()
     {
         var token = TestContext.Current.CancellationToken;
-        await using var source = NpgsqlDataSource.Create(postgres.ConnectionString);
-        await using var connection = source.CreateConnection();
-        await Allocations.InStateAsync(connection, State, token);
+        await Allocations.InStateAsync(_connection, State, token);
         var parameters = new NumbersNoPoolAsListArgs(CountedRows);
-        (await connection.NumbersNoPoolAsList(parameters, cancellationToken: token)).ShouldBe(CountedNumbers);
-        (await NumbersAsListUnpooledByHandAsync(connection, CountedRows, cancellationToken: token)).ShouldBe(
-            CountedNumbers
-        );
 
         await Allocations.ShouldAllocateNoMoreThanByHandAsync(
-            () => connection.NumbersNoPoolAsList(parameters, cancellationToken: token),
-            () => NumbersAsListUnpooledByHandAsync(connection, CountedRows, cancellationToken: token),
+            () => _connection.NumbersNoPoolAsList(parameters, cancellationToken: token),
+            () => NumbersAsListUnpooledByHandAsync(_connection, CountedRows, cancellationToken: token),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(CountedNumbers),
             MarginInBytesPerCall,
             Settings
         );
@@ -421,18 +410,13 @@ public sealed partial class AllocationTests(PostgresApp postgres)
     public async Task NumbersNoPoolAsIList_ThreeRows_AllocatesNoMoreThanByHand()
     {
         var token = TestContext.Current.CancellationToken;
-        await using var source = NpgsqlDataSource.Create(postgres.ConnectionString);
-        await using var connection = source.CreateConnection();
-        await Allocations.InStateAsync(connection, State, token);
+        await Allocations.InStateAsync(_connection, State, token);
         var parameters = new NumbersNoPoolAsIListArgs(CountedRows);
-        (await connection.NumbersNoPoolAsIList(parameters, cancellationToken: token)).ShouldBe(CountedNumbers);
-        (await NumbersAsListUnpooledByHandAsync(connection, CountedRows, cancellationToken: token)).ShouldBe(
-            CountedNumbers
-        );
 
         await Allocations.ShouldAllocateNoMoreThanByHandAsync(
-            () => connection.NumbersNoPoolAsIList(parameters, cancellationToken: token),
-            () => NumbersAsListUnpooledByHandAsync(connection, CountedRows, cancellationToken: token),
+            () => _connection.NumbersNoPoolAsIList(parameters, cancellationToken: token),
+            () => NumbersAsListUnpooledByHandAsync(_connection, CountedRows, cancellationToken: token),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(CountedNumbers),
             MarginInBytesPerCall,
             Settings
         );
@@ -442,18 +426,13 @@ public sealed partial class AllocationTests(PostgresApp postgres)
     public async Task NumbersNoPoolAsICollection_ThreeRows_AllocatesNoMoreThanByHand()
     {
         var token = TestContext.Current.CancellationToken;
-        await using var source = NpgsqlDataSource.Create(postgres.ConnectionString);
-        await using var connection = source.CreateConnection();
-        await Allocations.InStateAsync(connection, State, token);
+        await Allocations.InStateAsync(_connection, State, token);
         var parameters = new NumbersNoPoolAsICollectionArgs(CountedRows);
-        (await connection.NumbersNoPoolAsICollection(parameters, cancellationToken: token)).ShouldBe(CountedNumbers);
-        (await NumbersAsListUnpooledByHandAsync(connection, CountedRows, cancellationToken: token)).ShouldBe(
-            CountedNumbers
-        );
 
         await Allocations.ShouldAllocateNoMoreThanByHandAsync(
-            () => connection.NumbersNoPoolAsICollection(parameters, cancellationToken: token),
-            () => NumbersAsListUnpooledByHandAsync(connection, CountedRows, cancellationToken: token),
+            () => _connection.NumbersNoPoolAsICollection(parameters, cancellationToken: token),
+            () => NumbersAsListUnpooledByHandAsync(_connection, CountedRows, cancellationToken: token),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(CountedNumbers),
             MarginInBytesPerCall,
             Settings
         );
@@ -463,18 +442,13 @@ public sealed partial class AllocationTests(PostgresApp postgres)
     public async Task NumbersNoPoolAsImmutableArray_ThreeRows_AllocatesNoMoreThanByHand()
     {
         var token = TestContext.Current.CancellationToken;
-        await using var source = NpgsqlDataSource.Create(postgres.ConnectionString);
-        await using var connection = source.CreateConnection();
-        await Allocations.InStateAsync(connection, State, token);
+        await Allocations.InStateAsync(_connection, State, token);
         var parameters = new NumbersNoPoolAsImmutableArrayArgs(CountedRows);
-        (await connection.NumbersNoPoolAsImmutableArray(parameters, cancellationToken: token)).ShouldBe(CountedNumbers);
-        (await NumbersAsImmutableArrayUnpooledByHandAsync(connection, CountedRows, cancellationToken: token)).ShouldBe(
-            CountedNumbers
-        );
 
         await Allocations.ShouldAllocateNoMoreThanByHandAsync(
-            () => connection.NumbersNoPoolAsImmutableArray(parameters, cancellationToken: token),
-            () => NumbersAsImmutableArrayUnpooledByHandAsync(connection, CountedRows, cancellationToken: token),
+            () => _connection.NumbersNoPoolAsImmutableArray(parameters, cancellationToken: token),
+            () => NumbersAsImmutableArrayUnpooledByHandAsync(_connection, CountedRows, cancellationToken: token),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(CountedNumbers),
             MarginInBytesPerCall,
             Settings
         );
@@ -488,19 +462,14 @@ public sealed partial class AllocationTests(PostgresApp postgres)
     public async Task NumbersAsArray_AFewHundredRows_AllocatesLessThanAListCopiedToAnArray()
     {
         var token = TestContext.Current.CancellationToken;
-        await using var source = NpgsqlDataSource.Create(postgres.ConnectionString);
-        await using var connection = source.CreateConnection();
-        await Allocations.InStateAsync(connection, State, token);
+        await Allocations.InStateAsync(_connection, State, token);
         var parameters = new NumbersAsArrayArgs(FewHundredRows);
         var expected = Enumerable.Range(1, FewHundredRows).Select(n => new CountedNumber(n)).ToArray();
-        (await connection.NumbersAsArray(parameters, cancellationToken: token)).ShouldBe(expected);
-        (await NumbersAsArrayUnpooledByHandAsync(connection, FewHundredRows, cancellationToken: token)).ShouldBe(
-            expected
-        );
 
         await Allocations.ShouldSaveAtLeastAsync(
-            () => connection.NumbersAsArray(parameters, cancellationToken: token),
-            () => NumbersAsArrayUnpooledByHandAsync(connection, FewHundredRows, cancellationToken: token),
+            () => _connection.NumbersAsArray(parameters, cancellationToken: token),
+            () => NumbersAsArrayUnpooledByHandAsync(_connection, FewHundredRows, cancellationToken: token),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(expected),
             LeastSavingInBytesPerCall,
             Settings
         );
@@ -513,19 +482,14 @@ public sealed partial class AllocationTests(PostgresApp postgres)
     public async Task NumbersAsList_AFewHundredRows_AllocatesLessThanAGrownList()
     {
         var token = TestContext.Current.CancellationToken;
-        await using var source = NpgsqlDataSource.Create(postgres.ConnectionString);
-        await using var connection = source.CreateConnection();
-        await Allocations.InStateAsync(connection, State, token);
+        await Allocations.InStateAsync(_connection, State, token);
         var parameters = new NumbersAsListArgs(FewHundredRows);
         var expected = Enumerable.Range(1, FewHundredRows).Select(n => new CountedNumber(n)).ToArray();
-        (await connection.NumbersAsList(parameters, cancellationToken: token)).ShouldBe(expected);
-        (await NumbersAsListUnpooledByHandAsync(connection, FewHundredRows, cancellationToken: token)).ShouldBe(
-            expected
-        );
 
         await Allocations.ShouldSaveAtLeastAsync(
-            () => connection.NumbersAsList(parameters, cancellationToken: token),
-            () => NumbersAsListUnpooledByHandAsync(connection, FewHundredRows, cancellationToken: token),
+            () => _connection.NumbersAsList(parameters, cancellationToken: token),
+            () => NumbersAsListUnpooledByHandAsync(_connection, FewHundredRows, cancellationToken: token),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(expected),
             LeastListSavingInBytesPerCall,
             Settings
         );
@@ -538,19 +502,14 @@ public sealed partial class AllocationTests(PostgresApp postgres)
     public async Task NumbersAsImmutableArray_AFewHundredRows_AllocatesLessThanABuilder()
     {
         var token = TestContext.Current.CancellationToken;
-        await using var source = NpgsqlDataSource.Create(postgres.ConnectionString);
-        await using var connection = source.CreateConnection();
-        await Allocations.InStateAsync(connection, State, token);
+        await Allocations.InStateAsync(_connection, State, token);
         var parameters = new NumbersAsImmutableArrayArgs(FewHundredRows);
         var expected = Enumerable.Range(1, FewHundredRows).Select(n => new CountedNumber(n)).ToArray();
-        (await connection.NumbersAsImmutableArray(parameters, cancellationToken: token)).ShouldBe(expected);
-        (
-            await NumbersAsImmutableArrayUnpooledByHandAsync(connection, FewHundredRows, cancellationToken: token)
-        ).ShouldBe(expected);
 
         await Allocations.ShouldSaveAtLeastAsync(
-            () => connection.NumbersAsImmutableArray(parameters, cancellationToken: token),
-            () => NumbersAsImmutableArrayUnpooledByHandAsync(connection, FewHundredRows, cancellationToken: token),
+            () => _connection.NumbersAsImmutableArray(parameters, cancellationToken: token),
+            () => NumbersAsImmutableArrayUnpooledByHandAsync(_connection, FewHundredRows, cancellationToken: token),
+            (IEnumerable<CountedNumber> rows) => rows.ShouldBe(expected),
             LeastImmutableArraySavingInBytesPerCall,
             Settings
         );
@@ -563,17 +522,15 @@ public sealed partial class AllocationTests(PostgresApp postgres)
     public async Task StreamAccounts_ToTheEnd_AllocatesNoMoreThanByHand()
     {
         var token = TestContext.Current.CancellationToken;
-        await using var source = NpgsqlDataSource.Create(postgres.ConnectionString);
-        await using var connection = source.CreateConnection();
-        await Allocations.InStateAsync(connection, State, token);
-        (await connection.StreamAccounts(cancellationToken: token).ToListAsync(token)).Count.ShouldBe(3);
-        (await StreamAccountsByHand(connection, cancellationToken: token).ToListAsync(token)).Count.ShouldBe(3);
+        await Allocations.InStateAsync(_connection, State, token);
 
         await Allocations.ShouldAllocateNoMoreThanByHandAsync(
             async () =>
             {
                 var rows = 0;
-                await foreach (var account in connection.StreamAccounts(cancellationToken: token).ConfigureAwait(false))
+                await foreach (
+                    var account in _connection.StreamAccounts(cancellationToken: token).ConfigureAwait(false)
+                )
                 {
                     rows += account.Id;
                 }
@@ -584,7 +541,7 @@ public sealed partial class AllocationTests(PostgresApp postgres)
             {
                 var rows = 0;
                 await foreach (
-                    var account in StreamAccountsByHand(connection, cancellationToken: token).ConfigureAwait(false)
+                    var account in StreamAccountsByHand(_connection, cancellationToken: token).ConfigureAwait(false)
                 )
                 {
                     rows += account.Id;
@@ -592,6 +549,7 @@ public sealed partial class AllocationTests(PostgresApp postgres)
 
                 return rows;
             },
+            (int sum) => sum.ShouldBe(Accounts.Sum(account => account.Id)),
             MarginInBytesPerCall,
             Settings
         );
