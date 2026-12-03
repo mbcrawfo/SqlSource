@@ -34,7 +34,7 @@ public sealed class LibraryTypeTests
     private const string DateTimeOffset = "global::System.DateTimeOffset";
 
     // The settings file of the folder of GeneratorHarness.UsersPath.
-    private const string FolderSettingsPath = "/app/Repo/sqlsource.json";
+    private static readonly string FolderSettingsPath = GeneratorHarness.PathOf("sqlsource.json");
 
     private const string ListEvents = "-- name: ListEvents\nSELECT at FROM events;\n";
 
@@ -838,7 +838,7 @@ public sealed class LibraryTypeTests
     [Fact]
     public void Run_ModelsClaimOfALibraryOnlyColumnInTheSecondFile_Reports246()
     {
-        var first = new SqlFile("/app/Repo/A.sql", "-- output: sql\n\n-- name: Other\nSELECT 1;\n");
+        var first = new SqlFile(GeneratorHarness.PathOf("A.sql"), "-- output: sql\n\n-- name: Other\nSELECT 1;\n");
         var second = new SqlFile(GeneratorHarness.UsersPath, ListShapes);
 
         var run = MethodRuns.Run(

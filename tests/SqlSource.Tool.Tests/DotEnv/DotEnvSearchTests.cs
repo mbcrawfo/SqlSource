@@ -4,9 +4,9 @@ using System.IO;
 using System.Text;
 using Shouldly;
 using SqlSource.Diagnostics;
+using SqlSource.Testing;
 using SqlSource.Tool.DotEnv;
 using SqlSource.Tool.Reporting;
-using SqlSource.Tool.Testing;
 using Xunit;
 
 namespace SqlSource.Tool.Tests.DotEnv;

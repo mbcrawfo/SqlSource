@@ -140,7 +140,7 @@ public sealed partial class ColumnProofsOutputTests
     // inserted.note is the value the SET writes, asked over the UPDATE's rows, and d.due_at and d.outstanding are
     // columns of a CTE of one branch, asked there and of the branch.
     [Fact]
-    public void CteFeedingUpdate_ProvesNoteDueAtAndOutstanding()
+    public void CteFeedingUpdate_NoteDueAtAndOutstanding_AreProved()
     {
         var with = CteFeedingUpdate[..CteFeedingUpdate.IndexOf("\n\nUPDATE", StringComparison.Ordinal)];
         var value = Between(CteFeedingUpdate, "SET o.note = ", "\nOUTPUT");
@@ -367,7 +367,7 @@ public sealed partial class ColumnProofsOutputTests
     [Theory]
     [InlineData("UPDATE dbo.orders SET note = N'x' OUTPUT inserted.note WHERE id = @id")]
     [InlineData("UPDATE dbo.orders SET orders.note = 'a' + 'b', status = NULL OUTPUT inserted.note")]
-    public void UpdateSetLiteral_IsProvedWithoutAFrom(string sql)
+    public void UpdateSetLiteral_WithoutAFrom_IsProved(string sql)
     {
         var proofs = Read(sql, Stored(1, "note", nullable: true));
 
@@ -412,7 +412,7 @@ public sealed partial class ColumnProofsOutputTests
 
     // An item that names no pseudo-table is a SELECT's item over the statement's rows.
     [Fact]
-    public void DeleteOutputOfAnotherSource_IsProvedAsASelectsItem()
+    public void DeleteOutput_OfAnotherSource_IsProvedAsASelectsItem()
     {
         var proofs = Read(
             "DELETE o OUTPUT ISNULL(c.email, c.name) AS contact FROM dbo.orders AS o "

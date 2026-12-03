@@ -20,7 +20,7 @@ public sealed class ColumnProofsTests
         var proofs = Read("SELECT COUNT(*) AS n FROM dbo.users", ExpressionRow(1, "n"));
 
         proofs.OperandQueries.ShouldBeEmpty();
-        proofs.OperandQueries.Count.ShouldBe(0);
+        proofs.OperandQueries.ShouldBeEmpty();
         Nullability(proofs.Apply(null)).ShouldBe([(false, SidecarValues.NullableSource.Expression)]);
     }
 
@@ -259,7 +259,7 @@ public sealed class ColumnProofsTests
 
     // A CTE read through an outer join is NULL where the join finds no match, whatever its branch proves.
     [Fact]
-    public void Read_ComputedColumnOfACteOfOneBranch_ThroughALeftJoin_IsNotProved()
+    public void Read_ComputedColumnOfACteOfOneBranchThroughALeftJoin_IsNotProved()
     {
         var proofs = Read(
             $"{Due} SELECT d.outstanding FROM billing.invoices AS x LEFT JOIN due AS d ON d.outstanding = x.amount",

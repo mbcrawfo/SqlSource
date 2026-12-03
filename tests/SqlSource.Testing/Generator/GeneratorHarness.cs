@@ -28,7 +28,13 @@ namespace SqlSource.Testing.Generator;
 // compiler is C# 12 at most.
 internal static class GeneratorHarness
 {
-    public const string SourcePath = "/app/Repo/Sample.cs";
+    // The folder of every path the tests give the generator.
+    private const string Folder = "/app/Repo/";
+
+    public const string SourcePath = Folder + "Sample.cs";
+
+    // The path of a file of the tests' folder, given relative to it.
+    public static string PathOf(string relativePath) => Folder + relativePath;
 
     // The project's settings file of a run, in the farthest folder of every path the tests use, so that a test's own
     // settings file is nearer and wins.  The harness writes it from a run's output, dialect, generator parameters and
@@ -39,7 +45,7 @@ internal static class GeneratorHarness
     public const string SampleFile = "App.Sample.g.cs";
 
     // The path of the .sql file that most tests use.
-    public const string UsersPath = "/app/Repo/Users.sql";
+    public const string UsersPath = Folder + "Users.sql";
 
     // That path as the generator normalises it, relative to the project's folder.
     public const string UsersNormalizedPath = "app/Repo/Users.sql";
@@ -74,22 +80,18 @@ internal static class GeneratorHarness
     // generator ran on it, as on tests/SqlSource.Tests and the database test projects: that one holds an internal
     // SqlSource.UnexpectedRowCountException that no compilation of a test sees, which would still make a cref to the
     // exceptions ambiguous in every run.  A test that needs such a copy references one of its own.
-    private static readonly ImmutableArray<MetadataReference> RuntimeReferences = ReadRuntimeReferences();
+    private static readonly ImmutableArray<MetadataReference> SupportedReferences = ReadSupportedReferences();
 
     // The entry assembly is the test project, the only assembly of the runtime that the generator ran on.
-    private static ImmutableArray<MetadataReference> ReadRuntimeReferences()
+    private static ImmutableArray<MetadataReference> ReadSupportedReferences()
     {
         var entry = Assembly.GetEntryAssembly();
         var leftOut = entry?.GetType(ExceptionSource.UnexpectedRowCountMetadataName) is null
             ? null
             : Path.GetFullPath(entry.Location);
-        return
-        [
-            .. ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
-                .Split(Path.PathSeparator)
-                .Where(path => !string.Equals(Path.GetFullPath(path), leftOut, StringComparison.Ordinal))
-                .Select(path => MetadataReference.CreateFromFile(path)),
-        ];
+        return RuntimeReferences.Except(path =>
+            string.Equals(Path.GetFullPath(path), leftOut, StringComparison.Ordinal)
+        );
     }
 
     // The source of the type App.Sample, whose attribute has these arguments: null for Source = ".", so that it gets
@@ -337,7 +339,7 @@ internal static class GeneratorHarness
                     cancellationToken: TestContext.Current.CancellationToken
                 )
             ),
-            (supportedFramework ? RuntimeReferences : []).Concat(references ?? []),
+            (supportedFramework ? SupportedReferences : []).Concat(references ?? []),
             // Every warning wave is reported: CS8981, a lower-case type name, is only from warning level 7.
             new CSharpCompilationOptions(Microsoft.CodeAnalysis.OutputKind.DynamicallyLinkedLibrary, warningLevel: 9999)
         );

@@ -1,7 +1,7 @@
 using System;
 using Shouldly;
 using SqlSource.Snapshot;
-using SqlSource.Tool.Testing;
+using SqlSource.Testing;
 using SqlSource.Tool.Testing.Fixtures;
 using Xunit;
 

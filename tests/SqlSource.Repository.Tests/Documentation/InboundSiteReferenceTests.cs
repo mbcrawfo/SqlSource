@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Shouldly;
+using SqlSource.Testing;
 using Xunit;
 
 namespace SqlSource.Repository.Tests.Documentation;
@@ -245,48 +246,40 @@ public sealed partial class InboundSiteReferenceTests
     [Fact]
     public void Walk_OfAFolder_SkipsWhatGitIgnores()
     {
-        var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
-        try
-        {
-            foreach (
-                var file in new[]
-                {
-                    "a.md",
-                    ".github/b.yml",
-                    "docs/c.cs",
-                    ".superpowers/d.md",
-                    ".claude/e.md",
-                    "artifacts/site/f.md",
-                    "src/bin/g.cs",
-                    "TestResults/h.txt",
-                    "CLAUDE.local.md",
-                    "docs/i.png",
-                    ".vscode/x.json",
-                    "src/StrykerOutput/r/reports/mutation-report.json",
-                    "coverage/c.json",
-                    "BenchmarkDotNet.Artifacts/results/b.md",
-                    "src/publish/p.json",
-                    "log/l.txt",
-                    "Logs/l.txt",
-                    "src/out/o.cs",
-                    "src/Debug/d.cs",
-                    "src/release/r.cs",
-                    "testresults-1/t.txt",
-                    "TestResult/t.txt",
-                }
-            )
-            {
-                var path = Path.Combine(root, file);
-                _ = Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-                File.WriteAllText(path, "");
-            }
+        using var folder = new TempFolder();
 
-            Walk(root).ShouldBe(["a.md", ".github/b.yml", "docs/c.cs"], ignoreOrder: true);
-        }
-        finally
+        foreach (
+            var file in new[]
+            {
+                "a.md",
+                ".github/b.yml",
+                "docs/c.cs",
+                ".superpowers/d.md",
+                ".claude/e.md",
+                "artifacts/site/f.md",
+                "src/bin/g.cs",
+                "TestResults/h.txt",
+                "CLAUDE.local.md",
+                "docs/i.png",
+                ".vscode/x.json",
+                "src/StrykerOutput/r/reports/mutation-report.json",
+                "coverage/c.json",
+                "BenchmarkDotNet.Artifacts/results/b.md",
+                "src/publish/p.json",
+                "log/l.txt",
+                "Logs/l.txt",
+                "src/out/o.cs",
+                "src/Debug/d.cs",
+                "src/release/r.cs",
+                "testresults-1/t.txt",
+                "TestResult/t.txt",
+            }
+        )
         {
-            Directory.Delete(root, true);
+            _ = folder.WriteFile(file);
         }
+
+        Walk(folder.Path).ShouldBe(["a.md", ".github/b.yml", "docs/c.cs"], ignoreOrder: true);
     }
 
     // The references of a text, each with its line (from 1).

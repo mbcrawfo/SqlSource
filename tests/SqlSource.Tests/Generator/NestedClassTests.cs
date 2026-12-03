@@ -15,7 +15,7 @@ namespace SqlSource.Tests.Generator;
 public sealed class NestedClassTests
 {
     // The settings file of the folder of the .sql file, GeneratorHarness.UsersPath, which is also the type's.
-    private const string FilesFolderSettingsPath = "/app/Repo/sqlsource.json";
+    private static readonly string FilesFolderSettingsPath = GeneratorHarness.PathOf("sqlsource.json");
 
     [Fact]
     public void Run_NestedClassOfTheFilesFolder_NamesTheClass()
@@ -292,10 +292,7 @@ public sealed class NestedClassTests
                 + "-- name: GetUser\nSELECT id FROM users WHERE id = @id;\n"
         );
 
-        var run = MethodRuns.Run(
-            file,
-            [ModelRuns.Entry(file, "GetUser", [ModelRuns.Parameter("id")], [ModelRuns.Column("id")])]
-        );
+        var run = MethodRuns.Run(file, [ModelRuns.UserEntry(file)]);
 
         run.ShouldBeClean();
         var type = run.Sources[GeneratorHarness.SampleFile];

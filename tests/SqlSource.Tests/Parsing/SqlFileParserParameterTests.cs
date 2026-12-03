@@ -650,33 +650,16 @@ public sealed class SqlFileParserParameterTests
             ]);
     }
 
-    [Fact]
-    public void Parse_ParameterOnlyInAnInlineDefault_MustBeDeclared()
-    {
-        const string Text = "-- name: Q\nSELECT @a {{f:AND x = @b AND y = @a}}\n";
-
-        Errors(Text)
-            .ShouldBe([SqlParseError.Create(SqlParseErrorKind.UndeclaredParameter, TextSpans.Of(Text, "@b"), "@b")]);
-    }
-
-    [Fact]
-    public void Parse_ParameterOnlyInAMarkersDefault_MustBeDeclared()
-    {
-        const string Text = "-- name: Q\n-- token: {{f:AND x = @b AND y = '@c'}}\nSELECT 1 {{f}}\n";
-
-        Errors(Text)
-            .ShouldBe([SqlParseError.Create(SqlParseErrorKind.UndeclaredParameter, TextSpans.Of(Text, "@b"), "@b")]);
-    }
-
-    // The default is compared without its comment, and the parameter is still found in the default as written.
-    [Fact]
-    public void Parse_ParameterInAMarkerDefaultAfterAComment_IsReportedWhereItIsWritten()
-    {
-        const string Text = "-- name: Q\n-- token: {{f:/* c */ @p}}\nSELECT {{f}}\n";
-
-        Errors(Text)
-            .ShouldBe([SqlParseError.Create(SqlParseErrorKind.UndeclaredParameter, TextSpans.Of(Text, "@p"), "@p")]);
-    }
+    // A marker's default is compared without its comment, and the parameter is still found in the default as written.
+    [Theory]
+    [InlineData("-- name: Q\nSELECT @a {{f:AND x = @b AND y = @a}}\n", "@b")]
+    [InlineData("-- name: Q\n-- token: {{f:AND x = @b AND y = '@c'}}\nSELECT 1 {{f}}\n", "@b")]
+    [InlineData("-- name: Q\n-- token: {{f:/* c */ @p}}\nSELECT {{f}}\n", "@p")]
+    public void Parse_ParameterOnlyInADefault_MustBeDeclaredWhereItIsWritten(string text, string parameter) =>
+        Errors(text)
+            .ShouldBe([
+                SqlParseError.Create(SqlParseErrorKind.UndeclaredParameter, TextSpans.Of(text, parameter), parameter),
+            ]);
 
     [Fact]
     public void Parse_ParameterInADefaultThatIsDeclaredWithAType_IsADeclaredOnlyParameter() =>

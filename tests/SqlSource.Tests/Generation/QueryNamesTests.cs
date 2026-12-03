@@ -1,6 +1,7 @@
 using Shouldly;
 using SqlSource.Diagnostics;
 using SqlSource.Generation;
+using SqlSource.Testing.Generator;
 using SqlSource.Testing.Snapshot;
 using Xunit;
 
@@ -42,5 +43,9 @@ public sealed class QueryNamesTests
         QueryNames.IndexOf(EquatableArray<SqlQuery>.Empty, "GetUser", 0).ShouldBe(-1);
 
     private static SqlQuery Query(string name) =>
-        TestModels.Query(name, "SELECT 1;", nameLocation: new LocationInfo("/app/Repo/Users.sql", default, default));
+        TestModels.Query(
+            name,
+            "SELECT 1;",
+            nameLocation: new LocationInfo(GeneratorHarness.UsersPath, default, default)
+        );
 }

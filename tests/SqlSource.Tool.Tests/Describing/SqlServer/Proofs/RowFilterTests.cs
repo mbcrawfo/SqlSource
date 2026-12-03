@@ -83,7 +83,7 @@ public sealed class RowFilterTests
     [InlineData("[x]", true)]
     [InlineData("X", false)]
     [InlineData("o.x", false)]
-    public void Keeps_ComparesThePartsOrdinally(string name, bool kept)
+    public void Keeps_AColumnName_ComparesThePartsOrdinally(string name, bool kept)
     {
         var filtered = TsqlTokens.Read("SELECT a FROM t WHERE x = 1");
         var filter = RowFilter.Read(filtered, SelectStatement.Read(filtered).ShouldNotBeNull().Body.Where);

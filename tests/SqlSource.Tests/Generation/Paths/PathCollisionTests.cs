@@ -12,14 +12,15 @@ public sealed class PathCollisionTests
 {
     [Fact]
     public void Find_PathsThatDifferByMoreThanCase_IsEmpty() =>
-        Find(GeneratorHarness.UsersPath, "/app/Repo/Orders.sql", "/app/Other/Users.sql").ShouldBeEmpty();
+        Find(GeneratorHarness.UsersPath, GeneratorHarness.PathOf("Orders.sql"), "/app/Other/Users.sql").ShouldBeEmpty();
 
     [Fact]
     public void Find_NoPaths_IsEmpty() => Find().ShouldBeEmpty();
 
     [Fact]
     public void Find_OneFileUnderSpellingsThatNormalizeAlike_IsEmpty() =>
-        Find(GeneratorHarness.UsersPath, "\\app\\Repo\\Users.sql", "/app/Repo/Sub/../Users.sql").ShouldBeEmpty();
+        Find(GeneratorHarness.UsersPath, "\\app\\Repo\\Users.sql", GeneratorHarness.PathOf("Sub/../Users.sql"))
+            .ShouldBeEmpty();
 
     [Theory]
     [InlineData(GeneratorHarness.UsersPath, "/app/Repo/users.sql", "app/Repo/users.sql")]
@@ -29,7 +30,9 @@ public sealed class PathCollisionTests
         string first,
         string second,
         string normalized
-    ) => Find("/app/Repo/Orders.sql", first, second).ShouldBe([new PathCollision(normalized, second, first)]);
+    ) =>
+        Find(GeneratorHarness.PathOf("Orders.sql"), first, second)
+            .ShouldBe([new PathCollision(normalized, second, first)]);
 
     [Fact]
     public void Find_SeveralSpellingsOfOnePath_CollideWithTheFirstListedOnceEach() =>

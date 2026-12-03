@@ -133,7 +133,7 @@ public sealed class MethodTests
     {
         var users = UsersWith("-- generator: async-method-suffix\n-- member-location: class\n-- visibility: public\n");
         var other = new SqlFile(
-            "/app/Repo/Zed.sql",
+            GeneratorHarness.PathOf("Zed.sql"),
             "-- nested-class: GetUserAsync\n\n-- name: GetUser\n-- output: sql\nSELECT 2;\n"
         );
 
@@ -309,8 +309,8 @@ public sealed class MethodTests
                 public partial class Repository<T>;
             }
             """;
-        var orders = new SqlFile("/app/Repo/Orders.sql", "-- name: GetOrder\nSELECT id FROM orders;\n");
-        var lines = new SqlFile("/app/Repo/Lines.sql", "-- name: GetLine\nSELECT id FROM lines;\n");
+        var orders = new SqlFile(GeneratorHarness.PathOf("Orders.sql"), "-- name: GetOrder\nSELECT id FROM orders;\n");
+        var lines = new SqlFile(GeneratorHarness.PathOf("Lines.sql"), "-- name: GetLine\nSELECT id FROM lines;\n");
 
         var run = GeneratorHarness.Run(
             OutputKind.Methods,

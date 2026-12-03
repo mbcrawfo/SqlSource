@@ -22,12 +22,12 @@ public sealed class GlobalConnectionDiagnosticsTests
     );
 
     private static readonly SqlFile UserRepositoryFile = new(
-        "/app/Repo/UserRepository.sql",
+        GeneratorHarness.PathOf("UserRepository.sql"),
         "-- name: GetUser\nSELECT id FROM users;\n"
     );
 
     private static readonly SqlFile OrderRepositoryFile = new(
-        "/app/Repo/OrderRepository.sql",
+        GeneratorHarness.PathOf("OrderRepository.sql"),
         "-- name: GetOrder\nSELECT id FROM orders;\n"
     );
 
@@ -416,7 +416,10 @@ public sealed class GlobalConnectionDiagnosticsTests
 
         var run = GeneratorHarness.Run(
             OutputKind.Repository,
-            [new SourceFile(GeneratorHarness.SourcePath, Source), new SourceFile("/app/Repo/Db.cs", Ordinary)],
+            [
+                new SourceFile(GeneratorHarness.SourcePath, Source),
+                new SourceFile(GeneratorHarness.PathOf("Db.cs"), Ordinary),
+            ],
             [UsersFile, Sidecars.Of(UsersFile, Entry(UsersFile, "GetUser", [], [Column("id")]))],
             references: [NpgsqlReferences.Npgsql10],
             dialect: "postgres"
@@ -428,7 +431,7 @@ public sealed class GlobalConnectionDiagnosticsTests
             .ShouldHaveSingleItem();
         var global = shape.GlobalCandidates.ShouldHaveSingleItem();
         global.GlobalTypeText.ShouldBe("global::App.Db");
-        global.Location.Path.ShouldBe("/app/Repo/Db.cs");
+        global.Location.Path.ShouldBe(GeneratorHarness.PathOf("Db.cs"));
     }
 
     // A marked static of a repository's base type is the repository's own, which its own candidates read, even in a

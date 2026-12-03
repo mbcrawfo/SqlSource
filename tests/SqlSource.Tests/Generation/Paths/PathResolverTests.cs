@@ -275,7 +275,7 @@ public sealed class PathResolverTests
     public void FindFiles_SourceThatLeavesTheRootAndNamesNoSqlFile_GivesNone() =>
         PathResolver
             .FindFiles(
-                "/app/Repo/UserRepository.cs",
+                GeneratorHarness.PathOf("UserRepository.cs"),
                 "../../..",
                 "UserRepository",
                 TestSidecars.Of("Root.sql", "app/Root.sql")

@@ -113,21 +113,24 @@ public sealed class TypeOverrideLevelTests
                 public partial class BQueries;
             }
             """;
-        var a = new SqlFile("/app/Repo/A.sql", "-- name: GetA\nSELECT 1;\n");
-        var b = new SqlFile("/app/Repo/B/B.sql", "-- name: GetB\nSELECT 1;\n");
+        var a = new SqlFile(GeneratorHarness.PathOf("A.sql"), "-- name: GetA\nSELECT 1;\n");
+        var b = new SqlFile(GeneratorHarness.PathOf("B/B.sql"), "-- name: GetB\nSELECT 1;\n");
         var bFolder = GeneratorHarness.SettingsFile(
-            "/app/Repo/B/sqlsource.json", /*lang=json,strict*/
+            GeneratorHarness.PathOf("B/sqlsource.json"), /*lang=json,strict*/
             """{"typeOverrides": {"timestamptz": "long"}}"""
         );
         var c = new SqlFile(
-            "/app/Repo/C.sql",
+            GeneratorHarness.PathOf("C.sql"),
             "-- type-override: timestamptz = string\n\n-- name: GetC1\nSELECT 1;\n\n-- name: GetC2\n"
                 + "-- type-override: timestamptz = decimal\nSELECT 2;\n"
         );
 
         var run = GeneratorHarness.Run(
             OutputKind.Models,
-            [new SourceFile(GeneratorHarness.SourcePath, Source), new SourceFile("/app/Repo/B/BQueries.cs", BSource)],
+            [
+                new SourceFile(GeneratorHarness.SourcePath, Source),
+                new SourceFile(GeneratorHarness.PathOf("B/BQueries.cs"), BSource),
+            ],
             [
                 a,
                 Sidecars.Of(a, Entry(a, "GetA", Timestamptz)),

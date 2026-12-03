@@ -38,14 +38,18 @@ public sealed class ExitCodeTests : IDisposable
         result.Error.ShouldNotContain("run again");
     }
 
-    [Fact]
-    public async Task Run_ErrorWithTheLogOption_ExitsOneWithoutTheLine()
+    // The log is one that is written, one that cannot be opened (a folder of the run) or a file of the run.
+    [Theory]
+    [InlineData("run.log", "SQLSRC999")]
+    [InlineData("tmp", "SQLSRC218")]
+    [InlineData("Users.sql", "SQLSRC218")]
+    public async Task Run_ErrorWithTheLogOption_ExitsOneWithoutTheLine(string log, string id)
     {
         _scene.Describer.Failures["GetUser"] = FakeDescriber.Failure("GetUser");
 
-        var result = await _scene.DescribeAsync("--log", "run.log");
+        var result = await _scene.DescribeAsync("--log", log);
 
-        ShouldExitOneWithoutTheLine(result, "SQLSRC999");
+        ShouldExitOneWithoutTheLine(result, id);
     }
 
     [Fact]
@@ -57,26 +61,6 @@ public sealed class ExitCodeTests : IDisposable
         var result = await _scene.DescribeAsync();
 
         ShouldExitOneWithoutTheLine(result, "SQLSRC999");
-    }
-
-    [Fact]
-    public async Task Run_LogThatCannotBeOpened_ExitsOneWithoutTheLine()
-    {
-        _scene.Describer.Failures["GetUser"] = FakeDescriber.Failure("GetUser");
-
-        var result = await _scene.DescribeAsync("--log", "tmp");
-
-        ShouldExitOneWithoutTheLine(result, "SQLSRC218");
-    }
-
-    [Fact]
-    public async Task Run_LogThatIsAFileOfTheRun_ExitsOneWithoutTheLine()
-    {
-        _scene.Describer.Failures["GetUser"] = FakeDescriber.Failure("GetUser");
-
-        var result = await _scene.DescribeAsync("--log", "Users.sql");
-
-        ShouldExitOneWithoutTheLine(result, "SQLSRC218");
     }
 
     [Theory]

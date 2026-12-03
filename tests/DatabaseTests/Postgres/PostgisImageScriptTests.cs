@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Shouldly;
 using SqlSource.DatabaseTests.TestHarness;
 using SqlSource.Repository;
+using SqlSource.Testing;
 using SqlSource.Tool.Testing;
 using Xunit;
 

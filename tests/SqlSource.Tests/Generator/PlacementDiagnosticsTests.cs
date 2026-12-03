@@ -3,7 +3,6 @@
 using System;
 using System.Linq;
 using Shouldly;
-using SqlSource.Snapshot;
 using SqlSource.Testing;
 using SqlSource.Testing.Generator;
 using Xunit;
@@ -28,7 +27,10 @@ public sealed class PlacementDiagnosticsTests
     private const string GetName = "-- name: GetName\n-- output: sql\nSELECT name FROM users;\n";
 
     // A file of the type that no error reaches, whose constant the type keeps.
-    private static readonly SqlFile Kept = new("/app/Repo/Kept.sql", "-- name: Kept\n-- output: sql\nSELECT 9;\n");
+    private static readonly SqlFile Kept = new(
+        GeneratorHarness.PathOf("Kept.sql"),
+        "-- name: Kept\n-- output: sql\nSELECT 9;\n"
+    );
 
     // The sql constant goes to a private nested class, and the methods query, whose method goes to the extension
     // class by default, cannot be private there.  The message names the header and suggests a marker on the query.
@@ -86,7 +88,7 @@ public sealed class PlacementDiagnosticsTests
             GeneratorHarness.SampleSource("Source = \"../Repo\""),
             new SqlFile(GeneratorHarness.UsersPath, SqlTexts.TwoUsers),
             GeneratorHarness.SettingsFile(
-                "/app/Repo/sqlsource.json", /*lang=json,strict*/
+                GeneratorHarness.PathOf("sqlsource.json"), /*lang=json,strict*/
                 """{"memberLocation": "ExtensionClass"}"""
             )
         );
@@ -441,7 +443,7 @@ public sealed class PlacementDiagnosticsTests
                 : "-- name: GetUser\n-- member-location: nested-class\nSELECT id FROM users WHERE id = @id;\n"
         );
         var constants = new SqlFile(
-            "/app/Repo/A.sql",
+            GeneratorHarness.PathOf("A.sql"),
             "-- visibility: public\n-- output: sql\n\n-- name: GetName\nSELECT 1;\n"
         );
 
@@ -472,12 +474,12 @@ public sealed class PlacementDiagnosticsTests
             "-- member-location: nested-class\n\n-- name: GetUser\nSELECT id FROM users WHERE id = @id;\n"
         );
         var other = new SqlFile(
-            "/app/Repo/A.sql",
+            GeneratorHarness.PathOf("A.sql"),
             "-- visibility: private\n-- output: sql\n-- member-location: nested-class\n-- nested-class: Other\n\n"
                 + "-- name: Aside\nSELECT 0;\n"
         );
         var constants = new SqlFile(
-            "/app/Repo/B.sql",
+            GeneratorHarness.PathOf("B.sql"),
             "-- visibility: public\n-- output: sql\n\n-- name: GetName\nSELECT 1;\n"
         );
 
@@ -509,7 +511,7 @@ public sealed class PlacementDiagnosticsTests
             "-- member-location: nested-class\n\n-- name: GetUser\nDELETE FROM users;\n"
         );
         var constants = new SqlFile(
-            "/app/Repo/A.sql",
+            GeneratorHarness.PathOf("A.sql"),
             "-- visibility: public\n-- output: sql\n\n-- name: GetName\nSELECT 1;\n"
         );
 
@@ -535,9 +537,9 @@ public sealed class PlacementDiagnosticsTests
         var run = GeneratorHarness.RunInNestedClass(
             OutputKind.Sql,
             GeneratorHarness.SampleSource(null),
-            new SqlFile("/app/Repo/A.sql", "-- visibility: public\n\n-- name: First\nSELECT 1;\n"),
-            new SqlFile("/app/Repo/B.sql", "-- visibility: internal\n\n-- name: Second\nSELECT 2;\n"),
-            new SqlFile("/app/Repo/C.sql", "-- nested-class: Other\n\n-- name: Third\nSELECT 3;\n")
+            new SqlFile(GeneratorHarness.PathOf("A.sql"), "-- visibility: public\n\n-- name: First\nSELECT 1;\n"),
+            new SqlFile(GeneratorHarness.PathOf("B.sql"), "-- visibility: internal\n\n-- name: Second\nSELECT 2;\n"),
+            new SqlFile(GeneratorHarness.PathOf("C.sql"), "-- nested-class: Other\n\n-- name: Third\nSELECT 3;\n")
         );
 
         run.Problems()
@@ -563,8 +565,8 @@ public sealed class PlacementDiagnosticsTests
         var run = GeneratorHarness.RunInNestedClass(
             OutputKind.Sql,
             GeneratorHarness.SampleSource(null),
-            new SqlFile("/app/Repo/A.sql", "-- name: Users\n-- member-location: class\nSELECT 1;\n"),
-            new SqlFile("/app/Repo/B.sql", "-- nested-class: Users\n\n-- name: GetUser\nSELECT 2;\n")
+            new SqlFile(GeneratorHarness.PathOf("A.sql"), "-- name: Users\n-- member-location: class\nSELECT 1;\n"),
+            new SqlFile(GeneratorHarness.PathOf("B.sql"), "-- nested-class: Users\n\n-- name: GetUser\nSELECT 2;\n")
         );
 
         run.Problems()
@@ -599,13 +601,13 @@ public sealed class PlacementDiagnosticsTests
         var text = marker + "-- name: " + name + "\nSELECT 1" + (withToken ? " {{t}}" : string.Empty) + ";\n";
         SqlFile[] files =
             marker.Length > 0
-                ? [new SqlFile("/app/Repo/A.sql", text), Kept]
+                ? [new SqlFile(GeneratorHarness.PathOf("A.sql"), text), Kept]
                 :
                 [
-                    new SqlFile("/app/Repo/A.sql", text),
+                    new SqlFile(GeneratorHarness.PathOf("A.sql"), text),
                     Kept,
                     GeneratorHarness.SettingsFile(
-                        "/app/Repo/sqlsource.json", /*lang=json,strict*/
+                        GeneratorHarness.PathOf("sqlsource.json"), /*lang=json,strict*/
                         """{"memberLocation": "class"}"""
                     ),
                 ];
@@ -694,11 +696,11 @@ public sealed class PlacementDiagnosticsTests
     public void Run_NestedMethodNamedLikeAConstantOfItsClass_ReportsSqlsrc274()
     {
         var methods = new SqlFile(
-            "/app/Repo/A.sql",
+            GeneratorHarness.PathOf("A.sql"),
             "-- generator: async-method-suffix\n-- member-location: nested-class\n\n"
                 + "-- name: Get\nSELECT id FROM users;\n"
         );
-        var constants = new SqlFile("/app/Repo/B.sql", "-- name: GetAsync\n-- output: sql\nSELECT 1;\n");
+        var constants = new SqlFile(GeneratorHarness.PathOf("B.sql"), "-- name: GetAsync\n-- output: sql\nSELECT 1;\n");
 
         var run = MethodRuns.Run(
             MethodRuns.Source,
@@ -733,8 +735,8 @@ public sealed class PlacementDiagnosticsTests
                 public void Statements() { }
             }
             """,
-            new SqlFile("/app/Repo/A.sql", "-- nested-class: Statements\n\n-- name: Taken\nSELECT 1;\n"),
-            new SqlFile("/app/Repo/B.sql", "-- name: Free\nSELECT 2;\n")
+            new SqlFile(GeneratorHarness.PathOf("A.sql"), "-- nested-class: Statements\n\n-- name: Taken\nSELECT 1;\n"),
+            new SqlFile(GeneratorHarness.PathOf("B.sql"), "-- name: Free\nSELECT 2;\n")
         );
 
         run.Problems()
@@ -890,7 +892,4 @@ public sealed class PlacementDiagnosticsTests
         $"SQLSRC122 {GeneratorHarness.UsersPath}{span}: The query '{query}' of 'App.Sample' cannot go in the "
         + $"extension class, which {place} sets, because its output is sql.  Only a query method extends the "
         + "connection.  Use class or nested-class.  Write -- visibility: or -- member-location: on the query.";
-
-    // The entry of GetUser, which takes an id and reads it, written for the file's hash.
-    private static SidecarEntry UserEntry(SqlFile file) => Entry(file, "GetUser", [Parameter("id")], [Column("id")]);
 }

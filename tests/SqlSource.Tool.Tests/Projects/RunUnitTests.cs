@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.IO;
 using Shouldly;
+using SqlSource.Testing;
 using SqlSource.Tool.Projects;
 using SqlSource.Tool.Reporting;
 using SqlSource.Tool.Testing;

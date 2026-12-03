@@ -43,8 +43,11 @@ public sealed class GeneratedSourceWarningTests
             public partial class Public;
             """,
             new SqlFile(GeneratorHarness.UsersPath, Query),
-            new SqlFile("/app/Repo/Other.sql", "-- member-location: nested-class\n\n" + Query),
-            new SqlFile("/app/Repo/Public.sql", "-- member-location: nested-class\n-- visibility: public\n\n" + Query)
+            new SqlFile(GeneratorHarness.PathOf("Other.sql"), "-- member-location: nested-class\n\n" + Query),
+            new SqlFile(
+                GeneratorHarness.PathOf("Public.sql"),
+                "-- member-location: nested-class\n-- visibility: public\n\n" + Query
+            )
         );
 
         run.ShouldBeClean();

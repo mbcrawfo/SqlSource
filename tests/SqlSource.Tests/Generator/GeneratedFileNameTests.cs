@@ -151,7 +151,7 @@ public sealed class GeneratedFileNameTests
             OutputKind.Sql,
             [
                 new SourceFile(
-                    "/app/Repo/Sample.cs",
+                    GeneratorHarness.SourcePath,
                     "[SqlSource.SqlSourceGenerate(Source = \".\")]\npublic partial class Sample;\n"
                 ),
                 new SourceFile(

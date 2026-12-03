@@ -94,6 +94,11 @@ internal static class ModelRuns
             columns: columns?.Select((column, ordinal) => column with { Ordinal = ordinal }).ToArray()
         );
 
+    // The entry of a query GetUser, or the name, with the parameter id and the column id, both int4: in the file, or
+    // GeneratorHarness.UsersFile.
+    public static SidecarEntry UserEntry(SqlFile? file = null, string name = "GetUser") =>
+        Entry(file ?? GeneratorHarness.UsersFile, name, [Parameter("id")], [Column("id")]);
+
     // A parameter of the name, of int4 unless a type is given, and with its nullability unsaid unless given.
     public static SidecarParameter Parameter(string name, PostgresType? type = null, bool? nullable = null) =>
         TestSidecars.Parameter(0, name, type ?? Int4, nullable);

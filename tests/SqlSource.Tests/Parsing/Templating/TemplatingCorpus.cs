@@ -385,7 +385,7 @@ internal static class TemplatingCorpus
 
     // Each row of Lex_Construct_IsReadByTheRulesOfTheDialect, once for each dialect it names, numbered from 1 in the
     // order of the rows and given its dialect by a settings file.  A row that is not found leaves its files without a
-    // case, which Corpus_HasNoOrphanFiles reports.
+    // case, which Corpus_OnDisk_HasNoOrphanFiles reports.
     private static IEnumerable<TemplatingCase> LexerCases()
     {
         var rows = typeof(SqlLexerTests)

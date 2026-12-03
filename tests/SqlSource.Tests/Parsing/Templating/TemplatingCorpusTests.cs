@@ -34,7 +34,7 @@ public sealed class TemplatingCorpusTests
 
     // A corpus file of a case that was renamed or removed fails here, and the opt-in deletes it.
     [Fact]
-    public void Corpus_HasNoOrphanFiles()
+    public void Corpus_OnDisk_HasNoOrphanFiles()
     {
         if (TemplatingCorpus.IsUpdating)
         {

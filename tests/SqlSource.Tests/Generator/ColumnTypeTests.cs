@@ -270,7 +270,7 @@ public sealed class ColumnTypeTests
     {
         var posts = new SqlFile(GeneratorHarness.UsersPath, ListPosts);
         var orders = new SqlFile(
-            "/app/Repo/Orders.sql",
+            GeneratorHarness.PathOf("Orders.sql"),
             "-- dialect: mssql\n-- name: ListOrders\nSELECT id FROM users;\n"
         );
         var ordersEntry = MethodRuns.SqlServerEntry(

@@ -2,8 +2,8 @@ using System;
 using System.IO;
 using Shouldly;
 using SqlSource.Generation.Paths;
+using SqlSource.Testing;
 using SqlSource.Tool.Planning;
-using SqlSource.Tool.Testing;
 using Xunit;
 
 namespace SqlSource.Tool.Tests.Planning;

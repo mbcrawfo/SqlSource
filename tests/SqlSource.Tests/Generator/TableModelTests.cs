@@ -14,9 +14,9 @@ namespace SqlSource.Tests.Generator;
 // 10, with an entry written for each query's current hash, and every model must compile without a warning.
 public sealed class TableModelTests
 {
-    private const string APath = "/app/Repo/A.sql";
+    private static readonly string APath = GeneratorHarness.PathOf("A.sql");
 
-    private const string BPath = "/app/Repo/B.sql";
+    private static readonly string BPath = GeneratorHarness.PathOf("B.sql");
 
     private const string GetBName = "/app/Repo/B.sql(1,10)-(1,14)";
 
@@ -234,8 +234,8 @@ public sealed class TableModelTests
     [Fact]
     public void Run_ThreeTablesOfOneModelName_AreNamedOnceEach()
     {
-        var c = new SqlFile("/app/Repo/C.sql", "-- name: GetC\nSELECT id FROM users;\n");
-        var d = new SqlFile("/app/Repo/D.sql", "-- name: GetD\nSELECT id FROM users;\n");
+        var c = new SqlFile(GeneratorHarness.PathOf("C.sql"), "-- name: GetC\nSELECT id FROM users;\n");
+        var d = new SqlFile(GeneratorHarness.PathOf("D.sql"), "-- name: GetD\nSELECT id FROM users;\n");
         var (a, b) = OfOneTable();
 
         var run = Run(

@@ -2,11 +2,11 @@
 
 using System.Linq;
 using Shouldly;
-using SqlSource.Generation;
 using SqlSource.Generation.Emitting;
 using SqlSource.Generation.Methods;
 using SqlSource.Settings;
 using SqlSource.Snapshot;
+using SqlSource.Testing;
 using SqlSource.Testing.Generator;
 using SqlSource.Testing.Snapshot;
 using Xunit;
@@ -26,16 +26,13 @@ public sealed class CollectionMethodTests
     private static GeneratorRun Plan(SqlFile file, bool hasParameter = true) =>
         MethodRuns.Run(file, [Entry(file, "AddUser", hasParameter ? [Parameter("id")] : [], [Column("id")])]);
 
-    private static QueryMethod[] MethodsOf(GeneratorRun run) =>
-        [.. StepOutputs.Single<TypeMethods>(run, TrackingNames.TypeMethods).Methods];
-
     [Fact]
     public void Run_CollectionMethodOn_PlansASecondMethodWithBatch()
     {
         var run = Plan(AddUser());
 
         run.ShouldBeClean();
-        var methods = MethodsOf(run);
+        var methods = StepOutputs.MethodsOf(run);
         methods.Select(method => method.Name).ShouldBe(["AddUser", "AddUser"]);
         methods[0].Batch.ShouldBeNull();
         methods[1].Batch.ShouldBe(new BatchCall(TransactionMode.On));
@@ -55,13 +52,13 @@ public sealed class CollectionMethodTests
 
         methods.ShouldBeClean();
         repository.ShouldBeClean();
-        CountOf(methods.Sources[MethodRuns.MethodsFile], " AddUser(\n").ShouldBe(2);
+        TextCounts.CountOf(methods.Sources[MethodRuns.MethodsFile], " AddUser(\n").ShouldBe(2);
         // The method of the type and the member of its interface, for each of the two.
-        CountOf(repository.Sources[MethodRuns.MethodsFile], " AddUser(\n").ShouldBe(4);
-        CountOf(methods.Sources[MethodRuns.MethodsFile], "AddUserParams> parameters,\n").ShouldBe(1);
-        CountOf(repository.Sources[MethodRuns.MethodsFile], "AddUserParams> parameters,\n").ShouldBe(2);
-        MethodsOf(repository).Length.ShouldBe(2);
-        _ = MethodsOf(repository)[1].Batch.ShouldNotBeNull();
+        TextCounts.CountOf(repository.Sources[MethodRuns.MethodsFile], " AddUser(\n").ShouldBe(4);
+        TextCounts.CountOf(methods.Sources[MethodRuns.MethodsFile], "AddUserParams> parameters,\n").ShouldBe(1);
+        TextCounts.CountOf(repository.Sources[MethodRuns.MethodsFile], "AddUserParams> parameters,\n").ShouldBe(2);
+        StepOutputs.MethodsOf(repository).Length.ShouldBe(2);
+        _ = StepOutputs.MethodsOf(repository)[1].Batch.ShouldNotBeNull();
     }
 
     [Fact]
@@ -70,7 +67,7 @@ public sealed class CollectionMethodTests
         var run = Plan(AddUser(markers: ""));
 
         run.ShouldBeClean();
-        MethodsOf(run).ShouldHaveSingleItem().Batch.ShouldBeNull();
+        StepOutputs.MethodsOf(run).ShouldHaveSingleItem().Batch.ShouldBeNull();
     }
 
     [Fact]
@@ -84,7 +81,7 @@ public sealed class CollectionMethodTests
         var run = Plan(file, hasParameter: false);
 
         run.ShouldBeClean();
-        MethodsOf(run).ShouldHaveSingleItem().Batch.ShouldBeNull();
+        StepOutputs.MethodsOf(run).ShouldHaveSingleItem().Batch.ShouldBeNull();
     }
 
     [Fact]
@@ -100,7 +97,7 @@ public sealed class CollectionMethodTests
         var run = Plan(file);
 
         run.ShouldBeClean();
-        var methods = MethodsOf(run);
+        var methods = StepOutputs.MethodsOf(run);
         methods[0].Collection.ShouldBe(CollectionKind.IAsyncEnumerable);
         methods[1].Collection.ShouldBe(CollectionKind.Array);
     }
@@ -123,7 +120,7 @@ public sealed class CollectionMethodTests
         var run = Plan(file);
 
         run.ShouldBeClean();
-        MethodsOf(run).Select(method => method.Collection).ShouldBe([kind, kind]);
+        StepOutputs.MethodsOf(run).Select(method => method.Collection).ShouldBe([kind, kind]);
     }
 
     // End to end: the query method streams, and the collection method beside it, an overload that takes the items,
@@ -142,7 +139,7 @@ public sealed class CollectionMethodTests
         run.ShouldBeClean();
         var source = run.Sources[MethodRuns.MethodsFile];
         source.ShouldContain("global::System.Collections.Generic.IAsyncEnumerable<");
-        CountOf(source, "global::System.Threading.Tasks.Task<").ShouldBe(1);
+        TextCounts.CountOf(source, "global::System.Threading.Tasks.Task<").ShouldBe(1);
         source.ShouldContain("[]> AddUser(\n");
         source.ShouldContain("AddUserParams> parameters,\n");
     }
@@ -153,7 +150,7 @@ public sealed class CollectionMethodTests
         var run = Plan(AddUser("-- generator: collection-method transaction=serializable\n"));
 
         run.ShouldBeClean();
-        MethodsOf(run)[1].Batch.ShouldBe(new BatchCall(TransactionMode.Serializable));
+        StepOutputs.MethodsOf(run)[1].Batch.ShouldBe(new BatchCall(TransactionMode.Serializable));
     }
 
     [Theory]
@@ -173,7 +170,7 @@ public sealed class CollectionMethodTests
                     + level
                     + "', which PostgreSQL does not have",
             ]);
-        MethodsOf(run).ShouldHaveSingleItem().Batch.ShouldBeNull();
+        StepOutputs.MethodsOf(run).ShouldHaveSingleItem().Batch.ShouldBeNull();
         run.Sources[MethodRuns.MethodsFile].ShouldContain(" AddUser(\n");
     }
 
@@ -183,7 +180,7 @@ public sealed class CollectionMethodTests
         var run = Plan(AddUser("-- generator: transaction=snapshot\n"));
 
         run.ShouldBeClean();
-        MethodsOf(run).ShouldHaveSingleItem().Batch.ShouldBeNull();
+        StepOutputs.MethodsOf(run).ShouldHaveSingleItem().Batch.ShouldBeNull();
     }
 
     [Fact]
@@ -204,7 +201,7 @@ public sealed class CollectionMethodTests
         var run = MethodRuns.RunSqlServer(file, [entry]);
 
         run.ShouldBeClean();
-        MethodsOf(run)[1].Batch.ShouldBe(new BatchCall(TransactionMode.Snapshot));
+        StepOutputs.MethodsOf(run)[1].Batch.ShouldBe(new BatchCall(TransactionMode.Snapshot));
     }
 
     // The two methods of a type share a name by design, which is no clash of the query with itself; a clash with
@@ -230,8 +227,8 @@ public sealed class CollectionMethodTests
                 }
             }
             """;
-        var a = new SqlFile("/app/Repo/A.sql", AddUser().Text);
-        var b = new SqlFile("/app/Repo/B.sql", "-- name: AddUser -> one\nSELECT 1 AS id;\n");
+        var a = new SqlFile(GeneratorHarness.PathOf("A.sql"), AddUser().Text);
+        var b = new SqlFile(GeneratorHarness.PathOf("B.sql"), "-- name: AddUser -> one\nSELECT 1 AS id;\n");
 
         var run = MethodRuns.Run(
             Source,
@@ -264,7 +261,7 @@ public sealed class CollectionMethodTests
         var run = Plan(file);
 
         run.ShouldBeClean();
-        var methods = MethodsOf(run);
+        var methods = StepOutputs.MethodsOf(run);
         SqlOf(methods[0]).ShouldContain("/* kept */");
         SqlOf(methods[1]).ShouldNotContain("/* kept */");
         SqlOf(methods[1]).ShouldNotContain("-- done");
@@ -283,7 +280,7 @@ public sealed class CollectionMethodTests
         var run = MethodRuns.RunSqlServer(file, [SqlServerAddUser(file, hasRows: true)]);
 
         run.ShouldBeClean();
-        SqlOf(MethodsOf(run)[1]).ShouldContain("/* kept */");
+        SqlOf(StepOutputs.MethodsOf(run)[1]).ShouldContain("/* kept */");
     }
 
     // The collection method of each shape, beside its query method, compiles with no error and no warning, at both
@@ -295,7 +292,7 @@ public sealed class CollectionMethodTests
         var run = RunCollectionMethod(shape, output, engine, "collection-method");
 
         run.ShouldBeClean();
-        CountOf(run.Sources[MethodRuns.MethodsFile], ".CreateBatch();\n").ShouldBe(1);
+        TextCounts.CountOf(run.Sources[MethodRuns.MethodsFile], ".CreateBatch();\n").ShouldBe(1);
     }
 
     // The settings that change the body's statements: no transaction, an isolation level, which on SQL Server also
@@ -314,7 +311,7 @@ public sealed class CollectionMethodTests
             var run = RunCollectionMethod(shape, output, engine, parameters);
 
             run.ShouldBeClean();
-            CountOf(run.Sources[MethodRuns.MethodsFile], ".CreateBatch();\n").ShouldBe(1);
+            TextCounts.CountOf(run.Sources[MethodRuns.MethodsFile], ".CreateBatch();\n").ShouldBe(1);
         }
     }
 
@@ -416,16 +413,4 @@ public sealed class CollectionMethodTests
         );
 
     private static string SqlOf(QueryMethod method) => MethodWriter.GetSql(method.Segments);
-
-    private static int CountOf(string text, string part)
-    {
-        var count = 0;
-        for (var at = text.IndexOf(part, System.StringComparison.Ordinal); at >= 0; )
-        {
-            count++;
-            at = text.IndexOf(part, at + part.Length, System.StringComparison.Ordinal);
-        }
-
-        return count;
-    }
 }

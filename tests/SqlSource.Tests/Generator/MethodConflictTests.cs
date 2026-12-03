@@ -12,9 +12,9 @@ namespace SqlSource.Tests.Generator;
 // Methods under postgres on Npgsql 10.
 public sealed class MethodConflictTests
 {
-    private const string APath = "/app/Repo/A.sql";
+    private static readonly string APath = GeneratorHarness.PathOf("A.sql");
 
-    private const string BPath = "/app/Repo/B.sql";
+    private static readonly string BPath = GeneratorHarness.PathOf("B.sql");
 
     // Two types of one name nested in two types give one extension class, whatever their methods' parameters.
     private const string NestedSource = """

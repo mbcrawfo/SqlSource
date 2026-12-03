@@ -101,7 +101,7 @@ public sealed class SidecarHarnessTests
         entry.Database.ShouldBe("main");
         entry.ServerVersion.ShouldBe("18.0");
         entry.ResultKind.ShouldBe(SidecarResultKind.None);
-        entry.Parameters.Count.ShouldBe(0);
+        entry.Parameters.ShouldBeEmpty();
         entry.Columns.ShouldBeNull();
     }
 

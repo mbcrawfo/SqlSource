@@ -100,35 +100,23 @@ public sealed class SessionRunLogTests
         _inner.Events[0].Members.ShouldBe([new("lines", LogValue.ListOfTexts(["a ***", "*** b"]))]);
     }
 
-    [Fact]
-    public void Write_PasswordSplitOverTwoMembers_IsTheMarkInBoth()
-    {
-        var log = new SessionRunLog(_inner, new ConnectionSecret("Host=db;Password=hunter22", ["hunter22"]));
-
-        log.Write("e", new("a", "pw hunt"), new("b", "er22 ok"));
-
-        _inner.Events[0].Members.ShouldBe([new("a", "pw ***"), new("b", "*** ok")]);
-    }
-
-    [Fact]
-    public void Write_PartsOfAWordInTwoMembers_AreLeft()
-    {
-        var log = new SessionRunLog(_inner, new ConnectionSecret("Host=db;Password=hunter22", ["hunter22"]));
-
-        log.Write("e", new("a", "latest_hunt"), new("b", "er22x"));
-
-        _inner.Events[0].Members.ShouldBe([new("a", "latest_hunt"), new("b", "er22x")]);
-    }
-
     // The password that is a token in the second member is not cleaned before the whole value is found.
-    [Fact]
-    public void Write_WholeSplitOverTwoMembersWhoseSecondHoldsAPassword_IsTheMarkInBoth()
+    [Theory]
+    [InlineData("pw hunt", "er22 ok", "pw ***", "*** ok")]
+    [InlineData("latest_hunt", "er22x", "latest_hunt", "er22x")]
+    [InlineData("Host=db;Pass", "word=hunter22", "***", "***")]
+    public void Write_ValueOverTwoMembers_IsTheMarkInBothWhenItIsTheWholeAndLeftWhenItIsPartsOfAWord(
+        string first,
+        string second,
+        string expectedFirst,
+        string expectedSecond
+    )
     {
         var log = new SessionRunLog(_inner, new ConnectionSecret("Host=db;Password=hunter22", ["hunter22"]));
 
-        log.Write("e", new("a", "Host=db;Pass"), new("b", "word=hunter22"));
+        log.Write("e", new("a", first), new("b", second));
 
-        _inner.Events[0].Members.ShouldBe([new("a", "***"), new("b", "***")]);
+        _inner.Events[0].Members.ShouldBe([new("a", expectedFirst), new("b", expectedSecond)]);
     }
 
     [Fact]

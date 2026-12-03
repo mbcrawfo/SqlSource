@@ -19,17 +19,17 @@ namespace SqlSource.Tests.Generator;
 // a repository query, and of the methods planned from them, which take a type's shape only when it has one.
 public sealed class CachingRepositoryTests
 {
-    private const string BasePath = "/app/Repo/RepositoryBase.cs";
+    private static readonly string BasePath = GeneratorHarness.PathOf("RepositoryBase.cs");
 
     private const string ConnectionString = "    private readonly string connectionString = \"\";\n";
 
     // The file of the project's marked static, which no edit of the repository's own files touches.
     private const string GlobalsPath = "/app/Db.cs";
 
-    private const string RepositoryPath = "/app/Repo/UserRepository.cs";
+    private static readonly string RepositoryPath = GeneratorHarness.PathOf("UserRepository.cs");
 
     // The file the repository claims by its name, and the file of its methods.
-    private const string RepositoryQueriesPath = "/app/Repo/UserRepository.sql";
+    private static readonly string RepositoryQueriesPath = GeneratorHarness.PathOf("UserRepository.sql");
 
     private const string RepositoryMethods = "App.UserRepository-Methods.g.cs";
 

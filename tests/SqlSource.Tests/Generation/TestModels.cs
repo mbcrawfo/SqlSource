@@ -8,6 +8,7 @@ using SqlSource.Generation.Repositories;
 using SqlSource.Parsing;
 using SqlSource.Parsing.Tokens;
 using SqlSource.Settings;
+using SqlSource.Testing.Generator;
 using SqlSource.Testing.Snapshot;
 
 namespace SqlSource.Tests.Generation;
@@ -112,7 +113,7 @@ internal static class TestModels
     // Where "-- name: GetUser" on the first line of the file puts its name.
     public static LocationInfo NameLocation(string file) =>
         new(
-            "/app/Repo/" + file,
+            GeneratorHarness.PathOf(file),
             new TextSpan(9, 7),
             new LinePositionSpan(new LinePosition(0, 9), new LinePosition(0, 16))
         );

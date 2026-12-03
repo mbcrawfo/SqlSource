@@ -192,7 +192,7 @@ public sealed class GeneratorParameterListTests
     }
 
     [Fact]
-    public void Definitions_AreInFlagOrderAndWithinTheSlots()
+    public void Definitions_AllOfThem_AreInFlagOrderAndWithinTheSlots()
     {
         GeneratorParameterList.Definitions.Length.ShouldBeLessThanOrEqualTo(16);
         for (var index = 0; index < GeneratorParameterList.Definitions.Length; index++)

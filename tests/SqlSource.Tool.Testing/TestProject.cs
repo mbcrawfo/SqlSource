@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Text.Json.Nodes;
+using SqlSource.Testing;
 using SqlSource.Testing.Generator;
 using SqlSource.Tool.Projects;
 

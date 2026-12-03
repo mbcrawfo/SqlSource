@@ -23,7 +23,7 @@ public sealed class StatusLanguageTests
     ];
 
     [Fact]
-    public void UserDocs_HoldNoPhraseOfStatus() =>
+    public void UserDocs_EveryPage_HoldsNoPhraseOfStatus() =>
         UserDocs.Files.SelectMany(file => Hits(file, File.ReadAllLines(RepositoryRoot.Path(file)))).ShouldBeEmpty();
 
     // The rows are written out, not taken from Phrases, so that a phrase taken off the list fails here.

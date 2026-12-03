@@ -456,10 +456,7 @@ public sealed class ModelNameTests
             "-- name: GetFirst\nSELECT 1;\n\n-- name: GetUser\n-- summary: Gets a user.\n-- input-model: UserKey\n"
                 + "-- output-model: UserRow\nSELECT * FROM users WHERE id = @id;\n"
         );
-        var entry = Entry(file, "GetUser", [Parameter("id")], [Column("id")]) with
-        {
-            MatchesTable = new SidecarTable("public", "users"),
-        };
+        var entry = UserEntry(file) with { MatchesTable = new SidecarTable("public", "users") };
 
         var run = CleanRun(file, Entry(file, "GetFirst", [], [Column("one")]), entry);
 
@@ -507,11 +504,7 @@ public sealed class ModelNameTests
         // A file with a marker that is not valid is not described, so it has no entry.
         var run =
             place == "modelNamespace"
-                ? Run(
-                    file,
-                    [Entry(file, "GetUser", [Parameter("id")], [Column("id")])],
-                    $$"""{"modelNamespace": "{{value}}"}"""
-                )
+                ? Run(file, [UserEntry(file)], $$"""{"modelNamespace": "{{value}}"}""")
                 : Run(file);
 
         var diagnostic = run.Problems().ShouldHaveSingleItem();

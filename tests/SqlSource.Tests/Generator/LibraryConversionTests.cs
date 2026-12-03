@@ -152,8 +152,8 @@ public sealed class LibraryConversionTests
     [Fact]
     public void Run_PostgresQueryBeforeASqlServerQueryOfNodaTime_ConvertsTheSqlServerQuery()
     {
-        var postgres = new SqlFile("/app/Repo/A.sql", "-- name: ListIds\nSELECT id FROM users;\n");
-        var sqlServer = new SqlFile("/app/Repo/B.sql", "-- dialect: mssql\n" + NodaTimeOn + FindDates);
+        var postgres = new SqlFile(GeneratorHarness.PathOf("A.sql"), "-- name: ListIds\nSELECT id FROM users;\n");
+        var sqlServer = new SqlFile(GeneratorHarness.PathOf("B.sql"), "-- dialect: mssql\n" + NodaTimeOn + FindDates);
 
         var run = GeneratorHarness.Run(
             OutputKind.Methods,
@@ -384,7 +384,7 @@ public sealed class LibraryConversionTests
         ];
         var everyRow = new SqlFile(GeneratorHarness.UsersPath, NodaTimeOn + EverythingQuery("Rows", rows.Length));
         var overrides = new SqlFile(
-            "/app/Repo/Overrides.sql",
+            GeneratorHarness.PathOf("Overrides.sql"),
             "-- type-override: datetime2=NodaTime.Instant\n-- type-override: time=NodaTime.Duration\n"
                 + "-- type-override: datetimeoffset=NodaTime.Instant\n\n"
                 + EverythingQuery("Overrides", overridden.Length)

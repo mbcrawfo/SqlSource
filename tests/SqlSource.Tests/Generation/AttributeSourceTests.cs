@@ -1,11 +1,11 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Shouldly;
 using SqlSource.Generation;
+using SqlSource.Testing;
 using SqlSource.Testing.Generator;
 using Xunit;
 using RoslynOutputKind = Microsoft.CodeAnalysis.OutputKind;
@@ -138,7 +138,7 @@ public sealed class AttributeSourceTests
         image.Position = 0;
         var consumer = CSharpCompilation.Create(
             "Consumer",
-            references: References().Append(MetadataReference.CreateFromImage(image.ToArray())),
+            references: RuntimeReferences.All.Append(MetadataReference.CreateFromImage(image.ToArray())),
             options: new CSharpCompilationOptions(RoslynOutputKind.DynamicallyLinkedLibrary)
         );
 
@@ -154,14 +154,9 @@ public sealed class AttributeSourceTests
         CSharpCompilation.Create(
             name,
             sources.Select(source => CSharpSyntaxTree.ParseText(source)),
-            References(),
+            RuntimeReferences.All,
             new CSharpCompilationOptions(RoslynOutputKind.DynamicallyLinkedLibrary)
         );
-
-    private static IEnumerable<MetadataReference> References() =>
-        ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
-            .Split(Path.PathSeparator)
-            .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path));
 
     private static CSharpCompilation CompileText() =>
         CSharpCompilation.Create(
@@ -170,7 +165,7 @@ public sealed class AttributeSourceTests
                 CSharpSyntaxTree.ParseText(AttributeSource.Text, CSharp73),
                 CSharpSyntaxTree.ParseText(GeneratedFile.EmbeddedAttribute, CSharp73),
             ],
-            References(),
+            RuntimeReferences.All,
             new CSharpCompilationOptions(RoslynOutputKind.DynamicallyLinkedLibrary)
         );
 }

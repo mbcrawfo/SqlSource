@@ -1,7 +1,6 @@
 // Shared: tests/SqlSource.Tests.RoslynFloor compiles this file again, on Roslyn 4.14.0.  See AGENTS.md beside it.
 
 using Shouldly;
-using SqlSource.Snapshot;
 using SqlSource.Testing.Generator;
 using Xunit;
 using static SqlSource.Testing.Generator.ModelRuns;
@@ -23,7 +22,7 @@ public sealed class RepositoryMethodTests
     [Fact]
     public void Run_DataSourceParameter_WritesAnInstanceMethod()
     {
-        var run = RepositoryRuns.Run(UsersFile, [GetUserEntry()]);
+        var run = RepositoryRuns.Run(UsersFile, [UserEntry(UsersFile)]);
 
         run.ShouldBeClean();
         var methods = run.Sources[MethodsFile];
@@ -134,7 +133,7 @@ public sealed class RepositoryMethodTests
             }
             """;
 
-        var run = RepositoryRuns.Run(UsersFile, [GetUserEntry()], Source);
+        var run = RepositoryRuns.Run(UsersFile, [UserEntry(UsersFile)], Source);
 
         run.Problems()
             .ShouldBe([
@@ -181,7 +180,7 @@ public sealed class RepositoryMethodTests
     )]
     public void Run_RepositoryMethodNamedLikeItsSource_ReportsSqlsrc274(string source)
     {
-        var run = RepositoryRuns.Run(UsersFile, [GetUserEntry()], source);
+        var run = RepositoryRuns.Run(UsersFile, [UserEntry(UsersFile)], source);
 
         run.Problems()
             .ShouldBe([
@@ -214,7 +213,7 @@ public sealed class RepositoryMethodTests
             }
             """;
 
-        var run = RepositoryRuns.Run(UsersFile, [GetUserEntry()], Source);
+        var run = RepositoryRuns.Run(UsersFile, [UserEntry(UsersFile)], Source);
 
         run.Problems()
             .ShouldBe([
@@ -261,7 +260,7 @@ public sealed class RepositoryMethodTests
             "-- name: GetUser -> one-optional\n-- visibility: protected\nSELECT id FROM users WHERE id = @id;\n"
         );
 
-        var run = RepositoryRuns.Run(file, [GetUserEntry(file)]);
+        var run = RepositoryRuns.Run(file, [UserEntry(file)]);
 
         run.ShouldBeClean();
         run.Sources[MethodsFile]
@@ -285,7 +284,7 @@ public sealed class RepositoryMethodTests
             }
             """;
 
-        var run = RepositoryRuns.Run(UsersFile, [GetUserEntry()], Source);
+        var run = RepositoryRuns.Run(UsersFile, [UserEntry(UsersFile)], Source);
 
         run.ShouldBeClean();
         var methods = run.Sources[MethodsFile];
@@ -415,8 +414,4 @@ public sealed class RepositoryMethodTests
         run.ShouldBeClean();
         run.Sources[hintName].ShouldContain(access);
     }
-
-    // The entry of GetUser, of the file given or UsersFile: the parameter id and the column id.
-    private static SidecarEntry GetUserEntry(SqlFile? file = null) =>
-        Entry(file ?? UsersFile, "GetUser", [Parameter("id")], [Column("id")]);
 }

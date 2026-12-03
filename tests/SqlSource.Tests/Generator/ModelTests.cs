@@ -22,7 +22,7 @@ namespace SqlSource.Tests.Generator;
 // a warning.
 public sealed class ModelTests
 {
-    private const string OtherPath = "/app/Repo/Other.sql";
+    private static readonly string OtherPath = GeneratorHarness.PathOf("Other.sql");
 
     private const string OutputSealedRecord = $$"""
         {{GeneratedFile.ModelHeader}}
@@ -212,7 +212,7 @@ public sealed class ModelTests
     [Fact]
     public void Run_RowsAndParameters_EmitsBothModels()
     {
-        var run = Run(Users, Entry(Users, "GetUser", [Parameter("id")], [Column("id")]));
+        var run = Run(Users, UserEntry(Users));
 
         run.ShouldBeClean();
         ModelFiles(run).ShouldBe([GetUserDtoFile, "App.GetUserParams-Model.g.cs"]);
@@ -354,11 +354,7 @@ public sealed class ModelTests
         var files = settings.Files(Users);
         var file = files[0];
 
-        var run = Run(
-            Source,
-            [.. files, Sidecars.Of(file, Entry(file, "GetUser", [Parameter("id")], [Column("id")]))],
-            settings: settings.ProjectSettings
-        );
+        var run = Run(Source, [.. files, Sidecars.Of(file, UserEntry(file))], settings: settings.ProjectSettings);
 
         run.ShouldBeClean();
         ModelFiles(run).ShouldBe(["App.GetUserKey-Model.g.cs", "App.GetUserRow-Model.g.cs"]);
@@ -374,7 +370,7 @@ public sealed class ModelTests
                 + "SELECT id FROM users WHERE id = @id;\n"
         );
 
-        var run = Run(file, Entry(file, "GetUser", [Parameter("id")], [Column("id")]));
+        var run = Run(file, UserEntry(file));
 
         run.ShouldBeClean();
         ModelFiles(run).ShouldBe(["App.UserKey-Model.g.cs", "App.UserRow-Model.g.cs"]);
@@ -390,7 +386,7 @@ public sealed class ModelTests
                 + "SELECT id FROM users WHERE id = @id;\n"
         );
 
-        var run = Run(file, Entry(file, "GetUser", [Parameter("id")], [Column("id")]));
+        var run = Run(file, UserEntry(file));
 
         run.ShouldBeClean();
         ModelFiles(run).ShouldBe(["Data.Keys.UserKey-Model.g.cs", "Data.Rows.UserRow-Model.g.cs"]);
@@ -410,11 +406,7 @@ public sealed class ModelTests
         var files = settings.Files(Users);
         var file = files[0];
 
-        var run = Run(
-            Source,
-            [.. files, Sidecars.Of(file, Entry(file, "GetUser", [Parameter("id")], [Column("id")]))],
-            settings: settings.ProjectSettings
-        );
+        var run = Run(Source, [.. files, Sidecars.Of(file, UserEntry(file))], settings: settings.ProjectSettings);
 
         run.ShouldBeClean();
         ModelFiles(run).ShouldBe(["App.Models.GetUserDto-Model.g.cs", "App.Models.GetUserParams-Model.g.cs"]);
@@ -479,7 +471,7 @@ public sealed class ModelTests
 
         var run = Run(
             Source,
-            [file, Sidecars.Of(file, Entry(file, "GetUser", [Parameter("id")], [Column("id")]))],
+            [file, Sidecars.Of(file, UserEntry(file))],
             settings: /*lang=json,strict*/
             """{"modelNamespace": "App.Models"}"""
         );
@@ -596,7 +588,7 @@ public sealed class ModelTests
                 + "SELECT id FROM users WHERE id = @id;\n"
         );
 
-        var run = Run(file, Entry(file, "GetUser", [Parameter("id")], [Column("id")]));
+        var run = Run(file, UserEntry(file));
 
         run.ShouldBeClean();
         run.Sources[GetUserDtoFile]
@@ -619,7 +611,7 @@ public sealed class ModelTests
     [Fact]
     public void Run_ModelWithoutASummary_NamesItsQueryAndFile()
     {
-        var file = new SqlFile("/app/Repo/A&B.sql", "-- name: GetUser\nSELECT id FROM users;\n");
+        var file = new SqlFile(GeneratorHarness.PathOf("A&B.sql"), "-- name: GetUser\nSELECT id FROM users;\n");
 
         var run = Run(file, Entry(file, "GetUser", [], [Column("id")]));
 
@@ -764,8 +756,14 @@ public sealed class ModelTests
                 public partial class Second;
             }
             """;
-        var first = new SqlFile("/app/Repo/First.sql", "-- member-location: nested-class\n\n-- name: Sql\nSELECT 1;\n");
-        var second = new SqlFile("/app/Repo/Second.sql", "-- member-location: class\n\n-- name: Sql\nSELECT 1;\n");
+        var first = new SqlFile(
+            GeneratorHarness.PathOf("First.sql"),
+            "-- member-location: nested-class\n\n-- name: Sql\nSELECT 1;\n"
+        );
+        var second = new SqlFile(
+            GeneratorHarness.PathOf("Second.sql"),
+            "-- member-location: class\n\n-- name: Sql\nSELECT 1;\n"
+        );
 
         var run = Run(
             source,
@@ -1020,7 +1018,7 @@ public sealed class ModelTests
     {
         var compilation = GeneratorHarness.CreateCompilation([
             new SourceFile(
-                "/app/Repo/Shapes.cs",
+                GeneratorHarness.PathOf("Shapes.cs"),
                 "public record R(int P); public sealed record S(int P); public class C; public sealed class D;"
             ),
         ]);

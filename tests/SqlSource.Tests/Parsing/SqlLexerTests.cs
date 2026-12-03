@@ -169,7 +169,7 @@ public sealed class SqlLexerTests
         var result = SqlLexer.Lex(text, SqlDialectRules.Ansi);
 
         result.Error.ShouldBe(SqlParseError.Create(SqlParseErrorKind.UnterminatedQuote, new TextSpan(position, 1)));
-        result.Lexemes.Count.ShouldBe(0);
+        result.Lexemes.ShouldBeEmpty();
     }
 
     [Theory]
@@ -184,7 +184,7 @@ public sealed class SqlLexerTests
         result.Error.ShouldBe(
             SqlParseError.Create(SqlParseErrorKind.UnterminatedBlockComment, new TextSpan(position, 2))
         );
-        result.Lexemes.Count.ShouldBe(0);
+        result.Lexemes.ShouldBeEmpty();
     }
 
     // Each construct of the dialect table, read by every dialect.  A row lists the dialects that share a reading, and
@@ -490,7 +490,7 @@ public sealed class SqlLexerTests
         var result = SqlLexer.Lex(text, Rules(dialect));
 
         result.Error.ShouldBe(SqlParseError.Create(SqlParseErrorKind.UnterminatedQuote, new TextSpan(position, 1)));
-        result.Lexemes.Count.ShouldBe(0);
+        result.Lexemes.ShouldBeEmpty();
     }
 
     // A versioned comment of MySQL or MariaDB, as MySQL 8.4 and MariaDB 11.4 read one: its body is SQL when the
@@ -552,7 +552,7 @@ public sealed class SqlLexerTests
         var result = SqlLexer.Lex(text, Rules("MySql", 80400));
 
         result.Error.ShouldBe(SqlParseError.Create(Enum.Parse<SqlParseErrorKind>(kind), new TextSpan(start, length)));
-        result.Lexemes.Count.ShouldBe(0);
+        result.Lexemes.ShouldBeEmpty();
     }
 
     // SQLite itself accepts a block comment that runs to the end of the input.  It would take every later query of
@@ -747,7 +747,7 @@ public sealed class SqlLexerTests
 
         var result = lexer.ReadToEnd();
         result.Error.ShouldBe(SqlParseError.Create(SqlParseErrorKind.UnterminatedBlockComment, new TextSpan(5, 2)));
-        result.Lexemes.Count.ShouldBe(0);
+        result.Lexemes.ShouldBeEmpty();
     }
 
     [Theory]
