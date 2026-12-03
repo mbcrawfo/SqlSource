@@ -5,6 +5,7 @@ using Shouldly;
 using SqlSource.Diagnostics;
 using SqlSource.Generation.Converters;
 using SqlSource.Settings.Libraries;
+using SqlSource.Testing.Generator;
 using SqlSource.Testing.Snapshot;
 using Xunit;
 
@@ -211,7 +212,7 @@ public sealed class ConverterSetTests
             null,
             ConverterOrigin.Project,
             new LocationInfo(
-                "/app/Repo/Conversions.cs",
+                GeneratorHarness.PathOf("Conversions.cs"),
                 new TextSpan(line * 10, 4),
                 new LinePositionSpan(new LinePosition(line, 4), new LinePosition(line, 8))
             )

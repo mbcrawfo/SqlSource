@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using Shouldly;
 using SqlSource.Parsing;
 using SqlSource.Repository;
+using SqlSource.Testing;
 using SqlSource.Tool.Describing.Describers;
 using SqlSource.Tool.Describing.Postgres;
 using SqlSource.Tool.Describing.SqlServer;

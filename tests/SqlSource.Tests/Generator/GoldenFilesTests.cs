@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using System.IO;
 using Shouldly;
+using SqlSource.Testing;
 using SqlSource.Testing.Generator.Corpus;
 using Xunit;
 
@@ -211,14 +212,7 @@ public sealed class GoldenFilesTests
 
     private static void InTemporaryFolder(System.Action<string> test)
     {
-        var folder = Directory.CreateTempSubdirectory("sqlsource-golden-").FullName;
-        try
-        {
-            test(folder);
-        }
-        finally
-        {
-            Directory.Delete(folder, recursive: true);
-        }
+        using var folder = new TempFolder();
+        test(folder.Path);
     }
 }

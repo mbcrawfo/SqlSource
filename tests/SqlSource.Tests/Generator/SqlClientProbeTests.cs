@@ -22,7 +22,10 @@ namespace SqlSource.Tests.Generator;
 // Findings read a probe alone.  The tests ask for the ids of the driver alone.
 public sealed class SqlClientProbeTests
 {
-    private static readonly SqlFile Orders = new("/app/Repo/Orders.sql", "-- name: GetOrder\nSELECT 2;\n");
+    private static readonly SqlFile Orders = new(
+        GeneratorHarness.PathOf("Orders.sql"),
+        "-- name: GetOrder\nSELECT 2;\n"
+    );
 
     private static readonly SqlFile[] UsersWithSidecar =
     [

@@ -65,7 +65,7 @@ public sealed class CondenserTests : IDisposable
 
         error.ShouldBeEmpty();
         code.ShouldBe(0);
-        output.ShouldBe(Lines("evidence/P-1.md", "evidence/P-2.md", "evidence/gaps.md"));
+        output.ShouldBe(ReportTexts.Lines("evidence/P-1.md", "evidence/P-2.md", "evidence/gaps.md"));
         var first = Evidence("P-1.md");
         first.ShouldContain("- tests/P/ATests.cs (3)\n");
         first.ShouldContain("- one: ran 2 tests of tests/P; tested 4 mutants of src/SqlSource.\n");
@@ -242,7 +242,7 @@ public sealed class CondenserTests : IDisposable
 
         code.ShouldBe(2);
         error.ShouldBe(
-            Lines("The scope one failed, so its report is not evidence: run it again or remove its folder.")
+            ReportTexts.Lines("The scope one failed, so its report is not evidence: run it again or remove its folder.")
         );
         output.ShouldBeEmpty();
         Directory.Exists(Path.Combine(Run, "evidence")).ShouldBeFalse();
@@ -272,7 +272,9 @@ public sealed class CondenserTests : IDisposable
         var (code, _, error) = await RunAsync();
 
         code.ShouldBe(2);
-        error.ShouldBe(Lines("The scope one tested 1 static mutants, so its kills cannot be trusted: run it again."));
+        error.ShouldBe(
+            ReportTexts.Lines("The scope one tested 1 static mutants, so its kills cannot be trusted: run it again.")
+        );
     }
 
     // The evidence of a run whose host crashed would say of tests that reach code that they reach no tested mutant.
@@ -286,7 +288,7 @@ public sealed class CondenserTests : IDisposable
 
         code.ShouldBe(2);
         error.ShouldBe(
-            Lines(
+            ReportTexts.Lines(
                 "The scope one cannot be trusted: 1 of 16 tested mutants crashed the test host, more than 6%: "
                     + "run it again or remove its folder."
             )
@@ -305,7 +307,7 @@ public sealed class CondenserTests : IDisposable
 
         error.ShouldBeEmpty();
         code.ShouldBe(0);
-        output.ShouldBe(Lines("evidence/P-1.md", "evidence/gaps.md"));
+        output.ShouldBe(ReportTexts.Lines("evidence/P-1.md", "evidence/gaps.md"));
     }
 
     // A scope whose first mutant crashed the host and whose others the test t1 killed.
@@ -346,7 +348,7 @@ public sealed class CondenserTests : IDisposable
         var (code, output, _) = await RunAsync();
 
         code.ShouldBe(0);
-        output.ShouldBe(Lines("evidence/P-1.md"));
+        output.ShouldBe(ReportTexts.Lines("evidence/P-1.md"));
         Evidence("P-1.md").ShouldContain("- `ATests.Reads`: 1 row, 0.500 s\n");
     }
 
@@ -422,7 +424,7 @@ public sealed class CondenserTests : IDisposable
         var (code, output, _) = await RunAsync();
 
         code.ShouldBe(0);
-        output.ShouldBe(Lines("evidence/DatabaseTests.Postgres-1.md", "evidence/database-only-lines.md"));
+        output.ShouldBe(ReportTexts.Lines("evidence/DatabaseTests.Postgres-1.md", "evidence/database-only-lines.md"));
         Evidence("database-only-lines.md").ShouldContain("- src/SqlSource/A.cs: 1, 7-9\n");
         Evidence("DatabaseTests.Postgres-1.md")
             .ShouldEndWith(
@@ -521,6 +523,4 @@ public sealed class CondenserTests : IDisposable
         var code = await Condenser.RunAsync(_root, Run, broad, output, error, TestContext.Current.CancellationToken);
         return (code, output.ToString(), error.ToString());
     }
-
-    private static string Lines(params string[] lines) => string.Join(Environment.NewLine, lines) + Environment.NewLine;
 }

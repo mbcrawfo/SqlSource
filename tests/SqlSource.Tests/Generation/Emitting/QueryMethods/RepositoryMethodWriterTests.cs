@@ -20,7 +20,7 @@ public sealed class RepositoryMethodWriterTests
 {
     // GetUser as a repository's method on the type, without its token, whose connection is the data source in the field
     // _dataSource.
-    internal static readonly QueryMethod Repository = QueryMethodWriterTests.GetUser with
+    internal static readonly QueryMethod Repository = QueryMethodCases.GetUser with
     {
         Segments = TestSidecars.Of(TestModels.Literal("SELECT id, name FROM users WHERE id = @id")),
         Host = new MethodHost(Visibility.Public, MemberLocation.Class, null),

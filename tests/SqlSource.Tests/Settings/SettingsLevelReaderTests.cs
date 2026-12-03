@@ -6,6 +6,7 @@ using SqlSource.Settings;
 using SqlSource.Settings.ColumnTypes;
 using SqlSource.Settings.Libraries;
 using SqlSource.Settings.TypeOverrides;
+using SqlSource.Testing.Generator;
 using Xunit;
 using static SqlSource.Tests.Settings.TestPlaces;
 
@@ -224,7 +225,7 @@ public sealed class SettingsLevelReaderTests
     [Fact]
     public void Read_PlacementChoices_CarryThePlaceOfTheSource()
     {
-        var place = SettingPlace.OfSettingsFile("/app/Repo/sqlsource.json", 2);
+        var place = SettingPlace.OfSettingsFile(GeneratorHarness.PathOf("sqlsource.json"), 2);
         var source = new FakeSource(
             new Dictionary<SettingId, string>
             {

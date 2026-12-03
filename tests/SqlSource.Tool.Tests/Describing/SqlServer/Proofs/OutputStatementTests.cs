@@ -330,7 +330,7 @@ public sealed class OutputStatementTests
     }
 
     [Fact]
-    public void Writes_MatchesASpellingTheCollationMayEquate()
+    public void Writes_ASpellingTheCollationMayEquate_IsMatched()
     {
         var (tokens, statement) = ReadOne(
             "UPDATE o SET Shipped_At = NULL, NOTE = 'x' OUTPUT inserted.id "

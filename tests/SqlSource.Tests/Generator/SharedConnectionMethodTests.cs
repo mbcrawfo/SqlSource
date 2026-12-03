@@ -2,7 +2,6 @@
 
 using System;
 using Shouldly;
-using SqlSource.Snapshot;
 using SqlSource.Testing.Generator;
 using Xunit;
 using static SqlSource.Testing.Generator.ModelRuns;
@@ -53,7 +52,7 @@ public sealed class SharedConnectionMethodTests
                 }
                 """;
 
-        var run = RepositoryRuns.Run(UsersFile, [GetUserEntry()], Source);
+        var run = RepositoryRuns.Run(UsersFile, [UserEntry(UsersFile)], Source);
 
         run.ShouldBeClean();
         var methods = run.Sources[MethodsFile];
@@ -84,7 +83,7 @@ public sealed class SharedConnectionMethodTests
             }
             """;
 
-        var run = RepositoryRuns.Run(UsersFile, [GetUserEntry()], Source);
+        var run = RepositoryRuns.Run(UsersFile, [UserEntry(UsersFile)], Source);
 
         run.ShouldBeClean();
         var methods = run.Sources[MethodsFile];
@@ -116,7 +115,7 @@ public sealed class SharedConnectionMethodTests
             }
             """;
 
-        var run = RepositoryRuns.Run(UsersFile, [GetUserEntry()], Source);
+        var run = RepositoryRuns.Run(UsersFile, [UserEntry(UsersFile)], Source);
 
         run.ShouldBeClean();
         var methods = run.Sources[MethodsFile];
@@ -146,7 +145,7 @@ public sealed class SharedConnectionMethodTests
             }
             """;
 
-        var run = RepositoryRuns.Run(UsersFile, [GetUserEntry()], Source);
+        var run = RepositoryRuns.Run(UsersFile, [UserEntry(UsersFile)], Source);
 
         run.ShouldBeClean();
         run.Sources[MethodsFile]
@@ -173,7 +172,7 @@ public sealed class SharedConnectionMethodTests
             }
             """;
 
-        var run = RepositoryRuns.Run(UsersFile, [GetUserEntry()], Source);
+        var run = RepositoryRuns.Run(UsersFile, [UserEntry(UsersFile)], Source);
 
         run.ShouldBeClean();
         var methods = run.Sources[MethodsFile];
@@ -274,7 +273,7 @@ public sealed class SharedConnectionMethodTests
     {
         var source = ExplicitFactory + "    " + repository + "\n}\n";
 
-        var run = RepositoryRuns.Run(UsersFile, [GetUserEntry()], source);
+        var run = RepositoryRuns.Run(UsersFile, [UserEntry(UsersFile)], source);
 
         run.ShouldBeClean();
         var methods = run.Sources[MethodsFile];
@@ -326,7 +325,7 @@ public sealed class SharedConnectionMethodTests
             + factory
             + "\n    [SqlSourceGenerate(Source = \".\")]\n    public partial class Sample(DatabaseFactory dbf);\n}\n";
 
-        var run = RepositoryRuns.Run(UsersFile, [GetUserEntry()], source);
+        var run = RepositoryRuns.Run(UsersFile, [UserEntry(UsersFile)], source);
 
         run.ShouldBeClean();
         run.Sources[MethodsFile].ShouldContain("var connection = " + open);
@@ -394,7 +393,7 @@ public sealed class SharedConnectionMethodTests
             }
             """;
 
-        var run = RepositoryRuns.Run(UsersFile, [GetUserEntry()], Source);
+        var run = RepositoryRuns.Run(UsersFile, [UserEntry(UsersFile)], Source);
 
         run.ShouldBeClean();
         var methods = run.Sources[MethodsFile];
@@ -455,7 +454,7 @@ public sealed class SharedConnectionMethodTests
             + factory
             + "\n    [SqlSourceGenerate(Source = \".\")]\n    public partial class Sample(DatabaseFactory dbf);\n}\n";
 
-        var run = RepositoryRuns.Run(UsersFile, [GetUserEntry()], source);
+        var run = RepositoryRuns.Run(UsersFile, [UserEntry(UsersFile)], source);
 
         var problem = run.Problems().ShouldHaveSingleItem();
         problem.ShouldStartWith("SQLSRC029 ");
@@ -585,7 +584,7 @@ public sealed class SharedConnectionMethodTests
             "-- generator: method-type=both\n-- name: GetUser -> one-optional\nSELECT id FROM users WHERE id = @id;\n"
         );
 
-        var run = RepositoryRuns.Run(file, [Entry(file, "GetUser", [Parameter("id")], [Column("id")])], Source);
+        var run = RepositoryRuns.Run(file, [UserEntry(file)], Source);
 
         run.ShouldBeClean();
         var methods = run.Sources[MethodsFile];
@@ -627,7 +626,4 @@ public sealed class SharedConnectionMethodTests
                     + "the query.",
             ]);
     }
-
-    // The entry of GetUser: the parameter id and the column id.
-    private static SidecarEntry GetUserEntry() => Entry(UsersFile, "GetUser", [Parameter("id")], [Column("id")]);
 }

@@ -152,7 +152,10 @@ public sealed class LibraryDiagnosticsTests
             }
             """;
         var users = new SqlFile(GeneratorHarness.UsersPath, ListEvents);
-        var events = new SqlFile("/app/Repo/Events.sql", "-- name: ListOthers\nSELECT at FROM events;\n");
+        var events = new SqlFile(
+            GeneratorHarness.PathOf("Events.sql"),
+            "-- name: ListOthers\nSELECT at FROM events;\n"
+        );
 
         var run = GeneratorHarness.Run(
             OutputKind.Methods,
@@ -177,7 +180,7 @@ public sealed class LibraryDiagnosticsTests
     {
         var users = new SqlFile(GeneratorHarness.UsersPath, ListEvents);
         var orders = new SqlFile(
-            "/app/Repo/Orders.sql",
+            GeneratorHarness.PathOf("Orders.sql"),
             "-- dialect: mssql\n-- name: ListOrders\nSELECT placed_at FROM orders;\n"
         );
         var ordersEntry = MethodRuns.SqlServerEntry(
@@ -276,7 +279,10 @@ public sealed class LibraryDiagnosticsTests
             }
             """;
         var users = new SqlFile(GeneratorHarness.UsersPath, FindDates);
-        var events = new SqlFile("/app/Repo/Events.sql", "-- name: FindEvents\nSELECT d FROM events WHERE d = @d;\n");
+        var events = new SqlFile(
+            GeneratorHarness.PathOf("Events.sql"),
+            "-- name: FindEvents\nSELECT d FROM events WHERE d = @d;\n"
+        );
 
         var run = GeneratorHarness.Run(
             OutputKind.Methods,
@@ -578,7 +584,7 @@ public sealed class LibraryDiagnosticsTests
     public void Run_NetTopologySuiteBelowOnBothEngines_ReportsItOnce()
     {
         var shapes = new SqlFile(GeneratorHarness.UsersPath, ListShapes);
-        var places = new SqlFile("/app/Repo/Places.sql", "-- dialect: mssql\n" + FindPlaces);
+        var places = new SqlFile(GeneratorHarness.PathOf("Places.sql"), "-- dialect: mssql\n" + FindPlaces);
 
         var run = GeneratorHarness.Run(
             OutputKind.Methods,

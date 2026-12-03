@@ -174,7 +174,7 @@ public sealed class FileDiagnosticsTests
         var run = GeneratorHarness.Run(
             OutputKind.Sql,
             Source,
-            new SqlFile("/app/Repo/Broken.sql", "/* open\nSELECT 1;\n"),
+            new SqlFile(GeneratorHarness.PathOf("Broken.sql"), "/* open\nSELECT 1;\n"),
             GeneratorHarness.UsersFile
         );
 
@@ -188,7 +188,7 @@ public sealed class FileDiagnosticsTests
         var run = GeneratorHarness.Run(
             OutputKind.Sql,
             Source,
-            new SqlFile("/app/Repo/001_init.sql", "CREATE TABLE t (id int);\n")
+            new SqlFile(GeneratorHarness.PathOf("001_init.sql"), "CREATE TABLE t (id int);\n")
         );
 
         run.Diagnostics.ShouldBe([
@@ -231,7 +231,7 @@ public sealed class FileDiagnosticsTests
     [Fact]
     public void Run_FileListedTwice_GivesEachMemberAndEachErrorOnce()
     {
-        var broken = new SqlFile("/app/Repo/Broken.sql", "-- name: 1x\nSELECT 1;\n");
+        var broken = new SqlFile(GeneratorHarness.PathOf("Broken.sql"), "-- name: 1x\nSELECT 1;\n");
         var users = GeneratorHarness.UsersFile;
 
         var run = GeneratorHarness.Run(
@@ -239,7 +239,7 @@ public sealed class FileDiagnosticsTests
             Source,
             broken,
             users,
-            new SqlFile("/app/Repo/../Repo/Broken.sql", broken.Text),
+            new SqlFile(GeneratorHarness.PathOf("../Repo/Broken.sql"), broken.Text),
             new SqlFile("\\app\\Repo\\Users.sql", users.Text)
         );
 
@@ -276,9 +276,9 @@ public sealed class FileDiagnosticsTests
             OutputKind.Sql,
             Source,
             GeneratorHarness.UsersFile,
-            new SqlFile("/app/Repo/users.sql", "-- name: GetOrder\nSELECT 2;\n"),
-            new SqlFile("/app/Repo/./users.sql", "-- name: GetOrder\nSELECT 2;\n"),
-            new SqlFile("/app/Repo/USERS.sql", "-- name: GetItem\nSELECT 3;\n")
+            new SqlFile(GeneratorHarness.PathOf("users.sql"), "-- name: GetOrder\nSELECT 2;\n"),
+            new SqlFile(GeneratorHarness.PathOf("./users.sql"), "-- name: GetOrder\nSELECT 2;\n"),
+            new SqlFile(GeneratorHarness.PathOf("USERS.sql"), "-- name: GetItem\nSELECT 3;\n")
         );
 
         run.Diagnostics.Count.ShouldBe(2);
@@ -325,7 +325,7 @@ public sealed class FileDiagnosticsTests
             Source,
             GeneratorHarness.UsersFile,
             new SqlFile("/app/Migrations/001_init.sql", "SELECT 'unfinished;\n"),
-            new SqlFile("/app/Repo/Sub/002-more.sql", "/* open\n")
+            new SqlFile(GeneratorHarness.PathOf("Sub/002-more.sql"), "/* open\n")
         );
 
         run.Diagnostics.ShouldBeEmpty();
@@ -338,8 +338,8 @@ public sealed class FileDiagnosticsTests
         var run = GeneratorHarness.Run(
             OutputKind.Sql,
             Source,
-            new SqlFile("/app/Repo/A.sql", SqlTexts.GetUser),
-            new SqlFile("/app/Repo/B.sql", "-- name: Other\nSELECT 2;\n\n-- name: GetUser\nSELECT 3;\n")
+            new SqlFile(GeneratorHarness.PathOf("A.sql"), SqlTexts.GetUser),
+            new SqlFile(GeneratorHarness.PathOf("B.sql"), "-- name: Other\nSELECT 2;\n\n-- name: GetUser\nSELECT 3;\n")
         );
 
         run.Diagnostics.ShouldBe([
@@ -365,8 +365,8 @@ public sealed class FileDiagnosticsTests
             [SqlSourceGenerate(Source = "B.sql")]
             public partial class Second { }
             """,
-            new SqlFile("/app/Repo/A.sql", SqlTexts.GetUser),
-            new SqlFile("/app/Repo/B.sql", "-- name: GetUser\nSELECT 2;\n")
+            new SqlFile(GeneratorHarness.PathOf("A.sql"), SqlTexts.GetUser),
+            new SqlFile(GeneratorHarness.PathOf("B.sql"), "-- name: GetUser\nSELECT 2;\n")
         );
 
         run.Diagnostics.ShouldBeEmpty();
@@ -379,7 +379,7 @@ public sealed class FileDiagnosticsTests
         var run = GeneratorHarness.RunInNestedClass(
             OutputKind.Sql,
             Source,
-            new SqlFile("/app/Repo/Sql.sql", "SELECT 1;\n")
+            new SqlFile(GeneratorHarness.PathOf("Sql.sql"), "SELECT 1;\n")
         );
 
         run.Diagnostics.ShouldBe([
@@ -402,7 +402,10 @@ public sealed class FileDiagnosticsTests
             public partial class @class<T> { }
             """,
             new SqlFile(GeneratorHarness.UsersPath, "-- name: Sql\nSELECT 1;\n"),
-            new SqlFile("/app/Repo/Other.sql", "-- generator: keep-comments\n-- name: class\nSELECT 2;\n")
+            new SqlFile(
+                GeneratorHarness.PathOf("Other.sql"),
+                "-- generator: keep-comments\n-- name: class\nSELECT 2;\n"
+            )
         );
 
         // "class" is a reserved keyword, so the parser has already refused it as a name.
@@ -421,8 +424,8 @@ public sealed class FileDiagnosticsTests
             [SqlSourceGenerate(Source = ".")]
             public partial class Sample { }
             """,
-            new SqlFile("/app/Repo/A.sql", "-- name: Kept\nSELECT 1;\n"),
-            new SqlFile("/app/Repo/B.sql", "-- name: Dropped\nSELECT 2;\n-- name: Sample\nSELECT 3;\n")
+            new SqlFile(GeneratorHarness.PathOf("A.sql"), "-- name: Kept\nSELECT 1;\n"),
+            new SqlFile(GeneratorHarness.PathOf("B.sql"), "-- name: Dropped\nSELECT 2;\n-- name: Sample\nSELECT 3;\n")
         );
 
         run.Diagnostics.ShouldBe([

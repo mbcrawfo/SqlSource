@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Shouldly;
-using SqlSource.Snapshot;
 using SqlSource.Testing.Generator;
 using Xunit;
 using static SqlSource.Testing.Generator.ModelRuns;
@@ -38,7 +37,7 @@ public sealed class RepositoryInterfaceTests
     [Fact]
     public void Run_RepositoryType_ImplementsItsGeneratedInterface()
     {
-        var run = RepositoryRuns.Run(UsersFile, [GetUserEntry()], Source);
+        var run = RepositoryRuns.Run(UsersFile, [UserEntry(UsersFile)], Source);
 
         run.ShouldBeClean();
         var methods = run.Sources[MethodsFile];
@@ -71,7 +70,7 @@ public sealed class RepositoryInterfaceTests
 
         var run = RepositoryRuns.Run(
             file,
-            [GetUserEntry(file), GetUserEntry(file, "FindUser"), GetUserEntry(file, "LoadUser")],
+            [UserEntry(file), UserEntry(file, "FindUser"), UserEntry(file, "LoadUser")],
             Source
         );
 
@@ -103,7 +102,7 @@ public sealed class RepositoryInterfaceTests
             }
             """;
 
-        var run = RepositoryRuns.Run(UsersFile, [GetUserEntry()], NoConnection);
+        var run = RepositoryRuns.Run(UsersFile, [UserEntry(UsersFile)], NoConnection);
 
         run.Problems().Select(problem => problem.Split(' ')[0]).ShouldBe(["SQLSRC028"]);
         run.Sources[MethodsFile]
@@ -125,7 +124,7 @@ public sealed class RepositoryInterfaceTests
             StringComparison.Ordinal
         );
 
-        var run = RepositoryRuns.Run(UsersFile, [GetUserEntry()], source);
+        var run = RepositoryRuns.Run(UsersFile, [UserEntry(UsersFile)], source);
 
         run.ShouldBeClean();
         var methods = run.Sources[MethodsFile];
@@ -141,7 +140,7 @@ public sealed class RepositoryInterfaceTests
     {
         var run = RepositoryRuns.Run(
             UsersFile,
-            [GetUserEntry()],
+            [UserEntry(UsersFile)],
             Source,
             properties: new Dictionary<string, string?> { ["SqlSourceRepositoryInterfaces"] = value }
         );
@@ -162,7 +161,7 @@ public sealed class RepositoryInterfaceTests
 
         var run = RepositoryRuns.Run(
             UsersFile,
-            [GetUserEntry()],
+            [UserEntry(UsersFile)],
             source,
             properties: new Dictionary<string, string?> { ["SqlSourceRepositoryInterfaces"] = "false" }
         );
@@ -182,7 +181,7 @@ public sealed class RepositoryInterfaceTests
             StringComparison.Ordinal
         );
 
-        var run = RepositoryRuns.Run(UsersFile, [GetUserEntry()], source);
+        var run = RepositoryRuns.Run(UsersFile, [UserEntry(UsersFile)], source);
 
         run.ShouldBeClean();
         var methods = run.Sources[MethodsFile];
@@ -201,7 +200,7 @@ public sealed class RepositoryInterfaceTests
             StringComparison.Ordinal
         );
 
-        var run = RepositoryRuns.Run(UsersFile, [GetUserEntry()], source);
+        var run = RepositoryRuns.Run(UsersFile, [UserEntry(UsersFile)], source);
 
         run.ShouldBeClean();
         var methods = run.Sources[MethodsFile];
@@ -219,7 +218,7 @@ public sealed class RepositoryInterfaceTests
             StringComparison.Ordinal
         );
 
-        var run = RepositoryRuns.Run(UsersFile, [GetUserEntry()], source);
+        var run = RepositoryRuns.Run(UsersFile, [UserEntry(UsersFile)], source);
 
         run.Problems()
             .ShouldBe([
@@ -248,7 +247,7 @@ public sealed class RepositoryInterfaceTests
             StringComparison.Ordinal
         );
 
-        var run = RepositoryRuns.Run(UsersFile, [GetUserEntry()], source);
+        var run = RepositoryRuns.Run(UsersFile, [UserEntry(UsersFile)], source);
 
         // The attribute ends after ", InterfaceName = \"\"" and the name.
         var end = 37 + 20 + name.Length;
@@ -277,7 +276,7 @@ public sealed class RepositoryInterfaceTests
             StringComparison.Ordinal
         );
 
-        var run = RepositoryRuns.Run(UsersFile, [GetUserEntry()], source);
+        var run = RepositoryRuns.Run(UsersFile, [UserEntry(UsersFile)], source);
 
         run.ShouldBeClean();
         run.Sources[MethodsFile].ShouldNotContain("interface");
@@ -293,7 +292,7 @@ public sealed class RepositoryInterfaceTests
             "-- name: IUserRepository -> one-optional\nSELECT id FROM users WHERE id = @id;\n"
         );
 
-        var run = RepositoryRuns.Run(file, [GetUserEntry(file, "IUserRepository")], Source);
+        var run = RepositoryRuns.Run(file, [UserEntry(file, "IUserRepository")], Source);
 
         run.Problems()
             .ShouldBe([
@@ -344,7 +343,7 @@ public sealed class RepositoryInterfaceTests
             "-- name: IUserRepository -> one-optional\nSELECT id FROM users WHERE id = @id;\n"
         );
 
-        var run = RepositoryRuns.Run(file, [GetUserEntry(file, "IUserRepository")], source);
+        var run = RepositoryRuns.Run(file, [UserEntry(file, "IUserRepository")], source);
 
         run.Problems()
             .ShouldBe([
@@ -366,7 +365,7 @@ public sealed class RepositoryInterfaceTests
                 + "SELECT id FROM users WHERE id = @id;\n"
         );
 
-        var run = RepositoryRuns.Run(file, [GetUserEntry(file, "IUserRepository")], Source);
+        var run = RepositoryRuns.Run(file, [UserEntry(file, "IUserRepository")], Source);
 
         run.ShouldBeClean();
         run.Sources[MethodsFile].ShouldContain(" protected async ");
@@ -421,7 +420,7 @@ public sealed class RepositoryInterfaceTests
         var source = "using Npgsql;\nusing SqlSource;\n\nnamespace App\n{\n    " + declaration + "\n}\n";
         var name = takenBy.Contains("containing", StringComparison.Ordinal) ? "Outer" : "IRepo";
 
-        var run = RepositoryRuns.Run(UsersFile, [GetUserEntry()], source);
+        var run = RepositoryRuns.Run(UsersFile, [UserEntry(UsersFile)], source);
 
         run.Problems()
             .Select(static problem => problem[problem.IndexOf(':', StringComparison.Ordinal)..])
@@ -459,7 +458,7 @@ public sealed class RepositoryInterfaceTests
             StringComparison.Ordinal
         );
 
-        var run = RepositoryRuns.Run(file, [GetUserEntry(file), GetUserEntry(file, "FindUser")], source);
+        var run = RepositoryRuns.Run(file, [UserEntry(file), UserEntry(file, "FindUser")], source);
 
         var end = 37 + 20 + name.Length;
         run.Problems()
@@ -498,7 +497,7 @@ public sealed class RepositoryInterfaceTests
             }
             """;
 
-        var run = RepositoryRuns.Run(UsersFile, [GetUserEntry()], TwoTypes);
+        var run = RepositoryRuns.Run(UsersFile, [UserEntry(UsersFile)], TwoTypes);
 
         run.Problems()
             .ShouldBe([
@@ -530,7 +529,7 @@ public sealed class RepositoryInterfaceTests
             StringComparison.Ordinal
         );
 
-        var run = RepositoryRuns.Run(UsersFile, [GetUserEntry()], source);
+        var run = RepositoryRuns.Run(UsersFile, [UserEntry(UsersFile)], source);
 
         run.ShouldBeClean();
         var methods = run.Sources[MethodsFile];
@@ -571,7 +570,7 @@ public sealed class RepositoryInterfaceTests
             }
             """;
 
-        var run = RepositoryRuns.Run(UsersFile, [GetUserEntry()], WithExtra);
+        var run = RepositoryRuns.Run(UsersFile, [UserEntry(UsersFile)], WithExtra);
 
         run.ShouldBeClean();
         run.Sources[MethodsFile].ShouldContain("    public partial interface IUserRepository\n");
@@ -600,7 +599,7 @@ public sealed class RepositoryInterfaceTests
             "-- output: methods\n\n-- name: GetUser -> one-optional\nSELECT id FROM users WHERE id = @id;\n"
         );
 
-        var run = RepositoryRuns.Run(file, [GetUserEntry(file)], Source);
+        var run = RepositoryRuns.Run(file, [UserEntry(file)], Source);
 
         run.ShouldBeClean();
         run.Sources[MethodsFile].ShouldContain(" static ");
@@ -613,7 +612,7 @@ public sealed class RepositoryInterfaceTests
     {
         var run = RepositoryRuns.Run(
             UsersFile,
-            [GetUserEntry()],
+            [UserEntry(UsersFile)],
             Source.Replace("public partial class", "internal partial class", StringComparison.Ordinal)
         );
 
@@ -624,7 +623,4 @@ public sealed class RepositoryInterfaceTests
     // The text from the interface's summary to the end of the file.
     private static string InterfaceOf(string methods) =>
         methods[methods.IndexOf("    /// <summary>\n    /// The public", StringComparison.Ordinal)..];
-
-    private static SidecarEntry GetUserEntry(SqlFile? file = null, string name = "GetUser") =>
-        Entry(file ?? UsersFile, name, [Parameter("id")], [Column("id")]);
 }

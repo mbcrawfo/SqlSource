@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 using Shouldly;
-using SqlSource.Tool.Testing;
+using SqlSource.Testing;
 using Xunit;
 
 namespace SqlSource.Tool.Tests;

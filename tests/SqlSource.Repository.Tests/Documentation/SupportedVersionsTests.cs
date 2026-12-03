@@ -47,7 +47,7 @@ public sealed partial class SupportedVersionsTests
     // Fails when the PostgreSQL row's "Server versions supported" is not PostgresSession.MinimumMajorVersion, the
     // major below which the describer refuses a server.
     [Fact]
-    public void PostgresServerSupported_IsTheDescribersMinimum() =>
+    public void PostgresServerSupported_InTheTable_IsTheDescribersMinimum() =>
         FirstNumber(Table(), Postgres, ServerSupported)
             .ShouldBe(
                 VersionOf(PostgresSession.MinimumMajorVersion.ToString(CultureInfo.InvariantCulture)),
@@ -57,7 +57,7 @@ public sealed partial class SupportedVersionsTests
     // Fails when the SQL Server row's "Server versions supported" is not the year of SqlServerErrors.MinimumRelease,
     // the release the describer's refusal names.
     [Fact]
-    public void SqlServerServerSupported_IsTheYearOfMinimumRelease()
+    public void SqlServerServerSupported_InTheTable_IsTheYearOfMinimumRelease()
     {
         var year = YearPattern().Match(SqlServerErrors.MinimumRelease);
         year.Success.ShouldBeTrue($"SqlServerErrors.MinimumRelease, '{SqlServerErrors.MinimumRelease}', has no year");
@@ -74,7 +74,7 @@ public sealed partial class SupportedVersionsTests
     // SqlServerContainer.ImageBuilds whose build has SqlServerSession.MinimumMajorVersion, the major below which the
     // describer refuses a server, and when no image, or images of more than one year, have that major.
     [Fact]
-    public void SqlServerServerSupported_IsTheYearOfTheDescribersMinimumMajor()
+    public void SqlServerServerSupported_InTheTable_IsTheYearOfTheDescribersMinimumMajor()
     {
         var major = SqlServerSession.MinimumMajorVersion;
         var years = YearsOfMajor(ImageBuilds(), major);
@@ -112,7 +112,7 @@ public sealed partial class SupportedVersionsTests
     // Fails when the PostgreSQL row's "Server versions tested" is not the set of the majors of the images the tests
     // run: DefaultImages.PostgresFloor and DefaultImages.Postgres, and each `image: postgres:` of the nightly run.
     [Fact]
-    public void PostgresServerTested_IsTheMajorsOfTheTestImages() =>
+    public void PostgresServerTested_InTheTable_IsTheMajorsOfTheTestImages() =>
         AllNumbers(Table(), Postgres, ServerTested)
             .Select(version => version.Major)
             .Distinct()
@@ -128,7 +128,7 @@ public sealed partial class SupportedVersionsTests
     // run: DefaultImages.SqlServer, each `image: mcr.microsoft.com/mssql/server:` of the nightly run, and the floor,
     // SQLSERVER_FLOOR_IMAGE of the build.
     [Fact]
-    public void SqlServerServerTested_IsTheYearsOfTheTestImages() =>
+    public void SqlServerServerTested_InTheTable_IsTheYearsOfTheTestImages() =>
         AllNumbers(Table(), SqlServer, ServerTested)
             .Select(version => version.Major)
             .Distinct()
@@ -144,7 +144,7 @@ public sealed partial class SupportedVersionsTests
     // Fails when the keys of SqlServerContainer.ImageBuilds are not the images the tests run, so that a row stays for
     // an image no test runs, or an image runs that has no build recorded.
     [Fact]
-    public void SqlServerImageBuilds_AreTheTestImages()
+    public void SqlServerImageBuilds_OfTheContainer_AreTheTestImages()
     {
         var keys = ImageBuilds().Select(build => build.Image).ToList();
         var images = SqlServerTestImages();
@@ -162,7 +162,7 @@ public sealed partial class SupportedVersionsTests
     // Fails when the PostgreSQL row's "Driver versions supported" is not the version that ends the title of
     // SQLSRC247, SqlDiagnostics.NpgsqlTooOld, below which no query method is generated.
     [Fact]
-    public void PostgresDriverSupported_IsTheVersionOfNpgsqlTooOld() =>
+    public void PostgresDriverSupported_InTheTable_IsTheVersionOfNpgsqlTooOld() =>
         FirstNumber(Table(), Postgres, DriverSupported)
             .ShouldBe(
                 TitleVersion(SqlDiagnostics.NpgsqlTooOld.Title.ToString(CultureInfo.InvariantCulture)),
@@ -173,7 +173,7 @@ public sealed partial class SupportedVersionsTests
     // Fails when the SQL Server row's "Driver versions supported" is not the version that ends the title of
     // SQLSRC267, SqlDiagnostics.SqlClientTooOld, below which no query method is generated.
     [Fact]
-    public void SqlServerDriverSupported_IsTheVersionOfSqlClientTooOld() =>
+    public void SqlServerDriverSupported_InTheTable_IsTheVersionOfSqlClientTooOld() =>
         FirstNumber(Table(), SqlServer, DriverSupported)
             .ShouldBe(
                 TitleVersion(SqlDiagnostics.SqlClientTooOld.Title.ToString(CultureInfo.InvariantCulture)),
@@ -186,7 +186,7 @@ public sealed partial class SupportedVersionsTests
     [Theory]
     [InlineData(Postgres)]
     [InlineData(SqlServer)]
-    public void LeastServerTested_IsTheMinimumSupported(string database)
+    public void LeastServerTested_OfEachDatabase_IsTheMinimumSupported(string database)
     {
         var table = Table();
         AllNumbers(table, database, ServerTested)

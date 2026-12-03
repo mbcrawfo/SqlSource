@@ -4,6 +4,7 @@ using System.Linq;
 using Shouldly;
 using SqlSource.Generation;
 using SqlSource.Generation.Methods;
+using SqlSource.Testing;
 using SqlSource.Testing.Generator;
 using Xunit;
 using static SqlSource.Testing.Generator.ModelRuns;
@@ -78,14 +79,8 @@ public sealed class SynchronousRepositoryTests
     private static GeneratorRun RunGetUser(string parameters, string source = RepositoryRuns.Source)
     {
         var file = UsersFile("-- generator: " + parameters + "\n" + GetUserText);
-        return RepositoryRuns.Run(file, [Entry(file, "GetUser", [Parameter("id")], [Column("id")])], source);
+        return RepositoryRuns.Run(file, [UserEntry(file)], source);
     }
-
-    private static QueryMethod[] MethodsOf(GeneratorRun run) =>
-        [.. StepOutputs.Single<TypeMethods>(run, TrackingNames.TypeMethods).Methods];
-
-    private static int CountOf(string text, string value) =>
-        text.Split([value], System.StringSplitOptions.None).Length - 1;
 
     // A type of the source's declaration, which claims the folder.
     private static string SampleOf(string declaration) =>
@@ -174,7 +169,7 @@ public sealed class SynchronousRepositoryTests
         var methods = run.Sources[MethodsFile];
         methods.ShouldContain(SyncGetUser);
         methods.ShouldContain(InterfaceSyncGetUser);
-        CountOf(methods, " GetUser(\n").ShouldBe(2);
+        TextCounts.CountOf(methods, " GetUser(\n").ShouldBe(2);
         methods.ShouldContain(acquire);
         methods.ShouldContain("                connection.Open();\n");
         methods.ShouldNotContain("async");
@@ -182,7 +177,7 @@ public sealed class SynchronousRepositoryTests
         methods.ShouldNotContain("await");
         methods.ShouldNotContain("ConfigureAwait");
         methods.ShouldNotContain("cancellationToken", Case.Sensitive);
-        var method = MethodsOf(run).ShouldHaveSingleItem();
+        var method = StepOutputs.MethodsOf(run).ShouldHaveSingleItem();
         method.Synchrony.ShouldBe(MethodSynchrony.Synchronous);
         _ = method.Source.ShouldNotBeNull();
     }
@@ -201,7 +196,8 @@ public sealed class SynchronousRepositoryTests
         methods.ShouldContain(InterfaceAsyncGetUserAsync);
         methods.ShouldContain(".OpenConnection();\n");
         methods.ShouldContain(".OpenConnectionAsync(cancellationToken).ConfigureAwait(false);\n");
-        MethodsOf(run)
+        StepOutputs
+            .MethodsOf(run)
             .Select(method => (method.Name, method.Synchrony))
             .ShouldBe([("GetUser", MethodSynchrony.Synchronous), ("GetUserAsync", MethodSynchrony.Asynchronous)]);
     }
@@ -215,9 +211,9 @@ public sealed class SynchronousRepositoryTests
 
         run.ShouldBeClean();
         var methods = run.Sources[MethodsFile];
-        CountOf(methods, " GetUser(\n").ShouldBe(4);
-        CountOf(methods, " GetUserAsync(\n").ShouldBe(4);
-        var planned = MethodsOf(run);
+        TextCounts.CountOf(methods, " GetUser(\n").ShouldBe(4);
+        TextCounts.CountOf(methods, " GetUserAsync(\n").ShouldBe(4);
+        var planned = StepOutputs.MethodsOf(run);
         planned.Select(method => method.Name).ShouldBe(["GetUser", "GetUserAsync", "GetUser", "GetUserAsync"]);
         planned
             .Select(method => method.Synchrony)
@@ -240,11 +236,11 @@ public sealed class SynchronousRepositoryTests
 
         run.ShouldBeClean();
         var methods = run.Sources[MethodsFile];
-        CountOf(methods, "this.OpenAsync(cancellationToken)").ShouldBe(1);
-        CountOf(methods, TypedDefaultCall).ShouldBe(1);
+        TextCounts.CountOf(methods, "this.OpenAsync(cancellationToken)").ShouldBe(1);
+        TextCounts.CountOf(methods, TypedDefaultCall).ShouldBe(1);
         methods.ShouldNotContain("this.Open(cancellationToken)");
         methods.ShouldNotContain("this.OpenAsync(default");
-        var planned = MethodsOf(run);
+        var planned = StepOutputs.MethodsOf(run);
         planned.Select(method => method.Source!.MemberName).ShouldBe(["Open", "OpenAsync"]);
     }
 
@@ -257,11 +253,14 @@ public sealed class SynchronousRepositoryTests
 
         run.ShouldBeClean();
         var methods = run.Sources[MethodsFile];
-        CountOf(methods, "this.OpenAsync(cancellationToken)").ShouldBe(2);
-        CountOf(methods, TypedDefaultCall).ShouldBe(2);
+        TextCounts.CountOf(methods, "this.OpenAsync(cancellationToken)").ShouldBe(2);
+        TextCounts.CountOf(methods, TypedDefaultCall).ShouldBe(2);
         methods.ShouldNotContain("this.Open(cancellationToken)");
         methods.ShouldNotContain("this.OpenAsync(default");
-        MethodsOf(run).Select(method => method.Source!.MemberName).ShouldBe(["Open", "OpenAsync", "Open", "OpenAsync"]);
+        StepOutputs
+            .MethodsOf(run)
+            .Select(method => method.Source!.MemberName)
+            .ShouldBe(["Open", "OpenAsync", "Open", "OpenAsync"]);
     }
 
     // The synchronous factory of a pair that no synchronous method uses is no problem.
@@ -286,7 +285,7 @@ public sealed class SynchronousRepositoryTests
         var methods = run.Sources[MethodsFile];
         methods.ShouldContain("    public partial interface ISample\n    {\n    }\n");
         methods.ShouldNotContain(" GetUser");
-        MethodsOf(run).ShouldBeEmpty();
+        StepOutputs.MethodsOf(run).ShouldBeEmpty();
     }
 
     // Under both the query keeps its asynchronous method and member, and loses the synchronous ones.
@@ -300,7 +299,7 @@ public sealed class SynchronousRepositoryTests
         methods.ShouldContain(AsyncGetUserAsync);
         methods.ShouldContain(InterfaceAsyncGetUserAsync);
         methods.ShouldNotContain(" GetUser(\n");
-        MethodsOf(run).Select(method => method.Name).ShouldBe(["GetUserAsync"]);
+        StepOutputs.MethodsOf(run).Select(method => method.Name).ShouldBe(["GetUserAsync"]);
     }
 
     // Its asynchronous collection method stays, and the synchronous one goes with the synchronous method.
@@ -310,7 +309,7 @@ public sealed class SynchronousRepositoryTests
         var run = RunGetUser("method-type=both collection-method", AsyncFactoryOnly);
 
         run.Problems().ShouldBe([Sqlsrc299At(2)]);
-        var planned = MethodsOf(run);
+        var planned = StepOutputs.MethodsOf(run);
         planned.Select(method => method.Name).ShouldBe(["GetUserAsync", "GetUserAsync"]);
         planned.ShouldAllBe(method => method.Synchrony == MethodSynchrony.Asynchronous);
         planned.Select(method => method.Batch is null).ShouldBe([true, false]);
@@ -327,14 +326,10 @@ public sealed class SynchronousRepositoryTests
                 + "-- name: GetUser\nSELECT id FROM users WHERE id > @id;\n"
         );
 
-        var run = RepositoryRuns.Run(
-            file,
-            [Entry(file, "GetUser", [Parameter("id")], [Column("id")])],
-            AsyncFactoryOnly
-        );
+        var run = RepositoryRuns.Run(file, [UserEntry(file)], AsyncFactoryOnly);
 
         run.Problems().ShouldBe([Sqlsrc299At(3)]);
-        var planned = MethodsOf(run);
+        var planned = StepOutputs.MethodsOf(run);
         planned.Select(method => method.Name).ShouldBe(["GetUserAsync", "GetUserAsync"]);
         planned.ShouldAllBe(method => method.Synchrony == MethodSynchrony.Asynchronous);
         planned.Select(method => method.Batch is null).ShouldBe([true, false]);
@@ -371,7 +366,7 @@ public sealed class SynchronousRepositoryTests
         var run = RepositoryRuns.Run(file, [Entry(file, "GetFrom", [], [Column("id")])], AsyncFactoryOnly);
 
         run.Problems().Select(problem => problem[..9]).ShouldBe(["SQLSRC275", "SQLSRC299"]);
-        MethodsOf(run).ShouldBeEmpty();
+        StepOutputs.MethodsOf(run).ShouldBeEmpty();
         run.Sources[MethodsFile].ShouldNotContain("GetFrom");
     }
 

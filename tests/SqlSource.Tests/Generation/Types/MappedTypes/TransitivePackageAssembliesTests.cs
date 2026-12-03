@@ -14,7 +14,7 @@ public sealed class TransitivePackageAssembliesTests
         var assemblies = TransitivePackageAssemblies.Of(null);
 
         assemblies.ShouldBe(TransitivePackageAssemblies.None);
-        assemblies.Names.Count.ShouldBe(0);
+        assemblies.Names.ShouldBeEmpty();
     }
 
     // A project whose references were not resolved, or that has none that a package alone brings.
@@ -24,7 +24,7 @@ public sealed class TransitivePackageAssembliesTests
         var assemblies = TransitivePackageAssemblies.Of("");
 
         assemblies.ShouldBe(TransitivePackageAssemblies.None);
-        assemblies.Names.Count.ShouldBe(0);
+        assemblies.Names.ShouldBeEmpty();
     }
 
     // The targets write a name's #, as the compiler would cut the value there, as %23.  The names are sorted and made

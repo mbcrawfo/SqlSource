@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis.Text;
 using Shouldly;
 using SqlSource.Diagnostics;
 using SqlSource.Generation.Methods;
+using SqlSource.Testing.Generator;
 using Xunit;
 
 namespace SqlSource.Tests.Generation.Methods;
@@ -9,7 +10,7 @@ namespace SqlSource.Tests.Generation.Methods;
 public sealed class MethodPlannerTests
 {
     private static readonly LocationInfo Location = new(
-        "/app/Repo/Users.sql",
+        GeneratorHarness.UsersPath,
         new TextSpan(0, 3),
         new LinePositionSpan(new LinePosition(0, 0), new LinePosition(0, 3))
     );

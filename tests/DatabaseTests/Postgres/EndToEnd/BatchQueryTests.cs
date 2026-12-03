@@ -296,7 +296,7 @@ public sealed class BatchQueryTests(PostgresDatabases postgres)
     // The first batch runs before the null is found, as the method checks each item as it adds it to its batch, and
     // the rollback of the method's transaction takes the first batch's rows with it.
     [Fact]
-    public async Task NullItemInTheSecondChunk_RollsBackTheFirst()
+    public async Task InsertNote_NullItemInTheSecondChunk_RollsBackTheFirst()
     {
         var token = TestContext.Current.CancellationToken;
         await using var source = EndToEndSources.App(postgres);
@@ -567,7 +567,7 @@ public sealed class BatchQueryTests(PostgresDatabases postgres)
 
     // PostgreSQL reports the level of the transaction that a statement runs in by the setting transaction_isolation.
     [Fact]
-    public async Task InsertNoteSerializable_RunsAtSerializable()
+    public async Task InsertNoteSerializable_TwoItems_RunsAtSerializable()
     {
         var token = TestContext.Current.CancellationToken;
         await using var source = EndToEndSources.App(postgres);

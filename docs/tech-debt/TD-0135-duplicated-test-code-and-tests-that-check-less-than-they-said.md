@@ -1,20 +1,8 @@
-# TD-0135 - Duplicated test code, and tests that check less than their comment said
+# TD-0135 - Tests that check less than their comment said
 
 ## Problem
 
-The maintainability review of 2026-12-02 read every test project for duplicated arrangement and helpers, uneven conventions and over-long classes, and read every test's comments against its assertions.  A checker confirmed each location below.  Paths are under `tests/`.
-
-### Duplication and conventions
-
-2. **`SqlSource.Tests/Generation/Emitting/QueryMethods/QueryMethodWriterTests.cs` is 2,381 lines over four subjects**: synchronous methods (4 tests), SQL Server's execution capabilities (24), open-connection-off (5) and streams (10), beside 28 others.  `ExecutionCapabilityWriter` has no test class of its own.  Its `GetUser` is read by 7 other files.
-3. **A temporary folder is built and deleted by hand at 8 sites in 7 files**, beside `SqlSource.Tool.Testing/TempFolder.cs`: `SqlSource.Tests/Generator/GoldenFilesTests.cs:212-223`, `SqlSource.Tests/TestHarness/SqlServerStartTests.cs:27`, `SqlSource.Tool.Tests/PathTokenTests.cs:11`, `SqlSource.Repository.Tests/Documentation/UserDocsReadingTests.cs:303-334` and `:355-367`, `SqlSource.Repository.Tests/Documentation/InboundSiteReferenceTests.cs:245-286`, `SqlSource.Repository.Tests/MutationReport/CliTests.cs:835-846` and `SqlSource.Repository.Tests/Validation/ProjectIncludesTests.cs:13`.  `CondenserTests.cs:17` builds its root by hand too, and keeps it under the working folder, where its test of a relative root finds a relative path on every system.  `Lines(params string[])` is written twice, `CondenserTests.cs:525` and `CliTests.cs:833`.
-5. **The `GetUser` sidecar entry is spelled 28 times in the generator tests**: 26 literal sites in 12 files, 6 of them one-line helpers (`UserEntry` 3 times, `GetUserEntry` 3 times), and 2 variant helpers (`Generator/RepositoryInterfaceTests.cs:628-629`, `Generator/RepositoryMethodTests.cs:420-421`).  The literal sites, under `SqlSource.Tests/`: `Generator/ModelNameTests.cs:459`, `:512`; `Generator/ModelTests.cs:215`, `:359`, `:377`, `:393`, `:415`, `:482`, `:599`; `Generator/SharedConnectionMethodTests.cs:588`, `:632`; `Generator/RepositoryDiagnosticsTests.cs:136`, `:161`, `:345`; `Generator/PlacementDiagnosticsTests.cs:895`; `Generator/PlacementTests.cs:713`; `Generator/SynchronousRepositoryTests.cs:81`, `:332`; `Generator/SharedModelTests.cs:309`, `:1106`; `Generator/SynchronousMethodTests.cs:36`, `:141`; `Generator/SettingsFileTests.cs:134`, `:666`; `Generator/ModelRunsTests.cs:47`; `Generation/Repositories/HeldFactoryReaderTests.cs:2214`.  `MethodsOf` is copied 3 times: `Generator/CollectionMethodTests.cs:29`, `Generator/SynchronousRepositoryTests.cs:84`, `Generator/SynchronousMethodTests.cs:53`.
-6. **A count of a string's occurrences is written 7 times, 4 ways**: `SqlSource.Tests/TestHarness/SqlServerStartTests.cs:351`, `SqlSource.Tests/Generator/CollectionMethodTests.cs:410`, `SqlSource.Tests/Generator/SynchronousRepositoryTests.cs:87`, `SqlSource.Tests/Generator/SynchronousMethodTests.cs:56`, `SqlSource.Tests/Generator/RowBufferTests.cs:390`, `SqlSource.Tests/Generation/Emitting/QueryMethods/BatchMethodWriterTests.cs:1138` and `SqlSource.Repository.Tests/Documentation/UserDocs.cs:361`, which counts overlapping matches.
-7. **The runtime's metadata references are rebuilt on every call in 3 places**, though `SqlSource.Testing/Generator/GeneratorHarness.cs:77-93` caches them: `SqlSource.Tests/Generation/AttributeSourceTests.cs:161-164`, `SqlSource.Tests/Generation/Exceptions/ExceptionSourceTests.cs:192-195` and `SqlSource.Tool.Tests/Describing/Postgres/PostgresConnectionTests.cs:261-264`.
-8. **51 test names break `Method_Scenario_Outcome`**, 47 with one underscore and 4 with three: `SqlSource.Tests/Settings/GeneratorParameterListTests.cs:195`; `GeneratorParameterDefinitionTests.cs:36`, `:53`; `GeneratorParameterValuesTests.cs:37`, `:53`; `SqlSource.Tests/Snapshot/DescriberRevisionsTests.cs:11`, `:15`; `SqlSource.Tests/Parsing/Templating/TemplatingCorpusTests.cs:37`; `SqlSource.Tests/Generation/Repositories/ConnectionResolverTierTests.cs:31`, `:42`, `:53`, `:223`, `:238`, `:542`, `:715`; `SqlSource.Tool.Tests/Projects/OnlineMultiTargetTests.cs:274`; `SqlSource.Tool.Tests/Describing/RunDecisionsTests.cs:306`, `:317`, `:329`; `SqlSource.Tool.Tests/Describing/DescriberRevisionGuardTests.cs:100`, `:113`; `SqlSource.Tool.Tests/Describing/Postgres/Statements/OldAndNewNamesTests.cs:105`; `SqlSource.Tool.Tests/Describing/SqlServer/Proofs/RowFilterTests.cs:86`; `ProofTests.cs:72`; `ColumnProofsOutputTests.cs:143`, `:370`, `:415`; `ColumnProofsTests.cs:262`; `OutputStatementTests.cs:333`; `SqlSource.Repository.Tests/Documentation/StatusLanguageTests.cs:26`; `SiteStructureTests.cs:52`, `:64`, `:77`, `:371`, `:389`; `UserDocsReadingTests.cs:57`; `SupportedVersionsTests.cs:50`, `:60`, `:77`, `:115`, `:131`, `:147`, `:165`, `:176`, `:189`; `SqlSource.Repository.Tests/Diagnostics/DiagnosticsDocumentTests.cs:58`; `DatabaseTests/Postgres/EndToEnd/BatchQueryTests.cs:299`, `:570`; `DatabaseTests/SqlServer/EndToEnd/BatchQueryTests.cs:347`, `:691`, `:874`.
-9. **21 facts differ only in their literals**, 7 groups of 3 that would each be a theory: `SqlSource.Tool.Tests/SqlServerBundleLeaksTests.cs:59`, `:72`, `:85`; `SqlSource.Tool.Tests/Commands/ExitCodeTests.cs:42`, `:63`, `:73`; `SqlSource.Tool.Tests/Logging/SessionRunLogTests.cs:104`, `:114`, `:125`; `SqlSource.Tests/Parsing/SqlFileParserParameterTests.cs:654`, `:663`, `:673`; `SqlSource.Tests/Generation/Types/MappedTypes/ShortNameIndexTests.cs:117`, `:126`, `:134`; `SqlSource.Tool.Tests/Describing/SampleSqlTests.cs:59`, `:70`, `:82` and `:116`, `:128`, `:142`.
-10. **17 assertions use `Count.ShouldBe(0)`** where the rest use `ShouldBeEmpty()`, which prints the items: `SqlSource.Tests/Snapshot/Reading/SidecarReaderTests.cs:1203`; `SqlSource.Tests/Generator/SidecarHarnessTests.cs:104`; `SqlSource.Tests/Parsing/SqlFileParserDialectTests.cs:177`; `SqlSource.Tests/Parsing/SqlLexerTests.cs:172`, `:187`, `:493`, `:555`, `:750`; `SqlSource.Tests/Generation/Types/MappedTypes/TransitivePackageAssembliesTests.cs:17`, `:27`; `SqlSource.Tests/Generation/Paths/SqlPathTests.cs:358`; `SqlSource.Tests/Generation/Converters/LibraryConvertersTests.cs:92`, `:214`; `SqlSource.Tool.Tests/Planning/RunPlannerTests.cs:197`; `SqlSource.Tool.Tests/Planning/RunPlannerErrorTests.cs:47`, `:202`; `SqlSource.Tool.Tests/Describing/SqlServer/Proofs/ColumnProofsTests.cs:23`.
-11. **The generator harness's folder `"/app/Repo/` is spelled 166 times in 50 files**, though `GeneratorHarness` names two paths under it (`SqlSource.Testing/Generator/GeneratorHarness.cs:31`, `:42`); the most are in `SqlSource.Tests/Generator/PlacementDiagnosticsTests.cs` (18), `FileDiagnosticsTests.cs` (17) and `TypeDiagnosticsTests.cs` (10).
+The maintainability review of 2026-12-02 read every test's comments against its assertions.  A checker confirmed each location below.  Paths are under `tests/`.
 
 ### Tests that check less than their comment said
 
@@ -24,20 +12,20 @@ The review corrected each comment to say what the assertions check.  These 45 ga
 - `DatabaseTests/SqlServer/Describer/ProofTests.cs:1169`, `Set_AnsiWarningsOff_OverflowIsNull`: no run sets `ARITHABORT ON`, so `ANSI_WARNINGS ON` with it is not checked.
 - `DatabaseTests/SqlServer/EndToEnd/StreamingQueryTests.cs:183`, `StreamAccounts_DisposedBeforeTheFirstRow_OpensNothing`; `DatabaseTests/SqlServer/EndToEnd/BatchQueryTests.cs:89`, `InsertNote_Empty_ReturnsEmptyAndLeavesTheConnectionClosed`; and `DatabaseTests/SqlServer/EndToEnd/SynchronousBatchTests.cs:115`, `InsertNoteSync_Empty_ReturnsEmptyAndLeavesTheConnectionClosed`: each checks that the connection is closed after, which an open and a close would also give; none records that nothing opened it.
 - `DatabaseTests/SqlServer/EndToEnd/OpenConnectionTests.cs:389`, `InsertNoteCallerOpens_OpenConnection_RestoresTheSessionsIsolationLevel`: the level before and after is the same, so a transaction that never changed it passes too.
-- `SqlSource.Repository.Tests/Documentation/InboundSiteReferenceTests.cs:106`, `References_OfTheRepository_AreFound`: requires a reference of two forms only, not one of every form `References` reads.
+- `SqlSource.Repository.Tests/Documentation/InboundSiteReferenceTests.cs:107`, `References_OfTheRepository_AreFound`: requires a reference of two forms only, not one of every form `References` reads.
 - `SqlSource.Tests/GeneratorFolderTests.cs:10`, `GeneratorFolder_Files_AreAllTestClasses`: checks file names end in `Tests.cs`, not that each file is a test class; the name still claims more.
 - `SqlSource.Tests/Generation/Converters/ConverterReaderTests.cs:14`, `Run_ConvertersInAnExtensionBlock_ReportsSqlsrc277AtEachMethod`: nothing asserts that `GetId` gets no method.
 - `SqlSource.Tests/Generation/Methods/MethodArgumentsTests.cs:83`, `Of_BatchMethod_TakesTheItemsAsParameters`: never checks that no new name is reserved.
-- `SqlSource.Tests/Generation/Placement/TypePlacementTests.cs:520`, `Of_NestedClassMadePublicByAnotherQuery_IsUsable`: checks a class made protected; the name still says public.
+- `SqlSource.Tests/Generation/Placement/TypePlacementTests.cs:521`, `Of_NestedClassMadePublicByAnotherQuery_IsUsable`: checks a class made protected; the name still says public.
 - `SqlSource.Tests/Generation/Repositories/HeldFactoryReaderTests.cs:1020`, `Read_Holder_SaysWhetherItCanBeNull`: no class holder among the rows (elsewhere, `Read_ExplicitImplementation_IsCastFromEachHolderOfItsClass`).
-- `SqlSource.Tests/Generation/Repositories/HeldFactoryReaderTests.cs:1985`, `Read_ImplementationThatANewMemberHides_IsReachedThroughTheInterface`: `Location` is never checked (the property and default cases are elsewhere).
+- `SqlSource.Tests/Generation/Repositories/HeldFactoryReaderTests.cs:1986`, `Read_ImplementationThatANewMemberHides_IsReachedThroughTheInterface`: `Location` is never checked (the property and default cases are elsewhere).
 - `SqlSource.Tests/Generation/Types/MappedTypes/TransitivePackageAssembliesTests.cs:42`, `Of_EscapedEntry_IsDecoded`: `%23` alone is decoded only elsewhere, in `Of_Entries_AreDecodedSortedAndDistinct`.
-- `SqlSource.Tests/Generator/CachingTypeTests.cs:322`, `Run_ColumnTypesOfAFolderFileEdited_RetypesOnlyThatFoldersFile`: nothing reads the mapped types.
-- `SqlSource.Tests/Generator/CollectionMethodTests.cs:321`, `Run_QueryWithAList_CompilesTheCollectionMethod`: the list's count, check and SQL per item are not checked.
+- `SqlSource.Tests/Generator/CachingTypeTests.cs:323`, `Run_ColumnTypesOfAFolderFileEdited_RetypesOnlyThatFoldersFile`: nothing reads the mapped types.
+- `SqlSource.Tests/Generator/CollectionMethodTests.cs:318`, `Run_QueryWithAList_CompilesTheCollectionMethod`: the list's count, check and SQL per item are not checked.
 - `SqlSource.Tests/Generator/ConverterCompileTests.cs:16`: no query of the shape `none` is compiled.
 - `SqlSource.Tests/Generator/GeneratorParameterLevelTests.cs:91`, `Run_ReservedTokenInAKeptComment_IsReportedAndTheFileGivesNoMembers`: no row for `SettingLevel.Query`.
-- `SqlSource.Tests/Generator/RepositoryDiagnosticsTests.cs:352`, `Run_DefaultVisibilityReachableAsProtectedWithModels_ReportsSqlsrc123`: nothing checks that the models are still generated.
-- `SqlSource.Tests/Parsing/SqlFileParserParameterTests.cs:1123`, `Parse_SqlServerNegatedListInAWindowedAggregate_HasNone`: elsewhere, `Parse_SqlServerListThatTakesAnEmptyForm_HasNone`.
+- `SqlSource.Tests/Generator/RepositoryDiagnosticsTests.cs:345`, `Run_DefaultVisibilityReachableAsProtectedWithModels_ReportsSqlsrc123`: nothing checks that the models are still generated.
+- `SqlSource.Tests/Parsing/SqlFileParserParameterTests.cs:1106`, `Parse_SqlServerNegatedListInAWindowedAggregate_HasNone`: elsewhere, `Parse_SqlServerListThatTakesAnEmptyForm_HasNone`.
 - `SqlSource.Tests/Parsing/SqlDialectRulesTests.cs:201`, `IsSpace_ZeroWidthSpace_IsASpaceUnderSqlServerAlone`: elsewhere, `IsParameterNameCharacter_OfEachDialect_ReadsTheServersRuleUnderSqlServerAlone`.
 - `SqlSource.Tests/Parsing/Tokens/SqlListSegmentsTests.cs:209`, `Split_QueryWithoutAList_IsOneLiteral`: compares by value; identity is checked elsewhere, in `Split_NoList_ReturnsTheSameInstance`.
 - `SqlSource.Tests/SettingsFiles/SettingsFileReaderTests.cs:662`, `Read_LibraryTypesWithAMovedMember_LeavesTheLevelEqual`: the two levels differ, and only `LibraryTypes` is compared; the name still says the level is equal.
@@ -59,25 +47,22 @@ The review corrected each comment to say what the assertions check.  These 45 ga
 - `SqlSource.Tool.Tests/Describing/SqlServer/SqlServerSessionProofTests.cs:411`, `DescribeAsync_UpdateInsertedKeptByTheWhere_AsksTheTargetOnceForTheProofAndTheMatch`: the `lost` row's `nullable` is never asserted.
 - `SqlSource.Tool.Tests/Describing/SqlServer/Proofs/ColumnProofsOutputTests.cs:433`, `Output_ReviewCases_StayNullable`: no view or computed target (elsewhere, `Output_NoStoredColumnOfTheTarget_StaysNullable`); the name refers to an unnamed review.
 - `SqlSource.Tool.Tests/Describing/SqlServer/Proofs/ExpressionProofsTests.cs:440`, `Of_EveryForm_ProvedByBothReadings`: LAG and LEAD are left out (elsewhere, in the same file).
-- `SqlSource.Tool.Tests/Planning/RunPlannerErrorTests.cs:320`, `Plan_TwoClaimsWithTwoOutputs_NameTheGreaterInAMessage`: the diagnostic ids are not asserted.
-- `SqlSource.Tool.Tests/Watching/PollingFolderWatcherTests.cs:192`, `Poll_NotRecursiveIgnoredFolderCreated_RaisesCreatedFolder`: no test deletes an ignored folder under a watch that is not recursive.
+- `SqlSource.Tool.Tests/Planning/RunPlannerErrorTests.cs:321`, `Plan_TwoClaimsWithTwoOutputs_NameTheGreaterInAMessage`: the diagnostic ids are not asserted.
+- `SqlSource.Tool.Tests/Watching/PollingFolderWatcherTests.cs:193`, `Poll_NotRecursiveIgnoredFolderCreated_RaisesCreatedFolder`: no test deletes an ignored folder under a watch that is not recursive.
 - `SqlSource.Tool.Tests/Realistic/RealisticClaimsTests.cs:8`, `Parse_PathOutsideCases_Throws`: the message is not checked to name the class.
 
 ## Why it exists
 
-Each copy was written beside a working first one, and each comment was written for a test that later changed, or claimed what a sibling test checks.  The review records them rather than changing a test, so its pull request changes no test's data, cases or name.
+Each comment was written for a test that later changed, or claimed what a sibling test checks.  The review records them rather than changing a test, so its pull request changes no test's data, cases or name.
 
 ## Impact
 
-Low.  A change to one copy that misses the others leaves tests that pass without checking what they did, and a reader who trusts a test's name or comment over its assertions takes for covered a case that is not.
+Low.  A reader who trusts a test's name or comment over its assertions takes for covered a case that is not.
 
 ## Proposed fix
 
-- Item 2: split `QueryMethodWriterTests` by subject, its cases in a static `QueryMethodCases`.
-- Items 3, 5 to 7: move `TempFolder` to `SqlSource.Testing`, and add `ModelRuns.UserEntry`, a `CountOf` and one cached list of the runtime's references there.
-- Items 8 to 11: rename, fold into theories, use `ShouldBeEmpty()` and add `GeneratorHarness.PathOf`, each when its file is next touched.
 - Each gap: add the assertion the comment once claimed, or leave it to the test named "elsewhere", and rename a test whose name still claims more.
 
 ## Trigger
 
-A change to any of the copies, a rename that the naming rule catches, or a test that a gap above lets pass wrongly.
+A test that a gap above lets pass wrongly.

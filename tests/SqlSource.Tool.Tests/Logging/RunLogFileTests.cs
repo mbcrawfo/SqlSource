@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using Shouldly;
 using SqlSource.Diagnostics;
+using SqlSource.Testing;
 using SqlSource.Tool.Logging;
 using SqlSource.Tool.Reporting;
 using SqlSource.Tool.Testing;

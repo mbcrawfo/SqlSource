@@ -2,7 +2,6 @@
 
 using System;
 using Shouldly;
-using SqlSource.Snapshot;
 using SqlSource.Testing;
 using SqlSource.Testing.Generator;
 using Xunit;
@@ -527,7 +526,7 @@ public sealed class PlacementTests
             GeneratorHarness.SampleSource(null),
             new SqlFile(GeneratorHarness.UsersPath, "-- name: 1x\nSELECT 1;\n"),
             GeneratorHarness.SettingsFile(
-                "/app/Repo/sqlsource.json", /*lang=json,strict*/
+                GeneratorHarness.PathOf("sqlsource.json"), /*lang=json,strict*/
                 """{"nestedClass": "Queries"}"""
             )
         );
@@ -708,7 +707,4 @@ public sealed class PlacementTests
         run.ShouldBeClean();
         run.Sources["App.Outer.Sample.g.cs"].ShouldContain(expected);
     }
-
-    // The entry of GetUser, which takes an id and reads it, written for the file's hash.
-    private static SidecarEntry UserEntry(SqlFile file) => Entry(file, "GetUser", [Parameter("id")], [Column("id")]);
 }

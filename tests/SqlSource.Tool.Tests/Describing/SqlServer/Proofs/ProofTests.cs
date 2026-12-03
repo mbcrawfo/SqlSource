@@ -66,7 +66,7 @@ public sealed class ProofTests
 
     // A CTE's column and the proofs of the text alone have no operand to move.
     [Fact]
-    public void Renumbered_MovesEveryOperandOfEveryKind()
+    public void Renumbered_ProofOfEveryKind_MovesEveryOperand()
     {
         var proof = new Proof.AllOf([
             new Proof.Operand(0),

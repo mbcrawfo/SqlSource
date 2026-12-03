@@ -42,7 +42,7 @@ internal static class RepositoryShapes
         var run = GeneratorHarness.Run(
             OutputKind.Repository,
             [new SourceFile(GeneratorHarness.SourcePath, Usings + source)],
-            [new SqlFile("/app/Repo/" + MarkedTypeNameOf(source) + ".sql", SqlTexts.GetUser)],
+            [new SqlFile(GeneratorHarness.PathOf(MarkedTypeNameOf(source) + ".sql"), SqlTexts.GetUser)],
             languageVersion: languageVersion,
             references: [NpgsqlReferences.Npgsql10, .. references ?? []],
             properties: properties

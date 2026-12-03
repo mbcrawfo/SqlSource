@@ -372,6 +372,16 @@
       "sqlsource.repository": {
         "type": "Project"
       },
+      "sqlsource.testing": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.CodeAnalysis.CSharp": "[4.14.0, )",
+          "Shouldly": "[4.3.0, )",
+          "SqlSource": "[0.2.2-dev, )",
+          "SqlSource.Repository": "[0.2.2-dev, )",
+          "xunit.v3.extensibility.core": "[4.0.1, )"
+        }
+      },
       "sqlsource.tool": {
         "type": "Project",
         "dependencies": {
@@ -380,7 +390,7 @@
           "Microsoft.VisualStudio.SolutionPersistence": "[1.0.52, )",
           "Npgsql": "[10.0.3, )",
           "Npgsql.NetTopologySuite": "[10.0.3, )",
-          "SqlSource": "[0.2.1-dev, )",
+          "SqlSource": "[0.2.2-dev, )",
           "System.CommandLine": "[2.0.12, )"
         }
       },

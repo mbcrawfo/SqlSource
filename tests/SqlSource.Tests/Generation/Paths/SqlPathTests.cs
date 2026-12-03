@@ -355,5 +355,5 @@ public sealed class SqlPathTests
             .ShouldBe(["a/a.sql", "a/Z.sql", "b/Users.sql"]);
 
     [Fact]
-    public void ToSortedSet_NoPaths_IsEmpty() => SqlPath.ToSortedSet([]).Count.ShouldBe(0);
+    public void ToSortedSet_NoPaths_IsEmpty() => SqlPath.ToSortedSet([]).ShouldBeEmpty();
 }

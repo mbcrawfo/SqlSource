@@ -217,7 +217,7 @@ public sealed class GeneratorParameterLevelTests
         return GeneratorHarness.Run(
             OutputKind.Sql,
             [GeneratorHarness.SampleSourceFile],
-            settings.Files(new SqlFile("/app/Repo/Q.sql", sql)),
+            settings.Files(new SqlFile(GeneratorHarness.PathOf("Q.sql"), sql)),
             settings: settings.ProjectSettings
         );
     }

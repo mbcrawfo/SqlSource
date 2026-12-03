@@ -344,7 +344,7 @@ public sealed class BatchQueryTests(SqlServerDatabases sqlServer)
     // The first batch runs before the null is found, as the method checks each item as it adds it to its batch, and
     // the rollback of the method's transaction takes the first batch's rows with it.
     [Fact]
-    public async Task NullItemInTheSecondChunk_RollsBackTheFirst()
+    public async Task InsertNote_NullItemInTheSecondChunk_RollsBackTheFirst()
     {
         var token = TestContext.Current.CancellationToken;
         await using var connection = await OpenWithTemporaryNotesAsync(EndToEndSources.App(sqlServer), token);
@@ -688,7 +688,7 @@ public sealed class BatchQueryTests(SqlServerDatabases sqlServer)
     // A conversion that fails ends the batch and rolls back the method's transaction on the server, which leaves its
     // Connection null: the method skips its own rollback, which would throw, and throws the conversion at its item.
     [Fact]
-    public async Task ConversionErrorInOwnTransaction_RollsBackWithoutAnError()
+    public async Task InsertConvertedNote_ConversionErrorInOwnTransaction_RollsBackWithoutAnError()
     {
         var token = TestContext.Current.CancellationToken;
         await using var connection = await OpenWithTemporaryNotesAsync(EndToEndSources.App(sqlServer), token);
@@ -871,7 +871,7 @@ public sealed class BatchQueryTests(SqlServerDatabases sqlServer)
     [Theory]
     [InlineData(2, 1)]
     [InlineData(1, 0)]
-    public async Task TwoResultSetQuery_Throws(int count, int lastItemIndex)
+    public async Task FindAccountThenOther_TwoResultSetQuery_Throws(int count, int lastItemIndex)
     {
         var token = TestContext.Current.CancellationToken;
         await using var connection = EndToEndSources.App(sqlServer);

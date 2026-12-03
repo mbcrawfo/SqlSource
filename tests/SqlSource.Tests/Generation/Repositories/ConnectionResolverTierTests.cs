@@ -28,7 +28,7 @@ public sealed class ConnectionResolverTierTests
     private static readonly NeededDatabase Sales = new("sales", DatabaseEngine.SqlServer);
 
     [Fact]
-    public void Resolve_OwnConventionBeatsHeldFactory()
+    public void Resolve_OwnConventionAndHeldFactory_OwnConventionWins()
     {
         var own = Candidate("connectionString", CandidateType.ConnectionString, CandidateMember.Parameter);
 
@@ -39,7 +39,7 @@ public sealed class ConnectionResolverTierTests
     }
 
     [Fact]
-    public void Resolve_OwnMarkBeatsGlobal()
+    public void Resolve_OwnMarkAndGlobal_OwnMarkWins()
     {
         var global = Global("global::App.Db", "ConnectionString", CandidateType.ConnectionString);
 
@@ -50,7 +50,7 @@ public sealed class ConnectionResolverTierTests
     }
 
     [Fact]
-    public void Resolve_HeldBeatsGlobal()
+    public void Resolve_HeldAndGlobal_HeldWins()
     {
         var global = Global("global::App.Db", "ConnectionString", CandidateType.ConnectionString);
 
@@ -220,7 +220,7 @@ public sealed class ConnectionResolverTierTests
     }
 
     [Fact]
-    public void Resolve_EachDatabaseFromItsOwnTier()
+    public void Resolve_TwoDatabasesInDifferentTiers_EachIsFromItsOwnTier()
     {
         var own = Candidate("mainSource", CandidateType.DataSource, isMarked: true, database: "main");
         var global = Global("global::App.Db", "Reports", CandidateType.ConnectionString);
@@ -235,7 +235,7 @@ public sealed class ConnectionResolverTierTests
 
     // In a shared tier, a mark without a Database is the default of every database that no mark of the tier names.
     [Fact]
-    public void Resolve_NamedSharedMarkBeatsDefault()
+    public void Resolve_NamedAndDefaultSharedMarks_NamedBeatsDefault()
     {
         var main = Global("global::App.Db", "Main", CandidateType.ConnectionString);
         var reports = Global("global::App.Db", "Reports", CandidateType.ConnectionString, database: "reports");
@@ -539,7 +539,7 @@ public sealed class ConnectionResolverTierTests
     [InlineData("held parameters")]
     [InlineData("hidden parameter")]
     [InlineData("other engine")]
-    public void Resolve_FailedOwnTierBlocksLowerTiers(string failure)
+    public void Resolve_FailedOwnTier_BlocksLowerTiers(string failure)
     {
         var global = Global("global::App.Db", "Main", CandidateType.ConnectionString);
         var (own, needed, descriptor, arguments) = failure switch
@@ -712,7 +712,7 @@ public sealed class ConnectionResolverTierTests
     }
 
     [Fact]
-    public void Resolve_SharedDatabaseNameComparedIgnoringCase()
+    public void Resolve_SharedDatabaseNameInAnotherCase_IsComparedIgnoringCase()
     {
         var main = Global("global::App.Db", "Main", CandidateType.ConnectionString);
         var reports = Global("global::App.Db", "Reports", CandidateType.ConnectionString, database: "Reports");

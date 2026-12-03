@@ -97,7 +97,7 @@ public sealed class DescriberRevisionGuardTests
         Case(engine, name).GetProperty("reason").GetString().ShouldNotBeNullOrWhiteSpace();
 
     [Fact]
-    public void Fingerprint_IgnoresServerVersionAndProvenance()
+    public void Fingerprint_ServerVersionAndProvenanceChanged_IsIgnored()
     {
         var expected = FixtureCases.Of(SidecarValues.Engine.Postgres)[0].Expected;
         var changed = expected
@@ -110,7 +110,7 @@ public sealed class DescriberRevisionGuardTests
     }
 
     [Fact]
-    public void Fingerprint_ChangesWithAColumnsNullability()
+    public void Fingerprint_AColumnsNullabilityChanged_Changes()
     {
         var expected = FixtureCases
             .Of(SidecarValues.Engine.Postgres)

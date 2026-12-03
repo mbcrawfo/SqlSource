@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Data.Common;
 using System.IO;
 using System.Linq;
@@ -8,6 +7,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Shouldly;
 using SqlSource.Generation.Exceptions;
+using SqlSource.Testing;
 using Xunit;
 
 namespace SqlSource.Tests.Generation.Exceptions;
@@ -189,11 +189,6 @@ public sealed class ExceptionSourceTests
         return Assembly.Load(image.ToArray()).GetType(metadataName).ShouldNotBeNull();
     }
 
-    private static IEnumerable<MetadataReference> References() =>
-        ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
-            .Split(Path.PathSeparator)
-            .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path));
-
     private static CSharpCompilation CompileText(bool isPublic, params string[] preprocessorSymbols) =>
         CSharpCompilation.Create(
             "ExceptionText",
@@ -206,7 +201,7 @@ public sealed class ExceptionSourceTests
                     ).WithPreprocessorSymbols(preprocessorSymbols)
                 ),
             ],
-            References(),
+            RuntimeReferences.All,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
         );
 }

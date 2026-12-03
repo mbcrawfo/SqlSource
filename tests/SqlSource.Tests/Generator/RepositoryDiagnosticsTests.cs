@@ -3,7 +3,6 @@
 using System.Linq;
 using System.Threading.Tasks;
 using Shouldly;
-using SqlSource.Snapshot;
 using SqlSource.Testing.Generator;
 using Xunit;
 using static SqlSource.Testing.Generator.ModelRuns;
@@ -131,11 +130,7 @@ public sealed class RepositoryDiagnosticsTests
     [Fact]
     public void Run_ConnectionParameterNamedParametersWithAQueryThatHasParameters_ReportsSqlsrc036()
     {
-        var run = RepositoryRuns.Run(
-            ParameterizedFile,
-            [Entry(ParameterizedFile, "GetUser", [Parameter("id")], [Column("id")])],
-            ParametersSource
-        );
+        var run = RepositoryRuns.Run(ParameterizedFile, [UserEntry(ParameterizedFile)], ParametersSource);
 
         run.Problems()
             .ShouldBe([
@@ -158,7 +153,7 @@ public sealed class RepositoryDiagnosticsTests
 
         var run = RepositoryRuns.Run(
             file,
-            [Entry(file, "CountUsers", [], [Column("id")]), Entry(file, "GetUser", [Parameter("id")], [Column("id")])],
+            [Entry(file, "CountUsers", [], [Column("id")]), UserEntry(file)],
             ParametersSource
         );
 
@@ -340,9 +335,6 @@ public sealed class RepositoryDiagnosticsTests
         + " partial class Sample(NpgsqlDataSource dataSource);\n"
         + (middle.Length > 0 ? "        }\n" : string.Empty)
         + "    }\n}\n";
-
-    // The entry of GetUser, which takes an id and reads it, written for the file's hash.
-    private static SidecarEntry UserEntry(SqlFile file) => Entry(file, "GetUser", [Parameter("id")], [Column("id")]);
 
     // The compiler's warning of a parameter that the type captures and also passes to its base type, or stores.
     private static bool IsCaptureWarning(string diagnostic) =>

@@ -2209,11 +2209,6 @@ public sealed class HeldFactoryReaderTests
             "-- generator: method-type=sync\n-- name: GetUser -> one-optional\nSELECT id FROM users WHERE id = @id;\n"
         );
 
-        return RepositoryRuns.Run(
-            file,
-            [Entry(file, "GetUser", [Parameter("id")], [Column("id")])],
-            source,
-            languageVersion: LanguageVersion.CSharp13
-        );
+        return RepositoryRuns.Run(file, [UserEntry(file)], source, languageVersion: LanguageVersion.CSharp13);
     }
 }

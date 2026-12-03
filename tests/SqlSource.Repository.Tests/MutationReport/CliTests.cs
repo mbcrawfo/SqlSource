@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Shouldly;
 using SqlSource.MutationReport;
+using SqlSource.Testing;
 using Xunit;
 
 namespace SqlSource.Repository.Tests.MutationReport;
@@ -21,7 +22,7 @@ public sealed class CliTests
             var (code, output, error) = await RunAsync("compare", before, after);
 
             code.ShouldBe(0);
-            output.ShouldBe(Lines("1 detected before, 1 still detected, 0 lost, 0 not comparable"));
+            output.ShouldBe(ReportTexts.Lines("1 detected before, 1 still detected, 0 lost, 0 not comparable"));
             error.ShouldBeEmpty();
         });
 
@@ -36,7 +37,7 @@ public sealed class CliTests
 
             code.ShouldBe(1);
             output.ShouldBe(
-                Lines(
+                ReportTexts.Lines(
                     "LOST A.cs:7:1 Boolean mutation -> true (was Killed, now Survived)",
                     "NOT COMPARABLE A.cs:9:1 Boolean mutation -> true (was Killed, now Ignored)",
                     "NOT COMPARABLE A.cs:12:1 Boolean mutation -> true (was Killed, now absent)",
@@ -74,7 +75,7 @@ public sealed class CliTests
 
         code.ShouldBe(2);
         error.ShouldBe(
-            Lines(
+            ReportTexts.Lines(
                 "Usage: compare <before.json> <after.json>",
                 "       static <report.json>",
                 "       crashes <report.json> <log> ...",
@@ -120,7 +121,7 @@ public sealed class CliTests
 
             error.ShouldBeEmpty();
             code.ShouldBe(0);
-            output.ShouldBe(Lines("2 slices of 3 files and 140 lines"));
+            output.ShouldBe(ReportTexts.Lines("2 slices of 3 files and 140 lines"));
             ReadLines(slices, "index.txt").ShouldBe(["P.A-1 60 1", "P.B-1 80 2"]);
             ReadLines(slices, "P.A-1.txt").ShouldBe(["tests/P/A/ATests.cs"]);
             ReadLines(slices, "P.B-1.txt").ShouldBe(["tests/P/B/BTests.cs", "tests/P/B/CTests.cs"]);
@@ -198,7 +199,7 @@ public sealed class CliTests
             var (code, output, _) = await RunAsync("slices", folder, slices, "tests/D");
 
             code.ShouldBe(0);
-            output.ShouldBe(Lines("3 slices of 3 files and 30 lines"));
+            output.ShouldBe(ReportTexts.Lines("3 slices of 3 files and 30 lines"));
             ReadLines(slices, "index.txt").ShouldBe(["D.A-1 10 1", "D.A.Inner-1 10 1", "D.B-1 10 1"]);
             ReadLines(slices, "D.A-1.txt").ShouldBe(["tests/D/A/ATests.cs"]);
         });
@@ -216,7 +217,7 @@ public sealed class CliTests
             var (code, output, _) = await RunAsync("slices", folder, slices, "tests/D/A");
 
             code.ShouldBe(0);
-            output.ShouldBe(Lines("1 slices of 2 files and 20 lines"));
+            output.ShouldBe(ReportTexts.Lines("1 slices of 2 files and 20 lines"));
             ReadLines(slices, "index.txt").ShouldBe(["D.A-1 20 2"]);
         });
 
@@ -291,7 +292,7 @@ public sealed class CliTests
             var (code, output, error) = await RunAsync("slices", root, slices, outside);
 
             code.ShouldBe(2);
-            error.ShouldBe(Lines($"The folder {outside} is not a folder below the repository's root."));
+            error.ShouldBe(ReportTexts.Lines($"The folder {outside} is not a folder below the repository's root."));
             output.ShouldBeEmpty();
             Directory.Exists(slices).ShouldBeFalse();
         });
@@ -379,7 +380,7 @@ public sealed class CliTests
             var (code, output, error) = await RunAsync("static", report);
 
             code.ShouldBe(0);
-            output.ShouldBe(Lines("!A.cs{8..10}", "!B.cs{0..2}"));
+            output.ShouldBe(ReportTexts.Lines("!A.cs{8..10}", "!B.cs{0..2}"));
             error.ShouldBeEmpty();
         });
 
@@ -402,8 +403,8 @@ public sealed class CliTests
             var (code, output, error) = await RunAsync("static", report);
 
             code.ShouldBe(1);
-            output.ShouldBe(Lines("!A.cs{0..2}{3..5}"));
-            error.ShouldBe(Lines("2 static mutants were tested, so the report's kills cannot be trusted."));
+            output.ShouldBe(ReportTexts.Lines("!A.cs{0..2}{3..5}"));
+            error.ShouldBe(ReportTexts.Lines("2 static mutants were tested, so the report's kills cannot be trusted."));
         });
 
     [Fact]
@@ -433,7 +434,7 @@ public sealed class CliTests
             error.ShouldBeEmpty();
             code.ShouldBe(0);
             output.ShouldBe(
-                Lines(
+                ReportTexts.Lines(
                     "CRASHED A.cs:1:1 Boolean mutation -> true",
                     "CRASHED A.cs:2:1 Boolean mutation -> true",
                     "2 of 34 tested mutants crashed the test host"
@@ -452,14 +453,16 @@ public sealed class CliTests
 
             code.ShouldBe(1);
             output.ShouldBe(
-                Lines(
+                ReportTexts.Lines(
                     "CRASHED A.cs:1:1 Boolean mutation -> true",
                     "CRASHED A.cs:2:1 Boolean mutation -> true",
                     "2 of 33 tested mutants crashed the test host"
                 )
             );
             error.ShouldBe(
-                Lines("More than 6% of the tested mutants crashed the test host, so the report cannot be trusted.")
+                ReportTexts.Lines(
+                    "More than 6% of the tested mutants crashed the test host, so the report cannot be trusted."
+                )
             );
         });
 
@@ -490,10 +493,13 @@ public sealed class CliTests
 
             code.ShouldBe(1);
             output.ShouldBe(
-                Lines("CRASHED A.cs:1:1 Boolean mutation -> true", "1 of 40 tested mutants crashed the test host")
+                ReportTexts.Lines(
+                    "CRASHED A.cs:1:1 Boolean mutation -> true",
+                    "1 of 40 tested mutants crashed the test host"
+                )
             );
             error.ShouldBe(
-                Lines(
+                ReportTexts.Lines(
                     $"Stryker could not capture what a test covers, as {log} says, most likely since the test host "
                         + "ended, so the report cannot be trusted."
                 )
@@ -513,10 +519,13 @@ public sealed class CliTests
 
             code.ShouldBe(1);
             output.ShouldBe(
-                Lines("CRASHED A.cs:1:1 Boolean mutation -> true", "1 of 2 tested mutants crashed the test host")
+                ReportTexts.Lines(
+                    "CRASHED A.cs:1:1 Boolean mutation -> true",
+                    "1 of 2 tested mutants crashed the test host"
+                )
             );
             error.ShouldBe(
-                Lines(
+                ReportTexts.Lines(
                     $"Stryker could not capture what a test covers, as {first} says, most likely since the test host "
                         + "ended, so the report cannot be trusted.",
                     $"Stryker could not capture what a test covers, as {second} says, most likely since the test host "
@@ -568,7 +577,7 @@ public sealed class CliTests
 
             code.ShouldBe(2);
             error.ShouldBe(
-                Lines(
+                ReportTexts.Lines(
                     $"Cannot compare {Path.Combine(folder, refused)}: 2 of 33 tested mutants crashed the test host, "
                         + "more than 6%, so the report cannot be trusted."
                 )
@@ -590,7 +599,7 @@ public sealed class CliTests
 
             code.ShouldBe(2);
             error.ShouldBe(
-                Lines(
+                ReportTexts.Lines(
                     $"Cannot list the kills of {report}: 1 of 2 tested mutants crashed the test host, more than 6%, "
                         + "so the report cannot be trusted."
                 )
@@ -615,7 +624,7 @@ public sealed class CliTests
             error.ShouldBeEmpty();
             code.ShouldBe(0);
             output.ShouldBe(
-                Lines("N.ATests.Reads: 2 rows, 0 kills, 0 alone, 0 timeouts under it, 0 survivors under it")
+                ReportTexts.Lines("N.ATests.Reads: 2 rows, 0 kills, 0 alone, 0 timeouts under it, 0 survivors under it")
             );
         });
 
@@ -630,7 +639,7 @@ public sealed class CliTests
 
             error.ShouldBeEmpty();
             code.ShouldBe(0);
-            output.ShouldBe(Lines("32 detected before, 32 still detected, 0 lost, 0 not comparable"));
+            output.ShouldBe(ReportTexts.Lines("32 detected before, 32 still detected, 0 lost, 0 not comparable"));
         });
 
     // A report whose first mutants crashed the host and whose others were killed, each on a line of its own, from 1.
@@ -689,7 +698,7 @@ public sealed class CliTests
             error.ShouldBeEmpty();
             code.ShouldBe(0);
             output.ShouldBe(
-                Lines(
+                ReportTexts.Lines(
                     "src/SqlSource/Parsing/A.cs:3:1 Boolean mutation -> `true`",
                     "    killed by it alone",
                     "SURVIVED src/SqlSource/Parsing/A.cs:7:1 Boolean mutation -> `true`",
@@ -714,7 +723,7 @@ public sealed class CliTests
 
             code.ShouldBe(0);
             output.ShouldBe(
-                Lines(
+                ReportTexts.Lines(
                     "TIMEOUT src/SqlSource/Parsing/A.cs:4:1 Boolean mutation -> `true`",
                     "N.BTests.Reads: 1 rows, 0 kills, 0 alone, 1 timeouts under it, 0 survivors under it"
                 )
@@ -737,7 +746,7 @@ public sealed class CliTests
 
             code.ShouldBe(0);
             output.ShouldBe(
-                Lines(
+                ReportTexts.Lines(
                     "SURVIVED src/SqlSource/Parsing/A.cs:4:1 Boolean mutation -> `true`",
                     "src/SqlSource/Parsing/A.cs:8:1 Boolean mutation -> `true`",
                     "    killed by it alone",
@@ -756,7 +765,7 @@ public sealed class CliTests
 
             code.ShouldBe(0);
             output.ShouldEndWith(
-                Lines("N.ATests.Reads: 2 rows, 1 kills, 1 alone, 0 timeouts under it, 0 survivors under it")
+                ReportTexts.Lines("N.ATests.Reads: 2 rows, 1 kills, 1 alone, 0 timeouts under it, 0 survivors under it")
             );
         });
 
@@ -769,7 +778,7 @@ public sealed class CliTests
             var (code, output, error) = await RunAsync("kills", report, "BTests.Reads");
 
             code.ShouldBe(1);
-            error.ShouldBe(Lines("Several tests end in 'BTests.Reads': M.BTests.Reads, N.BTests.Reads"));
+            error.ShouldBe(ReportTexts.Lines("Several tests end in 'BTests.Reads': M.BTests.Reads, N.BTests.Reads"));
             output.ShouldBeEmpty();
         });
 
@@ -783,7 +792,9 @@ public sealed class CliTests
 
             code.ShouldBe(1);
             error.ShouldBe(
-                Lines("The report holds no test named 'N.ATests.Read': a scope's report holds its own tests.")
+                ReportTexts.Lines(
+                    "The report holds no test named 'N.ATests.Read': a scope's report holds its own tests."
+                )
             );
             output.ShouldBeEmpty();
         });
@@ -830,18 +841,9 @@ public sealed class CliTests
 
     private static string[] ReadLines(string folder, string name) => File.ReadAllLines(Path.Combine(folder, name));
 
-    private static string Lines(params string[] lines) => string.Join(Environment.NewLine, lines) + Environment.NewLine;
-
     private static async Task InFolderAsync(Func<string, Task> test)
     {
-        var folder = Directory.CreateTempSubdirectory("sqlsource-mutation-report-").FullName;
-        try
-        {
-            await test(folder);
-        }
-        finally
-        {
-            Directory.Delete(folder, recursive: true);
-        }
+        using var folder = new TempFolder();
+        await test(folder.Path);
     }
 }

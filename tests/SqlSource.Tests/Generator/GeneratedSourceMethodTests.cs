@@ -519,13 +519,13 @@ public sealed class GeneratedSourceMethodTests
         var plain = GeneratorHarness.Run(
             OutputKind.Sql,
             source,
-            new SqlFile("/app/Repo/Q.sql", "SELECT * FROM {{table}} {{filter}};\n")
+            new SqlFile(GeneratorHarness.PathOf("Q.sql"), "SELECT * FROM {{table}} {{filter}};\n")
         );
         var withDefaults = GeneratorHarness.Run(
             OutputKind.Sql,
             source,
             new SqlFile(
-                "/app/Repo/Q.sql",
+                GeneratorHarness.PathOf("Q.sql"),
                 "-- token: {{filter:WHERE x = 1}}\nSELECT * FROM {{table:users}} {{filter}};\n"
             )
         );

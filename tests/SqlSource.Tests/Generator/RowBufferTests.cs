@@ -2,11 +2,11 @@
 
 using System;
 using System.Linq;
-using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis.CSharp;
 using Shouldly;
 using SqlSource.Generation.Emitting;
 using SqlSource.Snapshot;
+using SqlSource.Testing;
 using SqlSource.Testing.Generator;
 using Xunit;
 using static SqlSource.Testing.Generator.ModelRuns;
@@ -26,9 +26,9 @@ public sealed class RowBufferTests
 
     private const string Select = "SELECT id, name FROM users;\n";
 
-    private const string APath = "/app/Repo/A.sql";
+    private static readonly string APath = GeneratorHarness.PathOf("A.sql");
 
-    private const string BPath = "/app/Repo/B.sql";
+    private static readonly string BPath = GeneratorHarness.PathOf("B.sql");
 
     // Two types of one namespace, each claiming a file of its own.
     private const string TwoTypesSource = """
@@ -139,7 +139,7 @@ public sealed class RowBufferTests
         run.ShouldBeClean();
         var methods = run.Sources[MethodRuns.MethodsFile];
         methods.ShouldNotContain(Struct);
-        Count(methods, NewBuffer).ShouldBe(collections.Length);
+        TextCounts.CountOf(methods, NewBuffer).ShouldBe(collections.Length);
         run.Sources[RowBuffer.HintName].ShouldBe(RowBuffer.Source);
     }
 
@@ -164,7 +164,7 @@ public sealed class RowBufferTests
         foreach (var name in new[] { "App.First-Methods.g.cs", "App.Second-Methods.g.cs" })
         {
             run.Sources[name].ShouldNotContain(Struct);
-            Count(run.Sources[name], NewBuffer).ShouldBe(1);
+            TextCounts.CountOf(run.Sources[name], NewBuffer).ShouldBe(1);
         }
     }
 
@@ -219,7 +219,7 @@ public sealed class RowBufferTests
         run.ShouldBeClean();
         var methods = run.Sources[MethodRuns.MethodsFile];
         run.Sources.Keys.ShouldContain(RowBuffer.HintName);
-        Count(methods, NewBuffer).ShouldBe(1);
+        TextCounts.CountOf(methods, NewBuffer).ShouldBe(1);
         // The one buffer is read by the array method, which follows the streaming method in the file.
         var streaming = methods.IndexOf(" StreamUsers(\n", StringComparison.Ordinal);
         var array = methods.IndexOf(" ListUsers(\n", StringComparison.Ordinal);
@@ -242,8 +242,8 @@ public sealed class RowBufferTests
         run.ShouldBeClean();
         var methods = run.Sources[MethodRuns.MethodsFile];
         run.Sources.Keys.ShouldContain(RowBuffer.HintName);
-        Count(methods, "var rows = " + NewBuffer).ShouldBe(1);
-        Count(methods, "var rows = new global::System.Collections.Generic.List<").ShouldBe(1);
+        TextCounts.CountOf(methods, "var rows = " + NewBuffer).ShouldBe(1);
+        TextCounts.CountOf(methods, "var rows = new global::System.Collections.Generic.List<").ShouldBe(1);
     }
 
     // The one pooled method clashes with the second type's and is dropped, so no method the project keeps uses the
@@ -282,7 +282,7 @@ public sealed class RowBufferTests
         // Without the runtime's references, as in the first row, the compiler cannot read a string argument, so the
         // type takes the file of its name.
         var source = MethodRuns.Source.Replace("(Source = \".\")", string.Empty, StringComparison.Ordinal);
-        var listUsers = ListUsers with { Path = "/app/Repo/Sample.sql" };
+        var listUsers = ListUsers with { Path = GeneratorHarness.PathOf("Sample.sql") };
         var run = GeneratorHarness.Run(
             OutputKind.Methods,
             [new SourceFile(GeneratorHarness.SourcePath, source)],
@@ -386,7 +386,4 @@ public sealed class RowBufferTests
     // The one file of methods of the run.
     private static string MethodsOf(GeneratorRun run) =>
         run.Sources.Single(source => source.Key.EndsWith("-Methods.g.cs", StringComparison.Ordinal)).Value;
-
-    private static int Count(string text, string part) =>
-        Regex.Count(text, Regex.Escape(part), RegexOptions.None, TimeSpan.FromSeconds(1));
 }

@@ -2,6 +2,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Shouldly;
 using SqlSource.Snapshot;
+using SqlSource.Testing;
 using SqlSource.Tool.Bundles;
 using SqlSource.Tool.Describing;
 using SqlSource.Tool.Describing.Capture;

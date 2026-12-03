@@ -10,6 +10,7 @@ using SqlSource.Generation;
 using SqlSource.Generation.Chains;
 using SqlSource.Generation.Sidecars;
 using SqlSource.Settings;
+using SqlSource.Testing;
 using SqlSource.Testing.Generator;
 using SqlSource.Tool.Planning;
 using SqlSource.Tool.Projects;

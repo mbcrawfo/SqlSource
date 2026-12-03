@@ -1,11 +1,11 @@
 using System.Threading.Tasks;
 using Shouldly;
 using SqlSource.Settings;
+using SqlSource.Testing;
 using SqlSource.Tool.Bundles;
 using SqlSource.Tool.Bundles.Renaming;
 using SqlSource.Tool.Describing.Describers;
 using SqlSource.Tool.Describing.SqlServer;
-using SqlSource.Tool.Testing;
 using SqlSource.Tool.Testing.Bundles;
 using SqlSource.Tool.Testing.Fixtures;
 using Xunit;

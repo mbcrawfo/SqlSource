@@ -8,6 +8,7 @@ using SqlSource.Generation.Models;
 using SqlSource.Generation.Repositories;
 using SqlSource.Parsing.Tokens;
 using SqlSource.Settings;
+using SqlSource.Testing;
 using SqlSource.Testing.Generator;
 using SqlSource.Testing.Snapshot;
 using Xunit;
@@ -30,7 +31,7 @@ public sealed class BatchMethodWriterTests
         + "    }\n";
 
     // GetUser, a record of two columns in a list, as its collection method is planned.
-    private static readonly QueryMethod Batch = QueryMethodWriterTests.GetUser with
+    private static readonly QueryMethod Batch = QueryMethodCases.GetUser with
     {
         Batch = new BatchCall(TransactionMode.On),
     };
@@ -149,7 +150,7 @@ public sealed class BatchMethodWriterTests
                 + "The database raised an error for an item.  Its <c>InnerException</c> is the database's exception "
                 + "and its <c>ItemIndex</c> is the item's position, counted from 0.</exception>\n"
         );
-        Write(QueryMethodWriterTests.GetUser).ShouldNotContain("CollectionItemException");
+        Write(QueryMethodCases.GetUser).ShouldNotContain("CollectionItemException");
     }
 
     // Each item's lists are counted as the item is added to its batch, which the body writes, so the header has no
@@ -229,7 +230,7 @@ public sealed class BatchMethodWriterTests
 
         locals.Input.ShouldBe("item1");
         new QueryMethodLocals(
-            MethodArguments.Of(QueryMethodWriterTests.GetUser, tokens),
+            MethodArguments.Of(QueryMethodCases.GetUser, tokens),
             method.Input,
             method.Output,
             streams: false,
@@ -283,7 +284,7 @@ public sealed class BatchMethodWriterTests
             IndexOf(text, ConnectionCheck).ShouldBeLessThan(IndexOf(text, "if (transaction is not null && "));
         }
 
-        CountOf(text, "ConnectionState.Open").ShouldBe(1);
+        TextCounts.CountOf(text, "ConnectionState.Open").ShouldBe(1);
     }
 
     [Fact]
@@ -293,8 +294,8 @@ public sealed class BatchMethodWriterTests
 
         IndexOf(text, "var connection = this._dataSource ?? ").ShouldBeLessThan(IndexOf(text, ConnectionCheck));
         IndexOf(text, ConnectionCheck).ShouldBeLessThan(IndexOf(text, "parameters.GetEnumerator()"));
-        CountOf(text, "ConnectionState.Open").ShouldBe(1);
-        CountOf(text, "var connection = ").ShouldBe(1);
+        TextCounts.CountOf(text, "ConnectionState.Open").ShouldBe(1);
+        TextCounts.CountOf(text, "var connection = ").ShouldBe(1);
     }
 
     // A check before the empty return would call the factory, and so open a connection only to look at it.
@@ -307,8 +308,8 @@ public sealed class BatchMethodWriterTests
         IndexOf(text, "return [];").ShouldBeLessThan(IndexOf(text, "var connection = this._dataSource() ?? "));
         IndexOf(text, "await using var connectionScope = ").ShouldBeLessThan(IndexOf(text, ConnectionCheck));
         IndexOf(text, ConnectionCheck).ShouldBeLessThan(IndexOf(text, "BeginTransactionAsync("));
-        CountOf(text, "var connection = ").ShouldBe(1);
-        CountOf(text, "ConnectionState.Open").ShouldBe(1);
+        TextCounts.CountOf(text, "var connection = ").ShouldBe(1);
+        TextCounts.CountOf(text, "ConnectionState.Open").ShouldBe(1);
     }
 
     [Theory]
@@ -331,7 +332,7 @@ public sealed class BatchMethodWriterTests
 
         ShouldNotOpen(text);
         // A transaction of its own is the one thing a PostgreSQL method has a finally for.
-        CountOf(text, "    finally\n").ShouldBe(mode == TransactionMode.Off ? 0 : 1);
+        TextCounts.CountOf(text, "    finally\n").ShouldBe(mode == TransactionMode.Off ? 0 : 1);
     }
 
     // The level is the session's, which the caller keeps, so it is restored though the connection stays open.
@@ -600,7 +601,7 @@ public sealed class BatchMethodWriterTests
         var text = Write(Batch);
 
         IndexOf(text, "var sql = string.Create(").ShouldBeLessThan(IndexOf(text, "var ownsTransaction"));
-        CountOf(text, "var sql = ").ShouldBe(1);
+        TextCounts.CountOf(text, "var sql = ").ShouldBe(1);
     }
 
     [Fact]
@@ -1002,7 +1003,7 @@ public sealed class BatchMethodWriterTests
 
         text.ShouldNotContain("TransactionRolledBackException");
         text.ShouldNotContain("raisedLater");
-        CountOf(text, "catch (global::System.Data.Common.DbException error) when (").ShouldBe(1);
+        TextCounts.CountOf(text, "catch (global::System.Data.Common.DbException error) when (").ShouldBe(1);
     }
 
     // A synchronous collection method of each shape returns what the asynchronous one's task holds, or nothing, takes
@@ -1134,18 +1135,6 @@ public sealed class BatchMethodWriterTests
         var index = text.IndexOf(part, System.StringComparison.Ordinal);
         index.ShouldBeGreaterThanOrEqualTo(0, part);
         return index;
-    }
-
-    private static int CountOf(string text, string part)
-    {
-        var count = 0;
-        for (var at = text.IndexOf(part, System.StringComparison.Ordinal); at >= 0; )
-        {
-            count++;
-            at = text.IndexOf(part, at + part.Length, System.StringComparison.Ordinal);
-        }
-
-        return count;
     }
 
     private static string Write(QueryMethod method)

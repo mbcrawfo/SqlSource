@@ -3,6 +3,7 @@ using System.Linq;
 using Shouldly;
 using SqlSource.Parsing;
 using SqlSource.Snapshot;
+using SqlSource.Testing;
 using SqlSource.Testing.Snapshot;
 using SqlSource.Tool.Describing;
 using SqlSource.Tool.Describing.Describers;

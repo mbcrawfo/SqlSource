@@ -33,9 +33,9 @@ internal static class RealisticGeneration
 
     // Where the generator sees the corpus's settings file and the case's query, in a folder of its own below it, as
     // Realistic/Cases/<case>/query.sql is below Realistic/Cases/sqlsource.json.
-    private const string CasesSettingsPath = "/app/Repo/Cases/sqlsource.json";
+    private static readonly string CasesSettingsPath = GeneratorHarness.PathOf("Cases/sqlsource.json");
 
-    private const string QueryPath = "/app/Repo/Cases/Case/query.sql";
+    private static readonly string QueryPath = GeneratorHarness.PathOf("Cases/Case/query.sql");
 
     // Without the using, the attribute does not bind and the run claims nothing.
     private const string Source = """

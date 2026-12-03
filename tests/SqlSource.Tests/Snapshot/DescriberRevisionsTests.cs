@@ -8,11 +8,11 @@ namespace SqlSource.Tests.Snapshot;
 public sealed class DescriberRevisionsTests
 {
     [Fact]
-    public void FirstRevisedRelease_IsTheReleaseThatRevisionOneDescribes() =>
+    public void FirstRevisedRelease_AsDeclared_IsTheReleaseThatRevisionOneDescribes() =>
         DescriberRevisions.FirstRevisedRelease.ShouldBe("0.2.1");
 
     [Fact]
-    public void FirstParts_AreThoseOfTheFirstRevisedRelease() =>
+    public void FirstParts_JoinedWithDots_AreThoseOfTheFirstRevisedRelease() =>
         $"{DescriberRevisions.FirstMajor}.{DescriberRevisions.FirstMinor}.{DescriberRevisions.FirstPatch}".ShouldBe(
             DescriberRevisions.FirstRevisedRelease
         );

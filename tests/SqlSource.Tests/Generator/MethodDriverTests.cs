@@ -101,7 +101,7 @@ public sealed class MethodDriverTests
     public void Run_MethodsOfBothEnginesWithNeitherDriver_IsSqlsrc273OnceForEach()
     {
         var orders = new SqlFile(
-            "/app/Repo/Orders.sql",
+            GeneratorHarness.PathOf("Orders.sql"),
             "-- dialect: mssql\n-- name: GetOrder\nSELECT id FROM orders;\n"
         );
         var ordersEntry = MethodRuns.SqlServerEntry(

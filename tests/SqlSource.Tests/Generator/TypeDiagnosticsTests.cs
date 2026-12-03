@@ -142,8 +142,8 @@ public sealed class TypeDiagnosticsTests
             // With no references the compiler cannot read a string argument, so the types take the files of their
             // names.
             [
-                new SqlFile("/app/Repo/First.sql", SqlTexts.GetUser),
-                new SqlFile("/app/Repo/Second.sql", SqlTexts.GetUser),
+                new SqlFile(GeneratorHarness.PathOf("First.sql"), SqlTexts.GetUser),
+                new SqlFile(GeneratorHarness.PathOf("Second.sql"), SqlTexts.GetUser),
             ],
             supportedFramework: false
         );
@@ -220,7 +220,7 @@ public sealed class TypeDiagnosticsTests
                 ),
             ],
             // With no references the compiler cannot read a string argument, so the type takes the file of its name.
-            [new SqlFile("/app/Repo/Sample.sql", SqlTexts.GetUser)],
+            [new SqlFile(GeneratorHarness.PathOf("Sample.sql"), SqlTexts.GetUser)],
             supportedFramework: false,
             languageVersion: LanguageVersion.CSharp7_3
         );
@@ -249,7 +249,7 @@ public sealed class TypeDiagnosticsTests
             public partial class Sample { }
             """,
             GeneratorHarness.UsersFile,
-            new SqlFile("/app/Repo/Sub/Deeper/Orders.sql", "SELECT 2;\n")
+            new SqlFile(GeneratorHarness.PathOf("Sub/Deeper/Orders.sql"), "SELECT 2;\n")
         );
 
         run.Diagnostics.ShouldHaveSingleItem()
@@ -274,10 +274,10 @@ public sealed class TypeDiagnosticsTests
             [SqlSourceGenerate]
             public partial class Sample { }
             """,
-            new SqlFile("/app/Repo/Users.sql", "SELECT 1;\n"),
-            new SqlFile("/app/Repo/Sub/Sample.sql", "SELECT 2;\n"),
+            new SqlFile(GeneratorHarness.UsersPath, "SELECT 1;\n"),
+            new SqlFile(GeneratorHarness.PathOf("Sub/Sample.sql"), "SELECT 2;\n"),
             new SqlFile("/app/Sample.sql", "SELECT 3;\n"),
-            new SqlFile("/app/Repo/Sample.txt", "SELECT 4;\n")
+            new SqlFile(GeneratorHarness.PathOf("Sample.txt"), "SELECT 4;\n")
         );
 
         run.Diagnostics.ShouldBe([
@@ -297,8 +297,8 @@ public sealed class TypeDiagnosticsTests
             [SqlSourceGenerate]
             public partial class Sample { }
             """,
-            new SqlFile("/app/Repo/sample.SQL", "-- name: First\nSELECT 1;\n"),
-            new SqlFile("/app/Repo/Users.sql", "-- name: Second\nSELECT 2;\n")
+            new SqlFile(GeneratorHarness.PathOf("sample.SQL"), "-- name: First\nSELECT 1;\n"),
+            new SqlFile(GeneratorHarness.UsersPath, "-- name: Second\nSELECT 2;\n")
         );
 
         run.Diagnostics.ShouldBeEmpty();
@@ -317,7 +317,7 @@ public sealed class TypeDiagnosticsTests
             [SqlSourceGenerate(Source = ".")]
             public partial class Sample { }
             """,
-            new SqlFile("/app/Repo/Sub/Users.sql", "SELECT 1;\n")
+            new SqlFile(GeneratorHarness.PathOf("Sub/Users.sql"), "SELECT 1;\n")
         );
 
         run.Diagnostics.ShouldBe([

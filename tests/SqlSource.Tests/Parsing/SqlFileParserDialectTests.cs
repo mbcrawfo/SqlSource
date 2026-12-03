@@ -174,7 +174,7 @@ public sealed class SqlFileParserDialectTests
         error.Kind.ShouldBe(SqlParseErrorKind.MisplacedDialect);
         error.Span.Start.ShouldBe(text.LastIndexOf("-- dialect:", StringComparison.Ordinal));
         error.Span.End.ShouldBe(text.IndexOf('\n', error.Span.Start));
-        error.Arguments.Count.ShouldBe(0);
+        error.Arguments.ShouldBeEmpty();
     }
 
     // A marker after the last SQL of its block is reported as that.  A dialect marker is reported as misplaced too,

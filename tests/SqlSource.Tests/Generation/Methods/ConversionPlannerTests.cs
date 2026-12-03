@@ -10,6 +10,7 @@ using SqlSource.Generation.Types;
 using SqlSource.Settings;
 using SqlSource.Settings.ClrTypes;
 using SqlSource.Settings.Libraries;
+using SqlSource.Testing.Generator;
 using SqlSource.Testing.Snapshot;
 using Xunit;
 
@@ -36,7 +37,7 @@ public sealed class ConversionPlannerTests
     private const string GeometryPoint = "global::NetTopologySuite.Geometries.Point";
 
     private static readonly LocationInfo At = new(
-        "/app/Repo/Users.sql",
+        GeneratorHarness.UsersPath,
         new TextSpan(9, 7),
         new LinePositionSpan(new LinePosition(0, 9), new LinePosition(0, 16))
     );
