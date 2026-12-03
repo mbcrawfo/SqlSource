@@ -69,6 +69,8 @@ internal static class SqlServerEventCases
             new("isIdentityColumn", LogValue.Of(row.IsIdentityColumn)),
             new("isComputedColumn", LogValue.Of(row.IsComputedColumn)),
             new("sourceType", row.SourceType),
-            new("persistedNotNull", LogValue.Of(row.PersistedNotNull))
+            new("persistedNotNull", LogValue.Of(row.PersistedNotNull)),
+            new("computedDefinition", row.ComputedDefinition),
+            new("isSparseColumnSet", LogValue.Of(row.IsSparseColumnSet))
         );
 }

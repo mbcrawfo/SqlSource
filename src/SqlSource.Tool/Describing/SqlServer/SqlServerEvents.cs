@@ -16,10 +16,9 @@ namespace SqlSource.Tool.Describing.SqlServer;
 /// the connection's value from every string.  A member is added and never renamed.  Every event has the name of the
 /// query as its first member, <c>query</c>.  The event of a call has then the SQL the call sent as <c>sql</c> and the
 /// declarations it sent as <c>params</c>, or for <c>table</c>, whose text is the tool's, the <c>schema</c> and
-/// <c>table</c> it describes, and last <c>durationMs</c>.  A row is a map of the members of its record, named as the
-/// capture names them, but a column row's <c>computedDefinition</c> and <c>isSparseColumnSet</c>, which no event
-/// writes (TD-0133).  An error is the list of every error of the exception, in its order, each a map of <c>number</c>,
-/// <c>class</c>, <c>state</c> and <c>message</c>; an error of the describer's own
+/// <c>table</c> it describes, and last <c>durationMs</c>.  A row is a map of every member of its record, named as the
+/// capture names them.  An error is the list of every error of the exception, in its order, each a map of
+/// <c>number</c>, <c>class</c>, <c>state</c> and <c>message</c>; an error of the describer's own
 /// (<see cref="ConnectionErrors.Own" />), such as a connection found closed or a connection string it refuses, has 0
 /// for each number.  <c>open</c> has no event of its own: the run's <c>database.open</c> records what the session knows
 /// of its server, the four settings included.  A describe writes <c>declared</c> for each declared parameter, in the
@@ -303,7 +302,9 @@ internal static class SqlServerEvents
             new("isIdentityColumn", LogValue.Of(row.IsIdentityColumn)),
             new("isComputedColumn", LogValue.Of(row.IsComputedColumn)),
             new("sourceType", row.SourceType),
-            new("persistedNotNull", LogValue.Of(row.PersistedNotNull))
+            new("persistedNotNull", LogValue.Of(row.PersistedNotNull)),
+            new("computedDefinition", row.ComputedDefinition),
+            new("isSparseColumnSet", LogValue.Of(row.IsSparseColumnSet))
         );
 
     private static LogValue DescribeErrorOf(SqlServerDescribeError error) =>
