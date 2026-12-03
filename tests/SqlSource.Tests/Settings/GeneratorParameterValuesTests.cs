@@ -34,7 +34,7 @@ public sealed class GeneratorParameterValuesTests
             .ShouldBe(15);
 
     [Fact]
-    public void Over_TakesTheMaskedSlotsFromThisAndTheRestFromLower()
+    public void Over_MaskedAndUnmaskedSlots_TakesTheMaskedFromThisAndTheRestFromLower()
     {
         var upper = default(GeneratorParameterValues)
             .With(GeneratorParameters.KeepComments, 1)
@@ -50,7 +50,7 @@ public sealed class GeneratorParameterValuesTests
     }
 
     [Fact]
-    public void IsOn_IsTheValueOn()
+    public void IsOn_AnUnsetAndAnOffSlot_IsTheValueOn()
     {
         var values = default(GeneratorParameterValues).With(
             GeneratorParameters.SortInput,

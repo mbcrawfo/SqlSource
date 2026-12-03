@@ -54,7 +54,7 @@ public sealed class UserDocsReadingTests
 
     // Fails when front matter gives a link, or moves the line numbers of what follows it.
     [Fact]
-    public void FrontMatter_IsNotRead()
+    public void FrontMatter_ClosedByALine_IsNotRead()
     {
         var document = UserDocs.Read(["---", "title: Start", "[a](b.md)", "---", "# Title", "[c](d.md)"]);
 

@@ -55,7 +55,7 @@ public sealed partial class DiagnosticsDocumentTests
 
     // The help link of every diagnostic is this base and the lower-case id, which is the slug of its section's heading.
     [Fact]
-    public void HelpLink_IsTheSitesDiagnosticsPage() =>
+    public void HelpLinkBase_OfTheDiagnostics_IsTheSitesDiagnosticsPage() =>
         SqlDiagnostics.HelpLinkBase.ShouldBe(UserDocs.SiteUrl + "diagnostics.html#");
 
     [Fact]

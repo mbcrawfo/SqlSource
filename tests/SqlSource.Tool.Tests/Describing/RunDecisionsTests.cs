@@ -303,7 +303,7 @@ public sealed class RunDecisionsTests : IDisposable
     }
 
     [Fact]
-    public void Decide_SidecarWithNewerEntry_WithOverwriteNewer_DescribesItAgain()
+    public void Decide_SidecarWithNewerEntryUnderOverwriteNewer_DescribesItAgain()
     {
         var plan = Plans.Of(_project);
         _ = WriteWithANewerEntry(plan);
@@ -314,7 +314,7 @@ public sealed class RunDecisionsTests : IDisposable
     }
 
     [Fact]
-    public void Decide_NewerFormat_WithOverwriteNewer_ReportsNothing()
+    public void Decide_NewerFormatUnderOverwriteNewer_ReportsNothing()
     {
         var plan = Plans.Of(_project);
         _ = SidecarFiles.Write(plan.Files[0], [], formatVersion: SidecarFormat.Version + 1);
@@ -326,7 +326,7 @@ public sealed class RunDecisionsTests : IDisposable
     }
 
     [Fact]
-    public void Decide_SidecarWithNewerEntry_UnderCheck_ReportsNothing()
+    public void Decide_SidecarWithNewerEntryUnderCheck_ReportsNothing()
     {
         var plan = Plans.Of(_project);
         _ = WriteWithANewerEntry(plan);

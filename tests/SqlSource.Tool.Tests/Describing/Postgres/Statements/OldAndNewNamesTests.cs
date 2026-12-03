@@ -102,7 +102,7 @@ public sealed class OldAndNewNamesTests
     }
 
     [Fact]
-    public void NoneAndUnknown_MayNameNothingAndAnything()
+    public void NoneAndUnknown_WhenAsked_MayNameNothingAndAnything()
     {
         OldAndNewNames.None.MayBeNamed.ShouldBeFalse();
         OldAndNewNames.None.MayName("old").ShouldBeFalse();

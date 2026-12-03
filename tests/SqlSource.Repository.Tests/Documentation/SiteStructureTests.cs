@@ -49,7 +49,7 @@ public sealed partial class SiteStructureTests
 
     // Fails when a .md file stands directly in site/ and is not index.md, diagnostics.md or a file of an agent.
     [Fact]
-    public void RootPages_AreTheLandingPageAndTheErrors() =>
+    public void RootPages_OfTheSite_AreTheLandingPageAndTheErrors() =>
         Directory
             .EnumerateFiles(RepositoryRoot.Path(UserDocs.Site), "*.md", SearchOption.TopDirectoryOnly)
             .Select(Path.GetFileName)
@@ -61,7 +61,7 @@ public sealed partial class SiteStructureTests
 
     // Fails when a folder directly in site/ is not start, guides or reference.
     [Fact]
-    public void Folders_AreTheThreeParts() =>
+    public void Folders_OfTheSite_AreTheThreeParts() =>
         Directory
             .EnumerateDirectories(RepositoryRoot.Path(UserDocs.Site))
             .Select(Path.GetFileName)
@@ -74,7 +74,7 @@ public sealed partial class SiteStructureTests
     // beside them, a file of an agent aside, and when fewer than two such folders are found, so that a reading that
     // finds none cannot pass.
     [Fact]
-    public void DatabaseFolders_EachHoldsTheFivePages()
+    public void DatabaseFolders_OfTheReference_EachHoldsTheFivePages()
     {
         var databases = DatabaseNames();
         databases.Count.ShouldBeGreaterThanOrEqualTo(2, $"{Databases}/ should hold a folder for each database");
@@ -368,7 +368,7 @@ public sealed partial class SiteStructureTests
     // Fails when a page with a `## Limits` heading is not linked from site/guides/troubleshooting.md, or when a
     // `limit-` anchor, on any page, is named by no link of that page.
     [Fact]
-    public void Limits_EachHasItsEntryInTroubleshooting()
+    public void Limits_OfEveryPage_EachHasItsEntryInTroubleshooting()
     {
         var targets = TroubleshootingTargets();
 
@@ -386,7 +386,7 @@ public sealed partial class SiteStructureTests
     // Fails when an h3 under a `## Limits` heading, on any page, does not stand under its own `limit-` anchor: a limit
     // with no such anchor could have no row in site/guides/troubleshooting.md and pass the test above.
     [Fact]
-    public void Limits_EachStandsUnderALimitAnchor() =>
+    public void Limits_OfEveryPage_EachStandsUnderALimitAnchor() =>
         UserDocs
             .SitePages.SelectMany(page => UnanchoredLimits(page, File.ReadAllLines(RepositoryRoot.Path(page))))
             .ShouldBeEmpty();

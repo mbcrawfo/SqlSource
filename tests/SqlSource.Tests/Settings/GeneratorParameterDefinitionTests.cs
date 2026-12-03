@@ -33,7 +33,7 @@ public sealed class GeneratorParameterDefinitionTests
         Mode.TryReadValue(text.AsSpan(), out _).ShouldBeFalse();
 
     [Fact]
-    public void ValuesHelp_NamesEachWordThenDefault() =>
+    public void ValuesHelp_OfASwitch_NamesEachWordThenDefault() =>
         GeneratorParameterDefinition
             .Switch("keep-comments", GeneratorParameters.KeepComments, onByDefault: false)
             .ValuesHelp.ShouldBe(".  The values of keep-comments are on, off and default");
@@ -50,7 +50,7 @@ public sealed class GeneratorParameterDefinitionTests
     }
 
     [Fact]
-    public void Slot_IsThePositionOfTheParametersFlag()
+    public void Slot_OfASwitch_IsThePositionOfTheParametersFlag()
     {
         GeneratorParameterDefinition.Switch("a", GeneratorParameters.KeepComments, false).Slot.ShouldBe(0);
         GeneratorParameterDefinition.Switch("b", GeneratorParameters.ListPadding, false).Slot.ShouldBe(7);

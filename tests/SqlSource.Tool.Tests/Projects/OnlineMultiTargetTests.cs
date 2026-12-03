@@ -271,7 +271,7 @@ public sealed class OnlineMultiTargetTests : IDisposable
     // Every framework's build lists every manifest the run wrote among the files it wrote, so that a clean of the
     // project deletes each framework's from its obj folder.
     [Fact]
-    public async Task Clean_DeletesEveryFrameworksManifest()
+    public async Task Clean_AfterABuildOfTwoFrameworks_DeletesEveryFrameworksManifest()
     {
         await BuildOnlineAsync();
         // The configuration's folder is the environment's, Release in CI.
