@@ -292,10 +292,7 @@ public sealed class NestedClassTests
                 + "-- name: GetUser\nSELECT id FROM users WHERE id = @id;\n"
         );
 
-        var run = MethodRuns.Run(
-            file,
-            [ModelRuns.Entry(file, "GetUser", [ModelRuns.Parameter("id")], [ModelRuns.Column("id")])]
-        );
+        var run = MethodRuns.Run(file, [ModelRuns.UserEntry(file)]);
 
         run.ShouldBeClean();
         var type = run.Sources[GeneratorHarness.SampleFile];
