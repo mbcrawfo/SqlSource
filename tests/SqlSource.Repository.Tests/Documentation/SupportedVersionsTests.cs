@@ -29,8 +29,8 @@ public sealed partial class SupportedVersionsTests
     private const string DriverSupported = "Driver versions supported";
 
     private const string DefaultImagesFile = "tests/DatabaseTests/TestHarness/DefaultImages.cs";
-    private const string NightlyFile = ".github/workflows/nightly.yml";
     private const string BuildFile = ".github/workflows/build.yml";
+    private static readonly string[] WorkflowFiles = [BuildFile, ".github/workflows/nightly.yml"];
     private const string SqlServerContainerFile = "tests/DatabaseTests/TestHarness/SqlServerContainer.cs";
 
     // The two server minimums of the table, as its "Server versions supported" cells give them.  For the tests that
@@ -110,7 +110,7 @@ public sealed partial class SupportedVersionsTests
     }
 
     // Fails when the PostgreSQL row's "Server versions tested" is not the set of the majors of the images the tests
-    // run: DefaultImages.PostgresFloor and DefaultImages.Postgres, and each `image: postgres:` of the nightly run.
+    // run: DefaultImages.PostgresFloor and DefaultImages.Postgres, and each image a workflow names.
     [Fact]
     public void PostgresServerTested_InTheTable_IsTheMajorsOfTheTestImages() =>
         AllNumbers(Table(), Postgres, ServerTested)
@@ -121,12 +121,11 @@ public sealed partial class SupportedVersionsTests
                 PostgresImageMajors(),
                 ignoreOrder: false,
                 customMessage: $"{Page}, {Postgres}, '{ServerTested}' should be the majors of PostgresFloor and "
-                    + $"Postgres in {DefaultImagesFile} and of each `image: postgres:` of {NightlyFile}"
+                    + $"Postgres in {DefaultImagesFile} and of each `<key>image: postgres:` of the workflows"
             );
 
     // Fails when the SQL Server row's "Server versions tested" is not the set of the years of the images the tests
-    // run: DefaultImages.SqlServer, each `image: mcr.microsoft.com/mssql/server:` of the nightly run, and the floor,
-    // SQLSERVER_FLOOR_IMAGE of the build.
+    // run: DefaultImages.SqlServer and each image a workflow names.
     [Fact]
     public void SqlServerServerTested_InTheTable_IsTheYearsOfTheTestImages() =>
         AllNumbers(Table(), SqlServer, ServerTested)
@@ -137,8 +136,8 @@ public sealed partial class SupportedVersionsTests
                 [.. SqlServerTestImages().Select(YearOfImage).Distinct().Order()],
                 ignoreOrder: false,
                 customMessage: $"{Page}, {SqlServer}, '{ServerTested}' should be the years of SqlServer in "
-                    + $"{DefaultImagesFile}, of each `image: mcr.microsoft.com/mssql/server:` of {NightlyFile} and "
-                    + $"of SQLSERVER_FLOOR_IMAGE in {BuildFile}"
+                    + $"{DefaultImagesFile} and of each `<key>image: mcr.microsoft.com/mssql/server:` of the "
+                    + "workflows"
             );
 
     // Fails when the keys of SqlServerContainer.ImageBuilds are not the images the tests run, so that a row stays for
@@ -223,13 +222,17 @@ public sealed partial class SupportedVersionsTests
         }
 
         PostgresDefaultImageMajors().Count.ShouldBe(2, $"{DefaultImagesFile} should name PostgresFloor and Postgres");
-        PostgresNightlyMajors().ShouldNotBeEmpty($"{NightlyFile} should name the images of the nightly run");
+        foreach (var file in WorkflowFiles)
+        {
+            Images(file, WorkflowPostgresPattern()).ShouldNotBeEmpty($"{file} should name PostgreSQL images");
+            Images(file, WorkflowSqlServerPattern()).ShouldNotBeEmpty($"{file} should name SQL Server images");
+        }
+
+        Images(BuildFile, WorkflowPostgresPattern()).Count.ShouldBe(1, $"{BuildFile} should name PostgreSQL's floor");
+        Images(BuildFile, WorkflowSqlServerPattern()).Count.ShouldBe(1, $"{BuildFile} should name SQL Server's floor");
 
         Images(DefaultImagesFile, SqlServerConstantPattern())
             .Count.ShouldBe(1, $"{DefaultImagesFile} should name SqlServer");
-        Images(NightlyFile, NightlySqlServerPattern())
-            .ShouldNotBeEmpty($"{NightlyFile} should name the SQL Server images of the nightly run");
-        Images(BuildFile, SqlServerFloorPattern()).Count.ShouldBe(1, $"{BuildFile} should name SQLSERVER_FLOOR_IMAGE");
 
         var text = File.ReadAllText(RepositoryRoot.Path(SqlServerContainerFile));
         ImageBuilds()
@@ -238,6 +241,39 @@ public sealed partial class SupportedVersionsTests
                 $"{SqlServerContainerFile}: each key of ImageBuilds should be read with its build"
             );
         ImageBuilds().ShouldNotBeEmpty($"{SqlServerContainerFile} should name the images of ImageBuilds");
+    }
+
+    // Fails when the reading of a workflow's images changes: a key ending in `image`, in any case, and a literal tag.
+    [Theory]
+    [InlineData("          floor-image: postgres:14.24", "14")]
+    [InlineData("  POSTGRES_15_IMAGE: postgres:15.19", "15")]
+    [InlineData("    image: postgres:16.15", "16")]
+    [InlineData("          postgres-image: ${{ env.POSTGRES_15_IMAGE }}", null)]
+    [InlineData("  # floor-image: postgres:14.24", null)]
+    [InlineData("  POSTGRES_IMAGE_ID: postgres:14.24", null)]
+    [InlineData("          floor-variable: SQLSOURCE_TESTS_POSTGRES_IMAGE", null)]
+    public void WorkflowPostgresPattern_OfMadeUpLines_ReadsTheMajorOfALiteralTag(string line, string? major) =>
+        MatchOf(WorkflowPostgresPattern(), line).ShouldBe(major);
+
+    [Theory]
+    [InlineData(
+        "          floor-image: mcr.microsoft.com/mssql/server:2017-CU31-GDR19-ubuntu-18.04",
+        "mcr.microsoft.com/mssql/server:2017-CU31-GDR19-ubuntu-18.04"
+    )]
+    [InlineData(
+        "  SQLSERVER_2019_IMAGE: mcr.microsoft.com/mssql/server:2019-CU32-GDR12-ubuntu-20.04",
+        "mcr.microsoft.com/mssql/server:2019-CU32-GDR12-ubuntu-20.04"
+    )]
+    [InlineData("          image: ${{ env.SQLSERVER_2019_IMAGE }}", null)]
+    [InlineData("  # SQLSERVER_2019_IMAGE: mcr.microsoft.com/mssql/server:2019-CU32-GDR12-ubuntu-20.04", null)]
+    [InlineData("  SQLSERVER_IMAGE_BUILD: mcr.microsoft.com/mssql/server:2019-CU32-GDR12-ubuntu-20.04", null)]
+    public void WorkflowSqlServerPattern_OfMadeUpLines_ReadsALiteralTag(string line, string? image) =>
+        MatchOf(WorkflowSqlServerPattern(), line).ShouldBe(image);
+
+    private static string? MatchOf(Regex pattern, string line)
+    {
+        var match = pattern.Match(line);
+        return match.Success ? match.Groups[1].Value : null;
     }
 
     // Fails when ReadTable reads a table before the anchor or after the first one, keeps the delimiter row, or does not
@@ -420,7 +456,7 @@ public sealed partial class SupportedVersionsTests
     }
 
     private static List<int> PostgresImageMajors() =>
-        [.. PostgresDefaultImageMajors().Concat(PostgresNightlyMajors()).Distinct().Order()];
+        [.. PostgresDefaultImageMajors().Concat(PostgresWorkflowMajors()).Distinct().Order()];
 
     // The majors of DefaultImages.PostgresFloor and DefaultImages.Postgres.
     private static List<int> PostgresDefaultImageMajors() =>
@@ -430,12 +466,12 @@ public sealed partial class SupportedVersionsTests
                 .Select(match => int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture)),
         ];
 
-    private static List<int> PostgresNightlyMajors() =>
+    // The majors of the PostgreSQL images the workflows name.
+    private static List<int> PostgresWorkflowMajors() =>
         [
-            .. File.ReadAllLines(RepositoryRoot.Path(NightlyFile))
-                .Select(line => NightlyPostgresPattern().Match(line))
-                .Where(match => match.Success)
-                .Select(match => int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture)),
+            .. WorkflowFiles
+                .SelectMany(file => Images(file, WorkflowPostgresPattern()))
+                .Select(major => int.Parse(major, CultureInfo.InvariantCulture)),
         ];
 
     // Each row of SqlServerContainer.ImageBuilds: its image, the image's year and the build its server reports.
@@ -460,13 +496,11 @@ public sealed partial class SupportedVersionsTests
                 .Order(),
         ];
 
-    // The SQL Server images the tests run: DefaultImages.SqlServer, the images of the nightly run and the floor of the
-    // build.
+    // The SQL Server images the tests run: DefaultImages.SqlServer and the images the workflows name.
     private static List<string> SqlServerTestImages() =>
         [
             .. Images(DefaultImagesFile, SqlServerConstantPattern())
-                .Concat(Images(NightlyFile, NightlySqlServerPattern()))
-                .Concat(Images(BuildFile, SqlServerFloorPattern()))
+                .Concat(WorkflowFiles.SelectMany(file => Images(file, WorkflowSqlServerPattern())))
                 .Distinct(StringComparer.Ordinal)
                 .Order(StringComparer.Ordinal),
         ];
@@ -513,9 +547,11 @@ public sealed partial class SupportedVersionsTests
     [GeneratedRegex(@"const string (?:Postgres|PostgresFloor) = ""postgres:(\d+)\.\d+""")]
     private static partial Regex PostgresConstantPattern();
 
-    // `image: postgres:15.19`, an entry of the nightly run's matrix.
-    [GeneratedRegex(@"^\s*image:\s*postgres:(\d+)\.\d+\s*$")]
-    private static partial Regex NightlyPostgresPattern();
+    // A workflow names an image as `<key>: <tag>`, where the key ends in `image`, in any case, and the tag is literal:
+    // `floor-image: postgres:14.24` and `POSTGRES_15_IMAGE: postgres:15.19`, and not
+    // `postgres-image: ${{ env.POSTGRES_15_IMAGE }}`.  The group is the major.
+    [GeneratedRegex(@"^\s*(?i:[\w-]*image):\s*postgres:(\d+)\.\d+\s*$")]
+    private static partial Regex WorkflowPostgresPattern();
 
     // `["mcr.microsoft.com/mssql/server:2025-CU9-GDR1-ubuntu-24.04"] = "17.0.5015.4"`, a row of ImageBuilds.
     [GeneratedRegex(@"\[""(mcr\.microsoft\.com/mssql/server:[^""]+)""\]\s*=\s*""([^""]+)""")]
@@ -525,13 +561,9 @@ public sealed partial class SupportedVersionsTests
     [GeneratedRegex(@"const string SqlServer = ""(mcr\.microsoft\.com/mssql/server:[^""]+)""")]
     private static partial Regex SqlServerConstantPattern();
 
-    // `image: mcr.microsoft.com/mssql/server:2019-CU32-GDR12-ubuntu-20.04`, an entry of the nightly run's matrix.
-    [GeneratedRegex(@"^\s*image:\s*(mcr\.microsoft\.com/mssql/server:\S+)\s*$")]
-    private static partial Regex NightlySqlServerPattern();
-
-    // `SQLSERVER_FLOOR_IMAGE: mcr.microsoft.com/mssql/server:2017-CU31-GDR19-ubuntu-18.04`, of the build.
-    [GeneratedRegex(@"^\s*SQLSERVER_FLOOR_IMAGE:\s*(mcr\.microsoft\.com/mssql/server:\S+)\s*$")]
-    private static partial Regex SqlServerFloorPattern();
+    // The same for SQL Server: `SQLSERVER_2019_IMAGE: mcr.microsoft.com/mssql/server:2019-CU32-GDR12-ubuntu-20.04`.
+    [GeneratedRegex(@"^\s*(?i:[\w-]*image):\s*(mcr\.microsoft\.com/mssql/server:\S+)\s*$")]
+    private static partial Regex WorkflowSqlServerPattern();
 
     // The year of `mcr.microsoft.com/mssql/server:2017-CU31-GDR19-ubuntu-18.04`.
     [GeneratedRegex(@"^mcr\.microsoft\.com/mssql/server:(\d{4})-")]

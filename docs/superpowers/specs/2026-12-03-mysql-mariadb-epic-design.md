@@ -247,7 +247,7 @@ Phases 0 and 1 are ready to run.  Each of phases 2 to 6 is ready once the owner 
 | [0-4a](2026-12-03-mysql-mariadb-0-4a-dialect-options-reach-the-describer-design.md) | Tool: dialect options reach the describer | | | done; the renaming's tests read a backslash, not `"x"`, since the renamer and the token check read `"` by its opener (4-1) |
 | [0-4b](2026-12-03-mysql-mariadb-0-4b-no-list-of-two-describers-design.md) | Tool: no list of two describers | 0-4a | | done |
 | [0-5](2026-12-03-mysql-mariadb-0-5-validation-scopes-design.md) | Local validation: scopes that name any set of engines | | | done |
-| [0-6](2026-12-03-mysql-mariadb-0-6-ci-ten-jobs-design.md) | CI: at most ten jobs at once | 0-5 | | |
+| [0-6](2026-12-03-mysql-mariadb-0-6-ci-ten-jobs-design.md) | CI: at most ten jobs at once | 0-5 | | done |
 | [0-7a](2026-12-03-mysql-mariadb-0-7a-image-registry-design.md) | One registry of pinned images | 0-5, 0-6 | | |
 | [0-7b](2026-12-03-mysql-mariadb-0-7b-agents-room-design.md) | Room in the `AGENTS.md` files | 0-2, 0-3, 0-4a, 0-4b, 0-5, 0-6 | | |
 | **Phase 1** | **[Dark engines and the thin slice](2026-12-03-mysql-mariadb/phase-1-thin-slice.md)** | | | |
