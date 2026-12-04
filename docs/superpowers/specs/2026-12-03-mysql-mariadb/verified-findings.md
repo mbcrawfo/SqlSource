@@ -2295,6 +2295,30 @@ TLS: My8.4, My9.7, Ma11.4, Ma11.8, Ma12.3 negotiate a cipher; Ma10.11 have_ssl=D
 
 A second start of the MariaDB images gave 6.9, 8.5, 4.3 and 5.4 s: a start varies by a few seconds.
 
+### The server's settings under the modules
+
+`@@character_set_server`, `@@collation_server`, `@@sql_mode`, `@@skip_name_resolve` and the default collation of the database the harness created, read through the harness's containers, first with each module's own settings, then with MariaDB's container given `--defaults-file=/etc/mysql/mariadb.cnf`.  Found by the branch review of 1-3a.
+
+```text
+MariaDB, the module alone: it writes a [client] file over /etc/mysql/my.cnf, the server's main file in these images
+  Ma10.11   latin1 latin1_swedish_ci, skip_name_resolve 0; the created database latin1_swedish_ci
+  Ma11.4    latin1 latin1_swedish_ci, skip_name_resolve 0 (the review's run)
+  Ma11.8, Ma12.3   utf8mb4 utf8mb4_uca1400_ai_ci, skip_name_resolve 0
+MariaDB, --defaults-file=/etc/mysql/mariadb.cnf, which my.cnf points to under docker run
+  Ma10.11   utf8mb4 utf8mb4_general_ci        skip_name_resolve 1   TLS none (have_ssl DISABLED)
+  Ma11.4    utf8mb4 utf8mb4_uca1400_ai_ci     skip_name_resolve 1   TLS ECDHE-RSA-AES256-GCM-SHA384
+  Ma11.8    utf8mb4 utf8mb4_uca1400_ai_ci     skip_name_resolve 1   the same
+  Ma12.3    utf8mb4 utf8mb4_uca1400_ai_ci     skip_name_resolve 1   the same
+  sql_mode  STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION (all four)
+  ready in 3.3, 4.3, 4.3 and 6.3 s; ImageProblems none
+MySQL, the harness's container (its my.cnf is /etc/my.cnf, which the module does not write)
+  My8.4, My9.7   utf8mb4 utf8mb4_0900_ai_ci, skip_name_resolve 1, log_bin 1,
+                 log_bin_trust_function_creators 1; the created database utf8mb4_0900_ai_ci
+  sql_mode  ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+```
+
+**New.**  With the option, each server's character set, collation and `sql_mode` are those [Open](#open) measured through `docker run`, so the harness keeps the image's settings; without it MariaDB 10.11 and 11.4 do not.  `MariaDbContainer` gives the option.
+
 **Held.**  Each module takes `root` and an image; the harness's lock file holds the four modules and their core and no driver; each image is ready under the module's wait; `VERSION()` is the registry's text on each, so `ImageProblems` is empty; no connection string needs `AllowPublicKeyRetrieval`, as [Setup](#setup) found through `docker run`.
 
 ### `CREATE FUNCTION` with no characteristic

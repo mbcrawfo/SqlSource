@@ -91,14 +91,18 @@ public sealed class MySqlFamilyVersionTests
                     + "'12.3.4-MariaDB-ubu2404'.",
             ]);
 
-    // A server of another patch than its tag: the registry's version differs too, so both lines are given.
-    [Fact]
-    public void ProblemsOf_ServerOfAnotherVersionThanTheTag_SaysSo() =>
+    // A server of another major, minor or patch than its tag: the registry's version differs too, so both lines are
+    // given.
+    [Theory]
+    [InlineData("8.7.4")]
+    [InlineData("9.6.4")]
+    [InlineData("9.7.5")]
+    public void ProblemsOf_ServerOfAnotherVersionThanTheTag_SaysSo(string text) =>
         MySqlFamilyVersion
-            .ProblemsOf(EngineImage.MySql, "mysql:9.7.4.1", "9.7.5", MySqlFamilyVersion.MySqlTag, false)
+            .ProblemsOf(EngineImage.MySql, "mysql:9.7.4.1", text, MySqlFamilyVersion.MySqlTag, false)
             .ShouldBe([
-                "The server of 'mysql:9.7.4.1' reports '9.7.5', and the registry records '9.7.4'.",
-                "The server of 'mysql:9.7.4.1' is 9.7.5, and its tag names 9.7.4.",
+                $"The server of 'mysql:9.7.4.1' reports '{text}', and the registry records '9.7.4'.",
+                $"The server of 'mysql:9.7.4.1' is {text}, and its tag names 9.7.4.",
             ]);
 
     [Fact]
