@@ -20,7 +20,7 @@ public sealed class DescriberRevisionsTests
         );
 
     // An engine of the format has a describer, and a revision of 0 would leave none of its entries current.  Each is
-    // asked as a file of its own engine past a gate.
+    // asked as for a file of an engine the switch holds, past a gate.
     [Fact]
     public void Of_EachEngineOfTheFormat_IsAtLeastOne()
     {
@@ -93,13 +93,13 @@ public sealed class DescriberRevisionsTests
     [Theory]
     [InlineData(SidecarValues.Engine.MySql)]
     [InlineData(SidecarValues.Engine.MariaDb)]
-    public void Of_UnreleasedEngineNotAskedForItsOwnFile_IsNull(string engine) =>
+    public void Of_UnreleasedEngineNotAskedForAFileOfAHeldEngine_IsNull(string engine) =>
         DescriberRevisions.Of(engine, unreleased: false).ShouldBeNull();
 
     [Theory]
     [InlineData(SidecarValues.Engine.MySql, DescriberRevisions.MySql)]
     [InlineData(SidecarValues.Engine.MariaDb, DescriberRevisions.MariaDb)]
-    public void Of_UnreleasedEngineAskedForItsOwnFile_IsItsRevision(string engine, int revision) =>
+    public void Of_UnreleasedEngineAskedForAFileOfAHeldEngine_IsItsRevision(string engine, int revision) =>
         DescriberRevisions.Of(engine, unreleased: true).ShouldBe(revision);
 
     // The switch reaches only the engines it holds.

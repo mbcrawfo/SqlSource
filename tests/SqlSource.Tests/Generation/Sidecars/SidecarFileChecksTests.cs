@@ -196,9 +196,9 @@ public sealed class SidecarFileChecksTests
         reasons.ShouldBeUnique();
     }
 
-    // An entry named as an unreleased engine, in the sidecar of a file that is not of that engine, is one this version
-    // does not know, as it was before the engines: a sidecar written by hand gains no warning.  A file of no engine is
-    // one that no gate let through.
+    // An entry named as an unreleased engine, in the sidecar of a file of an engine the switch does not hold, is one
+    // this version does not know, as it was before the engines: a sidecar written by hand gains no warning.  A file of
+    // no engine is one that no gate let through.
     [Theory]
     // A file engine of -1 is a file of no engine.
     [InlineData(SidecarValues.Engine.MySql, (int)DatabaseEngine.PostgreSql)]
@@ -206,7 +206,10 @@ public sealed class SidecarFileChecksTests
     [InlineData(SidecarValues.Engine.MySql, -1)]
     [InlineData(SidecarValues.Engine.MariaDb, (int)DatabaseEngine.PostgreSql)]
     [InlineData(SidecarValues.Engine.MariaDb, -1)]
-    public void Read_EntryOfAnUnreleasedEngineAtRevision0InAnotherFile_DoesNotWarn(string entryEngine, int fileEngine)
+    public void Read_EntryOfAnUnreleasedEngineAtRevision0InAFileOfNoHeldEngine_DoesNotWarn(
+        string entryEngine,
+        int fileEngine
+    )
     {
         var file = FileOf(PackageVersion.Prefix, PackageVersion.Prefix, 0, 0, entryEngine);
 
@@ -216,11 +219,17 @@ public sealed class SidecarFileChecksTests
         _ = sidecar.ShouldNotBeNull();
     }
 
-    // A file of the engine, which only a gate with the switch on lets through, asks the entry its own revision.
+    // A file of an engine the switch holds, which only a gate with the switch on lets through, asks the entry its
+    // engine's revision, whichever of the held engines the entry names.
     [Theory]
     [InlineData(SidecarValues.Engine.MySql, (int)DatabaseEngine.MySql)]
     [InlineData(SidecarValues.Engine.MariaDb, (int)DatabaseEngine.MariaDb)]
-    public void Read_EntryOfAnUnreleasedEngineAtRevision0InItsOwnFile_WarnsSqlsrc240(string entryEngine, int fileEngine)
+    [InlineData(SidecarValues.Engine.MariaDb, (int)DatabaseEngine.MySql)]
+    [InlineData(SidecarValues.Engine.MySql, (int)DatabaseEngine.MariaDb)]
+    public void Read_EntryOfAnUnreleasedEngineAtRevision0InAFileOfAHeldEngine_WarnsSqlsrc240(
+        string entryEngine,
+        int fileEngine
+    )
     {
         var file = FileOf(PackageVersion.Prefix, PackageVersion.Prefix, 0, 1, entryEngine);
 

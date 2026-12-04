@@ -56,13 +56,14 @@ public sealed class SidecarOnDiskTests : IDisposable
         SidecarOnDisk.Read(Path.Combine(_folder.Path, "None.sql"), unreleased: false).NewerEntry.ShouldBeNull();
 
     // Off, as for a postgres file whose sidecar a person wrote by hand, an entry named as an unreleased engine is one
-    // this tool has no revision for: never newer.  For a file of the engine past a gate, it has its own.
+    // this tool has no revision for: never newer.  For a file of an engine the switch holds, past a gate, it has its
+    // engine's.
     [Theory]
     [InlineData(SidecarValues.Engine.MySql, false, false)]
     [InlineData(SidecarValues.Engine.MySql, true, true)]
     [InlineData(SidecarValues.Engine.MariaDb, false, false)]
     [InlineData(SidecarValues.Engine.MariaDb, true, true)]
-    public void NewerEntry_EntryOfAnUnreleasedEngineAtRevision2_IsNewerOnlyForItsOwnFile(
+    public void NewerEntry_EntryOfAnUnreleasedEngineAtRevision2_IsNewerOnlyForAFileOfAHeldEngine(
         string engine,
         bool unreleased,
         bool newer

@@ -21,7 +21,7 @@ internal static class SidecarFileChecks
     /// <param name="file">The sidecar.</param>
     /// <param name="engine">
     /// The engine of the sidecar's <c>.sql</c> file, <c>ParsedSqlFile.Engine</c>, which a gate gave: an entry is asked
-    /// its revision for this file, so an engine not yet released has one only when it is the file's own.
+    /// its revision for this file, so an engine not yet released has one only in a file of an engine the switch holds.
     /// </param>
     /// <param name="diagnostics">Where the errors and the warning go.</param>
     public static Sidecar? Read(

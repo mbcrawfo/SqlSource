@@ -94,7 +94,7 @@ internal static class TestSidecars
             name,
             default,
             hash,
-            // Each engine its own revision, as a file of the engine past a gate asks it.
+            // Each engine its own revision, as a file of an engine the switch holds asks it past a gate.
             describerRevision ?? DescriberRevisions.Of(engine, unreleased: true) ?? 1,
             toolVersion ?? PackageVersion.Prefix,
             engine,

@@ -49,14 +49,14 @@ public sealed class SidecarEntryTests
     public void IsCurrentFor_UnknownEngine_IsFalse() =>
         (Entry(hash: "h") with { Engine = "oracle" }).IsCurrentFor("h", "app", unreleased: false).ShouldBeFalse();
 
-    // An entry named as an unreleased engine is current only when asked for a file of that engine past a gate: off,
-    // as in a postgres file's sidecar written by hand, it is never current.
+    // An entry named as an unreleased engine is current only when asked for a file of an engine the switch holds,
+    // past a gate: off, as in a postgres file's sidecar written by hand, it is never current.
     [Theory]
     [InlineData(SidecarValues.Engine.MySql, false, false)]
     [InlineData(SidecarValues.Engine.MySql, true, true)]
     [InlineData(SidecarValues.Engine.MariaDb, false, false)]
     [InlineData(SidecarValues.Engine.MariaDb, true, true)]
-    public void IsCurrentFor_EntryOfAnUnreleasedEngine_IsCurrentOnlyForItsOwnFile(
+    public void IsCurrentFor_EntryOfAnUnreleasedEngine_IsCurrentOnlyForAFileOfAHeldEngine(
         string engine,
         bool unreleased,
         bool expected

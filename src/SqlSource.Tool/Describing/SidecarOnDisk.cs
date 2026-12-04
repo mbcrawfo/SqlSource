@@ -41,8 +41,8 @@ internal sealed record SidecarOnDisk(
 
     /// <summary>
     /// The first entry whose revision is higher than this tool's for its engine: one that a newer tool described.
-    /// Null when there is none, or the entry's engine is one this tool does not know, or one not yet released that is
-    /// not the file's.
+    /// Null when there is none, or the entry's engine is one this tool does not know, or one not yet released in a file
+    /// of an engine the switch does not hold.
     /// </summary>
     public SidecarEntry? NewerEntry =>
         Sidecar is { } sidecar
