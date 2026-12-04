@@ -24,6 +24,12 @@ namespace SqlSource.Tool.Describing.Postgres;
 /// </remarks>
 internal static class PostgresEvents
 {
+    /// <summary>The name of the event of each node the walk visited, after the engine: <c>walk.node</c>.</summary>
+    public const string WalkNode = "walk.node";
+
+    /// <summary>The name of the event of each column the walk read, after the engine: <c>walk.column</c>.</summary>
+    public const string WalkColumn = "walk.column";
+
     private const string Error = "error";
     private const string Duration = "durationMs";
 
@@ -197,7 +203,7 @@ internal static class PostgresEvents
     /// </summary>
     public static void TableMatch(IRunLog log, string query, SidecarTable? table, string result) =>
         log.Write(
-            "table-match",
+            DescriberEvents.TableMatch,
             [new("query", query), new("result", result), .. DescriberEvents.TableMatchTail(table, result)]
         );
 
@@ -344,7 +350,7 @@ internal static class PostgresEvents
         {
             var node = visited.Node;
             log.Write(
-                "walk.node",
+                WalkNode,
                 new("depth", visited.Depth),
                 new("nodeType", node.NodeType),
                 new("joinType", node.JoinType),
@@ -362,7 +368,7 @@ internal static class PostgresEvents
         {
             var column = walked.Column;
             log.Write(
-                "walk.column",
+                WalkColumn,
                 new("ordinal", column.Ordinal),
                 new("name", column.Name),
                 new("output", walked.Output),

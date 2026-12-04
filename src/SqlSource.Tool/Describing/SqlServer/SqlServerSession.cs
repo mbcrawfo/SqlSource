@@ -54,6 +54,9 @@ internal sealed partial class SqlServerSession : DescriberSession
     /// <summary>The oldest major version of SQL Server the describer supports: 14, SQL Server 2017.</summary>
     public const int MinimumMajorVersion = 14;
 
+    // The floor a server is compared with: MinimumMajorVersion.
+    private static readonly ServerFloor Floor = new(MinimumMajorVersion);
+
     // The editions of SERVERPROPERTY('EngineEdition') that report a version of their own, which is no release of SQL
     // Server, and have what the describer asks: Azure SQL Database and Azure SQL Managed Instance.
     private const int AzureSqlDatabase = 5;

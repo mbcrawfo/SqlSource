@@ -29,6 +29,12 @@ internal interface IQueryDescriber
     SqlDialect Dialect { get; }
 
     /// <summary>
+    /// The names of its events, without the engine, that are its decisions: <c>replay</c> prints them without
+    /// <c>--verbose</c>.  Each is the name its writer of events uses, from the same constant.
+    /// </summary>
+    IReadOnlyList<string> DecisionEvents { get; }
+
+    /// <summary>
     /// The parts of a connection's value that are secret, its passwords, as the describer's driver reads the value.
     /// The run removes each from what it prints and logs of the database, as it removes the whole value.  It is the
     /// one thing a describer returns that holds a part of the value, with <see cref="RewriteOf" />, and the run gives
