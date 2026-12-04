@@ -3,6 +3,7 @@ using System.Linq;
 using Shouldly;
 using SqlSource.Diagnostics;
 using SqlSource.Generation.Emitting;
+using SqlSource.Generation.Methods;
 using SqlSource.Generation.Repositories;
 using SqlSource.Settings;
 using SqlSource.Testing.Snapshot;
@@ -393,6 +394,27 @@ public sealed class ConnectionResolverTests
         resolution.Diagnostics.ShouldBeEmpty();
         resolution.Sources.ShouldHaveSingleItem().Asynchronous.Kind.ShouldBe(ConnectionSourceKind.DataSource);
     }
+
+    // A type of an engine's driver is in the namespace of its metadata name; a namespace that another only prefixes, or
+    // the namespace alone, is no driver's.
+    [Fact]
+    public void DriverEngineOf_TypeInAnEnginesNamespace_IsThatEngine()
+    {
+        foreach (var engine in DatabaseEngines.All.Where(engine => engine.DriverNamespace() is not null))
+        {
+            ConnectionResolver
+                .DriverEngineOf(engine.DriverNamespace() + ".SomeConnection")
+                .ShouldBe(engine.ToMethodEngines());
+        }
+    }
+
+    [Theory]
+    [InlineData("System.Data.Common.DbConnection")]
+    [InlineData("Npgsql")]
+    [InlineData("NpgsqlX.Y")]
+    [InlineData("Microsoft.Data.SqlClientX.Y")]
+    public void DriverEngineOf_TypeOfNoDriver_IsNone(string declared) =>
+        ConnectionResolver.DriverEngineOf(declared).ShouldBe(MethodEngines.None);
 
     [Fact]
     public void Resolve_StaticType_ReportsSqlsrc034()

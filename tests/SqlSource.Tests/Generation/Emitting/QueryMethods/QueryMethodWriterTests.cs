@@ -531,7 +531,13 @@ public sealed class QueryMethodWriterTests
 
     [Fact]
     public void Append_NotNullVectorColumn_ChecksIsNullAndThrowsWithTheColumnsName() =>
-        Write(GetUser with { Output = VectorOutput(isNullable: false) })
+        WriteWithoutCapabilities(
+                GetUser with
+                {
+                    Engine = DatabaseEngine.SqlServer,
+                    Output = VectorOutput(isNullable: false),
+                }
+            )
             .ShouldContain(
                 "        var value1 = reader.GetFieldValue<"
                     + Vector
@@ -547,7 +553,13 @@ public sealed class QueryMethodWriterTests
     [Fact]
     public void Append_NullableVectorColumn_HasNoIsNullCheck()
     {
-        var text = Write(GetUser with { Output = VectorOutput(isNullable: true) });
+        var text = WriteWithoutCapabilities(
+            GetUser with
+            {
+                Engine = DatabaseEngine.SqlServer,
+                Output = VectorOutput(isNullable: true),
+            }
+        );
 
         text.ShouldNotContain("IsNull)");
         text.ShouldNotContain("InvalidCastException");

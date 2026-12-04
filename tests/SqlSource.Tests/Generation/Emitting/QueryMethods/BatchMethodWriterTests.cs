@@ -225,6 +225,7 @@ public sealed class BatchMethodWriterTests
             streams: false,
             ExecutionCapabilities.None,
             source: null,
+            nullValueType: null,
             takesItems: true
         );
 
@@ -235,7 +236,8 @@ public sealed class BatchMethodWriterTests
             method.Output,
             streams: false,
             ExecutionCapabilities.None,
-            source: null
+            source: null,
+            nullValueType: null
         ).Input.ShouldBe("parameters");
     }
 

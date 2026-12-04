@@ -188,6 +188,50 @@ public sealed class LibraryConversionTests
         methods.ShouldContain("parameter.Value = " + Conversions + "DateTimeFromLocalDate(parameters.D);\n");
     }
 
+    // A type with a PostgreSQL query and a SQL Server query that read JsonElement, JSON on, Npgsql before 10: each
+    // query is served by the converters of its own target, so SQL Server's calls the class and PostgreSQL's reads
+    // the element from the driver, whichever target is asked first.
+    [Fact]
+    public void Run_PostgresAndSqlServerJsonElement_EachGetsItsOwnTargetsConverters()
+    {
+        var postgres = new SqlFile(
+            GeneratorHarness.PathOf("A.sql"),
+            JsonOn + "-- name: FindPgDocs\nSELECT doc FROM docs;\n"
+        );
+        var sqlServer = new SqlFile(
+            GeneratorHarness.PathOf("B.sql"),
+            "-- dialect: mssql\n" + JsonOn + "-- name: FindMsDocs\nSELECT doc FROM docs;\n"
+        );
+        var json = Catalog("json") with { BindName = "json" };
+
+        var run = GeneratorHarness.Run(
+            OutputKind.Methods,
+            [new SourceFile(GeneratorHarness.SourcePath, MethodRuns.Source)],
+            [
+                postgres,
+                Sidecars.Of(postgres, Entry(postgres, "FindPgDocs", [], [Column("doc", json)])),
+                sqlServer,
+                Sidecars.Of(
+                    sqlServer,
+                    MethodRuns.SqlServerEntry(
+                        sqlServer,
+                        "FindMsDocs",
+                        [],
+                        [TestSidecars.Column(0, "doc", SqlServerJson, nullable: false)]
+                    )
+                ),
+            ],
+            references: [NpgsqlReferences.Npgsql8, SqlClientReferences.SqlClient7],
+            dialect: "postgres"
+        );
+
+        run.ShouldBeClean();
+        var methods = run.Sources[MethodRuns.MethodsFile];
+        methods.ShouldContain(Json + "JsonElementFromString(reader.GetFieldValue<string>(0))");
+        methods.ShouldContain("reader.GetFieldValue<" + JsonElement + ">(0)");
+        methods.Split("JsonElementFromString(").Length.ShouldBe(2);
+    }
+
     // On PostgreSQL the plugin teaches Npgsql NodaTime's types, so its rows go to the driver and call nothing.
     [Fact]
     public void Run_PostgresPluginRow_EmitsNoClass()

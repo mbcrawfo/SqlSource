@@ -126,6 +126,7 @@ internal static class QueryMethodWriter
             streams,
             capabilities,
             method.Source,
+            RowReaderWriter.NullValueTypeOf(method.Engine),
             method.Batch is not null
         );
         return new QueryMethodContext(

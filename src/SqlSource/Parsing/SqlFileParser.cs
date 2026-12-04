@@ -356,7 +356,9 @@ internal static class SqlFileParser
                     VisibilityMarker = scope?.VisibilityMarker,
                     DeclaredVariables = query.DeclaredVariables,
                     MarkedVariables = SqlParameterList.NamesOf(text, scope?.Variables ?? []),
-                    MethodErrors = FindRefusedEmptyLists(query),
+                    MethodErrors = rules.RestrictsNegatedLists
+                        ? FindRefusedEmptyLists(query)
+                        : EquatableArray<SqlParseError>.Empty,
                 }
             );
         }
@@ -435,15 +437,15 @@ internal static class SqlFileParser
                 text,
                 scope?.Variables ?? []
             );
-            // Where each list stands is read for SQL Server alone: a list there that no NOT reaches is sent empty as
-            // one NULL, which SQL Server takes where it refuses a subquery.
+            // Where each list stands is read where the dialect sends a list that no NOT reaches empty as one NULL, or
+            // refuses a list that a NOT reaches in some places.
             var places = ImmutableArray<SqlListPlace>.Empty;
             ImmutableArray<SqlParameterUse> uses;
             if (sql.Parameters.Length == 0)
             {
                 uses = ImmutableArray<SqlParameterUse>.Empty;
             }
-            else if (rules.Dialect == SqlDialect.SqlServer)
+            else if (rules.EmptyListIsNull || rules.RestrictsNegatedLists)
             {
                 uses = SqlListUses.Find(text, lexemes, start, end, rules, out places);
             }
@@ -479,7 +481,15 @@ internal static class SqlFileParser
                 SqlTemplatingSpans.AddQuery(spans, text, sql, scanned.Occurrences, tokens, uses);
             }
 
-            var segments = SqlListSegments.Split(scanned.Segments, scanned.Occurrences, sql, uses, places, parameters);
+            var segments = SqlListSegments.Split(
+                scanned.Segments,
+                scanned.Occurrences,
+                sql,
+                uses,
+                places,
+                parameters,
+                rules.EmptyListIsNull
+            );
             return new BuiltQuery(
                 sql,
                 segments,
@@ -495,7 +505,7 @@ internal static class SqlFileParser
         // A list that a NOT reaches is sent empty as a subquery, which SQL Server refuses inside an aggregate, a GROUP
         // BY and an OUTPUT clause, so the method would throw for an empty list there.  Only a method sends a list, so
         // these are errors of the outputs with a method alone, which the method planner reports.  The places are read
-        // for SQL Server alone, and are None for a use that is not a list.
+        // where the dialect restricts them or sends an empty list as NULL, and are None for a use that is not a list.
         private static EquatableArray<SqlParseError> FindRefusedEmptyLists(BuiltQuery query)
         {
             // Created at the first error: most queries have none.
@@ -634,7 +644,8 @@ internal static class SqlFileParser
                 kept,
                 query.Uses,
                 query.Places,
-                query.Parameters
+                query.Parameters,
+                rules.EmptyListIsNull
             );
             if (errors is null)
             {

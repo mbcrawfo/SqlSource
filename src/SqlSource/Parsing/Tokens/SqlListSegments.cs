@@ -27,18 +27,21 @@ internal static class SqlListSegments
     /// What each parameter of <paramref name="sql" /> is used as, in its order, or empty when no use is a list.
     /// </param>
     /// <param name="places">
-    /// Where each use stands, in the order of <paramref name="uses" />, or empty when they were not read.  A list that
-    /// no <c>NOT</c> reaches is written empty as one <c>NULL</c> when they were, and every list keeps the subquery when
-    /// they were not.
+    /// Where each use stands, in the order of <paramref name="uses" />, or empty when they were not read.
     /// </param>
     /// <param name="parameters">The query's parameters.</param>
+    /// <param name="emptyListIsNull">
+    /// Whether the dialect writes a list that no <c>NOT</c> reaches empty as one <c>NULL</c>.  Every list keeps the
+    /// subquery when it does not.
+    /// </param>
     public static EquatableArray<SqlSegment> Split(
         EquatableArray<SqlSegment> segments,
         EquatableArray<SqlTokenOccurrence> occurrences,
         SqlBlockText sql,
         ImmutableArray<SqlParameterUse> uses,
         ImmutableArray<SqlListPlace> places,
-        EquatableArray<SqlQueryParameter> parameters
+        EquatableArray<SqlQueryParameter> parameters,
+        bool emptyListIsNull
     )
     {
         if (uses.IsEmpty || !HasList(parameters))
@@ -105,7 +108,8 @@ internal static class SqlListSegments
 
                 AddLiteral(split, sql.Text, rest, span.Start);
                 var emptyIsNull =
-                    kind == SqlSegmentKind.List
+                    emptyListIsNull
+                    && kind == SqlSegmentKind.List
                     && !places.IsEmpty
                     && (places[position] & SqlListPlace.UnderNot) == SqlListPlace.None;
                 split.Add(new SqlSegment(kind, sql.Text.Substring(span.Start, span.Length), emptyIsNull));

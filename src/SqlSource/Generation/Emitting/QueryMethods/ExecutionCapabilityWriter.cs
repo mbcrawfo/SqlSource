@@ -1,6 +1,8 @@
+using System;
 using Microsoft.CodeAnalysis.CSharp;
 using SqlSource.Generation.Emitting.QueryMethods.Lists;
 using SqlSource.Generation.Methods;
+using SqlSource.Settings;
 
 namespace SqlSource.Generation.Emitting.QueryMethods;
 
@@ -27,21 +29,6 @@ internal static class ExecutionCapabilityWriter
     private const string ItemExceptionCref = "T:SqlSource.CollectionItemException";
 
     private const string InvalidOperationType = "global::System.InvalidOperationException";
-
-    // The query of the session's isolation level, as SQL Server numbers it.
-    private const string ReadIsolationLevel =
-        "SELECT transaction_isolation_level FROM sys.dm_exec_sessions WHERE session_id = @@SPID;";
-
-    // The levels that a restore sets, by the label of the number SQL Server gives each, its default, read committed,
-    // last, for 2 and any number it never reports.
-    private static readonly (string Label, string Level)[] RestoredLevels =
-    [
-        ("case 1", "READ UNCOMMITTED"),
-        ("case 3", "REPEATABLE READ"),
-        ("case 4", "SERIALIZABLE"),
-        ("case 5", "SNAPSHOT"),
-        ("default", "READ COMMITTED"),
-    ];
 
     /// <summary>
     /// Appends the <c>&lt;exception&gt;</c> of each exception that the capabilities throw.
@@ -153,9 +140,57 @@ internal static class ExecutionCapabilityWriter
     /// sets it when a command completes, and an error after every command completed, which no item raised, is thrown
     /// as it is.  A batch whose commands are not Npgsql's, which a connection that wraps Npgsql's makes, has no
     /// statement type to read, so its error is thrown as it is too; a chunk holds at least one command, all made by
-    /// one batch, so the first tells.  <see cref="ExecutionCapabilities.FindsFailedItemByCompletion" /> turns it on.
+    /// one batch, so the first tells.  <see cref="ExecutionCapabilities.FindsFailedItemByCompletion" /> turns it on,
+    /// and only PostgreSQL's row gives it: the statements are Npgsql's, so the engine's other arms throw.
     /// </summary>
     public static void AppendFailedCommandSearch(in QueryMethodContext context, string indent)
+    {
+        var engine = context.Method.Engine;
+        switch (engine)
+        {
+            case DatabaseEngine.PostgreSql:
+                AppendNpgsqlFailedCommandSearch(in context, indent);
+                break;
+            case DatabaseEngine.SqlServer:
+                throw NeverGiven(ExecutionCapabilities.FindsFailedItemByCompletion, engine);
+            // IDE0010 reports a DatabaseEngine that this switch does not name.
+            default:
+                throw UnexpectedEnumValueException.Of(engine);
+        }
+    }
+
+    // The exception for a flag that an engine's row of ExecutionCapabilityRules never gives, in a switch's arm for
+    // that engine: reaching it is a row that gave the flag, not a member the switch forgot.
+    private static InvalidOperationException NeverGiven(ExecutionCapabilities flag, DatabaseEngine engine) =>
+        new(flag + " is never given to a method of " + engine + ".");
+
+    // The session's isolation level of the engine: the query that gives it as a number, and each number's label with
+    // the statement that sets the session back to it, its default last.  An engine whose row never gives
+    // RestoresSessionIsolation throws.
+    private static (string Read, (string Label, string Statement)[] Restores) SessionIsolationOf(
+        DatabaseEngine engine
+    ) =>
+        engine switch
+        {
+            // The query of the session's isolation level, as SQL Server numbers it, and the statement for each number:
+            // read committed, its default, last, for 2 and any number it never reports.
+            DatabaseEngine.SqlServer => (
+                "SELECT transaction_isolation_level FROM sys.dm_exec_sessions WHERE session_id = @@SPID;",
+                [
+                    ("case 1", "SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;"),
+                    ("case 3", "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;"),
+                    ("case 4", "SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;"),
+                    ("case 5", "SET TRANSACTION ISOLATION LEVEL SNAPSHOT;"),
+                    ("default", "SET TRANSACTION ISOLATION LEVEL READ COMMITTED;"),
+                ]
+            ),
+            DatabaseEngine.PostgreSql => throw NeverGiven(ExecutionCapabilities.RestoresSessionIsolation, engine),
+            // IDE0072 reports a DatabaseEngine that this switch does not name.
+            _ => throw UnexpectedEnumValueException.Of(engine),
+        };
+
+    // The search of a PostgreSQL chunk: Npgsql's exception, batch command and statement type.
+    private static void AppendNpgsqlFailedCommandSearch(in QueryMethodContext context, string indent)
     {
         var builder = context.Builder;
         var batch = context.Locals.Batch!;
@@ -240,7 +275,7 @@ internal static class ExecutionCapabilityWriter
         var batch = context.Locals.Batch!;
         var body = GeneratedText.Deeper(indent);
         QueryMethodWriter.AppendIf(builder, indent, batch.OwnsTransaction);
-        AppendIsolationCommand(in context, body, ReadIsolationLevel);
+        AppendIsolationCommand(in context, body, SessionIsolationOf(context.Method.Engine).Read);
         _ = builder
             .Append(body)
             .Append(batch.IsolationLevel)
@@ -287,7 +322,7 @@ internal static class ExecutionCapabilityWriter
             .Append(")\n")
             .Append(tryIndent)
             .Append("{\n");
-        foreach (var (label, level) in RestoredLevels)
+        foreach (var (label, statement) in SessionIsolationOf(context.Method.Engine).Restores)
         {
             _ = builder
                 .Append(caseIndent)
@@ -296,7 +331,7 @@ internal static class ExecutionCapabilityWriter
                 .Append(statementIndent)
                 .Append(batch.IsolationCommand)
                 .Append(".CommandText = ")
-                .Append(SymbolDisplay.FormatLiteral("SET TRANSACTION ISOLATION LEVEL " + level + ";", quote: true))
+                .Append(SymbolDisplay.FormatLiteral(statement, quote: true))
                 .Append(";\n")
                 .Append(statementIndent)
                 .Append("break;\n");

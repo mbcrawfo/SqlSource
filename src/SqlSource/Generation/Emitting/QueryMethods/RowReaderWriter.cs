@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.CodeAnalysis.CSharp;
 using SqlSource.Generation.Converters;
 using SqlSource.Generation.Methods;
+using SqlSource.Settings;
 using Conversion = SqlSource.Generation.Methods.Conversion;
 
 namespace SqlSource.Generation.Emitting.QueryMethods;
@@ -18,6 +19,26 @@ internal static class RowReaderWriter
     /// text is read into a local and refused when it <c>IsNull</c>, before a converter sees it.
     /// </summary>
     internal const string VectorType = "global::Microsoft.Data.SqlTypes.SqlVector<float>";
+
+    /// <summary>
+    /// The one type of the engine's driver that the method checks for a null of its own, or null when it checks none.
+    /// A not-null column read as exactly this type is read into a local first and refused when it <c>IsNull</c>: it is
+    /// found by its read type, which is the fact the check is about.  Not every such type is checked: both drivers give
+    /// <c>DBNull.Value</c> for a <c>NULL</c> read as <c>object</c>, and SqlClient the <c>Null</c> of an
+    /// <c>INullable</c> type of <c>System.Data.SqlTypes</c> or <c>Microsoft.Data.SqlTypes</c>, such as <c>SqlInt32</c>
+    /// or <c>SqlJson</c>, and a not-null column read as one of them is not refused (TD-0139).
+    /// </summary>
+    /// <param name="engine">The method's engine.</param>
+    internal static string? NullValueTypeOf(DatabaseEngine engine) =>
+        engine switch
+        {
+            // Microsoft.Data.SqlClient gives SqlVector<float>.Null for a NULL.
+            DatabaseEngine.SqlServer => VectorType,
+            // Npgsql throws on a NULL for every type it reads but object (TD-0139).
+            DatabaseEngine.PostgreSql => null,
+            // IDE0072 reports a DatabaseEngine that this switch does not name.
+            _ => throw UnexpectedEnumValueException.Of(engine),
+        };
 
     /// <summary>
     /// A not-null column read as <c>SqlVector&lt;float&gt;</c> is read into a local first, and its <c>Null</c> is
