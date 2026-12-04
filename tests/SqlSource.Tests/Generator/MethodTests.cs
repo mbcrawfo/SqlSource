@@ -645,6 +645,7 @@ public sealed class MethodTests
     [Theory]
     [InlineData("App.ExplicitFlag", "if (((global::System.Data.SqlTypes.INullable)value0).IsNull)\n")]
     [InlineData("App.ExplicitBox", "if (((global::System.Data.SqlTypes.INullable)value0).IsNull)\n")]
+    [InlineData("App.HidesWithInt", "if (((global::System.Data.SqlTypes.INullable)value0).IsNull)\n")]
     [InlineData("System.Data.SqlTypes.SqlString", "if (value0.IsNull)\n")]
     public void RunSqlServer_NotNullColumnOfAnINullableType_ReadsIsNullAsTheTypeAllows(string type, string check)
     {
@@ -660,6 +661,16 @@ public sealed class MethodTests
                 public sealed class ExplicitBox : System.Data.SqlTypes.INullable
                 {
                     bool System.Data.SqlTypes.INullable.IsNull => false;
+                }
+
+                public class PlainFlag : System.Data.SqlTypes.INullable
+                {
+                    public bool IsNull => false;
+                }
+
+                public sealed class HidesWithInt : PlainFlag
+                {
+                    public new int IsNull => 0;
                 }
             }
             """;

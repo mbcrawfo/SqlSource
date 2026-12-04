@@ -659,6 +659,7 @@ public sealed class MappedTypeResolverTests
     [InlineData("global::Nulls.PublicFlag")]
     [InlineData("global::Nulls.DerivedFlag")]
     [InlineData("global::Nulls.IFlag")]
+    [InlineData("global::Nulls.HidesWithPrivate")]
     public void Resolve_TypeWithItsOwnIsNull_IsSqlNull(string name) =>
         NullValueOf(name, NullsProject.Value).ShouldBe(NullValues.SqlNull);
 
@@ -670,6 +671,12 @@ public sealed class MappedTypeResolverTests
     [InlineData("global::Nulls.MethodFlag")]
     [InlineData("global::Nulls.IntFlag")]
     [InlineData("global::Nulls.SetOnlyFlag")]
+    [InlineData("global::Nulls.HidesWithInt")]
+    [InlineData("global::Nulls.HidesWithMethod")]
+    [InlineData("global::Nulls.HidesWithStatic")]
+    [InlineData("global::Nulls.IHidesWithInt")]
+    [InlineData("global::Nulls.IDiamond")]
+    [InlineData("global::Nulls.ProtectedGetFlag")]
     public void Resolve_TypeWithoutItsOwnIsNull_IsSqlNullThroughTheInterface(string name) =>
         NullValueOf(name, NullsProject.Value).ShouldBe(NullValues.SqlNull | NullValues.IsNullThroughInterface);
 
@@ -700,6 +707,45 @@ public sealed class MappedTypeResolverTests
                     public sealed class DerivedFlag : FlagBase;
 
                     public interface IFlag : INullable;
+
+                    public sealed class HidesWithPrivate : FlagBase
+                    {
+                        private new int IsNull => 0;
+                    }
+
+                    public sealed class HidesWithInt : FlagBase
+                    {
+                        public new int IsNull => 0;
+                    }
+
+                    public sealed class HidesWithMethod : FlagBase
+                    {
+                        public new bool IsNull() => false;
+                    }
+
+                    public sealed class HidesWithStatic : FlagBase
+                    {
+                        public static new bool IsNull => false;
+                    }
+
+                    public interface IHidesWithInt : INullable
+                    {
+                        new int IsNull { get; }
+                    }
+
+                    public interface IOther
+                    {
+                        bool IsNull { get; }
+                    }
+
+                    public interface IDiamond : INullable, IOther;
+
+                    public sealed class ProtectedGetFlag : INullable
+                    {
+                        bool INullable.IsNull => false;
+
+                        public bool IsNull { protected get; set; }
+                    }
 
                     public struct ExplicitFlag : INullable { bool INullable.IsNull => false; }
 

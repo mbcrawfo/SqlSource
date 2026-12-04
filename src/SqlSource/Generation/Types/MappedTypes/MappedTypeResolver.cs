@@ -289,35 +289,48 @@ internal static class MappedTypeResolver
             : NullValues.None;
     }
 
-    // Whether the type has an instance bool IsNull, without parameters, that the compilation's own code can read: its
-    // own or a base type's, or for an interface one of the interfaces it inherits.  An explicit implementation of
-    // INullable.IsNull is not one, since its name is the interface's and it is read only through the interface.
+    // Whether `value.IsNull` on a value of the type reads a bool property, as C#'s member lookup finds it from
+    // generated code: the accessible IsNull members of the nearest type that declares any, walking the base types, or
+    // for an interface those of the interface or else of the interfaces it inherits, must be one instance bool
+    // property with an accessible getter.  A hiding member of another kind, or two that an interface inherits, makes
+    // the plain read fail to compile, and an explicit implementation of INullable.IsNull, named for the interface, is
+    // never found; the check then reads IsNull through INullable, which compiles for every implementer.
     private static bool HasIsNull(Compilation compilation, INamedTypeSymbol type)
     {
+        if (type.TypeKind == TypeKind.Interface)
+        {
+            var own = AccessibleIsNull(compilation, type);
+            return IsReadableBool(
+                compilation,
+                own.Count > 0
+                    ? own
+                    : [.. type.AllInterfaces.SelectMany(inherited => AccessibleIsNull(compilation, inherited))]
+            );
+        }
+
         for (ITypeSymbol? current = type; current is not null; current = current.BaseType)
         {
-            if (DeclaresIsNull(compilation, current))
+            var declared = AccessibleIsNull(compilation, current);
+            if (declared.Count > 0)
             {
-                return true;
+                return IsReadableBool(compilation, declared);
             }
         }
 
-        return type.TypeKind == TypeKind.Interface
-            && type.AllInterfaces.Any(inherited => DeclaresIsNull(compilation, inherited));
+        return false;
     }
 
-    private static bool DeclaresIsNull(Compilation compilation, ITypeSymbol type) =>
-        type.GetMembers("IsNull")
-            .Any(member =>
-                member
-                    is IPropertySymbol
-                    {
-                        IsStatic: false,
-                        GetMethod: not null,
-                        Type.SpecialType: SpecialType.System_Boolean,
-                    } property
-                && compilation.IsSymbolAccessibleWithin(property.GetMethod, compilation.Assembly)
-            );
+    private static List<ISymbol> AccessibleIsNull(Compilation compilation, ITypeSymbol type) =>
+        [
+            .. type.GetMembers("IsNull")
+                .Where(member => compilation.IsSymbolAccessibleWithin(member, compilation.Assembly)),
+        ];
+
+    private static bool IsReadableBool(Compilation compilation, List<ISymbol> members) =>
+        members.Count == 1
+        && members[0]
+            is IPropertySymbol { IsStatic: false, GetMethod: { } getter, Type.SpecialType: SpecialType.System_Boolean }
+        && compilation.IsSymbolAccessibleWithin(getter, compilation.Assembly);
 
     // Whether the name is an array of one rank of one dimension, [] or ?[], whose element is the type the name names.
     private static bool IsOneRank(ClrTypeName name) => name.Ranks.Count == 1 && name.Ranks[0].Dimensions == 1;
