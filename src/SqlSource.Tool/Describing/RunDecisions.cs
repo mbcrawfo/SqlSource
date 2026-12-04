@@ -48,8 +48,8 @@ internal static class RunDecisions
         foreach (var file in plan.Files)
         {
             var ready = file.State == PlannedFileState.Ready;
-            // A Ready file passed the plan's gate, so the switch as its dialect saw it decides its entries' revisions.
-            var unreleased = SqlDescribableDialects.GateOf(file.DialectChoice.Dialect).On;
+            // The gate of the file's parse decides its entries' revisions.
+            var unreleased = file.Unreleased;
             var onDisk =
                 ready && file.Queries.Any(static query => query.NeedsEntry && query.IsSelected)
                     ? SidecarOnDisk.Read(file.Path, unreleased)

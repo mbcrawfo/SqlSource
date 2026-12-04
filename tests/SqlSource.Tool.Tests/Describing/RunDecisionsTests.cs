@@ -326,6 +326,35 @@ public sealed class RunDecisionsTests : IDisposable
         _errors.ShouldBeEmpty();
     }
 
+    // With the switch on, a mysql or mariadb file at models passed the plan's gate, so its own entry is asked its
+    // engine's revision: one of revision 1 is current and kept, and one of revision 2 is a newer tool's, SQLSRC221.
+    [Theory]
+    [InlineData("mysql", 1)]
+    [InlineData("mysql", 2)]
+    [InlineData("mariadb", 1)]
+    [InlineData("mariadb", 2)]
+    public void Decide_OwnEntryOfAnUnreleasedEngineWithTheSwitchOn_IsAskedItsEnginesRevision(
+        string dialect,
+        int revision
+    )
+    {
+        var project = Plans.Postgres(_folder, "Dark");
+        project.Settings["dialect"] = dialect;
+        project.Unreleased = true;
+        _ = project.AddSql("One.sql", "-- name: One\nSELECT 1;\n");
+        var plan = Plans.Of(project);
+        var file = plan.Files.ShouldHaveSingleItem();
+        file.State.ShouldBe(PlannedFileState.Ready);
+        _ = SidecarFiles.Write(
+            file,
+            [SidecarFiles.EntryFor(file.Queries[0]) with { Engine = dialect, DescriberRevision = revision }]
+        );
+
+        States(plan).ShouldBe([revision == 1 ? QueryState.Skipped : QueryState.Failed]);
+
+        _errors.Select(error => error.Descriptor.Id).ShouldBe(revision == 1 ? [] : ["SQLSRC221"]);
+    }
+
     [Fact]
     public void Decide_SidecarWithNewerEntryUnderOverwriteNewer_DescribesItAgain()
     {

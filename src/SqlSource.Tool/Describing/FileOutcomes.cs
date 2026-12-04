@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Immutable;
 using System.Linq;
-using SqlSource.Parsing;
 using SqlSource.Snapshot;
 using SqlSource.Tool.Planning;
 using SqlSource.Tool.Reporting;
@@ -30,9 +29,9 @@ internal static class FileOutcomes
     /// </param>
     /// <param name="read">
     /// Reads the sidecar beside a <c>.sql</c> file, given the file's path and whether its engine is one the switch of
-    /// the unreleased engines holds, past the plan's gate, as <see cref="SidecarOnDisk.Read" /> takes them.  A sidecar
-    /// is deleted only when there is one and it is not a newer tool's, one of a higher format version or with an entry
-    /// of a higher revision: that is left as it is, and nothing is reported of it, unless
+    /// the unreleased engines holds, <see cref="PlannedFile.Unreleased" />, as <see cref="SidecarOnDisk.Read" /> takes
+    /// them.  A sidecar is deleted only when there is one and it is not a newer tool's, one of a higher format version
+    /// or with an entry of a higher revision: that is left as it is, and nothing is reported of it, unless
     /// <paramref name="overwriteNewer" /> is given, and then it is deleted as any other.  One that the system will not
     /// let the tool open is left too, and its outcome holds the <c>SQLSRC218</c> that says so.
     /// </param>
@@ -60,9 +59,7 @@ internal static class FileOutcomes
         if (needing.Count == 0)
         {
             // A sidecar that would be empty.
-            var stale = mayDelete
-                ? read(file.File.Path, SqlDescribableDialects.GateOf(file.File.DialectChoice.Dialect).On)
-                : null;
+            var stale = mayDelete ? read(file.File.Path, file.File.Unreleased) : null;
             if (stale?.OpenFailure is { } reason)
             {
                 // What cannot be opened cannot be told from a newer tool's file, so it stays, and the user is told.

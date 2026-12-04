@@ -23,8 +23,8 @@ namespace SqlSource.Tool.Describing;
 /// The reason the system gave, when something is at the path and it could not be opened.  Null otherwise.
 /// </param>
 /// <param name="Unreleased">
-/// Whether the <c>.sql</c> file's engine is one the switch of the unreleased engines holds, past the plan's gate, which
-/// <see cref="NewerEntry" /> asks each entry's revision with.
+/// Whether the <c>.sql</c> file's engine is one the switch of the unreleased engines holds,
+/// <see cref="Planning.PlannedFile.Unreleased" />, which <see cref="NewerEntry" /> asks each entry's revision with.
 /// </param>
 internal sealed record SidecarOnDisk(
     string Path,
