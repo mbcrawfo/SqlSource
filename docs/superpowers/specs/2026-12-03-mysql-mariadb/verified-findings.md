@@ -115,6 +115,8 @@ the same text prepared again           +1 (reused, nothing sent)
 after ResetConnectionAsync             +0, and the DRIVER STILL HOLDS the statement
 the same text prepared after the reset +0: Prepare() sends nothing; the driver answers from its cache
   executing the earlier command        1243/HY000 UnknownStatementHandler
+  a new command of the same text, prepared or not, executed   1243/HY000 UnknownStatementHandler
+    (an own command's lookup, SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_NAME = @n)
   SELECT * FROM canary, prepared, then a reset, then a column dropped, then prepared again:
                                        the old column count is read (2, not 1)
 a prepare the server refused           +0, and the driver holds nothing
@@ -126,7 +128,7 @@ Pooling=true: Close, then open from the pool: the driver holds nothing (the pool
 
 What a reset does to the session, on all six: user variables are cleared, a `sql_mode` set by `SET SESSION` goes back to the global value, `DATABASE()` is kept, and `init_connect` is **not** run again (a user whose `init_connect` set `@from_init = 42` had `NULL` after the reset).
 
-**Held with a difference.**  The research: the route "`MySqlConnection.Session`, then `ServerSession.TryGetPreparedStatement(text)`, then `PreparedStatement.Columns` and `.Parameters`, each a `ColumnDefinitionPayload`" is "verified working on 3.0.0", and "every statement is closed (`COM_STMT_CLOSE`, or a reset or close of the connection)".  Every member is there, by those names, as properties; `ColumnDefinitionPayload` has the ten fields 1-5a's table names.  A statement cannot be closed alone through a public member.  A reset closes every statement on the server, but the driver keeps its cache, so after a reset a prepare of a text the session has prepared before reaches no server and returns the old metadata.
+**Held with a difference.**  The research: the route "`MySqlConnection.Session`, then `ServerSession.TryGetPreparedStatement(text)`, then `PreparedStatement.Columns` and `.Parameters`, each a `ColumnDefinitionPayload`" is "verified working on 3.0.0", and "every statement is closed (`COM_STMT_CLOSE`, or a reset or close of the connection)".  Every member is there, by those names, as properties; `ColumnDefinitionPayload` has the ten fields 1-5a's table names.  A statement cannot be closed alone through a public member.  A reset closes every statement on the server, but the driver keeps its cache, so after a reset a prepare of a text the session has prepared before reaches no server and returns the old metadata, and executing that text, prepared or not, fails with 1243.  While a text is in the cache, an unprepared command of it runs as the prepared statement ([escapes](#the-describers-own-sql-and-backslash-escapes)).
 
 ### Canaries
 
@@ -349,35 +351,27 @@ the server's error messages: 2006 "got error payload: 1045, 28000, Access denied
 
 ### The describer's own SQL and backslash escapes
 
-Two commands, each bound to the value `\'; INSERT INTO canary VALUES (666); -- `, unprepared and prepared: a lookup `SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_NAME = @n` and a query `SELECT id FROM orders WHERE owner = @owner`.  For each pairing of the connection string's `NoBackslashEscapes` (absent, `true`) and the session's `NO_BACKSLASH_ESCAPES` at open (off, on), then again after `SET SESSION sql_mode` turned the mode the other way.  A row in `canary` means the value ended its string.  The text sent is from `mysql.general_log`.
+Each row on a connection of its own, opened with the session's `NO_BACKSLASH_ESCAPES` on or off (set by `SET GLOBAL sql_mode` just before the open, then put back), and in half the rows turned the other way by `SET SESSION sql_mode` after open.  On it, unprepared, a query `SELECT id FROM orders WHERE owner = @owner AND <n> = <n>` bound to the value `\'; INSERT INTO canary VALUES (666); -- `, the `<n>` unique to the row so that no text was prepared before on any session; then `SELECT @v AS v, <n> AS n` bound to `a\b`.  A row in `canary` means the value ended its string; the command type is from `mysql.general_log`.  Prepared, the same commands were safe in every row, the value travelling in the binary protocol.
 
 ```text
-all six, identical:
-option   mode at open   then          unprepared, lookup and query                   prepared
-absent   off            -             safe; sent '\\''; INSERT ... -- '               safe
-absent   off            on by SET     safe; sent '\''; INSERT ... -- '                safe
-absent   on             -             safe; sent '\\''; INSERT ... -- '               safe
-absent   on             off by SET    safe; sent '\\\'; INSERT ... -- '              safe
-true     off            -             VALUE ENDED ITS STRING: canary 1               safe
-                                      sent '\'';  then INSERT INTO canary VALUES (666); -- '
-true     off            on by SET     safe; sent '\''; ...                          safe
-true     on             -             safe; sent '\''; ...                          safe
-true     on             off by SET    safe; sent '\\\'; ...                         safe
+all six, identical; every unprepared command logged as [Query]
+option   mode at open   then          the session's mode   the value        a\b
+absent   off            -             off                  safe             round-trips
+absent   off            on by SET     on                   safe             backslash doubled
+absent   on             -             on                   safe             backslash doubled
+absent   on             off by SET    off                  safe             round-trips
+true     off            -             off                  ENDED ITS STRING "a" + U+0008
+true     off            on by SET     on                   safe             round-trips
+true     on             -             on                   safe             round-trips
+true     on             off by SET    off                  ENDED ITS STRING "a" + U+0008
 ```
 
-The prepared rows are logged as `Execute` with the value in place; the value travels in the binary protocol.
+Two more facts the first run of this item showed, and the review of this pull request found:
 
-The row "absent, on at open" escapes for a session without the mode.  So a value was also sent unprepared as `SELECT @v AS v`, bound to `a\b`, twice on each connection:
+- **An unprepared command runs as a prepared statement when the session prepared its text before.**  The first run of this item used one connection per pairing and ran each text prepared, then the "by SET" rows unprepared on the same connection: those rows were logged as `Execute`, not `Query`, so they measured the binary protocol and not the driver's escaping.  The table above is the measurement again, with no text repeated.
+- **`init_connect` and a reset.**  With `NO_BACKSLASH_ESCAPES` in the global `sql_mode`, an `init_connect` that drops it for a plain user, and the option `true`: the session's mode is off at connect and on after `ResetConnectionAsync`, on all six.  A reset does not run `init_connect` again ([Reflection](#reflection)), and a pool that hands a connection out again resets it the same way.
 
-```text
-all six, identical:
-option absent, mode off at open    a\b, a\b       round-trips
-option absent, mode on at open     a\\b, a\\b     CHANGED: each backslash doubled
-option true,   mode off at open    "a" + U+0008     CHANGED: \b read as an escape (and a quote would end the string)
-option true,   mode on at open     a\b, a\b       round-trips
-```
-
-**Held with a difference.**  The review of 2026-12-04: only the option `true` with a session that lacks the mode lets a value end its string; with the option absent the driver follows the session and is safe; prepared is always safe.  The first and last hold on all six images, in both commands.  The middle holds for safety and not for "follows": the driver takes its escaping at open from the option alone, and follows the session only when `SET SESSION` changes the mode later, with the option `true` too.  So with the option absent, on a session that has the mode from the start (a server whose global `sql_mode` holds it), no value can end its string, but every backslash of an unprepared string value arrives doubled.  1-4's refusal at open, of the option with a session that lacks the mode, still closes the one unsafe case; the describer's own commands are prepared and see neither.
+**Did not hold.**  The review of 2026-12-04: only the option `true` with a session that lacks the mode lets a value end its string; "with the option absent the driver follows the session and is safe"; prepared is always safe.  The first and last hold on all six images.  The driver does not follow the session: its escaping is the option's alone, for the connection's whole life, at open, after `SET SESSION` and after a reset.  With the option absent no value can end its string, but on any session that has the mode every backslash of an unprepared value arrives doubled.  With the option `true`, any session without the mode is injectable, also one that loses the mode after open, by `SET SESSION`, by `init_connect`, or by a reset to a global mode that lacks it.  So 1-4's refusal reads both the session's mode at connect and the global one; the describer's own commands are prepared and see neither.
 
 ### An alias as an origin
 
@@ -465,14 +459,14 @@ sql_mode = 'ORACLE'
 
 Every "Did not hold" and "Held with a difference" of part 1, with the unit whose text it changes.  The same pull request edits those units' specs; a unit of phase 2 has a brief only, and the owner writes its spec from this list.
 
-- **Reflection: a reset leaves the driver's cache** ([Reflection](#reflection)).  1-5a closes every statement with `ResetConnectionAsync`; the server's statements go, but a later prepare of the same text in the session reaches no server and returns the old metadata.  Changes **1-5a**: its prepare must reach the server every time, by one of the ways its spec now lists.
-- **Reflection: a reset does not run `init_connect` again, and restores the global `sql_mode`** ([Reflection](#reflection)).  Changes **1-5a**: `open`'s `live` function resets before it reads its settings, as 1-5a's risks foresaw, so that they are every prepare's.
+- **Reflection: a reset leaves the driver's cache** ([Reflection](#reflection)).  1-5a closes every statement with `ResetConnectionAsync`; the server's statements go, but a later prepare of the same text in the session reaches no server and returns the old metadata, and executing it fails with 1243.  Changes **1-5a**: the map is emptied at every reset, for the user's prepare and the describer's own commands, by one of the two ways its spec now lists.
+- **Reflection: a reset does not run `init_connect` again, and restores the global `sql_mode`** ([Reflection](#reflection)).  Changes **1-5a**: `open` reads its answer before any reset, as the session was set up at connect, and sets 1-4's `lock_wait_timeout` again after every reset; the global mode, which every prepare after a reset runs under, is in 1-4's answer.
 - **User variables are parameters at prepare** ([User variables](#user-variables)).  The driver prepares every `@name` as `?`, whatever `AllowUserVariables` says.  Changes **1-5a** (adding the names is not what makes a prepare work) and **2-3** (a `-- variable:` marker's variable cannot be prepared as a variable; the check of the driver's names against the lexer's sees it as a parameter).
 - **Errors: 1042 carries no inner exception** ([Errors](#errors)).  Changes **1-4**: its row for 1042 has no `SocketException` to find, so the text is the prefix alone.  2-4 reads the rest of the map from here.
 - **Errors: 1048 is an execution error** ([Errors](#errors)).  Nothing in phase 1 rests on it; recorded for **2-4** and **5-1**.
 - **Versioned comments: MySQL reads six digits too** ([Versioned comments](#versioned-comments)).  The engines differ past six digits and in `/*M!`.  Changes **2-3**, whose rule compares the server's runs with the lexer's.
 - **Driver logging: `MySqlConnectorLoggingConfiguration` is internal** ([Driver logging](#driver-logging)).  Changes **2-4**: the logger factory goes in through `MySqlDataSourceBuilder.UseLoggerFactory` or `MySqlConnectorLogManager.Provider`, and the allowlist keeps out events 2204, 2205, 2006, 2122 and 3001.
-- **Escapes: the driver does not follow a mode the session has from its start** ([The describer's own SQL and backslash escapes](#the-describers-own-sql-and-backslash-escapes)).  The one unsafe pairing is confirmed.  With the option absent on a session that has `NO_BACKSLASH_ESCAPES` from its start, no value ends its string but every backslash of an unprepared value arrives doubled.  Changes **1-4** (its sentence on what the driver follows) and the **outline** (its sentence in "How a query is described" and a limit the manual states, until the owner decides whether the describer warns of it), and is for **0-1b** to measure in generated code.
+- **Escapes: the driver never follows the session's mode** ([The describer's own SQL and backslash escapes](#the-describers-own-sql-and-backslash-escapes)).  Its escaping is the option's alone, for the connection's life.  With the option, a session that lacks the mode, or loses it later by `SET SESSION`, `init_connect` or a reset to the global mode, makes unprepared string values injectable; without it, a session with the mode doubles every backslash.  Changes **1-4** (its step 3 reads the session's and the global mode, and its help no longer says the driver follows the mode), **1-5a** (`open` reads before any reset) and the **outline** (its sentence in "How a query is described" and two limits the manual states, until the owner decides whether the describer warns of the doubled backslashes), and is for **0-1b** to measure in generated code.
 - **Privileges: 1044 does not arrive at prepare; MariaDB prepares a `CALL` without `EXECUTE`; 1370 and 1044 name the host pattern** ([Privileges at prepare](#privileges-at-prepare)).  Changes **1-5a**'s row of privilege numbers, which keeps 1044 for an open-time case only through 1-4's "any other" row.
 - **Timeouts: nothing of the driver bounds a waiting prepare** ([Timeouts](#timeouts)).  Changes **1-4**, whose `open` sets the session's `lock_wait_timeout` (30 seconds until the owner decides), and **1-5a**, whose row for -1 becomes one for 1205 and which sets the bound again after each reset.
 - **Setup: a plain user needs `log_bin_trust_function_creators` on MySQL for a trigger or any function** ([Setup](#setup)).  Changes nothing of phase 1: the harness loads schemas as root.  Recorded for **5-1** and the realistic corpora (**5-7a**, **5-8a**).
