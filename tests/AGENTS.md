@@ -6,7 +6,7 @@
 
 - **A test project compiles no `.cs` file of another project, with one exception.**  Code that two test projects need is in one of the libraries, which they reference.  The exception is `tests/SqlSource.Tests/Generator/`, whose test classes `tests/SqlSource.Tests.RoslynFloor` compiles a second time against Roslyn 4.14.0.  `TestLayoutTests` checks this.
 - **The libraries ([the list](README.md#the-projects)) hold no tests.**  A helper that one test project alone uses stays in that project, but for the repository's reads, in `tests/SqlSource.Repository`; one a second project needs moves into a library.
-- **A library references only what every project that references it can take** ([why](README.md#the-projects)): `SqlSource.Testing` stays on the pinned Roslyn and references nothing of the tool, `TestHarness` brings no database driver and nothing of the tool, and `Tool.Testing` references the tool.
+- **A library references only what every project that references it can take** ([which takes what](README.md#the-projects)).
 - **A test reads the repository only through `RepositoryRoot.Path`**, never by building a path from the root, and `RepositoryRoot.WorkingFolder` is only for starting a process in the root, since `Path` is what refuses a read that `tools/test-scopes.txt` would let a change skip ([when it refuses](README.md#reading-the-repository)).
 - **The libraries' types stay `internal`**, except `tests/SqlSource.Repository`'s, `SettingLevel` of `tests/SqlSource.Testing`, which a public theory takes as its row, and the harness's abstract containers, which the projects' fixtures subclass.
 - **A test reads a generated model by reflection through `ModelReflection` of `tests/DatabaseTests/TestHarness`**, which orders the properties as they are declared, since `Type.GetProperties()` does not promise it.
@@ -30,7 +30,7 @@
 - **A test that waits for what a program or the server does waits through `Eventually`**, never a loop of `Task.Delay`; its `Patience` is the one limit, which `ProcessGate` and every caller of `Programs.RunAsync` use too.
 - **The built tool runs as a process only in the tests that [the readme names](README.md#the-projects)**, started through `Programs` of `tests/SqlSource.Tool.Testing`: `ToolStart`, `ToolCommand` for a build, or for the closed console `cmd /c start` with `ToolPath` and `SetToolEnvironment` ([why](SqlSource.Tool.Testing/Programs.cs)).
 - **A run, a host and a session of the tests stand on `TestClock` of `tests/SqlSource.Tool.Testing`**, which stands still until a test moves it, unless the test brings a clock: a test that needs the machine's passes `TimeProvider.System` and says why.
-- **A test runs `dotnet build` of a fixture through `FixtureProjects.BuildAsync`**, which clears the variables that would take the build online, keep it offline as in CI or have MSBuild log every variable, whatever the developer's shell or the runner holds.
+- **A test runs `dotnet build` of a fixture through `FixtureProjects.BuildAsync`** ([what it clears](README.md#fixture-projects)).
 
 ## Flaky tests
 
