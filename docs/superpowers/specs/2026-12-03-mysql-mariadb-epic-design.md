@@ -247,7 +247,7 @@ Phases 0 and 1 are ready to run.  Each of phases 2 to 6 is ready once the owner 
 | [0-7a](2026-12-03-mysql-mariadb-0-7a-image-registry-design.md) | One registry of pinned images | 0-5, 0-6 | | |
 | [0-7b](2026-12-03-mysql-mariadb-0-7b-agents-room-design.md) | Room in the `AGENTS.md` files | 0-2, 0-3, 0-4a, 0-4b, 0-5, 0-6 | | |
 | **Phase 1** | **[Dark engines and the thin slice](2026-12-03-mysql-mariadb/phase-1-thin-slice.md)** | | | |
-| [1-1a](2026-12-03-mysql-mariadb-1-1a-dark-switch-design.md) | The dark switch | 0-2, 0-4a | | |
+| [1-1a](2026-12-03-mysql-mariadb-1-1a-dark-switch-design.md) | The dark switch | 0-2, 0-4a | | done |
 | [1-1b](2026-12-03-mysql-mariadb-1-1b-engine-members-design.md) | The two engine members | 1-1a, 0-3, 0-4b | | |
 | [1-1c](2026-12-03-mysql-mariadb-1-1c-dark-guards-design.md) | The guards of the dark period | 1-1b | | |
 | [1-2](2026-12-03-mysql-mariadb-1-2-generator-slice-design.md) | Generator slice: sidecar type, first map, probe, binder | 1-1b, 0-1b | | |
