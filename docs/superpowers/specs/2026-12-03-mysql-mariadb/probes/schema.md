@@ -184,6 +184,42 @@ The types MariaDB has and MySQL lacks (10.11 and later).
 CREATE TABLE maria_types (id INT NOT NULL PRIMARY KEY, u UUID NULL, i4 INET4 NULL, i6 INET6 NULL)
 ```
 
+### Spatial columns with a SRID
+
+`customers` has spatial columns with no SRID, and 3-7 round-trips each spatial type with a non-zero one; MariaDB declares it as `REF_SYSTEM_ID=4326`, written before `NOT NULL`, and refuses MySQL's `SRID 4326` (1064).
+
+```sql
+CREATE TABLE spatial_4326 (
+    id INT NOT NULL PRIMARY KEY,
+    pt POINT REF_SYSTEM_ID=4326 NULL,
+    ls LINESTRING REF_SYSTEM_ID=4326 NULL,
+    pg POLYGON REF_SYSTEM_ID=4326 NULL,
+    g GEOMETRY REF_SYSTEM_ID=4326 NULL,
+    mpt MULTIPOINT REF_SYSTEM_ID=4326 NULL,
+    mls MULTILINESTRING REF_SYSTEM_ID=4326 NULL,
+    mpg MULTIPOLYGON REF_SYSTEM_ID=4326 NULL,
+    gc GEOMETRYCOLLECTION REF_SYSTEM_ID=4326 NULL
+)
+```
+
 ## MySQL only
 
-Nothing yet: every probe of 0-1a runs on the tables above.  `VECTOR` exists from MySQL 9.0 and MariaDB 11.7, so neither floor has it; a unit that probes it adds its table under a heading that names the versions.
+Every probe of 0-1a runs on the tables above.  `VECTOR` exists from MySQL 9.0 and MariaDB 11.7 and neither floor has it, so this page, which is loaded on every image, holds no `VECTOR` table: 0-1b's probe made its own ([the findings' `VECTOR`](../verified-findings.md#vector)).
+
+### Spatial columns with a SRID
+
+The same table as MariaDB's: MySQL declares the SRID as `SRID 4326` and refuses MariaDB's `REF_SYSTEM_ID=4326` (1064).
+
+```sql
+CREATE TABLE spatial_4326 (
+    id INT NOT NULL PRIMARY KEY,
+    pt POINT SRID 4326 NULL,
+    ls LINESTRING SRID 4326 NULL,
+    pg POLYGON SRID 4326 NULL,
+    g GEOMETRY SRID 4326 NULL,
+    mpt MULTIPOINT SRID 4326 NULL,
+    mls MULTILINESTRING SRID 4326 NULL,
+    mpg MULTIPOLYGON SRID 4326 NULL,
+    gc GEOMETRYCOLLECTION SRID 4326 NULL
+)
+```
