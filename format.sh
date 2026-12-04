@@ -4,9 +4,9 @@
 # Builds the generator first, because `dotnet format` needs its assembly.
 # Usage: format.sh [--check] [style|analyzers|csharpier|ruff|sql ...] [-- file ...]   Without --check, files are
 # rewritten in place.  The parts name which of the five run, always in that order; without any, all five run.  CI runs
-# the parts in separate jobs.  Files after -- limit the three C# parts to those files, which is how
-# pre-commit-validation.sh checks only the C# files that changed; ruff ignores them and takes the whole templater
-# project, and sql every .sql file that the sqlfluff settings reach.
+# style with csharpier, and analyzers, as two steps of one job.  Files after -- limit the three C# parts to those
+# files, which is how pre-commit-validation.sh checks only the C# files that changed; ruff ignores them and takes the
+# whole templater project, and sql every .sql file that the sqlfluff settings reach.
 set -euo pipefail
 
 SOLUTION='SqlSource.slnx'

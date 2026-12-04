@@ -36,7 +36,7 @@
 
 - **A test holds on CI's busy runner and under coverage, not only on a quiet machine.**  Each flaky failure so far assumed that nothing else acts during the test.
   - Never let a timer keep a command running or decide an order: hold the command on a lock, and wait for the state through `Eventually` or `ProcessGate` before acting.
-  - A threshold or margin set from what a test measures is measured again as the job that runs it does: its leg of CI's `test` matrix, with `--coverage`, or an allocation test's nightly job, alone and without it, and its comment says how.
+  - A threshold or margin set from what a test measures is measured again as the job that runs it does: its leg of CI's `test` or `test-database` matrix, with `--coverage`, or an allocation test's nightly step, alone and without it, and its comment says how.
 
 ## Style and CI
 

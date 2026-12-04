@@ -5,11 +5,14 @@
 # are Linux images, which these runners cannot start, and build.yml has all three.
 # packages packs on Windows and macOS and runs the three package checks there, under Git's bash on Windows, and the
 # templater's tests, which build.yml runs on Linux alone.
-# build.yml tests each engine's floor and default image, and test-postgres and test-sqlserver here every supported major
-# between them, so that the two cover every supported major: see the rule in .github/AGENTS.md.
-# The two allocation jobs and the two sync-async jobs run the default images only.
-# roslyn-floor runs the tests of tests/SqlSource.Tests.RoslynFloor on Linux, which build.yml compiles but does not run.
-# templater-newest-sqlfluff runs the templater's tests on the newest sqlfluff 4.x, which build.yml's lock does not.
+# roslyn-and-sqlfluff runs the tests of tests/SqlSource.Tests.RoslynFloor on Linux, which build.yml compiles but does
+# not run, and the templater's tests on the newest sqlfluff 4.x, which build.yml's lock does not.
+# test-postgres and test-sqlserver each run, for their engine, the tests of build.yml's database leg on every supported
+# major between its floor and its default image, so that build.yml and this workflow cover every supported major: see
+# the rule in .github/AGENTS.md.  Then the allocation tests and the sync-async comparisons, on the default image alone.
+# A workflow starts at most ten jobs together, which CiTestProjectsTests of tests/SqlSource.Repository.Tests counts, so
+# an engine's runs share its job, each in steps of its own with its own time, summary and crash artifact.  In the Linux
+# jobs every step after the checkout runs whatever happened before it, unless it needs what an earlier step made.
 # It is no required check.  A pull request that changes this file runs it, so that a change to it is tried.
 # Every test run's summary lists its failed and skipped tests and leaves out the passed ones.  A step's summary holds
 # 1 MiB, the reporter cuts its output there, and GitHub then shows little or none of it.  The passed tests of the Test
@@ -40,9 +43,6 @@ env:
   SOLUTION: SqlSource.slnx
   CONFIGURATION: Release
   DOTNET_NOLOGO: 'true'
-  # Where SqlServerStart saves a SQL Server container that crashed at its start, its console log and the archive of
-  # its /var/opt/mssql/log with the dump, for the job to upload (TD-0072).
-  SQLSOURCE_TESTS_SQLSERVER_CRASHES: ${{ github.workspace }}/artifacts/sqlserver-crashes
 
 jobs:
   test:
@@ -83,9 +83,9 @@ jobs:
 
       # Each project but tests/DatabaseTests/Postgres, tests/DatabaseTests/Postgres.Npgsql8,
       # tests/DatabaseTests/SqlServer and tests/DatabaseTests/SqlServer.SqlClient61, whose containers these runners
-      # cannot start, tests/DatabaseTests/QueryMethodAllocation, which the allocation jobs below run, and
-      # tests/DatabaseTests/Postgres.SyncAsync and tests/DatabaseTests/SqlServer.SyncAsync, which the sync-async jobs
-      # below run.  Every project runs even when an earlier one failed.
+      # cannot start, and tests/DatabaseTests/QueryMethodAllocation, tests/DatabaseTests/Postgres.SyncAsync and
+      # tests/DatabaseTests/SqlServer.SyncAsync, which the engine jobs below run.  Every project runs even when an
+      # earlier one failed.
       - name: Test
         run: |
           status=0
@@ -163,11 +163,13 @@ jobs:
 
   # Runs the tests of tests/SqlSource.Tests.RoslynFloor on Linux, the generator's driver tests on the oldest supported
   # Roslyn.  build.yml compiles the project but leaves its tests to this job and the test job above: they are those
-  # of tests/SqlSource.Tests/Generator/, which build.yml runs on the current Roslyn.
-  roslyn-floor:
-    name: Test on the oldest Roslyn
+  # of tests/SqlSource.Tests/Generator/, which build.yml runs on the current Roslyn.  Then the templater's tests on the
+  # newest sqlfluff 4.x, whatever uv.lock holds, so that a release of sqlfluff that breaks the templater fails a night's
+  # run before it fails a user's.
+  roslyn-and-sqlfluff:
+    name: Test on the oldest Roslyn and the newest sqlfluff
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       PROJECT: tests/SqlSource.Tests.RoslynFloor
     steps:
@@ -177,6 +179,8 @@ jobs:
           persist-credentials: false
 
       - name: Set up .NET
+        id: dotnet
+        if: ${{ !cancelled() }}
         uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
           global-json-file: global.json
@@ -184,29 +188,19 @@ jobs:
           cache-dependency-path: tests/SqlSource.Tests.RoslynFloor/packages.lock.json
 
       - name: Build
+        id: build
+        if: ${{ !cancelled() && steps.dotnet.outcome == 'success' }}
         run: dotnet build "$PROJECT" --configuration "$CONFIGURATION"
 
-      - name: Test
+      - name: Test on the oldest Roslyn
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: >-
           dotnet test --project "$PROJECT" --configuration "$CONFIGURATION" --no-build
           --report-github --report-github-summary-include-passed false
 
-  # The templater's tests on the newest sqlfluff 4.x, whatever uv.lock holds, so that a release of sqlfluff that breaks
-  # the templater fails a night's run before it fails a user's.
-  templater-newest-sqlfluff:
-    name: Test the templater on the newest sqlfluff
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: src/sqlfluff-templater-sqlsource
-    steps:
-      - name: Check out
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
       - name: Set up uv
+        id: uv
+        if: ${{ !cancelled() }}
         uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
           version: 0.12.19
@@ -214,34 +208,36 @@ jobs:
           cache-dependency-glob: src/sqlfluff-templater-sqlsource/uv.lock
 
       - name: Install Python
+        id: python
+        if: ${{ !cancelled() && steps.uv.outcome == 'success' }}
+        working-directory: src/sqlfluff-templater-sqlsource
         run: uv python install
 
-      - name: Test
+      - name: Test the templater on the newest sqlfluff
+        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
+        working-directory: src/sqlfluff-templater-sqlsource
         run: |
           newest=(uv run --isolated --no-project --with-editable . --with 'sqlfluff<5' --with pytest==9.2.0)
           "${newest[@]}" sqlfluff --version
           "${newest[@]}" pytest
 
-  # build.yml runs every test of tests/DatabaseTests/Postgres on PostgreSQL 14, the floor, and 18, the default.  This
-  # runs them on every supported major between the two, each image pinned as rule 5 of AGENTS.md says.  The steps are
-  # those of build.yml's test-postgres-floor.
+  # PostgreSQL's nightly runs.  build.yml runs every test of tests/DatabaseTests/Postgres on PostgreSQL 14, the floor,
+  # and 18, the default; this runs them on every supported major between the two, each image pinned as rule 5 of
+  # AGENTS.md says and named once, below, as are its steps.  Then the allocation tests of
+  # tests/DatabaseTests/QueryMethodAllocation and the comparisons of tests/DatabaseTests/Postgres.SyncAsync, on the
+  # default image, without coverage, which allocates in the process the allocation tests measure: their READMEs say
+  # how to read a red step.
   test-postgres:
-    name: Test on PostgreSQL ${{ matrix.major }}
+    name: Nightly tests on PostgreSQL
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy:
-      # One version's failure says nothing of another.
-      fail-fast: false
-      matrix:
-        include:
-          - major: 15
-            image: postgres:15.19
-          - major: 16
-            image: postgres:16.15
-          - major: 17
-            image: postgres:17.11
+    timeout-minutes: 30
     env:
       PROJECT: tests/DatabaseTests/Postgres
+      ALLOCATION: tests/DatabaseTests/QueryMethodAllocation
+      SYNC_ASYNC: tests/DatabaseTests/Postgres.SyncAsync
+      POSTGRES_15_IMAGE: postgres:15.19
+      POSTGRES_16_IMAGE: postgres:16.15
+      POSTGRES_17_IMAGE: postgres:17.11
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -249,247 +245,158 @@ jobs:
           persist-credentials: false
 
       - name: Set up .NET
+        id: dotnet
+        if: ${{ !cancelled() }}
         uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
           global-json-file: global.json
           cache: true
-          cache-dependency-path: tests/DatabaseTests/Postgres/packages.lock.json
+          cache-dependency-path: |
+            tests/DatabaseTests/Postgres/packages.lock.json
+            tests/DatabaseTests/QueryMethodAllocation/packages.lock.json
+            tests/DatabaseTests/Postgres.SyncAsync/packages.lock.json
 
+      # One build of the three projects for every run of the job.
       - name: Build
-        run: dotnet build "$PROJECT" --configuration "$CONFIGURATION"
+        id: build
+        if: ${{ !cancelled() && steps.dotnet.outcome == 'success' }}
+        run: |
+          for project in "$PROJECT" "$ALLOCATION" "$SYNC_ASYNC"; do
+              dotnet build "$project" --configuration "$CONFIGURATION"
+          done
 
-      # A pull is a step of its own, so that the time it takes shows apart from the time the tests take.
-      - name: Pull test image
-        env:
-          IMAGE: ${{ matrix.image }}
-        run: docker pull --quiet "$IMAGE"
+      # A pull is a step of its own, so that the time it takes shows apart from the time the tests take.  It pulls the
+      # engine's default image and each image between it and the floor.  It is no check, and a stalled pull is cut at
+      # its limit and fails the step alone: the tests pull what they lack when a container starts.
+      - name: Pull test images
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 3
+        continue-on-error: true
+        run: tools/pull-test-images.sh postgres "$POSTGRES_15_IMAGE" "$POSTGRES_16_IMAGE" "$POSTGRES_17_IMAGE"
 
-      # The PostGIS image is loaded from the cache or built in a step of its own, so that a failed build fails the job
-      # here, with Docker's whole output, and not as errors of the tests, which then find the image and build nothing.
-      # It keeps the image's ID for the check after the tests.
-      - name: Build PostGIS image
-        id: postgis
+      # PostgreSQL 15.  The PostGIS image is built every night, use-cache: false, in a step of its own, so that a failed
+      # build fails the job here, with Docker's whole output, and not as errors of the tests.
+      - name: Build PostGIS image on PostgreSQL 15
+        id: postgis-15
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         uses: ./.github/actions/postgis-image
         with:
-          postgres-image: ${{ matrix.image }}
+          postgres-image: ${{ env.POSTGRES_15_IMAGE }}
           use-cache: false
 
-      - name: Test
+      - name: Test on PostgreSQL 15
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.postgis-15.outcome != 'failure' }}
         env:
-          SQLSOURCE_TESTS_POSTGRES_IMAGE: ${{ matrix.image }}
+          SQLSOURCE_TESTS_POSTGRES_IMAGE: ${{ env.POSTGRES_15_IMAGE }}
         run: >-
           dotnet test --project "$PROJECT" --configuration "$CONFIGURATION" --no-build
           --report-github --report-github-summary-include-passed false
 
       # Fails the job when the tests built the PostGIS image again, which would hide a failed build in their errors.
-      - name: Check the tests built no PostGIS image
-        if: ${{ !cancelled() && steps.postgis.outcome == 'success' }}
+      - name: Check the tests built no PostGIS image on PostgreSQL 15
+        if: ${{ !cancelled() && steps.postgis-15.outcome == 'success' }}
         env:
-          IMAGE: ${{ matrix.image }}
+          POSTGIS_IMAGE_ID: ${{ steps.postgis-15.outputs.image-id }}
+          IMAGE: ${{ env.POSTGRES_15_IMAGE }}
         run: tools/build-postgis-image.sh --unchanged "$POSTGIS_IMAGE_ID" "$IMAGE"
 
-  # The same for tests/DatabaseTests/SqlServer, which build.yml runs on SQL Server 2017, the floor, and 2025, the
-  # default.  Each image here has its row of SqlServerContainer.ImageBuilds.  The steps are those of build.yml's
-  # test-sqlserver-floor.
-  test-sqlserver:
-    name: Test on SQL Server ${{ matrix.major }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy:
-      # One version's failure says nothing of another.
-      fail-fast: false
-      matrix:
-        include:
-          - major: 2019
-            image: mcr.microsoft.com/mssql/server:2019-CU32-GDR12-ubuntu-20.04
-          - major: 2022
-            image: mcr.microsoft.com/mssql/server:2022-CU27-GDR1-ubuntu-22.04
-    env:
-      PROJECT: tests/DatabaseTests/SqlServer
-    steps:
-      - name: Check out
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # PostgreSQL 16.  The PostGIS image is built every night, use-cache: false, in a step of its own, so that a failed
+      # build fails the job here, with Docker's whole output, and not as errors of the tests.
+      - name: Build PostGIS image on PostgreSQL 16
+        id: postgis-16
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/postgis-image
         with:
-          persist-credentials: false
+          postgres-image: ${{ env.POSTGRES_16_IMAGE }}
+          use-cache: false
 
-      - name: Set up .NET
-        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
-        with:
-          global-json-file: global.json
-          cache: true
-          cache-dependency-path: tests/DatabaseTests/SqlServer/packages.lock.json
-
-      - name: Build
-        run: dotnet build "$PROJECT" --configuration "$CONFIGURATION"
-
-      # A pull is a step of its own, so that the time it takes shows apart from the time the tests take.
-      - name: Pull test image
+      - name: Test on PostgreSQL 16
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.postgis-16.outcome != 'failure' }}
         env:
-          IMAGE: ${{ matrix.image }}
-        run: docker pull --quiet "$IMAGE"
-
-      - name: Test
-        env:
-          SQLSOURCE_TESTS_SQLSERVER_IMAGE: ${{ matrix.image }}
+          SQLSOURCE_TESTS_POSTGRES_IMAGE: ${{ env.POSTGRES_16_IMAGE }}
         run: >-
           dotnet test --project "$PROJECT" --configuration "$CONFIGURATION" --no-build
           --report-github --report-github-summary-include-passed false
 
-      # The SQL Server containers that crashed at their start, which SqlServerStart saved before it removed them: see
-      # TD-0072.  Most runs have none, and upload nothing.
-      - name: Upload SQL Server crashes
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      # Fails the job when the tests built the PostGIS image again, which would hide a failed build in their errors.
+      - name: Check the tests built no PostGIS image on PostgreSQL 16
+        if: ${{ !cancelled() && steps.postgis-16.outcome == 'success' }}
+        env:
+          POSTGIS_IMAGE_ID: ${{ steps.postgis-16.outputs.image-id }}
+          IMAGE: ${{ env.POSTGRES_16_IMAGE }}
+        run: tools/build-postgis-image.sh --unchanged "$POSTGIS_IMAGE_ID" "$IMAGE"
+
+      # PostgreSQL 17.  The PostGIS image is built every night, use-cache: false, in a step of its own, so that a failed
+      # build fails the job here, with Docker's whole output, and not as errors of the tests.
+      - name: Build PostGIS image on PostgreSQL 17
+        id: postgis-17
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/postgis-image
         with:
-          name: sqlserver-crash-${{ matrix.major }}
-          path: ${{ env.SQLSOURCE_TESTS_SQLSERVER_CRASHES }}
-          if-no-files-found: ignore
-          retention-days: 30
+          postgres-image: ${{ env.POSTGRES_17_IMAGE }}
+          use-cache: false
 
-  # Runs the allocation tests of tests/DatabaseTests/QueryMethodAllocation on PostgreSQL's default image, alone and
-  # without coverage, which allocates in the process it measures.  A red job means a generated method may allocate
-  # more than its hand-written twin: tests/DatabaseTests/QueryMethodAllocation/README.md says how to read it.
-  allocation-postgres:
-    name: Allocation tests on PostgreSQL
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      PROJECT: tests/DatabaseTests/QueryMethodAllocation
-    steps:
-      - name: Check out
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up .NET
-        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
-        with:
-          global-json-file: global.json
-          cache: true
-          cache-dependency-path: tests/DatabaseTests/QueryMethodAllocation/packages.lock.json
-
-      - name: Build
-        run: dotnet build "$PROJECT" --configuration "$CONFIGURATION"
-
-      # tools/pull-test-images.sh pulls the default image of both engines, so that no workflow names a default image:
-      # rule 5 of AGENTS.md lists the places that do.
-      - name: Pull test images
-        run: tools/pull-test-images.sh
-
-      - name: Test
+      - name: Test on PostgreSQL 17
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.postgis-17.outcome != 'failure' }}
+        env:
+          SQLSOURCE_TESTS_POSTGRES_IMAGE: ${{ env.POSTGRES_17_IMAGE }}
         run: >-
           dotnet test --project "$PROJECT" --configuration "$CONFIGURATION" --no-build
+          --report-github --report-github-summary-include-passed false
+
+      # Fails the job when the tests built the PostGIS image again, which would hide a failed build in their errors.
+      - name: Check the tests built no PostGIS image on PostgreSQL 17
+        if: ${{ !cancelled() && steps.postgis-17.outcome == 'success' }}
+        env:
+          POSTGIS_IMAGE_ID: ${{ steps.postgis-17.outputs.image-id }}
+          IMAGE: ${{ env.POSTGRES_17_IMAGE }}
+        run: tools/build-postgis-image.sh --unchanged "$POSTGIS_IMAGE_ID" "$IMAGE"
+
+      # Alone in its step, so that nothing else runs while it measures.
+      - name: Allocation tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: >-
+          dotnet test --project "$ALLOCATION" --configuration "$CONFIGURATION" --no-build
           -p:RunQueryMethodAllocation=true
           --filter-namespace SqlSource.DatabaseTests.QueryMethodAllocation.Postgres
           --report-github --report-github-summary-include-passed false
 
-  # Runs the allocation tests of tests/DatabaseTests/QueryMethodAllocation on SQL Server's default image, alone and
-  # without coverage, which allocates in the process it measures.  A red job means a generated method may allocate
-  # more than its hand-written twin: tests/DatabaseTests/QueryMethodAllocation/README.md says how to read it.
-  allocation-sqlserver:
-    name: Allocation tests on SQL Server
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      PROJECT: tests/DatabaseTests/QueryMethodAllocation
-    steps:
-      - name: Check out
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up .NET
-        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
-        with:
-          global-json-file: global.json
-          cache: true
-          cache-dependency-path: tests/DatabaseTests/QueryMethodAllocation/packages.lock.json
-
-      - name: Build
-        run: dotnet build "$PROJECT" --configuration "$CONFIGURATION"
-
-      # tools/pull-test-images.sh pulls the default image of both engines, so that no workflow names a default image:
-      # rule 5 of AGENTS.md lists the places that do.
-      - name: Pull test images
-        run: tools/pull-test-images.sh
-
-      - name: Test
-        run: >-
-          dotnet test --project "$PROJECT" --configuration "$CONFIGURATION" --no-build
-          -p:RunQueryMethodAllocation=true
-          --filter-namespace SqlSource.DatabaseTests.QueryMethodAllocation.SqlServer
-          --report-github --report-github-summary-include-passed false
-
-      # The SQL Server containers that crashed at their start, which SqlServerStart saved before it removed them: see
-      # TD-0072.  Most runs have none, and upload nothing.
-      - name: Upload SQL Server crashes
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: sqlserver-crash-allocation
-          path: ${{ env.SQLSOURCE_TESTS_SQLSERVER_CRASHES }}
-          if-no-files-found: ignore
-          retention-days: 30
-
-  # Runs the comparisons of tests/DatabaseTests/Postgres.SyncAsync, each synchronous query method beside its
-  # asynchronous twin, on PostgreSQL's default image, without coverage.  A red job means a synchronous method may
-  # behave otherwise than its twin: tests/DatabaseTests/Postgres.SyncAsync/README.md says how to read it.
-  sync-async-postgres:
-    name: Sync and async methods on PostgreSQL
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      PROJECT: tests/DatabaseTests/Postgres.SyncAsync
-    steps:
-      - name: Check out
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up .NET
-        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
-        with:
-          global-json-file: global.json
-          cache: true
-          cache-dependency-path: tests/DatabaseTests/Postgres.SyncAsync/packages.lock.json
-
-      - name: Build
-        run: dotnet build "$PROJECT" --configuration "$CONFIGURATION"
-
-      # tools/pull-test-images.sh pulls the default image of both engines, so that no workflow names a default image:
-      # rule 5 of AGENTS.md lists the places that do.
-      - name: Pull test images
-        run: tools/pull-test-images.sh
-
-      # The PostGIS image is loaded from the cache or built in a step of its own, so that a failed build fails the job
-      # here, with Docker's whole output, and not as errors of the tests, which then find the image and build nothing.
-      # It keeps the image's ID for the check after the tests.
-      - name: Build PostGIS image
-        id: postgis
+      - name: Build PostGIS image on the default image
+        id: postgis-default
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         uses: ./.github/actions/postgis-image
         with:
           use-cache: false
 
-      - name: Test
+      - name: Sync and async methods
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.postgis-default.outcome != 'failure' }}
         run: >-
-          dotnet test --project "$PROJECT" --configuration "$CONFIGURATION" --no-build
+          dotnet test --project "$SYNC_ASYNC" --configuration "$CONFIGURATION" --no-build
           -p:RunSyncAsync=true
           --report-github --report-github-summary-include-passed false
 
-      # Fails the job when the tests built the PostGIS image again, which would hide a failed build in their errors.
-      - name: Check the tests built no PostGIS image
-        if: ${{ !cancelled() && steps.postgis.outcome == 'success' }}
+      - name: Check the tests built no PostGIS image on the default image
+        if: ${{ !cancelled() && steps.postgis-default.outcome == 'success' }}
+        env:
+          POSTGIS_IMAGE_ID: ${{ steps.postgis-default.outputs.image-id }}
         run: tools/build-postgis-image.sh --unchanged "$POSTGIS_IMAGE_ID"
 
-  # Runs the comparisons of tests/DatabaseTests/SqlServer.SyncAsync, each synchronous query method beside its
-  # asynchronous twin, on SQL Server's default image, without coverage.  A red job means a synchronous method may
-  # behave otherwise than its twin: tests/DatabaseTests/SqlServer.SyncAsync/README.md says how to read it.
-  sync-async-sqlserver:
-    name: Sync and async methods on SQL Server
+  # SQL Server's nightly runs, as test-postgres's: tests/DatabaseTests/SqlServer on every supported major between 2017,
+  # the floor, and 2025, the default, which build.yml runs, each image with its row of SqlServerContainer.ImageBuilds;
+  # then the allocation tests and tests/DatabaseTests/SqlServer.SyncAsync on the default image.  SqlServerStart saves a
+  # SQL Server container that crashed at its start, its console log and the archive of its /var/opt/mssql/log with the
+  # dump, in the folder of SQLSOURCE_TESTS_SQLSERVER_CRASHES, one for each step that starts containers, for the upload
+  # after it (TD-0072).  Most runs have none, and upload nothing.
+  test-sqlserver:
+    name: Nightly tests on SQL Server
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
     env:
-      PROJECT: tests/DatabaseTests/SqlServer.SyncAsync
+      PROJECT: tests/DatabaseTests/SqlServer
+      ALLOCATION: tests/DatabaseTests/QueryMethodAllocation
+      SYNC_ASYNC: tests/DatabaseTests/SqlServer.SyncAsync
+      SQLSERVER_2019_IMAGE: mcr.microsoft.com/mssql/server:2019-CU32-GDR12-ubuntu-20.04
+      SQLSERVER_2022_IMAGE: mcr.microsoft.com/mssql/server:2022-CU27-GDR1-ubuntu-22.04
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -497,33 +404,105 @@ jobs:
           persist-credentials: false
 
       - name: Set up .NET
+        id: dotnet
+        if: ${{ !cancelled() }}
         uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
           global-json-file: global.json
           cache: true
-          cache-dependency-path: tests/DatabaseTests/SqlServer.SyncAsync/packages.lock.json
+          cache-dependency-path: |
+            tests/DatabaseTests/SqlServer/packages.lock.json
+            tests/DatabaseTests/QueryMethodAllocation/packages.lock.json
+            tests/DatabaseTests/SqlServer.SyncAsync/packages.lock.json
 
+      # One build of the three projects for every run of the job.
       - name: Build
-        run: dotnet build "$PROJECT" --configuration "$CONFIGURATION"
+        id: build
+        if: ${{ !cancelled() && steps.dotnet.outcome == 'success' }}
+        run: |
+          for project in "$PROJECT" "$ALLOCATION" "$SYNC_ASYNC"; do
+              dotnet build "$project" --configuration "$CONFIGURATION"
+          done
 
-      # tools/pull-test-images.sh pulls the default image of both engines, so that no workflow names a default image:
-      # rule 5 of AGENTS.md lists the places that do.
+      # A pull is a step of its own, so that the time it takes shows apart from the time the tests take.  It pulls the
+      # engine's default image and each image between it and the floor.  It is no check, and a stalled pull is cut at
+      # its limit and fails the step alone: the tests pull what they lack when a container starts.
       - name: Pull test images
-        run: tools/pull-test-images.sh
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 3
+        continue-on-error: true
+        run: tools/pull-test-images.sh sqlserver "$SQLSERVER_2019_IMAGE" "$SQLSERVER_2022_IMAGE"
 
-      - name: Test
+      - name: Test on SQL Server 2019
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        env:
+          SQLSOURCE_TESTS_SQLSERVER_IMAGE: ${{ env.SQLSERVER_2019_IMAGE }}
+          SQLSOURCE_TESTS_SQLSERVER_CRASHES: ${{ github.workspace }}/artifacts/sqlserver-crashes/2019
         run: >-
           dotnet test --project "$PROJECT" --configuration "$CONFIGURATION" --no-build
+          --report-github --report-github-summary-include-passed false
+
+      - name: Upload SQL Server crashes of SQL Server 2019
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: sqlserver-crash-2019
+          path: ${{ github.workspace }}/artifacts/sqlserver-crashes/2019
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Test on SQL Server 2022
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        env:
+          SQLSOURCE_TESTS_SQLSERVER_IMAGE: ${{ env.SQLSERVER_2022_IMAGE }}
+          SQLSOURCE_TESTS_SQLSERVER_CRASHES: ${{ github.workspace }}/artifacts/sqlserver-crashes/2022
+        run: >-
+          dotnet test --project "$PROJECT" --configuration "$CONFIGURATION" --no-build
+          --report-github --report-github-summary-include-passed false
+
+      - name: Upload SQL Server crashes of SQL Server 2022
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: sqlserver-crash-2022
+          path: ${{ github.workspace }}/artifacts/sqlserver-crashes/2022
+          if-no-files-found: ignore
+          retention-days: 30
+
+      # Alone in its step, so that nothing else runs while it measures.
+      - name: Allocation tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        env:
+          SQLSOURCE_TESTS_SQLSERVER_CRASHES: ${{ github.workspace }}/artifacts/sqlserver-crashes/allocation
+        run: >-
+          dotnet test --project "$ALLOCATION" --configuration "$CONFIGURATION" --no-build
+          -p:RunQueryMethodAllocation=true
+          --filter-namespace SqlSource.DatabaseTests.QueryMethodAllocation.SqlServer
+          --report-github --report-github-summary-include-passed false
+
+      - name: Upload SQL Server crashes of the allocation tests
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: sqlserver-crash-allocation
+          path: ${{ github.workspace }}/artifacts/sqlserver-crashes/allocation
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Sync and async methods
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        env:
+          SQLSOURCE_TESTS_SQLSERVER_CRASHES: ${{ github.workspace }}/artifacts/sqlserver-crashes/sync-async
+        run: >-
+          dotnet test --project "$SYNC_ASYNC" --configuration "$CONFIGURATION" --no-build
           -p:RunSyncAsync=true
           --report-github --report-github-summary-include-passed false
 
-      # The SQL Server containers that crashed at their start, which SqlServerStart saved before it removed them: see
-      # TD-0072.  Most runs have none, and upload nothing.
-      - name: Upload SQL Server crashes
+      - name: Upload SQL Server crashes of the sync and async methods
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: sqlserver-crash-sync-async
-          path: ${{ env.SQLSOURCE_TESTS_SQLSERVER_CRASHES }}
+          path: ${{ github.workspace }}/artifacts/sqlserver-crashes/sync-async
           if-no-files-found: ignore
           retention-days: 30

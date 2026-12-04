@@ -1,5 +1,6 @@
 # Loads the PostGIS image of the tests from the Actions cache, or builds it with tools/build-postgis-image.sh and saves
-# it to the cache, and keeps its ID as POSTGIS_IMAGE_ID for the step "Check the tests built no PostGIS image".
+# it to the cache, and gives its ID as the output image-id for the step "Check the tests built no PostGIS image".  An
+# output, not a variable of the job's environment, since a job may call this action once for each of several images.
 # The cache's key is the image's name, which holds the postgres tag, the PostGIS package and the hash of the Dockerfile,
 # so a change to any of them misses the cache and builds.  A build that fails fails this step with Docker's whole
 # output, before any test runs, as the script's own step did.
@@ -12,6 +13,11 @@
 # A job checks out the repository before it uses this action.
 name: PostGIS image
 description: Loads the PostGIS image of the tests from the cache, or builds and caches it.
+
+outputs:
+  image-id:
+    description: The ID of the PostGIS image, for tools/build-postgis-image.sh --unchanged after the tests.
+    value: ${{ steps.build.outputs.image-id }}
 
 inputs:
   postgres-image:
@@ -68,7 +74,7 @@ runs:
             built=true
         fi
         echo "built=$built" >> "$GITHUB_OUTPUT"
-        echo "POSTGIS_IMAGE_ID=$(tools/build-postgis-image.sh --id "$IMAGE")" >> "$GITHUB_ENV"
+        echo "image-id=$(tools/build-postgis-image.sh --id "$IMAGE")" >> "$GITHUB_OUTPUT"
 
     # A hit's key exists already, and a save under it would fail, so only a build is saved.
     - name: Save the image
