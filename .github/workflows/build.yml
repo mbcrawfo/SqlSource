@@ -52,6 +52,23 @@ jobs:
         with:
           persist-credentials: false
 
+      # TRIAL of 0-6, reverted before the pull request merges: a step cut by its limit must count as failed, not
+      # cancelled, so that continue-on-error holds and !cancelled() stays true after it.
+      - name: Trial a cut step
+        id: trial
+        timeout-minutes: 0.25
+        continue-on-error: true
+        run: sleep 60
+
+      - name: Trial what follows a cut step
+        if: ${{ !cancelled() }}
+        env:
+          OUTCOME: ${{ steps.trial.outcome }}
+          CONCLUSION: ${{ steps.trial.conclusion }}
+        run: |
+          echo "outcome=$OUTCOME conclusion=$CONCLUSION"
+          [[ $OUTCOME == failure && $CONCLUSION == success ]]
+
       - name: Check .editorconfig
         if: ${{ !cancelled() }}
         run: tools/editorconfig-checker.sh

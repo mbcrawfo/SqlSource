@@ -381,6 +381,13 @@ jobs:
           POSTGIS_IMAGE_ID: ${{ steps.postgis-default.outputs.image-id }}
         run: tools/build-postgis-image.sh --unchanged "$POSTGIS_IMAGE_ID"
 
+      # TRIAL of 0-6, reverted before the pull request merges: the disk the job's images and builds left.
+      - name: Trial disk use
+        if: ${{ !cancelled() }}
+        run: |
+          df -h /
+          docker system df
+
   # SQL Server's nightly runs, as test-postgres's: tests/DatabaseTests/SqlServer on every supported major between 2017,
   # the floor, and 2025, the default, which build.yml runs, each image with its row of SqlServerContainer.ImageBuilds;
   # then the allocation tests and tests/DatabaseTests/SqlServer.SyncAsync on the default image.  SqlServerStart saves a
@@ -506,3 +513,10 @@ jobs:
           path: ${{ github.workspace }}/artifacts/sqlserver-crashes/sync-async
           if-no-files-found: ignore
           retention-days: 30
+
+      # TRIAL of 0-6, reverted before the pull request merges: the disk the job's images and builds left.
+      - name: Trial disk use
+        if: ${{ !cancelled() }}
+        run: |
+          df -h /
+          docker system df
