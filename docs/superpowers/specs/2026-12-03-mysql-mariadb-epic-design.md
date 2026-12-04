@@ -165,20 +165,21 @@ Decided in phases 2 and 3, written for users in phase 6:
 - A table of another database is named with its database in the SQL, in a `columnTypes` key and in a model's default name.
 - On MariaDB, a parameter that stands beside no column needs a `-- param:` declaration.
 - A column of a view, derived table or CTE in a statement with an outer join may be reported nullable when it is not; a view whose definition the describing user cannot read counts as holding an outer join.
-- `DECIMAL` wider than 28 digits overflows `decimal`; override it to `MySqlDecimal`.  It does not read as `string`.
-- `TINYINT(1)` is `bool`, `BIT(n)` is `ulong`, `TIME` is `TimeSpan`.  A `CHAR(36)` column reads as `Guid`; one that holds other text needs `GuidFormat=None` in the connection string and an override to `string`; `BINARY(16)` depends on the connection string's `GuidFormat`.
-- A zero date on MariaDB throws at read unless the connection string converts it.
+- `DECIMAL` wider than 28 digits overflows `decimal`, or, for a value in range with more significant digits than `decimal` holds, is rounded with no error; override it to `MySqlDecimal`.  It does not read as `string`.
+- `TINYINT(1)` is `bool`, `BIT(n)` is `ulong`, `TIME` is `TimeSpan`.  A `CHAR(36)` column reads as `Guid`; one that holds other text needs `GuidFormat=None` in the connection string and an override to `string`; `BINARY(16)` depends on the connection string's `GuidFormat`, and so, before `MySqlConnector` 3.0.0, does `VARBINARY(16)`.  A `Guid` parameter is refused by a `BINARY(16)` column unless the connection string sets `GuidFormat=Binary16`, under which a `Guid` into a `CHAR(36)` column is refused.  A `TINYINT(1)` overridden to `sbyte` reads any non-zero value as 1 unless the connection string sets `TreatTinyAsBoolean=false`.
+- A zero date throws at read unless the connection string sets `ConvertZeroDateTime=true`, which reads it as `0001-01-01`; under `AllowZeroDateTime=true` it reads only as `MySqlDateTime`.  MariaDB stores one under its default mode, MySQL only under a looser one.
 - On MariaDB, an expression of type `INET4` or `INET6` is a string, and `UUID()` reads as `Guid`.  A column of those types has its own type when read from its table, and loses it when read through a CTE or an aliased view, as an `ENUM` loses its labels there.
 - **`NoBackslashEscapes=true` in a connection string is unsafe unless the server's mode has it, for every session and for good.**  Generated code sends values unprepared, and on any session without the mode a string parameter can end its own literal: one whose mode is dropped later by `SET SESSION`, by `init_connect`, or by a pool's reset to a global mode without it.  The manual says never to set the option to match a describe refusal: remove it.
 - **A server whose `sql_mode` holds `NO_BACKSLASH_ESCAPES` for every session needs `NoBackslashEscapes=true` in the connection string**, or every backslash of a string parameter is doubled (0-1a; decision 16).
-- A file with a `-- variable:` marker needs `AllowUserVariables=true` in the connection string at run time.
-- A list or a batch past the server's `max_allowed_packet` fails with a broken connection, not a clean error.
+- A file with a `-- variable:` marker needs `AllowUserVariables=true` in the connection string at run time, and a parameter of the variable's name takes the variable's place.
+- A list or a batch past the server's `max_allowed_packet` fails with a broken connection, not a clean error, and writes nothing; the connection may still say `Open` until its next command fails.
 - A method that runs its own transaction leaves the session's isolation level as it found it, by restoring it; the level it runs at when none is given is the session's, not the driver's REPEATABLE READ (3-3).
 - For SRID 4326, a point's X is longitude on MySQL as NetTopologySuite reads it, which is the reverse of what `ST_AsText` shows there; MariaDB stores as given.
-- An `Instant` over `TIMESTAMP` is right only when the session's time zone is UTC.
-- A failed collection method stops at its first error; a batch is bounded by `max_allowed_packet`.
+- A `double` or `float` parameter cannot be NaN or infinite.
+- An `Instant` over `TIMESTAMP` is right only when the session's time zone is UTC.  A `DateTime` parameter is stored as its clock whatever its `Kind`, so a `Local` one is off by the client's offset.
+- A failed collection method stops at its first error, unless the session prepared its text before; a batch is bounded by `max_allowed_packet`.
 - MySQL has no `RETURNING`, so a query cannot insert a row and return its generated key ([Open decisions](#open-decisions)).
-- A row count may count matched rows, by the connection string's `UseAffectedRows` (3-3).
+- A row count counts matched rows unless the connection string sets `UseAffectedRows=true`, and counts a row an upsert updated, or `REPLACE` replaced, as 2 (3-3).
 - A sidecar described on a server with `lower_case_table_names` set may differ from one described where names keep their case (2-1).
 - A MariaDB session in Oracle mode is refused.
 - `MySql.Data` is not supported, and `MySqlConnector` has a lowest version.

@@ -708,7 +708,7 @@ parameters  n        text chars  unprepared   prepared
 max_allowed_packet   My8.4, My9.7: 67108864;  Ma10.11, Ma12.3: 16777216
 ```
 
-**Held with a difference.**  The emitted text is valid on both engines without `FROM DUAL`: `SELECT ... WHERE` with no `FROM` parses on all four, in the outer statement and in the empty-list subquery, and the null test gives every row for a null list and the listed rows otherwise.  The two empty forms differ under `NOT IN`: `NOT IN (SELECT @ids_0 WHERE 1 = 0)` keeps every row, `NOT IN (@ids_0)` with its `NULL` keeps none, so the one-NULL form is right only where the use is null-tolerant, as `ListSqlWriter` writes it.  As the review found, an empty list inside a `GROUP BY` expression fails on MySQL alone (1055), the `CASE` form too, while the same expression only in `GROUP BY`, or grouped by its alias, runs.  New: prepared, MySQL refuses the one-NULL form and a list of two in a `GROUP BY` expression too (1055), where unprepared they run, so on MySQL the failure is of any parameter there once prepared, and of the empty-list subquery in either mode.  65,535 is the limit of a prepared statement alone: `Prepare()` itself throws 1390 at 65,536; unprepared, 300,000 parameters (3.2 million characters of text) ran on every server, the bound being `max_allowed_packet`, 64 MiB on MySQL and 16 MiB on MariaDB ([Batch size](#batch-size)).  For 3-2: a `ListWriter.LimitOf` of 65,535 is safe, and stricter than the driver needs for generated code, which runs unprepared; the `GROUP BY` case is a limit of MySQL for the manual.
+**Held with a difference.**  The emitted text is valid on both engines without `FROM DUAL`: `SELECT ... WHERE` with no `FROM` parses on all four, in the outer statement and in the empty-list subquery, and the null test gives every row for a null list and the listed rows otherwise.  The two empty forms differ under `NOT IN`: `NOT IN (SELECT @ids_0 WHERE 1 = 0)` keeps every row, `NOT IN (@ids_0)` with its `NULL` keeps none, so the one-NULL form is right only where the use is null-tolerant, as `ListSqlWriter` writes it.  As the review found, an empty list inside a `GROUP BY` expression fails on MySQL alone (1055), the `CASE` form too, while the same expression only in `GROUP BY`, or grouped by its alias, runs.  New: prepared, MySQL refuses the one-NULL form and a list of two in a `GROUP BY` expression too (1055), where unprepared they run, so on MySQL the failure is of any parameter there once prepared, and of the empty-list subquery in either mode.  65,535 is the limit of a prepared statement alone: `Prepare()` itself throws 1390 at 65,536; unprepared, 300,000 parameters (3.2 million characters of text) ran on every server, the bound being `max_allowed_packet`, 64 MiB on MySQL and 16 MiB on MariaDB ([Batch size](#batch-size)).  For 3-2: a `ListWriter.LimitOf` of 65,535 is safe, and stricter than the driver needs for generated code, which runs unprepared.  For the `GROUP BY` case three measured ways remain, 3-2's and the owner's to choose: refuse it at build, state it as a limit of MySQL, or write the one-NULL form there, as `ListSqlWriter` already does for an `EmptyIsNull` use; that form runs unprepared on all four (`[NULL,3]`), at the cost of an empty list's value in the select list being `NULL`, where the empty-list form gives 0 on MariaDB (`[0,3]`).
 
 ### The literal the driver writes
 
@@ -1189,7 +1189,7 @@ pooled, Maximum Pool Size=1, the same CONNECTION_ID before and after the reopen
 
 ### After an error
 
-A table `b_err (id INT PRIMARY KEY, v INT NOT NULL)`, a fresh connection each time.  Inside `BeginTransaction()`: `INSERT (1, 1)`; a failing command with the same transaction (`INSERT (2, NULL)`, a `NOT NULL` violation; `INSERT (1, 5)`, a duplicate key; `INSERT INTO b_err (id, v) VALUES (`, a syntax error; and an unknown column); then `SELECT COUNT(*)`, `INSERT (3, 3)` and `Commit()`; the rows that exist after.  Then a lock-wait timeout: connection A holds row 1 (`UPDATE` in a transaction); connection B, with `SET SESSION innodb_lock_wait_timeout = 1`, in a transaction inserts 30, updates row 1 (fails after 1 s), inserts 31 and commits; A rolls back.  Then a deadlock: A inserts five rows and updates row 1; B inserts 40 and updates row 2; A updates row 2 (waits, on another thread); B updates row 1.  B then reads row 40, inserts 41 with its transaction, and a second connection counts row 41 before B's `Commit()`; A rolls back.
+A table `b_err (id INT PRIMARY KEY, v INT NOT NULL)`, a fresh connection each time.  Inside `BeginTransaction()`: `INSERT (1, 1)`; a failing command with the same transaction (`INSERT (2, NULL)`, a `NOT NULL` violation; `INSERT (1, 5)`, a duplicate key; `INSERT INTO b_err (id, v) VALUES (`, a syntax error; and an unknown column); then `SELECT COUNT(*)`, `INSERT (3, 3)` and `Commit()`; the rows that exist after.  Then a lock-wait timeout: connection A holds row 1 (`UPDATE` in a transaction); connection B, with `SET SESSION innodb_lock_wait_timeout = 1`, in a transaction inserts 30, updates row 1 (fails after 1 s), inserts 31 and commits; A rolls back.  Then a deadlock: A inserts five rows and updates row 1; B inserts 40 and updates row 2; A updates row 2 (waits, on another thread); B updates row 1.  B then reads row 40, inserts 41 with its transaction, and a second connection counts row 41 before B's `Commit()`; A rolls back.  Then the lock-wait case again on two throwaway servers, My8.4 and Ma12.3 started with `--innodb-rollback-on-timeout=ON`, and on the default My8.4 and Ma12.3 as a control, B also reading row 30, whether it is still in an InnoDB transaction, and whether a second connection sees row 31 before its `Commit()`, as in the deadlock.
 
 ```text
 all four the same but for the messages' text, both drivers the same
@@ -1209,9 +1209,16 @@ deadlock:
   B after                                State Open; row 40 gone (COUNT 0); INSERT 41 with B's transaction: no error;
                                          B has no InnoDB transaction; row 41 already seen by another connection before B's Commit(); Commit() ok
   rows after (A rolled back)                                                                                               [1,2,41]
+lock wait again, on My8.4 and Ma12.3 started with --innodb-rollback-on-timeout=ON (innodb_rollback_on_timeout 1), both drivers:
+  B UPDATE row 1                         MySqlException[1205/HY000 LockWaitTimeout] after ~1000 ms, as with the option off
+  B after                                State Open; row 30 gone (COUNT 0); INSERT 31 with B's transaction: no error;
+                                         B has no InnoDB transaction; row 31 already seen by another connection before B's Commit(); Commit() ok
+  rows after                                                                                                                   [1,2,31]
+  the same probe on the default My8.4 and Ma12.3 (option 0), 3.0.0: row 30 visible to B (COUNT 1); B in an InnoDB transaction;
+                                         row 31 not seen before Commit(); Commit() ok                                          [1,2,30,31]
 ```
 
-**New.**  The spec records only whether the transaction is still usable, and both engines answer alike.  After a statement's own error (1048, 1062, 1064, 1054) and after a lock-wait timeout (1205, with `innodb_rollback_on_timeout` off, the default on all four), only the failed statement is undone: the transaction goes on, and the writes before and after it commit.  A deadlock (1213) rolls back the whole transaction on the server, but `MySqlTransaction` does not know it: the next command given that transaction runs outside any transaction and commits at once (row 41 was visible to another connection before `Commit()`), and `Commit()` then succeeds with nothing to commit, so a caller that goes on after 1213 writes half its work with no error.  For 3-3: generated code that catches an exception inside a transaction cannot treat every `MySqlException` alike; after 1213 the transaction is gone and must be restarted, not continued.  How the manual states this, and whether the family's methods do anything on 1213, is 3-3's to decide.
+**New.**  The spec records only whether the transaction is still usable, and both engines answer alike.  After a statement's own error (1048, 1062, 1064, 1054) and after a lock-wait timeout (1205, with `innodb_rollback_on_timeout` off, the default on all four), only the failed statement is undone: the transaction goes on, and the writes before and after it commit.  A deadlock (1213) rolls back the whole transaction on the server, but `MySqlTransaction` does not know it: the next command given that transaction runs outside any transaction and commits at once (row 41 was visible to another connection before `Commit()`), and `Commit()` then succeeds with nothing to commit, so a caller that goes on after 1213 writes half its work with no error.  A lock-wait timeout does the same on a server run with `innodb_rollback_on_timeout` ON, on both engines and both drivers: the same 1205, then row 30 gone, row 31 committed at once and seen by another connection before `Commit()`, and `Commit()` ok.  For 3-3: generated code that catches an exception inside a transaction cannot treat every `MySqlException` alike; after 1213, and after 1205 on a server with `innodb_rollback_on_timeout` ON, the transaction is gone and must be restarted, not continued, and the exception of 1205 is the same under either setting.  How the manual states this, and whether the family's methods do anything on 1213 and on 1205, is 3-3's to decide.
 
 ### Spatial
 
@@ -1416,18 +1423,22 @@ Ma12.3 VECTOR column     every release: GetFieldType Byte[], BLOB; <byte[]> 12 b
 
 ### A column computed from a parameter
 
-Ten texts from the spec's row, `SELECT id * @p FROM customers` (Q1) to `SELECT CASE WHEN @p THEN 1 ELSE 0 END FROM customers` (Q8), with `CASE WHEN @p THEN name ELSE id END` (Q9) and `CASE WHEN id > 1 THEN @p ELSE id END` (Q10), whose result takes the parameter's branch; and twelve with the parameter inside a cast (C1 to C12).  For each, on a fresh connection: `Prepare()` with `?`, the first result column read from the prepared statement the driver keeps (`MySqlConnection.Session` -> `ServerSession.TryGetPreparedStatement` -> `PreparedStatement.Columns`, by reflection, as in part 1's [Reflection](#reflection)); `Prepare()` of the text with the driver's literal in place of `@p`, read the same way; then the text run unprepared and run prepared with `@p` bound, each value on its own connection, the column read from the reader's own column definitions (`ResultSet.m_columnDefinitions`, by reflection), with `GetDataTypeName` and `GetFieldType`, and the first row read with `GetValue` and with `GetFieldValue<T>` for the C# type the prepare with `?` gives (`LONGLONG` `long`, `LONG` `int` and also `long`, `NEWDECIMAL` `decimal`, `DOUBLE` `double`, a text type `string`, `DATETIME` `DateTime`; MariaDB's `NULL` none, so `GetValue`'s type).  Values: `int` 7, `long` 7, `decimal` 2.5m and 2m, `double` 2.5, `string` "3" and "abc", `bool` true, `DateTime` 2026-01-02 03:04:05, `DBNull`, and to try magnitude and scale `int.MaxValue`, `long` 9000000000, `decimal` 2.50m and `double` 1e300 (literals `7`, `2.5`, `2`, `2.50`, `1E+300`, `'3'`, `true`, `timestamp('2026-01-02 03:04:05.000000')`, `NULL`, as [The literal the driver writes](#the-literal-the-driver-writes) gives them).  On the four default and floor images with both drivers, and on Ma11.4 and Ma11.8 with 3.0.0.
+Ten texts from the spec's row, `SELECT id * @p FROM customers` (Q1) to `SELECT CASE WHEN @p THEN 1 ELSE 0 END FROM customers` (Q8), with `CASE WHEN @p THEN name ELSE id END` (Q9), where the parameter picks the branch, and `CASE WHEN id > 1 THEN @p ELSE id END` (Q10), whose rows with an `id` above 1 take the parameter's branch; and twelve with the parameter inside a cast (C1 to C12).  For each, on a fresh connection: `Prepare()` with `?`, the first result column read from the prepared statement the driver keeps (`MySqlConnection.Session` -> `ServerSession.TryGetPreparedStatement` -> `PreparedStatement.Columns`, by reflection, as in part 1's [Reflection](#reflection)); `Prepare()` of the text with the driver's literal in place of `@p`, read the same way; then the text run unprepared and run prepared with `@p` bound, each value on its own connection, the column read from the reader's own column definitions (`ResultSet.m_columnDefinitions`, by reflection), with `GetDataTypeName` and `GetFieldType`, and every row read, the row the parameter reaches (the second, `id` 2, for Q10 and C12, the first elsewhere) with `GetValue` and with `GetFieldValue<T>` for the C# type the prepare with `?` gives (`LONGLONG` `long`, `LONG` `int` and also `long`, `NEWDECIMAL` `decimal`, `DOUBLE` `double`, a text type `string`, `DATETIME` `DateTime`; MariaDB's `NULL` none, so `GetValue`'s type).  Values: `int` 7, `long` 7, `decimal` 2.5m and 2m, `double` 2.5, `string` "3" and "abc", `bool` true, `DateTime` 2026-01-02 03:04:05, `DBNull`, and to try magnitude and scale `int.MaxValue`, `long` 9000000000, `decimal` 2.50m and `double` 1e300 (literals `7`, `2.5`, `2`, `2.50`, `1E+300`, `'3'`, `true`, `timestamp('2026-01-02 03:04:05.000000')`, `NULL`, as [The literal the driver writes](#the-literal-the-driver-writes) gives them).  On the four default and floor images with both drivers, and on Ma11.4 and Ma11.8 with 3.0.0.
 
 ```text
 2.5.0 and 3.0.0 the same: every type, value and exception type (3.0.0's InvalidCastException says
   "Can't convert X to Y for column ..", 2.5.0's often "Unable to cast object of type ..").
 MariaDB: Ma10.11, Ma11.4, Ma11.8, Ma12.3 the same, but for the collation id of a text column (Ma10.11 45, the others 224).
-MySQL: My8.4 and My9.7 the same, but for Q7 prepared DateTime and C6/C9 prepared DateTime (shown).
+MySQL: My8.4 and My9.7 the same, but for Q7's prepared DateTime column and the text C6 and C9 read prepared for DateTime (shown).
 Prepare of the text with the literal: on all six, the same column as the unprepared run, in type, length,
-  decimals and flags, for every text and value; where the run fails (C3 with 1e300d, error 1690) the prepare succeeds.
+  decimals and flags, for every text and value; where the run fails (C3 with 1e300d, and C1's second row with it, error 1690)
+  the prepare succeeds.
 Column: TYPE(length,decimals); NN the NOT_NULL flag; text = a character set other than binary.  No column had UNSIGNED.
-Get: <T> GetFieldValue<T> on row 1.  ok = the value GetValue gives; lossy: value=read, where the read differs;
-  xFoo = InvalidCastException "Can't convert Foo"; overflow = OverflowException; xNULL = the row's value is NULL.
+Get: <T> GetFieldValue<T> on the row the parameter reaches: row 2 (id 2) for Q10 and C12, row 1 elsewhere.  Every row is
+  read.  ok = the value GetValue gives; lossy: value=read, where the read differs; xFoo = InvalidCastException
+  "Can't convert Foo"; overflow = OverflowException; xNULL = the row's value is NULL; row N error = the run fails at
+  row N, after the row read.  No row takes the parameter for COALESCE with null, nor for GREATEST with 'abc', 0 as a
+  number (MariaDB's Q4, C5 on both), or true, 1 as id 1 is: the value read is row 1's id.
 
 values in order: int long 2.5m 2m 2.5d '3' 'abc' true DateTime null intMax 9e9L 2.50m 1e300d
 
@@ -1567,30 +1578,30 @@ Q10  SELECT CASE WHEN id > 1 THEN @p ELSE id END FROM customers
   prepare ?    LONGLONG(21,0) -> long
   unprepared   LONGLONG(11,0) NN: int long 2m true intMax 9e9L | NEWDECIMAL(13,1) NN: 2.5m 2.5d | VAR_STRING(44,31) NN text: '3' 'abc' | VAR_STRING(104,31) text: DateTime | LONG(11,0): null | NEWDECIMAL(14,2) NN: 2.50m | DOUBLE(23,31) NN: 1e300d
   prepared     LONGLONG(21,0): int long '3' 'abc' true null intMax 9e9L | NEWDECIMAL(67,30): 2.5m 2m 2.50m | DOUBLE(23,31): 2.5d 1e300d | VAR_STRING(104,31) text: DateTime
-  Get unprep   <long> ok: int long 2.5m 2m 2.5d true null intMax 9e9L 2.50m | xVarChar: '3' 'abc' DateTime | xDouble: 1e300d
-  Get prepared <long> ok: int long 2.5m 2m '3' 'abc' true null intMax 9e9L 2.50m | xDouble: 2.5d 1e300d | xVarChar: DateTime
+  Get unprep   <long> ok: int long 2m true intMax 9e9L | lossy: 2.5m=2 2.5d=2 2.50m=2 | xVarChar: '3' 'abc' DateTime | xNULL: null | xDouble: 1e300d
+  Get prepared <long> ok: int long 2m '3' 'abc' true intMax 9e9L | lossy: 2.5m=2 2.50m=2 | xDouble: 2.5d 1e300d | xVarChar: DateTime | xNULL: null
  MariaDB
   prepare ?    LONG(11,0) -> int
   unprepared   LONG(11,0) NN: int long 2m true | NEWDECIMAL(13,1) NN: 2.5m 2.5d | VAR_STRING(44,39) NN text: '3' 'abc' | VAR_STRING(104,39) text: DateTime | LONG(11,0): null | LONGLONG(11,0) NN: intMax 9e9L | NEWDECIMAL(14,2) NN: 2.50m | DOUBLE(11,31) NN: 1e300d
   prepared     LONG(11,0): int true intMax | LONGLONG(21,0): long 9e9L | NEWDECIMAL(13,1): 2.5m | NEWDECIMAL(11,0): 2m | DOUBLE(23,31): 2.5d 1e300d | VAR_STRING(44,39) text: '3' 'abc' null | VAR_STRING(76,39) text: DateTime | NEWDECIMAL(14,2): 2.50m
-  Get unprep   <int> ok: int long 2.5m 2m 2.5d true null intMax 9e9L 2.50m | xVarChar: '3' 'abc' DateTime | xDouble: 1e300d
-  Get prepared <int> ok: int long 2.5m 2m true intMax 9e9L 2.50m | xDouble: 2.5d 1e300d | xVarChar: '3' 'abc' DateTime null
-  Get unprep   <long> ok: int long 2.5m 2m 2.5d true null intMax 9e9L 2.50m | xVarChar: '3' 'abc' DateTime | xDouble: 1e300d
-  Get prepared <long> ok: int long 2.5m 2m true intMax 9e9L 2.50m | xDouble: 2.5d 1e300d | xVarChar: '3' 'abc' DateTime null
+  Get unprep   <int> ok: int long 2m true intMax | lossy: 2.5m=2 2.5d=2 2.50m=2 | xVarChar: '3' 'abc' DateTime | xNULL: null | overflow: 9e9L | xDouble: 1e300d
+  Get prepared <int> ok: int long 2m true intMax | lossy: 2.5m=2 2.50m=2 | xDouble: 2.5d 1e300d | xVarChar: '3' 'abc' DateTime | xNULL: null | overflow: 9e9L
+  Get unprep   <long> ok: int long 2m true intMax 9e9L | lossy: 2.5m=2 2.5d=2 2.50m=2 | xVarChar: '3' 'abc' DateTime | xNULL: null | xDouble: 1e300d
+  Get prepared <long> ok: int long 2m true intMax 9e9L | lossy: 2.5m=2 2.50m=2 | xDouble: 2.5d 1e300d | xVarChar: '3' 'abc' DateTime | xNULL: null
 
 C1  SELECT id * CAST(@p AS SIGNED) FROM customers
  MySQL
   prepare ?    LONGLONG(31,0) -> long
   unprepared   LONGLONG(31,0) NN: int long 2.5m 2m 2.5d '3' 'abc' true intMax 9e9L 2.50m 1e300d | LONGLONG(31,0): DateTime null
   prepared     LONGLONG(31,0): int long 2.5m 2m 2.5d '3' 'abc' true DateTime null intMax 9e9L 2.50m 1e300d
-  Get unprep   <long> ok: int long 2.5m 2m 2.5d '3' 'abc' true DateTime intMax 9e9L 2.50m 1e300d | xNULL: null
-  Get prepared <long> ok: int long 2.5m 2m 2.5d '3' 'abc' true DateTime intMax 9e9L 2.50m 1e300d | xNULL: null
+  Get unprep   <long> ok: int long 2.5m 2m 2.5d '3' 'abc' true DateTime intMax 9e9L 2.50m 1e300d | xNULL: null | row 2 error 1690: 1e300d
+  Get prepared <long> ok: int long 2.5m 2m 2.5d '3' 'abc' true DateTime intMax 9e9L 2.50m 1e300d | xNULL: null | row 2 error 1690: 1e300d
  MariaDB
   prepare ?    LONGLONG(12,0) -> long
   unprepared   LONGLONG(12,0) NN: int long 2m '3' | LONGLONG(13,0) NN: 2.5m 2.5d | LONGLONG(14,0) NN: 'abc' 2.50m | LONGLONG(16,0) NN: true | LONGLONG(31,0): DateTime | LONGLONG(12,0): null | LONGLONG(21,0) NN: intMax 9e9L | LONGLONG(17,0) NN: 1e300d
   prepared     LONGLONG(21,0): int intMax | LONGLONG(31,0): long 9e9L | LONGLONG(13,0): 2.5m | LONGLONG(12,0): 2m '3' null | LONGLONG(34,0): 2.5d 1e300d | LONGLONG(14,0): 'abc' true 2.50m | LONGLONG(25,0): DateTime
-  Get unprep   <long> ok: int long 2.5m 2m 2.5d '3' 'abc' true DateTime intMax 9e9L 2.50m 1e300d | xNULL: null
-  Get prepared <long> ok: int long 2.5m 2m 2.5d '3' 'abc' true DateTime intMax 9e9L 2.50m 1e300d | xNULL: null
+  Get unprep   <long> ok: int long 2.5m 2m 2.5d '3' 'abc' true DateTime intMax 9e9L 2.50m 1e300d | xNULL: null | row 2 error 1690: 1e300d
+  Get prepared <long> ok: int long 2.5m 2m 2.5d '3' 'abc' true DateTime intMax 9e9L 2.50m 1e300d | xNULL: null | row 2 error 1690: 1e300d
 
 C2  SELECT total * CAST(@p AS DECIMAL(10,2)) FROM orders
  MySQL
@@ -1658,7 +1669,8 @@ C6  SELECT CONCAT(name, CAST(@p AS CHAR)) FROM customers
   unprepared   VAR_STRING(408,31) text: int long 2m | VAR_STRING(416,31) text: 2.5m 2.5d | VAR_STRING(404,31) text: '3' true | VAR_STRING(412,31) text: 'abc' | VAR_STRING(504,31) text: DateTime | VAR_STRING(400,31) text: null | VAR_STRING(444,31) text: intMax 9e9L | VAR_STRING(420,31) text: 2.50m | VAR_STRING(488,31) text: 1e300d
   prepared     MEDIUM_BLOB(263728,31) text: int long 2.5m 2m 2.5d '3' 'abc' true DateTime null intMax 9e9L 2.50m 1e300d
   Get unprep   <string> ok: int long 2.5m 2m 2.5d '3' 'abc' true DateTime intMax 9e9L 2.50m 1e300d | xNULL: null
-  Get prepared <string> ok: int long 2.5m 2m 2.5d '3' 'abc' true DateTime intMax 9e9L 2.50m 1e300d | xNULL: null
+  Get prepared [My8.4] <string> ok: int long 2.5m 2m 2.5d '3' 'abc' true DateTime intMax 9e9L 2.50m 1e300d | xNULL: null; DateTime read "Ada2026-01-02 03:04:05"
+  Get prepared [My9.7] <string> ok: int long 2.5m 2m 2.5d '3' 'abc' true DateTime intMax 9e9L 2.50m 1e300d | xNULL: null; DateTime read "Ada2026-01-02 03:04:05.0000000000000000000000000000000"
  MariaDB
   prepare ?    VAR_STRING(400,39) text -> string
   unprepared   VAR_STRING(404,39) text: int long 2m '3' | VAR_STRING(416,39) text: 2.5m 2.5d | VAR_STRING(412,39) text: 'abc' | VAR_STRING(420,39) text: true 2.50m | VAR_STRING(504,39) text: DateTime | VAR_STRING(400,39) text: null | VAR_STRING(440,39) text: intMax 9e9L | VAR_STRING(424,39) text: 1e300d
@@ -1704,7 +1716,8 @@ C9  SELECT CAST(@p AS CHAR) AS x
   unprepared   VAR_STRING(8,31) text: int long 2m | VAR_STRING(16,31) text: 2.5m 2.5d | VAR_STRING(4,31) text: '3' true | VAR_STRING(12,31) text: 'abc' | VAR_STRING(104,31) text: DateTime | VAR_STRING(0,31) text: null | VAR_STRING(44,31) text: intMax 9e9L | VAR_STRING(20,31) text: 2.50m | VAR_STRING(88,31) text: 1e300d
   prepared     VAR_STRING(65532,31) text: int long 2.5m 2m 2.5d '3' 'abc' true DateTime null intMax 9e9L 2.50m 1e300d
   Get unprep   <string> ok: int long 2.5m 2m 2.5d '3' 'abc' true DateTime intMax 9e9L 2.50m 1e300d | xNULL: null
-  Get prepared <string> ok: int long 2.5m 2m 2.5d '3' 'abc' true DateTime intMax 9e9L 2.50m 1e300d | xNULL: null
+  Get prepared [My8.4] <string> ok: int long 2.5m 2m 2.5d '3' 'abc' true DateTime intMax 9e9L 2.50m 1e300d | xNULL: null; DateTime read "2026-01-02 03:04:05"
+  Get prepared [My9.7] <string> ok: int long 2.5m 2m 2.5d '3' 'abc' true DateTime intMax 9e9L 2.50m 1e300d | xNULL: null; DateTime read "2026-01-02 03:04:05.0000000000000000000000000000000"
  MariaDB
   prepare ?    VAR_STRING(0,0) text -> string
   unprepared   VAR_STRING(4,0) text: int long 2m '3' | VAR_STRING(16,0) text: 2.5m 2.5d | VAR_STRING(12,0) text: 'abc' | VAR_STRING(20,0) text: true 2.50m | VAR_STRING(104,0) text: DateTime | VAR_STRING(0,0) text: null | VAR_STRING(40,0) text: intMax 9e9L | VAR_STRING(24,0) text: 1e300d
@@ -1745,19 +1758,19 @@ C12  SELECT CASE WHEN id > 1 THEN CAST(@p AS SIGNED) ELSE id END FROM customers
   prepare ?    LONGLONG(21,0) -> long
   unprepared   LONGLONG(21,0) NN: int long 2.5m 2m 2.5d '3' 'abc' true intMax 9e9L 2.50m 1e300d | LONGLONG(21,0): DateTime null
   prepared     LONGLONG(21,0): int long 2.5m 2m 2.5d '3' 'abc' true DateTime null intMax 9e9L 2.50m 1e300d
-  Get unprep   <long> ok: int long 2.5m 2m 2.5d '3' 'abc' true DateTime null intMax 9e9L 2.50m 1e300d
-  Get prepared <long> ok: int long 2.5m 2m 2.5d '3' 'abc' true DateTime null intMax 9e9L 2.50m 1e300d
+  Get unprep   <long> ok: int long 2.5m 2m 2.5d '3' 'abc' true DateTime intMax 9e9L 2.50m 1e300d | xNULL: null
+  Get prepared <long> ok: int long 2.5m 2m 2.5d '3' 'abc' true DateTime intMax 9e9L 2.50m 1e300d | xNULL: null
  MariaDB
   prepare ?    LONG(11,0) -> int
   unprepared   LONG(11,0) NN: int long 2.5m 2m 2.5d '3' 'abc' true 2.50m | LONGLONG(21,0): DateTime | LONG(11,0): null | LONGLONG(11,0) NN: intMax 9e9L 1e300d
   prepared     LONGLONG(11,0): int intMax | LONGLONG(21,0): long 9e9L | LONG(11,0): 2.5m 2m '3' 'abc' true null 2.50m | LONGLONG(24,0): 2.5d 1e300d | LONGLONG(15,0): DateTime
-  Get unprep   <int> ok: int long 2.5m 2m 2.5d '3' 'abc' true DateTime null intMax 9e9L 2.50m 1e300d
-  Get prepared <int> ok: int long 2.5m 2m 2.5d '3' 'abc' true DateTime null intMax 9e9L 2.50m 1e300d
-  Get unprep   <long> ok: int long 2.5m 2m 2.5d '3' 'abc' true DateTime null intMax 9e9L 2.50m 1e300d
-  Get prepared <long> ok: int long 2.5m 2m 2.5d '3' 'abc' true DateTime null intMax 9e9L 2.50m 1e300d
+  Get unprep   <int> ok: int long 2.5m 2m 2.5d '3' 'abc' true intMax 2.50m | overflow: DateTime 9e9L 1e300d | xNULL: null
+  Get prepared <int> ok: int long 2.5m 2m 2.5d '3' 'abc' true intMax 2.50m | overflow: DateTime 9e9L 1e300d | xNULL: null
+  Get unprep   <long> ok: int long 2.5m 2m 2.5d '3' 'abc' true DateTime intMax 9e9L 2.50m 1e300d | xNULL: null
+  Get prepared <long> ok: int long 2.5m 2m 2.5d '3' 'abc' true DateTime intMax 9e9L 2.50m 1e300d | xNULL: null
 ```
 
-**Held.**  The prepare's type and the run's differ, on the pins as the review measured: MariaDB types `id * ?` `DOUBLE` and runs it unprepared `LONGLONG` for an `int` and `NEWDECIMAL` for 2.5m; MySQL types it `LONGLONG` and runs it unprepared `NEWDECIMAL` for 2.5m.  New: MySQL also runs it `DOUBLE` for any `string` and `NEWDECIMAL(32,6)` for a `DateTime`; `@p AS x` is `VAR_STRING` at MySQL's prepare and `NULL` at MariaDB's; MariaDB's `@p + 1` and `GREATEST(id, @p)` run unprepared `LONG` or `LONGLONG` by the literal's digits (`7` against `2147483647`); and an unprepared run of a non-null value mostly carries `NOT_NULL`, which the prepare with `?` does not (but for `COALESCE`).  The prepare with `?` gives a C# type that `GetFieldValue<T>` reads from every run only for Q5 (`CONCAT`, a text type throughout: MySQL's prepare `MEDIUM_BLOB`, its runs mostly `VAR_STRING`), Q8 and Q9 (the parameter only a condition), Q2 (`total * @p`: MySQL's `decimal` reads every run but 1e300's, which overflows a `decimal`, and MariaDB's `double` reads every run, an unprepared `DateTime`'s to a `double`'s precision), and the casts but MariaDB's `AS SIGNED`.  Elsewhere `GetFieldValue<T>` for the prepare's type throws `InvalidCastException` for many runs (`double` from `LONGLONG` or `LONG`, `long` from `DOUBLE` or `VAR_STRING`, `string` from any number), and reads a `long` or an `int` from a `NEWDECIMAL` by cutting the fraction (3.5 as 3).  The two drivers agree.  This is the table 2-5 decides from; nothing in it changes a unit of phase 3 by itself.
+**Held.**  The prepare's type and the run's differ, on the pins as the review measured: MariaDB types `id * ?` `DOUBLE` and runs it unprepared `LONGLONG` for an `int` and `NEWDECIMAL` for 2.5m; MySQL types it `LONGLONG` and runs it unprepared `NEWDECIMAL` for 2.5m.  New: MySQL also runs it `DOUBLE` for any `string` and `NEWDECIMAL(32,6)` for a `DateTime`; `@p AS x` is `VAR_STRING` at MySQL's prepare and `NULL` at MariaDB's; MariaDB's `@p + 1` and `GREATEST(id, @p)` run unprepared `LONG` or `LONGLONG` by the literal's digits (`7` against `2147483647`); and an unprepared run of a non-null value mostly carries `NOT_NULL`, which the prepare with `?` does not, but for `COALESCE` (Q6, C7) on both engines and MySQL's Q8 and Q9, where the parameter is only a condition.  The prepare with `?` gives a C# type that `GetFieldValue<T>` reads from every run only for Q5 (`CONCAT`, a text type throughout: MySQL's prepare `MEDIUM_BLOB`, its runs mostly `VAR_STRING`), Q8 and Q9 (the parameter only a condition), Q2 (`total * @p`: MySQL's `decimal` reads every run but 1e300's, which overflows a `decimal`, and MariaDB's `double` reads every run, an unprepared `DateTime`'s to a `double`'s precision), and the casts but MariaDB's `AS SIGNED`.  Elsewhere `GetFieldValue<T>` for the prepare's type throws `InvalidCastException` for many runs (`double` from `LONGLONG` or `LONG`, `long` from `DOUBLE` or `VAR_STRING`, `string` from any number), reads a `long` or an `int` from a `NEWDECIMAL` by cutting the fraction (3.5 as 3), and throws `OverflowException` for an `int` from a `LONGLONG` past its range (MariaDB's Q6 and Q10 with 9000000000).  The two drivers agree.  This is the table 2-5 decides from; nothing in it changes a unit of phase 3 by itself.
 
 #### Which ways of describing such a column these measurements leave open
 
@@ -1765,7 +1778,7 @@ The four ways of the outline's open decision 1 and 2-5's brief, each with what t
 
 - **Describe from a prepare with literals of the parameters' types.**  A prepare of the text with the driver's literal gives the unprepared run's column exactly, on both engines.  The literal is the value's, not the type's: a `decimal` gives `LONGLONG` for 2m and `NEWDECIMAL(14,1)` or `(15,2)` for 2.5m or 2.50m (Q1); a `double` gives `NEWDECIMAL` for 2.5 and `DOUBLE` for 1e300; a null gives `DOUBLE`, `NULL` or `LONG` where a value gives `LONGLONG` (Q1, Q7, MySQL's Q10); and on MariaDB an `int` gives `LONG` for 7 and `LONGLONG` for `int.MaxValue` (Q3).  So one literal per C# type gives the run's type for every value only where the type does not move with the value.
 - **Run such queries prepared.**  The prepared run's column is not the prepare's either.  MySQL's keeps the prepare's type for a `string` or a null (the string converted to it: `'abc'` as 0 in Q1) and for an `int`, `long` or `bool` where the prepare's type is a number, and gives `NEWDECIMAL(67,30)` for a `decimal`, `DOUBLE` for a `double`, a type of its own for a `DateTime`, and `LONGLONG` for an `int` in Q7, whose prepare is `VAR_STRING`.  MariaDB's execute returns columns typed from the bound value (`LONG`, `LONGLONG`, `NEWDECIMAL`, `DOUBLE`, `TINY` for a `bool`), and the driver replaces the prepared statement's columns with them; its prepare's `DOUBLE` (Q1 to Q4) matches only the runs of a `double`, a `string` or a null, and its `NULL` (Q7) none.  Running prepared also changes how a batch of the same text runs ([A batch that runs prepared unasked](#a-batch-that-runs-prepared-unasked)).
-- **Require a cast around the parameter.**  `CAST(@p AS DECIMAL(10,2))`, `AS DOUBLE` and `AS DATETIME` give one type at the prepare, unprepared and prepared, for every value, on both engines, and `AS CHAR` a text type whose length moves (MySQL's `CONCAT(name, CAST(@p AS CHAR))`: `MEDIUM_BLOB` at the prepare and prepared, `VAR_STRING` unprepared); `NOT_NULL`, where set, only for a non-null value.  `CAST(@p AS SIGNED)` does on MySQL (`LONGLONG`), not on MariaDB, where it is `LONG` or `LONGLONG` by the value's digits, so `GetFieldValue<int>` overflows past `int`'s range (`int.MaxValue + 1` in C3, 9000000000, a `DateTime` as 20260102030405), and `GetFieldValue<long>` reads every value that runs.
+- **Require a cast around the parameter.**  `CAST(@p AS DECIMAL(10,2))`, `AS DOUBLE` and `AS DATETIME` give one type at the prepare, unprepared and prepared, for every value, on both engines, and `AS CHAR` a text type whose length moves (MySQL's `CONCAT(name, CAST(@p AS CHAR))`: `MEDIUM_BLOB` at the prepare and prepared, `VAR_STRING` unprepared); `NOT_NULL`, where set, only for a non-null value.  `CAST(@p AS SIGNED)` does on MySQL (`LONGLONG`), not on MariaDB, where it is `LONG` or `LONGLONG` by the value's digits, so `GetFieldValue<int>` overflows past `int`'s range (`int.MaxValue + 1` in C3, 9000000000, a `DateTime` as 20260102030405), and `GetFieldValue<long>` reads every value that runs.  A value whose product or sum passes `BIGINT`'s range fails the run at that row with 1690, prepared or not, on both engines: 1e300, cast to `BIGINT`'s largest, in `CAST(@p AS SIGNED) + 1` (C3) and on the second row of `id * CAST(@p AS SIGNED)` (C1), whose first row reads.
 - **Keep the refusal.**  Of the ten texts without a cast, three keep one C# type at the prepare and in every run on both engines: Q8 and Q9, where the parameter is only a condition, and Q5, `CONCAT`, a text type throughout; and Q2's prepare gives a type that reads every run but 1e300's on MySQL, though the runs' types differ.  A refusal of every column computed from a parameter also refuses those.  For the other six (Q1, Q3, Q4, Q6, Q7, Q10) the prepare's type throws `InvalidCastException` on some value's run, on both engines, but for MariaDB's Q7, whose prepare gives `NULL` and so no type.
 
 ### Decisions the findings confirm or overturn
@@ -1792,7 +1805,7 @@ Against the outline's decisions, "My calls", "Limits the manual states" and "Ope
 
 ### What changes
 
-Each finding that did not hold or held with a difference, and each new finding a unit must act on, with the unit whose text it changes.  This pull request edits the briefs of `phase-3-generator.md`, 1-2's spec, 2-5's brief and the outline's open decisions 1, 7 and 9 to match.  "Limits the manual states" and "My calls" change only on the owner's word, so each limit an item names goes to the owner and is edited when ruled.
+Each finding that did not hold or held with a difference, and each new finding a unit must act on, with the unit whose text it changes.  This pull request edits the briefs of `phase-3-generator.md`, 1-2's spec, 2-5's brief and the outline's open decisions 1, 7 and 9 to match.  The owner accepted the refined limits on 2026-12-04, so this pull request edits "Limits the manual states" too, but for the floor's number, which waits for the owner's acceptance of the floor, as "My calls" does.
 
 - **The floor: 2.5.0 proposed, with no probe column** ([The floor](#the-floor)).  Changes **3-5** (the floor's number and the releases below it) and **3-1a** (no driver column on that floor), whose briefs this pull request edits, and **1-2**'s "Not built" list.  **5-9** names its projects for the floor the owner accepts, and the outline's "My calls" and limit take the number then.
 - **Reads: `DATE`'s runtime type is `DateTime`; a `NULL` throws from every `GetFieldValue<T>`** ([Reads](#reads)).  Changes **3-1a**'s tests only.
@@ -1806,8 +1819,8 @@ Each finding that did not hold or held with a difference, and each new finding a
 - **User variables: a parameter of the variable's name takes its place silently** ([User variables at run time](#user-variables-at-run-time)).  Changes **3-2** and the **outline**'s limit.
 - **Rows affected: an upsert's updated row and `REPLACE` count 2 under either setting** ([Rows affected](#rows-affected)).  Changes **3-3** and the **outline**'s limit.
 - **Cancellation and timeouts: what each way throws; the connection and transaction stay usable** ([Cancellation and timeouts](#cancellation-and-timeouts)).  New.  Changes **3-3**.
-- **After an error: a deadlock (1213) ends the transaction without `MySqlTransaction` knowing** ([After an error](#after-an-error)).  New.  Changes **3-3**.
-- **Isolation: `tx_isolation` is on every MariaDB; `innodb_snapshot_isolation` is ON from 11.8** ([Isolation](#isolation)).  Changes **3-3**.
+- **After an error: a deadlock (1213), and a lock-wait timeout (1205) under `innodb_rollback_on_timeout` ON, end the transaction without `MySqlTransaction` knowing** ([After an error](#after-an-error)).  New.  Changes **3-3**.
+- **Isolation: `tx_isolation` is on every MariaDB; `innodb_snapshot_isolation` is ON from 11.8** ([Isolation](#isolation)).  Changes **3-3**, which measures the setting's effect on the family's transactions (the owner's decision of 2026-12-04).
 - **A column with no alias: a parameter's literal is part of the name** ([A column with no alias](#a-column-with-no-alias)).  Changes **3-8**.
 - **Reading a C# enum** ([Reading a C# enum](#reading-a-c-enum)).  New.  Changes **3-8**.
 - **`TIME` beyond a day** ([`TIME` beyond a day](#time-beyond-a-day)).  Held; settles 3-6's wording.  Changes **3-6**.
