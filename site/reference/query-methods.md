@@ -92,8 +92,7 @@ Some queries whose output is `repository` or `methods` cannot get a method.  Giv
 - **If a property cannot be null, the method reads it with no check.**  So a null in its column throws, as the driver reports it:
   - Npgsql throws `InvalidCastException`, "Column 'name' is null.".
   - Microsoft.Data.SqlClient throws `SqlNullValueException`, "Data is Null.".
-  - Microsoft.Data.SqlClient gives no error for a null `vector`.  So the method checks such a column itself, and throws `InvalidCastException`, "Column 'embedding' is null.", with the name of the column.
-  - Neither driver gives an error for a null read as `object`, such as a `sql_variant`.  See [the limit](#limit-null-read-as-object).
+  - Some columns give no error from the driver when they are null: one read as `object`, such as a `sql_variant`, on either driver, and on Microsoft.Data.SqlClient a `vector` and one read as a type of `System.Data.SqlTypes` or `Microsoft.Data.SqlTypes`, such as `SqlString` or `SqlJson`.  So the method checks such a column itself, and throws `InvalidCastException`, "Column 'embedding' is null.", with the name of the column.
 - **A null in a column that is never null throws, and is never read as a default value.**  A column is never null when its alias ends in `!`, when a `-- column:` marker says `not null`, or when the tool showed that it is never null.  The method reads such a column with no check too, so the first null that arrives throws, as above.
 - **A JSON `null` is not a null.**  A JSON column that holds the text `null` is read as a value.  What the property gets depends on its C# type:
   - A `JsonElement` is an element of the kind `Null`.
@@ -145,22 +144,6 @@ Some queries whose output is `repository` or `methods` cannot get a method.  Giv
 
 - Give the method the connection of the driver that the wrapper holds.  For a repository, give that connection from a marked method that returns it, or as the connection that it borrows.
 - Give the query the output `models`, and send its parameters through the wrapper yourself.
-
-<a id="limit-null-read-as-object"></a>
-
-### A column that is never null holds `DBNull` or a `Null` value
-
-**What you see.**  A property that cannot be null holds `DBNull.Value`, or the `Null` value of a type such as `SqlInt32` or `SqlJson`.  The method does not throw.
-
-**Why.**  The method reads a column that is never null with no check, so the driver must throw on a null.  The drivers do not throw for some types:
-
-- Npgsql and Microsoft.Data.SqlClient give `DBNull.Value` for a null that they read as `object`.  A `sql_variant` column is read as `object`.
-- Microsoft.Data.SqlClient gives the `Null` value of a type of `System.Data.SqlTypes` or `Microsoft.Data.SqlTypes`, such as `SqlInt32` or `SqlJson`.  The method checks one of these types itself: `SqlVector<float>`, which a `vector` column is read as.
-
-**What to do.**  Do one of these:
-
-- Let the property be null.  Remove the `!` of the alias or the `not null` of the `-- column:` marker.
-- Check the value yourself, with `is DBNull` or the type's `IsNull`.
 
 <a id="limit-model-namespace-await"></a>
 
