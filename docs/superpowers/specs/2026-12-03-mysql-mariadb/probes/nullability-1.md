@@ -152,6 +152,15 @@ SELECT CONCAT(name, 'x') AS b, UPPER(name) AS e, CAST(id AS CHAR) AS g, LOWER(na
 SELECT CONVERT(name, CHAR(5)) AS c FROM customers
 ```
 
+### cast-date
+
+A zero `DATETIME`, which a session without strict mode can store, casts to `NULL` on MySQL 9.7, and on MariaDB in a session whose mode holds `NO_ZERO_DATE` or `NO_ZERO_IN_DATE`.
+
+```sql
+-- truth: d N
+SELECT CAST(created AS DATE) AS d FROM customers
+```
+
 ### union
 
 ```sql
@@ -275,15 +284,6 @@ SELECT JSON_OBJECT('a', id) AS jo, JSON_ARRAY(id) AS ja FROM customers
 
 ## MariaDB only
 
-### cast-date
-
-A zero `DATETIME` casts to a zero `DATE` on MariaDB.
-
-```sql
--- truth: d NN
-SELECT CAST(created AS DATE) AS d FROM customers
-```
-
 ### seq-nextval
 
 ```sql
@@ -292,15 +292,6 @@ SELECT NEXT VALUE FOR seq1 AS n
 ```
 
 ## MySQL only
-
-### cast-date
-
-A zero `DATETIME` casts to `NULL` on MySQL 9.7, though not on 8.4: the truth is the engine's worst.
-
-```sql
--- truth: d N
-SELECT CAST(created AS DATE) AS d FROM customers
-```
 
 ### left-join-lateral
 

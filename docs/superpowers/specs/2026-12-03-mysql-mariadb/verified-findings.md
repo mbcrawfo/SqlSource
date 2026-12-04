@@ -628,8 +628,14 @@ v_customers                               spike, v_customers, v_customers       
 v_customers vc                            org_table v_customers                   org_table vc
 derived x over customers                  org_table customers                     org_table x
 CTE c over customers                      org_table customers                     org_table c
-derived x over v_customers                org_table customers (the base table)    org_table x
-CTE x over v_customers                    org_table customers (the base table)    org_table x
+derived x over customers c (aliased)      org_table c                             org_table x
+CTE y over customers c                    org_table c                             org_table y
+derived x over customers orders           spike, org_table orders                 org_table x
+CTE y over customers orders               spike, org_table orders (also status, which orders lacks)   org_table y
+derived x over v_customers                org_table customers (the view's table)  org_table x
+CTE x over v_customers                    org_table customers (the view's table)  org_table x
+derived x over v_cust_orders (customers c)   org_table c                          org_table x
+derived x over a view of customers orders spike, org_table orders                 org_table x
 v_c's computed columns lit, ar, up        schema '', table and org_table v_c, org_name lit, ar, up (all six)
 UNION                                     no origin, no org_name                  org_name kept, no table
 expression, aggregate                     schema '', no table, no org_name (all six)
@@ -643,7 +649,7 @@ WITH orders AS (SELECT id, name FROM customers) SELECT id, name FROM orders
   id, name                                spike, org_table customers              spike, org_table orders (the real table's name)
 ```
 
-**Held with a difference.**  The review's case holds: on MariaDB a CTE or a derived table named `customers` reports its computed columns as `customers.email` with an empty schema, and MySQL empties `org_table` too.  `schema` always holds the database's name, also for the current database and whatever `DATABASE()` is; a computed column has an empty one, also a computed column of a view, whose `org_table` is the view.  Two things the research did not say.  **On MySQL a view read inside a derived table or a CTE reports the base table**, though the same view read directly reports itself.  **On MariaDB an alias that passes through base columns reports the alias with the schema filled in**: `WITH orders AS (SELECT id, name FROM customers)` gives `spike.orders.id`, which the catalog finds, with a column `id` of the same type; only the text's declaration of `orders` shows it is not the table.
+**Held with a difference.**  The review's case holds: on MariaDB a CTE or a derived table named `customers` reports its computed columns as `customers.email` with an empty schema, and MySQL empties `org_table` too.  `schema` always holds the database's name, also for the current database and whatever `DATABASE()` is; a computed column has an empty one, also a computed column of a view, whose `org_table` is the view.  Two things the research did not say.  **On MySQL a column read through a derived table or a CTE reports the inner query's table reference as `org_table`**: the base table's name when the inner `FROM` names it bare, its alias when it has one, and through a view read inside a derived table or a CTE, the name the view's definition uses, though the same view read directly reports itself.  So `customers c` loses the origin (`org_table c`), and an alias named like a real table, `FROM customers orders`, gives `spike.orders.id`, which the catalog finds: in the statement's text, or out of sight in a view's definition.  **On MariaDB an alias that passes through base columns reports the alias with the schema filled in**: `WITH orders AS (SELECT id, name FROM customers)` gives `spike.orders.id`, which the catalog finds, with a column `id` of the same type; only the text's declaration of `orders` shows it is not the table.  On both engines, then, the catalog lookup accepts an alias named like a table, and only the declarations of the text, and of the definitions of the views it reads, tell them apart.  Nullability is not touched on MySQL: it flags those base columns right.
 
 ### Nullability
 
@@ -667,7 +673,6 @@ window.id                       NN     NN    NN     N~      N~     N~     N~
 window-aggregate.s .fv          NN     N~    N~     N~      N~     N~     N~
 generated.g2 (a * 2)            NN     N~    N~     N~      N~     N~     N~
 json.jo .ja                     NN     N~    N~     N~      N~     N~     N~
-cast-date.d                     NN     -     -      N~      N~     N~     N~     (MariaDB's truth; MySQL's is N, answered N)
 t-rollup-2.s                    NN     N~    N~     N~      N~     N~     N~
 rollup.status                   N      N     N      NN!     NN!    NN!    NN!
 t-rollup-2.status .name         N      N     N      NN!     NN!    NN!    NN!
@@ -746,12 +751,30 @@ CAST(d AS DATE) (zero month)      never NULL          NULL                never 
 CAST(nm AS DATE), CAST(s AS DATE) NULL (1292)         NULL (1292)         NULL (1292)
 ```
 
-**Held with a difference.**  The review's three hold, with their engines: `CONCAT` past `max_allowed_packet` is `NULL` on all six, `CAST` of bytes invalid in the character set is `NULL` on MySQL only, and a zero date cast `AS DATE` is `NULL` on MySQL 9.7 and not on 8.4.  What 0-1c could not make `NULL`, and so may be on 2-12's list with these conditions:
+Then, as the review of this pull request asked: a `LONGTEXT` of 2,000,000 bytes, past the 1 MiB packet, and zero dates written under `ALLOW_INVALID_DATES`, read under each `sql_mode`.
+
+```text
+                                  My8.4               My9.7               Ma (all four)
+CAST(s AS CHAR), CONVERT(s, CHAR) never NULL          never NULL          NULL (1301) under the default mode and TRADITIONAL,
+                                                                          which are strict; not NULL under NO_ZERO_DATE or NO_ZERO_IN_DATE alone
+CONVERT(s USING utf8mb4), UPPER(s) never NULL
+zero DATETIME, zero DATE, AS DATE
+  default mode                    never NULL          NULL                never NULL
+  NO_ZERO_DATE alone              never NULL          NULL                NULL
+  NO_ZERO_IN_DATE alone           never NULL          NULL (DATETIME), not NULL (DATE)   never NULL
+  TRADITIONAL                     never NULL          NULL                NULL
+zero month or day (2026-00-00 00:00:00, 2026-04-00), AS DATE
+  default mode                    never NULL          NULL                never NULL
+  NO_ZERO_DATE alone              never NULL          never NULL          never NULL
+  NO_ZERO_IN_DATE, TRADITIONAL    never NULL          NULL                NULL
+```
+
+**Held with a difference.**  The review's three hold, with their engines: `CONCAT` past `max_allowed_packet` is `NULL` on all six, `CAST` of bytes invalid in the character set is `NULL` on MySQL only, and a zero date cast `AS DATE` is `NULL` on MySQL 9.7 and not on 8.4.  MariaDB's `CAST(... AS CHAR)` is `NULL` past `max_allowed_packet` too, under a strict mode, and its `CAST(... AS DATE)` of a zero date under `NO_ZERO_DATE` or `NO_ZERO_IN_DATE`: the session's mode at run time decides, and the describer does not see it.  What 0-1c could not make `NULL`, and so may be on 2-12's list with these conditions:
 
 - `UPPER`, `LOWER`: any argument tried, on both engines.
 - `CONCAT`: when the sum of its arguments' greatest lengths in bytes is below the server's `max_allowed_packet`, which a server may set as low as 1 KiB; never otherwise.
-- `CAST(... AS CHAR)`, `CONVERT(..., CHAR(n))`: on MySQL, a numeric, temporal or non-binary string argument; on MariaDB, any argument tried.
-- `CAST(... AS DATE)`: a `DATE` or `DATETIME` argument on MariaDB; on MySQL, none, since 9.7 makes a zero date `NULL` and a session without strict mode can store one.  A string argument makes it `NULL` on both.
+- `CAST(... AS CHAR)`, `CONVERT(..., CHAR)`: on MySQL, a numeric, temporal or non-binary string argument; on MariaDB, an argument whose greatest length in bytes is below `max_allowed_packet`, as for `CONCAT`.  `CONVERT(..., CHAR(n))` has its length bounded by `n`.
+- `CAST(... AS DATE)`: none, on either engine.  A zero date, which a session without strict mode can store, is `NULL` on MySQL 9.7 and on MariaDB under `NO_ZERO_DATE` or `NO_ZERO_IN_DATE`, and a string argument is `NULL` on both.
 
 ### Rejecting predicates and aggregates
 
@@ -833,8 +856,8 @@ The two sets' sizes and results per server, in the layout of the research's summ
 |----|----|----|
 | MySQL 8.4 | 160: 137 / 23 / 0 | 193: 115 / 6 / 72 |
 | MySQL 9.7 | 160: 137 / 23 / 0 | 193: 115 / 6 / 72 |
-| MariaDB 10.11, 11.4 | 153: 124 / 26 / 3 (`ROLLUP`) | 193: 119 / 6 / 68 |
-| MariaDB 11.8, 12.3 | 153: 125 / 25 / 3 (`ROLLUP`) | 193: 119 / 6 / 68 |
+| MariaDB 10.11, 11.4 | 153: 125 / 25 / 3 (`ROLLUP`) | 193: 119 / 6 / 68 |
+| MariaDB 11.8, 12.3 | 153: 126 / 24 / 3 (`ROLLUP`) | 193: 119 / 6 / 68 |
 
 MariaDB 11.4 counts as 10.11, by `UUID()`.  Set 1 has 160 columns on MySQL against 153 on MariaDB because of each engine's own probes (`LATERAL`, `GROUPING`, a `NOT NULL` generated column; `NEXT VALUE FOR`).
 
@@ -852,7 +875,7 @@ the text and the views, with origins by 2-1              0 / 21          0 / 23
 the same on set 1: 0 / 2 on MySQL; 3 / 2 on MariaDB, the 3 being ROLLUP's
 ```
 
-**The form the findings support** is the research's recommended gate, text and view definitions, with a base origin judged by 2-1's rules.  It leaves no wrong flag in set 2 on any image.  Its cost is 21 columns on MySQL and 23 on MariaDB of 193 that the server had right and that become nullable: the base columns of `v_lj` and of everything over it (6), the CTE's and derived table's `id` named like `customers` (2), the three expressions of the outer `SELECT` that absorb a `NULL`, and the view (6) and the derived table (4 on MySQL, 6 on MariaDB) on the preserved side.  The research's base origin alone leaves 6 on MariaDB: the computed columns of a CTE or derived table named `customers` (empty `schema`), and two nested derived tables named `orders`, whose base columns report the real `orders` table and pass the lookup; only the text's declaration of that name catches them.
+**The form the findings support** is the research's recommended gate, text and view definitions, with a base origin judged by 2-1's rules.  It leaves no wrong flag in set 2 on any image.  Its cost is 21 columns on MySQL and 23 on MariaDB of 193 that the server had right and that become nullable: the `id` of the six probes of `v_lj`'s join (on MySQL `v_lj`'s own join aliases `customers c`, so through a CTE or derived table `org_table` is `c`; on MariaDB the outer alias; and a view reports itself), the CTE's and derived table's `id` named like `customers` (2), the three expressions of the outer `SELECT` that absorb a `NULL`, and the view (6) and the derived table (4 on MySQL, 6 on MariaDB) on the preserved side.  The research's base origin alone leaves 6 on MariaDB: the computed columns of a CTE or derived table named `customers` (empty `schema`), and two nested derived tables named `orders`, whose base columns report the real `orders` table and pass the lookup; only the text's declaration of that name catches them.
 
 ### What changes
 
@@ -860,11 +883,11 @@ Each finding of part 2 that did not hold, held with a difference or is new, with
 
 - **The counts** ([The counts](#the-counts)).  Set 2 has 193 columns, not 153, and the gate's cost is 21 and 23 of them.  Changes the rule of phase 2 that quotes the research's counts, and **2-7**'s database test.
 - **MariaDB loses the `NULL` of base columns** through two nested derived tables, a derived table over a view and a parenthesised group ([Nullability](#nullability)), and **an alias of nested derived tables named like a real table passes the catalog lookup** ([The gate](#the-gate)).  The gate stays safe only with 2-1's rule that the text declares no CTE or alias of that name.  Changes **2-1** (the case is one its rule must catch, with a fixture) and **2-7** (its fixtures).  The proofs of 2-10a narrow only a preserved side, so the class does not reach them.
-- **On MySQL a view read inside a derived table or a CTE reports the base table**; **on MariaDB a passing-through alias keeps the schema** ([Origins](#origins)).  Changes **2-1**.
+- **On MySQL a column through a derived table or a CTE reports the inner query's table reference**, an alias when the inner `FROM` has one, also inside a view's definition; **on MariaDB a passing-through alias keeps the schema** ([Origins](#origins)).  On both engines an alias named like a real table passes the catalog lookup.  Changes **2-1** (its rule on the text's declarations holds on both engines, and also reads the definitions of the views the statement reads) and **2-2** (the lost origins, and with them `ENUM` labels and MariaDB's types, reach MySQL's aliased derived tables and CTEs).
 - **MariaDB's `JSON`** ([MariaDB's `JSON`](#mariadbs-json)): the mark is a column-level check named after the column whose clause is `` json_valid(`<column>`) ``, which a `LONGTEXT` declared with that check also has.  Changes **2-2**.
 - **The server types each `?` alone** ([Parameter types](#parameter-types)): a use with no context gets `VARCHAR(65532)` on MySQL, as a string context does.  Changes **2-5** (the server's type of a name is a merge of its uses) and **2-6** (the server's type of a use without context does not vote either).
 - **`CAST` takes few type names** ([Declared types](#declared-types)).  Changes **2-5**: a declaration is checked by the server only through a map to `CAST`'s names, which differ by engine.
-- **Total functions, with their conditions** ([Functions thought never null](#functions-thought-never-null)).  Changes **2-12**: `UPPER` and `LOWER`; `CONCAT` under a bound on its result's length; `CAST AS CHAR` with conditions by engine; `CAST AS DATE` on MariaDB alone.
+- **Total functions, with their conditions** ([Functions thought never null](#functions-thought-never-null)).  Changes **2-12**: `UPPER` and `LOWER`; `CONCAT`, and MariaDB's `CAST AS CHAR`, under a bound on the length; MySQL's `CAST AS CHAR` over arguments that are not binary; `CAST AS DATE` on neither engine.
 - **`ROLLUP` inside a view, a derived table or a CTE is flagged right on MariaDB** ([`ROLLUP`](#rollup)).  Changes **2-7**: its gate is for the statement's own tokens, and a fixture of a `ROLLUP` inside a view shows the server right.
 - **A view that cannot be read is listed with an empty definition** ([View definitions](#view-definitions)).  Changes **2-7**.
 - **`(+)` exists on MariaDB 12.3 under Oracle mode, and there the server's flag is wrong for base columns too** ([Other spellings of an outer join](#other-spellings-of-an-outer-join)).  Recorded for **2-3**, which refuses Oracle mode.
