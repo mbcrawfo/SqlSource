@@ -342,6 +342,75 @@ public sealed class SqlServerStartTests : IDisposable
         steps
             .Select(step => step.Name)
             .ShouldBe([.. steps.Select(step => $"sqlserver-crash-{step.Path[Folder.Length..]}")]);
+        StepsOf(lines, $"{SqlServerStart.CrashesVariable}:")
+            .ShouldAllBe(
+                step => step.Contains("dotnet test", StringComparison.Ordinal),
+                "the crash folder belongs on a step that runs the tests"
+            );
+    }
+
+    // A leg of build.yml's test-database matrix uploads its crashes only when its row sets `crashes: true`, so a leg
+    // that runs a SQL Server project without it would lose every dump.
+    [Fact]
+    public void Workflow_TestDatabaseRowsOfSqlServer_UploadCrashes()
+    {
+        var lines = File.ReadAllText(RepositoryRoot.Path(".github", "workflows", "build.yml"))
+            .ReplaceLineEndings("\n")
+            .Split('\n');
+        var job = Array.IndexOf(lines, "  test-database:");
+        job.ShouldBeGreaterThanOrEqualTo(0, "build.yml should have the job test-database");
+
+        var rows = new List<List<string>>();
+        foreach (
+            var line in lines
+                .Skip(job + 1)
+                .TakeWhile(line => line.Length == 0 || line.StartsWith("   ", StringComparison.Ordinal))
+        )
+        {
+            if (line.StartsWith("          - ", StringComparison.Ordinal))
+            {
+                rows.Add([line]);
+            }
+            else if (rows.Count > 0 && line.StartsWith("            ", StringComparison.Ordinal))
+            {
+                rows[^1].Add(line);
+            }
+        }
+
+        var sqlServerRows = rows.Where(row =>
+                row.Any(line => line.Contains("tests/DatabaseTests/SqlServer", StringComparison.Ordinal))
+            )
+            .ToList();
+        sqlServerRows.ShouldNotBeEmpty("test-database should have a row of SQL Server");
+        sqlServerRows.ShouldAllBe(row => row.Any(line => line.Trim() == "crashes: true"));
+    }
+
+    // The text of each step that holds a line starting with the text: from its `- ` line to the next line of its indent
+    // or less.
+    private static List<string> StepsOf(string[] lines, string text)
+    {
+        var steps = new List<string>();
+        for (var index = 0; index < lines.Length; index++)
+        {
+            if (!lines[index].TrimStart().StartsWith(text, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var start = index;
+            while (start > 0 && !lines[start].TrimStart().StartsWith("- ", StringComparison.Ordinal))
+            {
+                start--;
+            }
+
+            var indent = lines[start].Length - lines[start].TrimStart().Length;
+            var body = lines
+                .Skip(start + 1)
+                .TakeWhile(line => line.Trim().Length == 0 || line.Length - line.TrimStart().Length > indent);
+            steps.Add(string.Join('\n', body.Prepend(lines[start])));
+        }
+
+        return steps;
     }
 
     // The artifact's name and path of each step whose name starts with `Upload SQL Server crashes`.

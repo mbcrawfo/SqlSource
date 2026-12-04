@@ -100,13 +100,25 @@ public sealed partial class CiTestProjectsTests
     public void StartingJobs_CommentsAndNeedsDeeperInAStep_AreNotRead() =>
         StartingJobs("jobs:\n  # a:\n  a:\n    steps:\n      - name: Step\n        needs: nothing\n").ShouldBe(1);
 
+    // A matrix the reading cannot count fails, naming its job, so that no shape passes as one job: a flow list, a
+    // dimension other than include or os, two of them together, or a matrix built by an expression.
+    [Theory]
+    [InlineData("    strategy:\n      matrix:\n        os: [windows-latest, macos-latest]\n")]
+    [InlineData("    strategy:\n      matrix:\n        engine:\n          - mysql\n          - mariadb\n")]
+    [InlineData("    strategy:\n      matrix:\n        os:\n          - a\n        include:\n          - key: b\n")]
+    [InlineData("    strategy:\n      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}\n")]
+    public void StartingJobs_MatrixOfAnotherShape_Fails(string strategy) =>
+        Should
+            .Throw<InvalidOperationException>(() => StartingJobs($"jobs:\n  odd:\n{strategy}    steps:\n"))
+            .Message.ShouldContain("odd");
+
     // The jobs of a workflow that start together: a job is a line of two spaces, an id and a colon under `jobs:`; one
     // whose block has a `needs:` line of four spaces waits for another; one with a `matrix:` starts each item under its
-    // `include:` or `os:`, and any other starts one.
+    // `include:` or `os:`, and any other starts one.  A matrix of another shape fails: see MatrixItems.
     private static int StartingJobs(string workflow)
     {
         var lines = workflow.ReplaceLineEndings("\n").Split('\n').Where(line => !line.TrimStart().StartsWith('#'));
-        var jobs = new List<List<string>>();
+        var jobs = new List<(string Id, List<string> Lines)>();
         var inJobs = false;
         foreach (var line in lines)
         {
@@ -116,35 +128,48 @@ public sealed partial class CiTestProjectsTests
             }
             else if (inJobs && JobLinePattern().IsMatch(line))
             {
-                jobs.Add([]);
+                jobs.Add((line.Trim().TrimEnd(':'), []));
             }
             else if (inJobs && jobs.Count > 0)
             {
-                jobs[^1].Add(line);
+                jobs[^1].Lines.Add(line);
             }
         }
 
-        return jobs.Where(job => !job.Any(line => line.StartsWith("    needs:", StringComparison.Ordinal)))
-            .Sum(MatrixItems);
+        return jobs.Where(job => !job.Lines.Any(line => line.StartsWith("    needs:", StringComparison.Ordinal)))
+            .Sum(job => MatrixItems(job.Id, job.Lines));
     }
 
-    // The items of the list under the job's `include:` or `os:`, or 1 when it has no matrix.
-    private static int MatrixItems(List<string> job)
+    // The items of the block list under the job's `include:` or `os:`, or 1 when it has no matrix.  A matrix whose one
+    // key is not a bare `include:` or `os:` fails, naming the job, since its legs are not counted here: a flow list, a
+    // dimension of another name, two keys whose legs multiply, or an expression.
+    private static int MatrixItems(string id, List<string> job)
     {
-        var list = job.FindIndex(line => MatrixListPattern().IsMatch(line));
-        if (list < 0)
+        var matrix = job.FindIndex(line => line.TrimStart().StartsWith("matrix:", StringComparison.Ordinal));
+        if (matrix < 0)
         {
             return 1;
         }
 
-        var indent = job[list].Length - job[list].TrimStart().Length;
-        return job.Skip(list + 1)
-            .TakeWhile(line => line.Trim().Length == 0 || line.Length - line.TrimStart().Length > indent)
-            .Count(line =>
-                line.Length - line.TrimStart().Length == indent + 2
-                && line.TrimStart().StartsWith("- ", StringComparison.Ordinal)
+        var indent = IndentOf(job[matrix]);
+        var keys = job.Skip(matrix + 1)
+            .TakeWhile(line => line.Trim().Length == 0 || IndentOf(line) > indent)
+            .Where(line => line.Trim().Length > 0 && IndentOf(line) == indent + 2)
+            .ToList();
+        if (job[matrix].Trim() != "matrix:" || keys.Count != 1 || !MatrixListPattern().IsMatch(keys[0]))
+        {
+            throw new InvalidOperationException(
+                $"The matrix of the job {id} is not one block list under include: or os:, so its legs are not counted."
             );
+        }
+
+        var list = job.IndexOf(keys[0], matrix);
+        return job.Skip(list + 1)
+            .TakeWhile(line => line.Trim().Length == 0 || IndentOf(line) > indent + 2)
+            .Count(line => IndentOf(line) == indent + 4 && line.TrimStart().StartsWith("- ", StringComparison.Ordinal));
     }
+
+    private static int IndentOf(string line) => line.Length - line.TrimStart().Length;
 
     [GeneratedRegex(@"^  [\w-]+:\s*$")]
     private static partial Regex JobLinePattern();
