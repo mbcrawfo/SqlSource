@@ -8,7 +8,7 @@ The research of the [MySQL and MariaDB epic](../2026-12-03-mysql-mariadb-epic-de
 
 ### The pins
 
-Chosen by the rules of 0-1a's spec on 2026-12-04, and **waiting for the owner's acceptance**.  Each tag is the newest of its line on Docker Hub that day; each digest is the one pulled and probed, the manifest list's, which has `linux/amd64` and `linux/arm64` on every image (MariaDB's also `ppc64le` and `s390x`).  "Server's version" is exactly what `SELECT VERSION()` returned: 0-7a's registry holds that text.
+Chosen by the rules of 0-1a's spec on 2026-12-04, and **accepted by the owner** the same day.  Each tag is the newest of its line on Docker Hub that day; each digest is the one pulled and probed, the manifest list's, which has `linux/amd64` and `linux/arm64` on every image (MariaDB's also `ppc64le` and `s390x`).  "Server's version" is exactly what `SELECT VERSION()` returned: 0-7a's registry holds that text.
 
 | Pin | Image | Digest | `VERSION()` |
 |----|----|----|----|
