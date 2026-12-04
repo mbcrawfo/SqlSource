@@ -54,6 +54,8 @@ internal static class DriverProbes
         {
             DatabaseEngine.PostgreSql => npgsql,
             DatabaseEngine.SqlServer => sqlClient,
+            // No probe reads MySqlConnector until unit 1-2, so its queries' methods are never allowed.
+            DatabaseEngine.MySql or DatabaseEngine.MariaDb => UnreferencedDriverProbe.Instance,
             _ => throw UnexpectedEnumValueException.Of(engine),
         };
 

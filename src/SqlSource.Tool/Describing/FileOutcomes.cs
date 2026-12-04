@@ -28,24 +28,25 @@ internal static class FileOutcomes
     /// as it is, as one of a higher format is, and with it such a sidecar may be deleted.
     /// </param>
     /// <param name="read">
-    /// Reads the sidecar beside a <c>.sql</c> file, given the file's path.  A sidecar is deleted only when there is
-    /// one and it is not a newer tool's, one of a higher format version or with an entry of a higher revision: that
-    /// is left as it is, and nothing is reported of it, unless <paramref name="overwriteNewer" /> is given, and then
-    /// it is deleted as any other.  One that the system will not let the tool open is left too, and its outcome holds
-    /// the <c>SQLSRC218</c> that says so.
+    /// Reads the sidecar beside a <c>.sql</c> file, given the file's path and whether its engine is one the switch of
+    /// the unreleased engines holds, <see cref="PlannedFile.Unreleased" />, as <see cref="SidecarOnDisk.Read" /> takes
+    /// them.  A sidecar is deleted only when there is one and it is not a newer tool's, one of a higher format version
+    /// or with an entry of a higher revision: that is left as it is, and nothing is reported of it, unless
+    /// <paramref name="overwriteNewer" /> is given, and then it is deleted as any other.  One that the system will not
+    /// let the tool open is left too, and its outcome holds the <c>SQLSRC218</c> that says so.
     /// </param>
     public static ImmutableArray<FileOutcome> Decide(
         ImmutableArray<FileWork> files,
         bool mayDelete,
         bool overwriteNewer,
-        Func<string, SidecarOnDisk> read
+        Func<string, bool, SidecarOnDisk> read
     ) => [.. files.Select(file => Decide(file, mayDelete, overwriteNewer, read))];
 
     private static FileOutcome Decide(
         FileWork file,
         bool mayDelete,
         bool overwriteNewer,
-        Func<string, SidecarOnDisk> read
+        Func<string, bool, SidecarOnDisk> read
     )
     {
         var path = SidecarFormat.PathFor(file.File.Path);
@@ -58,7 +59,7 @@ internal static class FileOutcomes
         if (needing.Count == 0)
         {
             // A sidecar that would be empty.
-            var stale = mayDelete ? read(file.File.Path) : null;
+            var stale = mayDelete ? read(file.File.Path, file.File.Unreleased) : null;
             if (stale?.OpenFailure is { } reason)
             {
                 // What cannot be opened cannot be told from a newer tool's file, so it stays, and the user is told.

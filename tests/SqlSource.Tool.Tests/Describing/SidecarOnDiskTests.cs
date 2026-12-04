@@ -16,12 +16,14 @@ public sealed class SidecarOnDiskTests : IDisposable
 
     public void Dispose() => _folder.Dispose();
 
-    private SidecarOnDisk ReadWith(params SidecarEntry[] entries)
+    private SidecarOnDisk ReadWith(params SidecarEntry[] entries) => ReadWith(unreleased: false, entries);
+
+    private SidecarOnDisk ReadWith(bool unreleased, params SidecarEntry[] entries)
     {
         var sql = Path.Combine(_folder.Path, "Users.sql");
         File.WriteAllText(sql, "-- name: A\nSELECT 1;\n");
         File.WriteAllText(SidecarFormat.PathFor(sql), SidecarWriter.Write(TestSidecars.SidecarOf(entries)));
-        return SidecarOnDisk.Read(sql);
+        return SidecarOnDisk.Read(sql, unreleased);
     }
 
     [Fact]
@@ -51,5 +53,23 @@ public sealed class SidecarOnDiskTests : IDisposable
 
     [Fact]
     public void NewerEntry_NoSidecar_IsNull() =>
-        SidecarOnDisk.Read(Path.Combine(_folder.Path, "None.sql")).NewerEntry.ShouldBeNull();
+        SidecarOnDisk.Read(Path.Combine(_folder.Path, "None.sql"), unreleased: false).NewerEntry.ShouldBeNull();
+
+    // Off, as for a postgres file whose sidecar a person wrote by hand, an entry named as an unreleased engine is one
+    // this tool has no revision for: never newer.  For a file of an engine the switch holds, past a gate, it has its
+    // engine's.
+    [Theory]
+    [InlineData(SidecarValues.Engine.MySql, false, false)]
+    [InlineData(SidecarValues.Engine.MySql, true, true)]
+    [InlineData(SidecarValues.Engine.MariaDb, false, false)]
+    [InlineData(SidecarValues.Engine.MariaDb, true, true)]
+    public void NewerEntry_EntryOfAnUnreleasedEngineAtRevision2_IsNewerOnlyForAFileOfAHeldEngine(
+        string engine,
+        bool unreleased,
+        bool newer
+    ) =>
+        (
+            ReadWith(unreleased, TestSidecars.Entry("Dark", engine: engine, describerRevision: 2)).NewerEntry
+            is not null
+        ).ShouldBe(newer);
 }

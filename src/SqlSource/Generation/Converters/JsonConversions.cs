@@ -75,6 +75,8 @@ internal static class JsonConversions
         {
             DatabaseEngine.PostgreSql => ConverterTargets.None,
             DatabaseEngine.SqlServer => ConverterTargetsExtensions.AllOf(engine),
+            // Unit 3-6 decides what MySqlConnector reads of the library.
+            DatabaseEngine.MySql or DatabaseEngine.MariaDb => ConverterTargets.None,
             _ => throw UnexpectedEnumValueException.Of(engine),
         };
 
@@ -84,6 +86,8 @@ internal static class JsonConversions
         {
             DatabaseEngine.PostgreSql => ConverterTargets.NpgsqlBefore10,
             DatabaseEngine.SqlServer => ConverterTargetsExtensions.AllOf(engine),
+            // Unit 3-6 decides what MySqlConnector reads of the library.
+            DatabaseEngine.MySql or DatabaseEngine.MariaDb => ConverterTargets.None,
             _ => throw UnexpectedEnumValueException.Of(engine),
         };
 

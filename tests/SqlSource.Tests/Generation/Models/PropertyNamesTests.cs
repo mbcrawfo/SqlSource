@@ -71,6 +71,8 @@ public sealed class PropertyNamesTests
         PropertyNames.FromTable(new SidecarTable(schema, table), DatabaseEngine.PostgreSql).ShouldBe(expected);
 
     // The schema that is dropped is the engine's: public on PostgreSQL and dbo on SQL Server, each compared ordinally.
+    // MySQL and MariaDB drop none, since a table of the session's own database has no schema, and a schema that is set
+    // is another database's.
     [Theory]
     [InlineData("dbo", "orders", "SqlServer", "Orders")]
     [InlineData("dbo", "orders", "PostgreSql", "DboOrders")]
@@ -80,6 +82,10 @@ public sealed class PropertyNamesTests
     [InlineData("billing", "invoices", "PostgreSql", "BillingInvoices")]
     [InlineData("DBO", "orders", "SqlServer", "DBOOrders")]
     [InlineData("Dbo", "orders", "SqlServer", "DboOrders")]
+    [InlineData("shop", "orders", "MySql", "ShopOrders")]
+    [InlineData("public", "orders", "MySql", "PublicOrders")]
+    [InlineData("dbo", "orders", "MariaDb", "DboOrders")]
+    [InlineData("shop", "orders", "MariaDb", "ShopOrders")]
     public void FromTable_TableOfAnEngine_DropsTheSchemaOfThatEngineAlone(
         string schema,
         string table,

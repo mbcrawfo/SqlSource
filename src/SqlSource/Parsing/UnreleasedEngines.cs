@@ -34,6 +34,17 @@ internal readonly record struct UnreleasedEngines(bool On)
         {
             DatabaseEngine.PostgreSql => false,
             DatabaseEngine.SqlServer => false,
+            DatabaseEngine.MySql => true,
+            DatabaseEngine.MariaDb => true,
             _ => throw UnexpectedEnumValueException.Of(engine),
         };
+
+    /// <summary>
+    /// The exception of an arm that a later unit fills: a switch's answer for an engine the switch covers, reached
+    /// only from a file of that engine, which only a gate with the switch on lets through.  An arm that runs for every
+    /// engine never throws it, and answers that the engine has none instead.
+    /// </summary>
+    /// <param name="unit">The unit of the plan that fills the arm, such as <c>1-2</c>.</param>
+    public static NotSupportedException FilledBy(string unit) =>
+        new("An unreleased engine has no answer here until unit " + unit + " fills this arm.");
 }

@@ -9,7 +9,12 @@ public sealed class DatabaseEnginesTests
 {
     [Fact]
     public void All_OfTheEnum_IsEveryMemberInDeclarationOrder() =>
-        DatabaseEngines.All.ShouldBe([DatabaseEngine.PostgreSql, DatabaseEngine.SqlServer]);
+        DatabaseEngines.All.ShouldBe([
+            DatabaseEngine.PostgreSql,
+            DatabaseEngine.SqlServer,
+            DatabaseEngine.MySql,
+            DatabaseEngine.MariaDb,
+        ]);
 
     // PerEngine<T> stores a slot for each engine by its number.
     [Fact]

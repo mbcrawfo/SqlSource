@@ -48,9 +48,11 @@ internal static class RunDecisions
         foreach (var file in plan.Files)
         {
             var ready = file.State == PlannedFileState.Ready;
+            // The gate of the file's parse decides its entries' revisions.
+            var unreleased = file.Unreleased;
             var onDisk =
                 ready && file.Queries.Any(static query => query.NeedsEntry && query.IsSelected)
-                    ? SidecarOnDisk.Read(file.Path)
+                    ? SidecarOnDisk.Read(file.Path, unreleased)
                     : null;
             var why = !check && !overwriteNewer && onDisk is not null ? WhyNewer(onDisk) : null;
             if (why is not null && onDisk is not null)
@@ -76,7 +78,7 @@ internal static class RunDecisions
                     onDisk,
                     [
                         .. file.Queries.Select(query =>
-                            Decide(query, file.DialectChoice, ready, onDisk, force, newerFails)
+                            Decide(query, file.DialectChoice, ready, onDisk, force, newerFails, unreleased)
                         ),
                     ]
                 )
@@ -146,7 +148,8 @@ internal static class RunDecisions
         bool ready,
         SidecarOnDisk? onDisk,
         bool force,
-        bool newerFails
+        bool newerFails,
+        bool unreleased
     )
     {
         if (!query.NeedsEntry)
@@ -168,7 +171,7 @@ internal static class RunDecisions
         if (
             query is { Hash: { } hash, Database: { } database }
             && onDisk?.Sidecar?.Find(query.Query.Name) is { } entry
-            && entry.IsCurrentFor(hash, database)
+            && entry.IsCurrentFor(hash, database, unreleased)
         )
         {
             return new QueryWork(query, dialectChoice, QueryState.Skipped, entry);

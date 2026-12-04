@@ -164,6 +164,25 @@ public sealed class RunPlannerErrorTests : IDisposable
         result.Plan.Files.ShouldHaveSingleItem().State.ShouldBe(PlannedFileState.NotDescribable);
     }
 
+    // Under a manifest with the switch's line, a mysql or mariadb file is its own engine's, and is planned as a
+    // postgres file is: Ready, with no SQLSRC209.
+    [Theory]
+    [InlineData("mysql")]
+    [InlineData("mariadb")]
+    public void Plan_QueryThatNeedsAnEntryUnderAnUnreleasedEngineWithTheSwitchOn_IsReady(string dialect)
+    {
+        var project = Project(dialect: dialect);
+        project.Unreleased = true;
+        _ = project.AddSql("Q/One.sql", "-- name: One\nSELECT 1;\n");
+
+        var result = Plans.Result(project);
+
+        result.Errors.ShouldBeEmpty();
+        var file = result.Plan.Files.ShouldHaveSingleItem();
+        file.State.ShouldBe(PlannedFileState.Ready);
+        file.DialectChoice.Dialect.ShouldBe(Enum.Parse<SqlDialect>(dialect, ignoreCase: true));
+    }
+
     [Fact]
     public void Plan_FileUnderADialectThatCannotBeDescribedWhoseQueriesAreAllSql_IsReady()
     {

@@ -253,7 +253,7 @@ Phases 0 and 1 are ready to run.  Each of phases 2 to 6 is ready once the owner 
 | [0-7b](2026-12-03-mysql-mariadb-0-7b-agents-room-design.md) | Room in the `AGENTS.md` files | 0-2, 0-3, 0-4a, 0-4b, 0-5, 0-6 | | done; `src/SqlSource/AGENTS.md` also gave up the reason of its `System.Memory` rule, since the rules added before it were over 418 bytes |
 | **Phase 1** | **[Dark engines and the thin slice](2026-12-03-mysql-mariadb/phase-1-thin-slice.md)** | | | |
 | [1-1a](2026-12-03-mysql-mariadb-1-1a-dark-switch-design.md) | The dark switch | 0-2, 0-4a | | done |
-| [1-1b](2026-12-03-mysql-mariadb-1-1b-engine-members-design.md) | The two engine members | 1-1a, 0-3, 0-4b | | |
+| [1-1b](2026-12-03-mysql-mariadb-1-1b-engine-members-design.md) | The two engine members | 1-1a, 0-3, 0-4b | | done |
 | [1-1c](2026-12-03-mysql-mariadb-1-1c-dark-guards-design.md) | The guards of the dark period | 1-1b | | |
 | [1-2](2026-12-03-mysql-mariadb-1-2-generator-slice-design.md) | Generator slice: sidecar type, first map, probe, binder | 1-1b, 0-1b | | |
 | [1-3a](2026-12-03-mysql-mariadb-1-3a-harness-design.md) | The harness for the two engines | 0-1a, 0-7a | | |
@@ -319,9 +319,29 @@ Sixty-six sub-phases.  The longest chain, counting merge order, has twenty-three
 
 Arms that 1-1b leaves inert or throwing until their sub-phase fills them.  1-1b fills this table; the sub-phase that fills an arm removes its row; 3-9 finds no arm of `src/SqlSource/` left, and 5-11 finds the table empty.
 
-| Arm | Filled by |
-|----|----|
-| *(1-1b lists them)* | |
+Each arm is `MySql` and `MariaDb` together.  *Inert* answers "this engine has none" and never throws, since its switch runs for every engine or on the thin slice's path; *throws* is `UnreleasedEngines.FilledBy("<unit>")`.
+
+| Arm | Kind | Filled by |
+|----|----|----|
+| `SqlSourceGenerator.ReportDrivers`: registers no report | inert | 3-5 |
+| `DatabaseEngineExtensions.DriverNamespace`: null, so a `MySqlConnector.` type stays no driver's | inert | 3-5 |
+| `DriverProbes.Of`: `UnreferencedDriverProbe`, not referenced | inert | 1-2 |
+| `TypeKeys.TryNormalizeParts`, `TypeOverrideGrammar.TryNormalize`: read no key | inert | 3-1b |
+| `SqlParameterRules` of the two dialects: three `false` (no switch; the parser reads them for every file) | inert | 3-2 |
+| `LibraryRows.RowsOf`, `SpatialRowsOf`: no rows, null; `LibraryProbe.IsAvailable`: false | inert | 3-6, 3-7 |
+| `JsonConversions.ElementTargets`, `NodeTargets`, `NodaTimeConversions.Targets`: `ConverterTargets.None` | inert | 3-6 |
+| `SidecarTypeReader.Read`: `OtherEngineType`, as a `mysql` entry reads today | inert | 1-2 |
+| `ParameterBinder.For` | throws | 1-2 |
+| `ConversionPlanner.IsForeign` | throws | 1-2 |
+| `ExecutionCapabilityRules.OfEngine` | throws | 1-2 for reads; 3-3; 3-4 |
+| `TypeDiagnostics.Diagnose`, its `NeedsDriver` arm | throws | 3-1a |
+| `MethodPlanner.CollectionMethodOf`'s segments | throws | 3-4 |
+| `ExecutionCapabilityWriter.AppendFailedCommandSearch` | throws | 3-4 |
+| `DatabaseEngineExtensions.RefusesIsolation` | throws | 3-3 |
+| `ExecutionCapabilityWriter.SessionIsolationOf` | throws | 3-3 |
+| `EngineRenamings.For` | throws | 4-2 |
+
+Three data arms are provisional: `ListWriter.LimitOf`'s 65,535 parameters and `ListNames`' longest prefix, 64 less five digits.  0-1b found 65,535 to be a prepared statement's limit only, and 64 safe rather than required for a parameter's name; 3-2 sets both from the end-to-end tests.  `RowReaderWriter.NullValuesOf` gives the family `DbNull`, the check a `DBNull` read as `object` would need; 1-2 measures what MySqlConnector gives and sets it.
 
 ## Open decisions
 

@@ -87,6 +87,8 @@ internal static class PropertyNames
         {
             DatabaseEngine.PostgreSql => "public",
             DatabaseEngine.SqlServer => "dbo",
+            // A table of the session's own database has no schema, so a schema that is set is another database's.
+            DatabaseEngine.MySql or DatabaseEngine.MariaDb => null,
             _ => throw UnexpectedEnumValueException.Of(engine),
         };
         if (string.Equals(schema, defaultSchema, StringComparison.Ordinal))

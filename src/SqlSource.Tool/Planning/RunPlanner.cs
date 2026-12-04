@@ -255,16 +255,11 @@ internal static class RunPlanner
             if (work.Owner.Text.CompilerFallsBack)
             {
                 errors.Add(FileNotUtf8(work));
-                return FileOf(work, parsed.DialectChoice, PlannedFileState.NotUtf8, EquatableArray<PlannedQuery>.Empty);
+                return FileOf(work, parsed, PlannedFileState.NotUtf8, EquatableArray<PlannedQuery>.Empty);
             }
 
             errors.AddRange(parsed.Errors.Select(ToolDiagnostic.From));
-            return FileOf(
-                work,
-                parsed.DialectChoice,
-                PlannedFileState.HasParseErrors,
-                EquatableArray<PlannedQuery>.Empty
-            );
+            return FileOf(work, parsed, PlannedFileState.HasParseErrors, EquatableArray<PlannedQuery>.Empty);
         }
 
         var state = PlannedFileState.Ready;
@@ -274,7 +269,7 @@ internal static class RunPlanner
             queries.Add(PlanQuery(query, work, parsed, ref state, errors));
         }
 
-        return FileOf(work, parsed.DialectChoice, state, new EquatableArray<PlannedQuery>(queries.MoveToImmutable()));
+        return FileOf(work, parsed, state, new EquatableArray<PlannedQuery>(queries.MoveToImmutable()));
     }
 
     // Parses a claimed file with its dialect: its header marker, else the chain's, else ansi.  Comments are never
@@ -364,7 +359,7 @@ internal static class RunPlanner
     // The planned file of a work, under its owner.
     private static PlannedFile FileOf(
         FileWork work,
-        SqlDialectChoice dialectChoice,
+        ParsedSqlFile parsed,
         PlannedFileState state,
         EquatableArray<PlannedQuery> queries
     ) =>
@@ -372,7 +367,8 @@ internal static class RunPlanner
             work.Owner.Text.Path,
             work.Owner.NormalizedPath,
             work.Owner.ProjectPath,
-            dialectChoice,
+            parsed.DialectChoice,
+            parsed.Engine,
             state,
             queries,
             ClaimsOf(work)

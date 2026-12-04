@@ -1013,6 +1013,24 @@ public sealed class SidecarReaderTests
         entry.Columns.ShouldNotBeNull()[0].Type.ShouldBe(new OtherEngineType("INTEGER"));
     }
 
+    // Until unit 1-2 gives MySQL and MariaDB a type of their own, an entry of either reads each type as its name, as an
+    // entry of an engine the reader does not know does.
+    [Theory]
+    [InlineData("mysql")]
+    [InlineData("mariadb")]
+    public void Read_EngineOfTheMySqlFamily_ReadsEachTypeAsItsName(string engine)
+    {
+        var text = FileOf(
+            engine, /*lang=json*/
+            "{'name': 'int', 'dataType': 'int', 'columnType': 'int(11)'}"
+        );
+
+        var entry = ShouldBeRead(text).Queries[0];
+
+        entry.Engine.ShouldBe(engine);
+        entry.Columns.ShouldNotBeNull()[0].Type.ShouldBe(new OtherEngineType("int"));
+    }
+
     [Fact]
     public void Read_EngineTheReaderDoesNotKnow_StillNeedsATypesName() =>
         ShouldBeMalformed(

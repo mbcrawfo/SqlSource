@@ -54,6 +54,8 @@ internal static class BundleDescribers
         {
             DatabaseEngine.PostgreSql => WithSettings(explainSettings, path),
             DatabaseEngine.SqlServer => Failed(path, $"a SQL Server bundle has no {BundleFiles.ExplainSettings}"),
+            DatabaseEngine.MySql => Failed(path, $"a MySQL bundle has no {BundleFiles.ExplainSettings}"),
+            DatabaseEngine.MariaDb => Failed(path, $"a MariaDB bundle has no {BundleFiles.ExplainSettings}"),
             _ => throw UnexpectedEnumValueException.Of(describes),
         };
     }

@@ -91,6 +91,10 @@ internal static class TrackingNames
 
     public const string UsesSqlServerEntries = nameof(UsesSqlServerEntries);
 
+    public const string UsesMySqlEntries = nameof(UsesMySqlEntries);
+
+    public const string UsesMariaDbEntries = nameof(UsesMariaDbEntries);
+
     public const string MappedTypeNames = nameof(MappedTypeNames);
 
     public const string TransitivePackageAssemblies = nameof(TransitivePackageAssemblies);

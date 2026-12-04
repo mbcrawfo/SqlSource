@@ -949,6 +949,42 @@ public sealed class ConversionPlannerTests
         blocked.ShouldBeFalse();
     }
 
+    // The spatial path is SQL Server's: a geography of MySQL or MariaDB is not on it, whatever the project references.
+    [Theory]
+    [InlineData((int)DatabaseEngine.MySql)]
+    [InlineData((int)DatabaseEngine.MariaDb)]
+    public void Plan_GeographyOnTheMySqlFamily_IsNotTheSpatialPath(int engine)
+    {
+        var (conversion, problems, blocked) = Plan(
+            OfNetTopologySuite(Geometry, "geography"),
+            true,
+            Of<Converter>(),
+            "column 'place'",
+            (DatabaseEngine)engine,
+            sqlServerSpatial: true
+        );
+
+        conversion.ShouldBeNull();
+        problems.ShouldBeEmpty();
+        blocked.ShouldBeFalse();
+    }
+
+    // Unit 1-2 decides which types the base maps of MySQL and MariaDB give, which tells whether a type is foreign.
+    [Theory]
+    [InlineData((int)DatabaseEngine.MySql)]
+    [InlineData((int)DatabaseEngine.MariaDb)]
+    public void Plan_TypeWithoutABaseTypeOnTheMySqlFamily_ThrowsNamingUnit1To2(int engine) =>
+        Should
+            .Throw<System.NotSupportedException>(() =>
+                Plan(
+                    Overridden(Email, false, "email", null, false),
+                    true,
+                    Of<Converter>(),
+                    engine: (DatabaseEngine)engine
+                )
+            )
+            .Message.ShouldContain("unit 1-2 ");
+
     // Planned under mssql, with the converters, none by default, and NetTopologySuite.IO.SqlServerBytes referenced
     // unless it says otherwise.
     private static (Conversion? Conversion, List<string> Problems, bool Blocked) PlanSpatial(

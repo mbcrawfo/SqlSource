@@ -12,6 +12,8 @@ internal static class SidecarValues
     {
         public const string Postgres = "postgres";
         public const string SqlServer = "mssql";
+        public const string MySql = "mysql";
+        public const string MariaDb = "mariadb";
     }
 
     public static class ResultKind

@@ -28,7 +28,11 @@ public sealed class MethodsInputTests
             .ShouldBe([
                 new LibraryUse(SqlLibrary.NodaTime, DatabaseEngine.PostgreSql),
                 new LibraryUse(SqlLibrary.NodaTime, DatabaseEngine.SqlServer),
+                new LibraryUse(SqlLibrary.NodaTime, DatabaseEngine.MySql),
+                new LibraryUse(SqlLibrary.NodaTime, DatabaseEngine.MariaDb),
                 new LibraryUse(SqlLibrary.NetTopologySuite, DatabaseEngine.PostgreSql),
                 new LibraryUse(SqlLibrary.NetTopologySuite, DatabaseEngine.SqlServer),
+                new LibraryUse(SqlLibrary.NetTopologySuite, DatabaseEngine.MySql),
+                new LibraryUse(SqlLibrary.NetTopologySuite, DatabaseEngine.MariaDb),
             ]);
 }
