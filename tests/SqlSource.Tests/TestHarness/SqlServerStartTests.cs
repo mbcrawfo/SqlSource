@@ -311,23 +311,64 @@ public sealed class SqlServerStartTests : IDisposable
         }
     }
 
-    // CI uploads the folder that the workflow's variable names, so a variable the harness does not read keeps nothing.
+    // CI uploads the folder that a step's variable names, so a variable the harness does not read keeps nothing.  Each
+    // step that starts SQL Server containers names a folder of its own, and the upload after it uploads that folder
+    // under a name no other step uses.
     [Theory]
     [InlineData("build.yml", 2)]
-    [InlineData("nightly.yml", 3)]
-    public void Workflow_SqlServerCrashes_SetsTheVariableAndUploadsItsFolder(string workflow, int uploads)
+    [InlineData("nightly.yml", 4)]
+    public void Workflow_SqlServerCrashes_SetsEachStepsFolderAndUploadsIt(string workflow, int uploads)
     {
+        const string Folder = "${{ github.workspace }}/artifacts/sqlserver-crashes/";
         // A checkout on Windows may end its lines with CRLF.
-        var text = File.ReadAllText(RepositoryRoot.Path(".github", "workflows", workflow)).ReplaceLineEndings("\n");
+        var lines = File.ReadAllText(RepositoryRoot.Path(".github", "workflows", workflow))
+            .ReplaceLineEndings("\n")
+            .Split('\n');
 
-        text.ShouldContain(
-            $"\n  {SqlServerStart.CrashesVariable}: ${{{{ github.workspace }}}}/artifacts/sqlserver-crashes\n"
+        var folders = lines
+            .Select(line => line.Trim())
+            .Where(line => line.StartsWith($"{SqlServerStart.CrashesVariable}:", StringComparison.Ordinal))
+            .Select(line => line[(SqlServerStart.CrashesVariable.Length + 1)..].Trim())
+            .ToList();
+        var steps = UploadsOfCrashes(lines);
+
+        folders.Count.ShouldBe(uploads);
+        folders.ShouldBeUnique();
+        folders.ShouldAllBe(folder =>
+            folder.StartsWith(Folder, StringComparison.Ordinal) && folder.Length > Folder.Length
         );
-        TextCounts
-            .CountOf(text, $"\n          path: ${{{{ env.{SqlServerStart.CrashesVariable} }}}}\n")
-            .ShouldBe(uploads);
-        TextCounts.CountOf(text, "\n      - name: Upload SQL Server crashes\n").ShouldBe(uploads);
+        steps.Count.ShouldBe(uploads);
+        steps.Select(step => step.Path).ShouldBe(folders, ignoreOrder: true);
+        steps
+            .Select(step => step.Name)
+            .ShouldBe([.. steps.Select(step => $"sqlserver-crash-{step.Path[Folder.Length..]}")]);
     }
+
+    // The artifact's name and path of each step whose name starts with `Upload SQL Server crashes`.
+    private static List<(string Name, string Path)> UploadsOfCrashes(string[] lines)
+    {
+        var steps = new List<(string Name, string Path)>();
+        for (var index = 0; index < lines.Length; index++)
+        {
+            if (!lines[index].TrimStart().StartsWith("- name: Upload SQL Server crashes", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var indent = lines[index].Length - lines[index].TrimStart().Length;
+            var body = lines
+                .Skip(index + 1)
+                .TakeWhile(line => line.Trim().Length == 0 || line.Length - line.TrimStart().Length > indent)
+                .Select(line => line.Trim())
+                .ToList();
+            steps.Add((ValueOf(body, "name:"), ValueOf(body, "path:")));
+        }
+
+        return steps;
+    }
+
+    private static string ValueOf(List<string> body, string key) =>
+        body.Single(line => line.StartsWith(key, StringComparison.Ordinal))[key.Length..].Trim();
 
     [Fact]
     public void CrashFolderOf_Variable_IsItsFullPath() =>
