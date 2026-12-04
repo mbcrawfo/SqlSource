@@ -618,6 +618,54 @@ public sealed class ConverterMethodTests
         methods.ShouldContain("(global::App.Embedding.FromDatabase(value0))");
     }
 
+    // SqlClient reads a NULL of sql_variant as DBNull.Value, which the converter must never see: the value is read
+    // into a local, refused when it is DBNull, and converted in the row.
+    [Fact]
+    public void RunSqlServer_NotNullSqlVariantColumnWithAConverter_ChecksDbNullBeforeConverting()
+    {
+        const string Source = """
+            using SqlSource;
+
+            namespace App
+            {
+                [SqlSourceGenerate(Source = ".")]
+                public partial class Sample;
+
+                public sealed record Setting(object Value)
+                {
+                    [SqlSourceConverter]
+                    public static Setting FromDatabase(object value) => new(value);
+
+                    [SqlSourceConverter]
+                    public static object ToDatabase(Setting setting) => setting.Value;
+                }
+            }
+            """;
+        var file = new SqlFile(
+            GeneratorHarness.UsersPath,
+            "-- type-override: sql_variant=App.Setting\n-- name: GetSetting\nSELECT value FROM settings;\n"
+        );
+
+        var run = MethodRuns.RunSqlServer(
+            file,
+            [
+                MethodRuns.SqlServerEntry(
+                    file,
+                    "GetSetting",
+                    [],
+                    [TestSidecars.Column(0, "value", TestSidecars.SqlServer("sql_variant", 8016, 0))]
+                ),
+            ],
+            Source
+        );
+
+        run.ShouldBeClean();
+        var methods = run.Sources[MethodRuns.MethodsFile];
+        methods.ShouldContain("var value0 = reader.GetFieldValue<object>(0);\n");
+        methods.ShouldContain("if (value0 is global::System.DBNull)\n");
+        methods.ShouldContain("(global::App.Setting.FromDatabase(value0))");
+    }
+
     // SqlClient reads date and time as DateOnly and TimeOnly when asked, so the override to either is no foreign type,
     // and converters between it and string do not touch a date or time column.
     [Fact]

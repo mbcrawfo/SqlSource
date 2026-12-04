@@ -1,7 +1,10 @@
 using System.Globalization;
+using System.Text;
 using Microsoft.CodeAnalysis.CSharp;
 using SqlSource.Generation.Converters;
 using SqlSource.Generation.Methods;
+using SqlSource.Generation.Types;
+using SqlSource.Settings;
 using Conversion = SqlSource.Generation.Methods.Conversion;
 
 namespace SqlSource.Generation.Emitting.QueryMethods;
@@ -14,16 +17,30 @@ internal static class RowReaderWriter
 {
     /// <summary>
     /// The spelling of <see cref="MethodColumn.ReadText" /> that marks a column read as SqlClient's vector, which gives
-    /// <c>SqlVector&lt;float&gt;.Null</c> on a <c>NULL</c> instead of throwing: a not-null column read as exactly this
-    /// text is read into a local and refused when it <c>IsNull</c>, before a converter sees it.
+    /// <c>SqlVector&lt;float&gt;.Null</c> on a <c>NULL</c> instead of throwing, so that
+    /// <see cref="NullValues.SqlNull" /> is the null of a read as exactly this text.
     /// </summary>
     internal const string VectorType = "global::Microsoft.Data.SqlTypes.SqlVector<float>";
 
     /// <summary>
-    /// A not-null column read as <c>SqlVector&lt;float&gt;</c> is read into a local first, and its <c>Null</c> is
+    /// The nulls the engine's driver gives for a <c>NULL</c> where it does not throw: SqlClient gives
+    /// <c>DBNull.Value</c> for <c>object</c> and the type's <c>Null</c> for an <c>INullable</c>, and Npgsql throws on a
+    /// <c>NULL</c> for every type but <c>object</c>.
+    /// </summary>
+    internal static NullValues NullValuesOf(DatabaseEngine engine) =>
+        engine switch
+        {
+            DatabaseEngine.SqlServer => NullValues.DbNull | NullValues.SqlNull,
+            DatabaseEngine.PostgreSql => NullValues.DbNull,
+            // IDE0072 fails the build here for a member of DatabaseEngine that this switch does not name.
+            _ => throw UnexpectedEnumValueException.Of(engine),
+        };
+
+    /// <summary>
+    /// A not-null column whose read type can give the driver's own null is read into a local first, and that null is
     /// refused as a <c>NULL</c> of any other not-null column is.
     /// </summary>
-    public static void AppendVectorChecks(in QueryMethodContext context, string indent, MethodOutput output)
+    public static void AppendNullValueChecks(in QueryMethodContext context, string indent, MethodOutput output)
     {
         var builder = context.Builder;
         var locals = context.Locals;
@@ -46,16 +63,31 @@ internal static class RowReaderWriter
                 .Append(">(")
                 .Append(index.ToString(CultureInfo.InvariantCulture))
                 .Append(");\n");
-            QueryMethodWriter.AppendIf(builder, indent, value + ".IsNull");
-            _ = builder
-                .Append(indent)
-                .Append(GeneratedText.Indent)
-                .Append("throw new global::System.InvalidCastException(")
-                .Append(SymbolDisplay.FormatLiteral("Column '" + column.Name + "' is null.", quote: true))
-                .Append(");\n");
-            QueryMethodWriter.AppendEnd(builder, indent);
+            var nulls = column.NullValue & NullValuesOf(context.Method.Engine);
+            if ((nulls & NullValues.DbNull) != NullValues.None)
+            {
+                AppendNullCheck(builder, indent, value + " is global::System.DBNull", column);
+            }
+
+            if ((nulls & NullValues.SqlNull) != NullValues.None)
+            {
+                AppendNullCheck(builder, indent, value + ".IsNull", column);
+            }
+
             _ = builder.Append('\n');
         }
+    }
+
+    private static void AppendNullCheck(StringBuilder builder, string indent, string condition, MethodColumn column)
+    {
+        QueryMethodWriter.AppendIf(builder, indent, condition);
+        _ = builder
+            .Append(indent)
+            .Append(GeneratedText.Indent)
+            .Append("throw new global::System.InvalidCastException(")
+            .Append(SymbolDisplay.FormatLiteral("Column '" + column.Name + "' is null.", quote: true))
+            .Append(");\n");
+        QueryMethodWriter.AppendEnd(builder, indent);
     }
 
     /// <summary>

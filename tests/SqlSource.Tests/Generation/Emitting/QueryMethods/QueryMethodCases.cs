@@ -5,6 +5,7 @@ using Shouldly;
 using SqlSource.Generation.Emitting.QueryMethods;
 using SqlSource.Generation.Methods;
 using SqlSource.Generation.Models;
+using SqlSource.Generation.Types;
 using SqlSource.Parsing.Tokens;
 using SqlSource.Settings;
 using SqlSource.Snapshot;
@@ -105,7 +106,7 @@ internal static class QueryMethodCases
         {
             Columns = TestSidecars.Of(
                 new MethodColumn("id", "Id", "int", false),
-                new MethodColumn("embedding", "Embedding", Vector, isNullable)
+                new MethodColumn("embedding", "Embedding", Vector, isNullable, NullValue: NullValues.SqlNull)
             ),
         };
 

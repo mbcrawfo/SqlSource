@@ -401,7 +401,9 @@ internal static partial class QueryMethodCorpus
     // stream query, and a stream read into a class; the same read and bound through App.Embedding, in a one and a
     // stream query; and a one and a stream query whose token is named value, beside a parameter that can be null
     // converted through App.UserId and a vector column at index 1, so that the converted value is value1 and the
-    // vector's local value11.
+    // vector's local value11.  A one query of a sql_variant column that cannot be null, which SqlClient reads as object
+    // and gives DBNull.Value for a NULL, read into a local and refused when it is DBNull, and one that can, read as it
+    // is.
     public static GeneratorRun Vector(CorpusEngine engine)
     {
         var file = new SqlFile(
@@ -436,6 +438,8 @@ internal static partial class QueryMethodCorpus
             -- type-override: int=App.UserId
             -- token: {{value:documents}}
             SELECT id, embedding FROM {{value}} WHERE id = @id;
+            -- name: GetSetting -> one
+            SELECT kind, tag FROM settings;
 
             """
         );
@@ -475,6 +479,19 @@ internal static partial class QueryMethodCorpus
                         .. documents.Select(name => engine.Entry(file, name, parameters, columns)),
                         engine.Entry(file, "GetByValue", id, idAndEmbedding),
                         engine.Entry(file, "StreamByValue", id, idAndEmbedding),
+                        engine.Entry(
+                            file,
+                            "GetSetting",
+                            [],
+                            [
+                                CorpusEngine.Column("kind", TestSidecars.SqlServer("sql_variant", 8016, 0)),
+                                CorpusEngine.Column(
+                                    "tag",
+                                    TestSidecars.SqlServer("sql_variant", 8016, 0),
+                                    nullable: true
+                                ),
+                            ]
+                        ),
                     ]
                 ),
             ]

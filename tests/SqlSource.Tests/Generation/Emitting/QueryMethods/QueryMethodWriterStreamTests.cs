@@ -1,5 +1,7 @@
 using System;
+using System.Text;
 using Shouldly;
+using SqlSource.Generation.Emitting.QueryMethods;
 using SqlSource.Settings;
 using SqlSource.Testing.Generator;
 using SqlSource.Testing.Snapshot;
@@ -210,8 +212,23 @@ public sealed class QueryMethodWriterStreamTests
     }
 
     [Fact]
-    public void Append_IAsyncEnumerableNotNullVectorColumn_ChecksBeforeYielding() =>
-        Write(Stream with { Output = VectorOutput(isNullable: false) })
+    public void Append_IAsyncEnumerableNotNullVectorColumn_ChecksBeforeYielding()
+    {
+        // Only SqlClient gives the vector's Null; none of its capabilities, which wrap the read in a try, is on.
+        var builder = new StringBuilder();
+        QueryMethodWriter.Append(
+            builder,
+            string.Empty,
+            Stream with
+            {
+                Engine = DatabaseEngine.SqlServer,
+                Output = VectorOutput(isNullable: false),
+            },
+            ExecutionCapabilities.None
+        );
+
+        builder
+            .ToString()
             .ShouldContain(
                 "            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))\n"
                     + "            {\n"
@@ -227,6 +244,7 @@ public sealed class QueryMethodWriterStreamTests
                     + "                yield return new global::App.GetUserDto(reader.GetFieldValue<int>(0), value1);\n"
                     + "            }\n"
             );
+    }
 
     [Theory]
     [InlineData(nameof(Visibility.Public), "public static")]

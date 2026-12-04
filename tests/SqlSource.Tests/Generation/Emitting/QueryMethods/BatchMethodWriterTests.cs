@@ -6,6 +6,7 @@ using SqlSource.Generation.Emitting.QueryMethods.CollectionMethods;
 using SqlSource.Generation.Methods;
 using SqlSource.Generation.Models;
 using SqlSource.Generation.Repositories;
+using SqlSource.Generation.Types;
 using SqlSource.Parsing.Tokens;
 using SqlSource.Settings;
 using SqlSource.Testing;
@@ -225,6 +226,7 @@ public sealed class BatchMethodWriterTests
             streams: false,
             ExecutionCapabilities.None,
             source: null,
+            NullValues.None,
             takesItems: true
         );
 
@@ -235,7 +237,8 @@ public sealed class BatchMethodWriterTests
             method.Output,
             streams: false,
             ExecutionCapabilities.None,
-            source: null
+            source: null,
+            NullValues.None
         ).Input.ShouldBe("parameters");
     }
 

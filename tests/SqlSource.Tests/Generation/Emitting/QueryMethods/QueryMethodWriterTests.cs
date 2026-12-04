@@ -531,28 +531,29 @@ public sealed class QueryMethodWriterTests
 
     [Fact]
     public void Append_NotNullVectorColumn_ChecksIsNullAndThrowsWithTheColumnsName() =>
-        Write(GetUser with { Output = VectorOutput(isNullable: false) })
+        Write(SqlServerGetUser with { Output = VectorOutput(isNullable: false) })
             .ShouldContain(
-                "        var value1 = reader.GetFieldValue<"
+                "            var value1 = reader.GetFieldValue<"
                     + Vector
                     + ">(1);\n"
-                    + "        if (value1.IsNull)\n"
-                    + "        {\n"
-                    + "            throw new global::System.InvalidCastException(\"Column 'embedding' is null.\");\n"
-                    + "        }\n"
+                    + "            if (value1.IsNull)\n"
+                    + "            {\n"
+                    + "                throw new global::System.InvalidCastException("
+                    + "\"Column 'embedding' is null.\");\n"
+                    + "            }\n"
                     + "\n"
-                    + "        var row = new global::App.GetUserDto(reader.GetFieldValue<int>(0), value1);\n"
+                    + "            var row = new global::App.GetUserDto(reader.GetFieldValue<int>(0), value1);\n"
             );
 
     [Fact]
     public void Append_NullableVectorColumn_HasNoIsNullCheck()
     {
-        var text = Write(GetUser with { Output = VectorOutput(isNullable: true) });
+        var text = Write(SqlServerGetUser with { Output = VectorOutput(isNullable: true) });
 
         text.ShouldNotContain("IsNull)");
         text.ShouldNotContain("InvalidCastException");
         text.ShouldContain(
-            "        var row = new global::App.GetUserDto(reader.GetFieldValue<int>(0), "
+            "            var row = new global::App.GetUserDto(reader.GetFieldValue<int>(0), "
                 + "reader.IsDBNull(1) ? default("
                 + Vector
                 + "?) : reader.GetFieldValue<"

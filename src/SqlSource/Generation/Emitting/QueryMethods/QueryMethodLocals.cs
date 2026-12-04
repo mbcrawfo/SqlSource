@@ -6,6 +6,7 @@ using SqlSource.Generation.Emitting.QueryMethods.CollectionMethods;
 using SqlSource.Generation.Emitting.QueryMethods.Lists;
 using SqlSource.Generation.Methods;
 using SqlSource.Generation.Repositories;
+using SqlSource.Generation.Types;
 
 namespace SqlSource.Generation.Emitting.QueryMethods;
 
@@ -36,6 +37,10 @@ internal sealed class QueryMethodLocals
     /// <param name="streams">Whether the method streams its rows.</param>
     /// <param name="capabilities">What the engine needs of the method beyond its command and its rows.</param>
     /// <param name="source">The member that gives a repository's method its connection, or null.</param>
+    /// <param name="givenNulls">
+    /// The nulls the engine's driver gives for a <c>NULL</c> instead of throwing, which a not-null column that reads
+    /// one of them is read into a local to refuse.
+    /// </param>
     /// <param name="takesItems">
     /// Whether the method is a collection method, which reads its parameters from each item.  A flag, as
     /// <paramref name="streams" /> is, since the locals are built from values and not from the method.
@@ -47,6 +52,7 @@ internal sealed class QueryMethodLocals
         bool streams,
         ExecutionCapabilities capabilities,
         ConnectionSource? source,
+        NullValues givenNulls,
         bool takesItems = false
     )
     {
@@ -94,7 +100,7 @@ internal sealed class QueryMethodLocals
             for (var index = 0; index < output.Columns.Count; index++)
             {
                 var column = output.Columns[index];
-                if (!column.IsNullable && column.ReadText == RowReaderWriter.VectorType)
+                if (!column.IsNullable && (column.NullValue & givenNulls) != NullValues.None)
                 {
                     Values[index] = names.Take("value" + index.ToString(CultureInfo.InvariantCulture));
                 }

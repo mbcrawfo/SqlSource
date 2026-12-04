@@ -2,6 +2,8 @@ using Shouldly;
 using SqlSource.Generation.Emitting.QueryMethods;
 using SqlSource.Generation.Methods;
 using SqlSource.Generation.Repositories;
+using SqlSource.Generation.Types;
+using SqlSource.Testing.Snapshot;
 using Xunit;
 
 namespace SqlSource.Tests.Generation.Emitting.QueryMethods;
@@ -17,7 +19,8 @@ public sealed class QueryMethodLocalsTests
             output: null,
             streams: false,
             ExecutionCapabilities.None,
-            source: null
+            source: null,
+            NullValues.None
         );
 
         locals.Connection.ShouldBe("connection");
@@ -40,10 +43,43 @@ public sealed class QueryMethodLocalsTests
                 name: "connection",
                 access: "connection",
                 leadingName: "connection"
-            )
+            ),
+            NullValues.None
         );
 
         locals.Connection.ShouldBe("connection1");
         locals.Transaction.ShouldBeEmpty();
     }
+
+    [Fact]
+    public void Values_NotNullColumnOfAGivenNull_TakesALocal() =>
+        ValuesOf(NullValues.DbNull | NullValues.SqlNull, isNullable: false, NullValues.DbNull)
+            .ShouldBe([null, "value1"]);
+
+    // Npgsql gives no SqlNull, so a column read as an INullable type needs no check.
+    [Fact]
+    public void Values_NotNullColumnOfANullNotGiven_TakesNone() =>
+        ValuesOf(NullValues.DbNull, isNullable: false, NullValues.SqlNull).ShouldBe([null, null]);
+
+    [Fact]
+    public void Values_NullableColumn_TakesNone() =>
+        ValuesOf(NullValues.DbNull, isNullable: true, NullValues.DbNull).ShouldBe([null, null]);
+
+    // The values of an output of an id and a column of the null given, for an engine that gives these nulls.
+    private static string?[] ValuesOf(NullValues given, bool isNullable, NullValues column) =>
+        new QueryMethodLocals(
+            new MethodArguments(input: null, tokens: [], streams: false, takesConnection: true),
+            input: null,
+            QueryMethodCases.GetUser.Output! with
+            {
+                Columns = TestSidecars.Of(
+                    new MethodColumn("id", "Id", "int", false),
+                    new MethodColumn("value", "Value", "object", isNullable, NullValue: column)
+                ),
+            },
+            streams: false,
+            ExecutionCapabilities.None,
+            source: null,
+            given
+        ).Values;
 }

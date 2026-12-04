@@ -555,6 +555,41 @@ public sealed class MethodTests
         run.Sources.Keys.ShouldNotContain(MethodRuns.MethodsFile);
     }
 
+    // Npgsql throws on a NULL of every type but object, which it gives DBNull.Value for, so a not-null column read as
+    // object is refused when it is DBNull.
+    [Fact]
+    public void RunPostgres_NotNullColumnReadAsObject_ChecksDbNull()
+    {
+        var file = new SqlFile(
+            GeneratorHarness.UsersPath,
+            "-- name: GetNote\n-- column: note -> object\nSELECT note FROM users;\n"
+        );
+
+        var run = MethodRuns.Run(file, [Entry(file, "GetNote", [], [Column("note", Text)])]);
+
+        run.ShouldBeClean();
+        var methods = run.Sources[MethodRuns.MethodsFile];
+        methods.ShouldContain("var value0 = reader.GetFieldValue<object>(0);\n");
+        methods.ShouldContain("if (value0 is global::System.DBNull)\n");
+    }
+
+    // Npgsql gives no SqlNull, so a column read as an INullable type has no check.
+    [Fact]
+    public void RunPostgres_NotNullColumnReadAsSqlString_HasNoCheck()
+    {
+        var file = new SqlFile(
+            GeneratorHarness.UsersPath,
+            "-- name: GetNote\n-- column: note -> System.Data.SqlTypes.SqlString\nSELECT note FROM users;\n"
+        );
+
+        var run = MethodRuns.Run(file, [Entry(file, "GetNote", [], [Column("note", Text)])]);
+
+        run.ShouldBeClean();
+        var methods = run.Sources[MethodRuns.MethodsFile];
+        methods.ShouldNotContain("var value0");
+        methods.ShouldNotContain(".IsNull");
+    }
+
     // Users with these markers in its file header, before a blank line.
     private static SqlFile UsersWith(string header) => Users with { Text = header + "\n" + Users.Text };
 
