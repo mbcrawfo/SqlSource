@@ -13,24 +13,15 @@
 
 ## The order of a describe
 
-- **`SqlServerSession.DescribeAsync`, with `ResultAsync`, `ProvedAsync` and `MatchAsync`, holds the order of a describe** ([one describe, step by step](../../../../docs/architecture/sqlserver-describer.md#one-describe-step-by-step)):
-  1. every declared type read before anything is sent;
-  2. `declared` once for each declared parameter, before `parameters`, so that a `2715` or `2724` belongs to one declaration;
-  3. the lists compared before any `probe`;
-  4. a `probe` only for a reused parameter whose copies' types differ;
-  5. `columns` once the parameters are typed, with every parameter declared, then `batch` only for a query with no parameter that it refused with syntax errors alone;
-  6. then `operands`, only when a proof needs the server, with the declarations of `columns`;
-  7. then `origins`, the text of `columns` in browse mode 1, only when a column of a CLR type answered not null is a view's or an inline function's;
-  8. then `table` for each of `ColumnProofs.ProofTables`, a computed column's table or an `UPDATE`'s target whose `inserted` column the `WHERE` may prove, whose failure proves nothing;
-  9. and `table` for the match only when every column has an origin in one table, since a call that fails for a table the match never reads would fail the query, reusing step 8's answer for it.
+- **`SqlServerSession.DescribeAsync`, with `ResultAsync`, `ProvedAsync` and `MatchAsync`, holds the order of a describe**: [one describe, step by step](../../../../docs/architecture/sqlserver-describer.md#one-describe-step-by-step) gives each call's place and the reason for it.
 - **A `parameters` that fails with `11501` asks `columns` with the declared parameters alone**, and `SqlServerErrors.AfterRefusal` reports the two answers.
 - **A parameter is declared only when its `-- param:` marker gives a type.**
 - **The type of an inferred one is declared to `columns` by `Types/SqlServerTypes.Declared`, a user type's names in brackets, and never by `Spelled`, which is for messages**: the server refuses `dbo.User`, a keyword.
 
 ## Calls, connection and errors
 
-- **The copies of a reused parameter are renamed only through the lexer's `Parameter` lexemes, and a copy is ignored only when the probe binds it declared `xml` and declared `int`, never by the lexer's reading of what surrounds it** (`Statements/ParameterCopies`, [the copies and the probe](../../../../docs/architecture/sqlserver-describer.md#the-copies-and-the-probe)).  Every type in a sidecar is one the server gave, so the lexer never decides a type.
-- **The calls of `Describing/SqlServer/` and their records are a contract with the captures** ([the records](../../../../docs/architecture/sqlserver-describer.md#the-calls-and-their-records)).  The names are `SqlServerCallNames`, added and never renamed, and the records in `SqlServerCalls.cs`, whose rule `tests/SqlSource.Tool.Tests/Describing/Capture/CallRecordTests.cs` holds.  A change to what the describer asks changes the fixtures: record them with `tools/record-fixtures.sh mssql` and read the diff.
+- **A copy of a reused parameter is ignored only when the probe binds it declared `xml` and declared `int`, never by the lexer's reading of what surrounds it, and the lexer never decides a type** (`SqlServerSession.UnifyAsync`, [the copies and the probe](../../../../docs/architecture/sqlserver-describer.md#the-copies-and-the-probe)).
+- **The calls of `Describing/SqlServer/` and their records are a contract with the captures** ([the records](../../../../docs/architecture/sqlserver-describer.md#the-calls-and-their-records)).  A change to what the describer asks changes the fixtures: record them with `tools/record-fixtures.sh mssql` and read the diff.
 - **A change to what the describer writes raises `DescriberRevisions.SqlServer` or records a new reason** ([the guard](../../../../docs/architecture/sidecar-format.md#the-guard)).
 - **A member added to a record of `SqlServerCalls.cs` gets its rule in `Bundles/Renaming/SqlServer/SqlServerFields.cs`**, or every bundle that holds it is refused ([the fields](../../../../docs/architecture/bundles.md#sql-servers-fields)).
 - **SQL Server's connection is made in `SqlServerConnection.cs`, inside a `live` function and nowhere else, and every `live` function answers through `SqlServerLive.AnswerAsync`, where anything but a `SqlException`, an `UnusableException`, SqlClient's refusal of a lost connection or a cancellation is a bug** ([the connection](../../../../docs/architecture/sqlserver-describer.md#the-connection)).  SqlClient's texts name the host, the login or the value, so what reaches an answer is a fixed text of `ConnectionErrors`, and a replay touches no driver.
@@ -38,11 +29,12 @@
 
 ## Columns and the table match
 
-- **`columns` and `table` read `sys.dm_exec_describe_first_result_set` in browse mode 2, and a hidden row is dropped before anything is built** (`SqlServerLive`, `Columns/SqlServerColumns`, [browse mode 2](../../../../docs/architecture/sqlserver-describer.md#browse-mode-2)).  Mode 1 names a view's base table as the origin and adds hidden columns that differ between versions, and mode 2's one hidden row, `ROWSTAT`, must reach no model.
+- **`columns` and `table` read `sys.dm_exec_describe_first_result_set` in browse mode 2, and a hidden row is dropped before anything is built** (`SqlServerLive`, `Columns/SqlServerColumns`, [browse mode 2](../../../../docs/architecture/sqlserver-describer.md#browse-mode-2)).
 - **There is no plan walk, and every entry with rows records `plan` as `skipped`.**
 - **What `operands` and `origins` answer never fails the describe**: an answer of `operands` that proves nothing leaves the column as the server answered it, and one of `origins` that shows nothing leaves a CLR column nullable.
-- **Nothing but `ColumnProofs`, which reads the text for a table no join makes `NULL`, acts on a row's `PersistedNotNull` or `ComputedDefinition`**: they say what the catalog holds, not what the query reads, and through an outer join the column is `NULL` while the server still names it as the source.
+- **Nothing but `ColumnProofs` acts on a row's `PersistedNotNull` or `ComputedDefinition`**, which say what the catalog holds, not what the query reads ([a computed column](../../../../docs/architecture/sqlserver-describer.md#a-computed-column)).
 - **`table`'s text is built from the catalog names the server gave as the origin, and never from the user's text** (`SqlServerLive.TableSelect`): each name in brackets with `]` written twice.
+- **A column's `nullable` is the server's `is_nullable`, narrowed only by a proof of `Proofs/` or by a computed column read from a table no join makes `NULL` ([a computed column](../../../../docs/architecture/sqlserver-describer.md#a-computed-column)), and widened only for a CLR type that a set operator may have converted** ([columns](../../../../docs/architecture/sqlserver-describer.md#columns), [a column of a CLR type](../../../../docs/architecture/sqlserver-describer.md#a-column-of-a-clr-type)).
 
 ## Driver logging
 

@@ -200,7 +200,9 @@ internal sealed class WrappingCommand(WrappingConnection connection, DbCommand i
 
 // The reader of a WrappingCommand, which overrides only the members that DbDataReader requires, forwarding each, and
 // its disposal, which closes the wrapped reader.  GetStream, GetFieldValue, ReadAsync and the other virtual members
-// take the base class's route: GetStream copies the column through GetBytes.
+// take the base class's route: GetStream copies the column through GetBytes.  Keep the reader to the members
+// DbDataReader requires and its disposal, so that the read through it takes DbDataReader's GetStream; a query run
+// through it has no parameter.
 internal sealed class WrappingReader(DbDataReader inner) : DbDataReader
 {
     public override int Depth => inner.Depth;

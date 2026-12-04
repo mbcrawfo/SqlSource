@@ -98,6 +98,8 @@ internal static class PlacementChecks
     public static string VisibilityFixOf(OutputKind output) =>
         output == OutputKind.Repository ? "-- visibility:" : "-- visibility: or -- member-location:";
 
+    // Spell each value as a marker writes it: the diagnostics quote KeywordOf and TextOf to tell a user what to write.
+
     /// <summary>The visibility as C# writes it, which is also how a marker writes it.</summary>
     public static string KeywordOf(Visibility visibility) =>
         visibility switch

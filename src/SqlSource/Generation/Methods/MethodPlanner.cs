@@ -222,6 +222,8 @@ internal static class MethodPlanner
         if (input.Repository is { } shape && NeededDatabases(input, queries) is { } needed)
         {
             resolution = ConnectionResolver.Resolve(typeQueries.Type.Type, shape, needed);
+            // The resolution's diagnostics go into TypeMethods.Diagnostics, never TargetType.Diagnostics, which would
+            // cost the type its other files.  See docs/architecture/generator.md#query-methods.
             diagnostics.AddRange(resolution.Diagnostics);
         }
 

@@ -8,7 +8,7 @@ See [query methods](../../../../../docs/architecture/generator.md#query-methods)
 
 ## Engines in a query method
 
-- **A phase file asks a flag of `ExecutionCapabilities`, never the engine, which `CommandWriter.cs` names only for `ParameterBinder.For`, and `Lists/ListWriter.cs` only for the limit of parameters, `LimitOf`.**  The flags come from the one switch in `ExecutionCapabilityRules.cs`, run in the output step and never cached, and the statements and `<exception>` documentation they turn on are in `ExecutionCapabilityWriter.cs`.  See [query methods](../../../../../docs/architecture/generator.md#query-methods).
+- **A phase file asks a flag of `ExecutionCapabilities`, never the engine, which `CommandWriter.cs` names only for `ParameterBinder.For` and `ConnectionTypeText`, and `Lists/ListWriter.cs` only for the limit of parameters, `LimitOf`.**  The flags come from the one switch in `ExecutionCapabilityRules.cs`, run in the output step and never cached, and the statements and `<exception>` documentation they turn on are in `ExecutionCapabilityWriter.cs`.  See [query methods](../../../../../docs/architecture/generator.md#query-methods).
 
 ## Locals
 
@@ -18,8 +18,6 @@ See [query methods](../../../../../docs/architecture/generator.md#query-methods)
 
 ## A new kind of method
 
-- **A new kind of method follows [adding a kind of method](../../../../../docs/architecture/generator.md#adding-a-kind-of-method).**
-- **A new axis is a value on the plan, `QueryMethod` or `TypeMethods`, that a phase reads from `QueryMethodContext`, never a `bool` threaded through helpers.**
 - **A call of the driver, its token, the token given to a connection source, `await`, a disposal scope and the type a method returns are spelled only by `CallSpelling.cs` and its two implementations, `AsyncCallSpelling.cs` and `SyncCallSpelling.cs`**, through `context.Spelling`; the iterator's modifiers are `AsyncCallSpelling.IteratorModifiersOf`'s, since a synchronous method never streams.
 
 > Maintenance: this file names specific files, folders, types and members.  If you rename, move, or remove them, update this file in the same commit.

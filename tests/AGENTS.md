@@ -15,7 +15,6 @@
 ## Where a test goes
 
 - **Tests mirror the source folders.**  A test of `src/SqlSource/<Folder>/<Type>.cs` is `tests/SqlSource.Tests/<Folder>/<Type>Tests.cs`, and a test of the tool's `<Folder>/` is in `tests/SqlSource.Tool.Tests/<Folder>/`.  Namespaces follow folders, so a moved test changes its namespace.
-- **The driver tests of `tests/SqlSource.Tests/Generator/` stay there**, though some are named after types of other folders, since RoslynFloor compiles that folder alone.
 - **Classes split from one share their cases through a static helper, and no base class**, as `SqlFileParser*` of `tests/SqlSource.Tests/Parsing/` share `ParseOf`.
 
 ## Running the generator
@@ -23,29 +22,21 @@
 - **Every test that runs the generator or its emitter states its output.**  It passes an `OutputKind` to the harness's `OutputKind?` parameter, which has no default, nor has a helper of a test class that runs the generator: `Sql`, unless the test is of what an output that needs entries does, as the tests of sidecars and of their caching are.
 - **A test passes `null` for the output only as the comment on `GeneratorHarness.Run` allows**, and says why in a comment.
 - **`Microsoft.CodeAnalysis` has an `OutputKind` too**: a file that imports it names the generator's with `using OutputKind = SqlSource.Settings.OutputKind;`.
-- **A test gives a setting in `settings:`, a folder's settings file or a marker, or in `TestProject.Settings` or an `AddSettings` file, never in a property or metadata, which neither the generator nor the tool reads.**  The properties the build shows the compiler are inputs, not settings, which any test may set; the rule holds even for a test that would show that such a property is not read.
+- **A test gives a setting in `settings:`, a folder's settings file or a marker, or in `TestProject.Settings` or an `AddSettings` file, never in a property or metadata, which neither the generator nor the tool reads, not even to show that one is not read.**  The properties the build shows the compiler are inputs, which any test may set.
 
 ## Programs, time and waits
 
 - **A test starts a program through `Programs.RunAsync`, never `Process.Start`**, and starts `dotnet` as `Programs.Dotnet`, the one the tool runs, never as `"dotnet"`.
 - **A test that waits for what a program or the server does waits through `Eventually`**, never a loop of `Task.Delay`; its `Patience` is the one limit, which `ProcessGate` and every caller of `Programs.RunAsync` use too.
-- **The built tool runs as a process only in `Commands/TerminationTests.cs` of `tests/SqlSource.Tool.Tests`, and `Describer/ToolProcessTests.cs` and the builds of `EndToEnd/OnlineBuildTests.cs` of each container project**, started through `Programs` of `tests/SqlSource.Tool.Testing`: `ToolStart`, `ToolCommand` for a build, or for the closed console `cmd /c start` with `ToolPath` and `SetToolEnvironment` ([why](SqlSource.Tool.Testing/Programs.cs)).
+- **The built tool runs as a process only in the tests that [the readme names](README.md#the-projects)**, started through `Programs` of `tests/SqlSource.Tool.Testing`: `ToolStart`, `ToolCommand` for a build, or for the closed console `cmd /c start` with `ToolPath` and `SetToolEnvironment` ([why](SqlSource.Tool.Testing/Programs.cs)).
 - **A run, a host and a session of the tests stand on `TestClock` of `tests/SqlSource.Tool.Testing`**, which stands still until a test moves it, unless the test brings a clock: a test that needs the machine's passes `TimeProvider.System` and says why.
+- **A test runs `dotnet build` of a fixture through `FixtureProjects.BuildAsync`**, which clears the variables that would take the build online, keep it offline as in CI or have MSBuild log every variable, whatever the developer's shell or the runner holds.
 
 ## Flaky tests
 
 - **A test holds on CI's busy runner and under coverage, not only on a quiet machine.**  Each flaky failure so far assumed that nothing else acts during the test.
-  - Never let a timer keep a command running or decide an order: SQL Server ends a `WAITFOR` early when it runs short of threads.  Hold the command on a row lock or an application lock, and wait for the state through `Eventually` or `ProcessGate` before acting, as `RunTimeArgumentTests` and `SessionTests` of `tests/DatabaseTests/SqlServer` do.
-  - Measure synchronous code's allocations with `GC.GetAllocatedBytesForCurrentThread`, which coverage leaves alone, with concurrent collection off, as in `SqlSource.Tests`.  `GC.GetTotalAllocatedBytes` goes through `CallAllocations`, which skips under coverage or a profiler, in `tests/DatabaseTests/QueryMethodAllocation`, which runs serially and only in the nightly ([why](DatabaseTests/QueryMethodAllocation/CallAllocations.cs)).
-  - A threshold or margin set from what a test measures is measured again as the job that runs it does: its leg of CI's `test` matrix, with `--coverage`, or an allocation test's nightly job, alone and without it, as well as alone, and its comment says how.
-
-## Allocation budgets
-
-- **Allocation budgets are tests.**  `Parsing/SqlFileParserAllocationTests.cs`, `Generation/Paths/PathResolverAllocationTests.cs` and `Snapshot/Reading/SidecarReaderAllocationTests.cs` in `tests/SqlSource.Tests` hold a number of bytes, and `ChainOf_PathFarBelowItsNearestFile_AllocatesNothing` of `Generation/Chains/SettingsFileSetTests.cs` and `GetEnumerator_AndEachForm_AllocatesNothing` of `Generation/Methods/MethodArgumentsTests.cs` and `Settings/PerEngineAllocationTests.cs` hold none.  Lower one when the code improves; never raise one to make a change pass.
-
-## Documents
-
-- **`tests/SqlSource.Repository.Tests/Documentation/` checks the links, anchors and SQL samples of the documents a user reads, and the limits of every `AGENTS.md`.**
+  - Never let a timer keep a command running or decide an order: hold the command on a lock, and wait for the state through `Eventually` or `ProcessGate` before acting.
+  - A threshold or margin set from what a test measures is measured again as the job that runs it does: its leg of CI's `test` matrix, with `--coverage`, or an allocation test's nightly job, alone and without it, and its comment says how.
 
 ## Style and CI
 

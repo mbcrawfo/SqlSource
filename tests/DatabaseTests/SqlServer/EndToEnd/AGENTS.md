@@ -5,10 +5,8 @@
 ## Sidecars and majors
 
 - **Every sidecar of `EndToEnd/Queries/`, `EndToEnd/NodaTime/Queries/`, `EndToEnd/NetTopologySuite/Queries/`, `EndToEnd/Json/Queries/` and `EndToEnd/UserClr/Queries/` is written by `tools/describe-end-to-end.sh` alone, never by hand.**
-- **`CheckTests` runs `--check` over the real project, never a copy, through `CliRun.Real`**, as `ErrorPathTests` does.
 - **No entry differs between the supported majors**, since `CheckTests` runs on each, 2017 and 2025 in CI and 2019 and 2022 every night: a parameter that two majors type differently declares its type with `-- param:`.
 - **A query of a type that 2017 lacks goes into `Queries/NewTypes.sql`, or `Json/Queries/JsonColumns.sql` for one of System.Text.Json on `json`**, which `CheckTests` leaves out below 17, and its test skips by `SkipBelow(17, ...)`.
-- **Every batch of `EndToEnd/app/schema.sql`, `EndToEnd/billing/schema.sql` and `EndToEnd/user_clr/schema.sql` runs on SQL Server 2017**; a type that 2017 lacks goes into `EndToEnd/app/new-types.sql`.
 
 ## Queries and tests
 
@@ -22,10 +20,9 @@
 - **A test that must show that a commit succeeds commits only into a temporary table of its own connection**, as the transaction test of `EndToEnd/StreamingQueryTests.cs` does, since a rollback cannot show that the transaction was not aborted.
 - **A test that changes a setting of the session, such as `SET XACT_ABORT ON`, takes a connection that is not pooled from `EndToEndSources.AppUnpooled`**, as `EndToEnd/UnpooledTransaction.cs` does, so that no other test gets the session; a test of what the pool keeps of a session takes a pool of its own by a unique `ApplicationName`.
 - **A test of what the pool keeps of a session knows the session by `ClientConnectionId`, never `ServerProcessId` or `@@SPID`, and runs again on a new pool when the pool hands back another**, as `EndToEnd/BatchQueryTests.cs` does, since a session can end in the pool and the one the pool opens in its place often gets its number.
-- **`EndToEnd/ErrorPaths/` is a fixture project that the test project never compiles or describes**: the `.csproj` removes it from `Compile`, `AdditionalFiles` and `None` and copies it to the output as `Fixtures/Projects/ErrorPaths/`.
+- **`EndToEnd/ErrorPaths/` is a fixture project that the test project never compiles or describes.**
 - **A change to `EndToEnd/ListQueryTests.cs`, `StreamingRows.Accounts` or the break partway of `EndToEnd/StreamingBatchTests.cs` changes its copy in `tests/DatabaseTests/SqlServer.SqlClient61` too**, which runs it on SqlClient 6.1.
 - **A query added here, outside `UserClr/`, that has a pair under `method-type=both`, neither a stream nor a `<Query>Sync` copy, gets its scenarios in `tests/DatabaseTests/SqlServer.SyncAsync` in the same change**, or that project's coverage test fails at night.
-- **`RowBufferQueryTests` is the eight generated methods and their twins handed to `RowBufferReads`** of `tests/DatabaseTests/TestHarness`, which holds the body, so a check of what every collection type returns goes there.
 
 ## NodaTime
 
@@ -37,18 +34,15 @@
 - **NetTopologySuite is on in `EndToEnd/NetTopologySuite/` alone**, by its `sqlsource.json`.  A query that needs its geometries goes in that folder, whose files `CheckTests` names below 2025 with those of `EndToEnd/Queries/`.
 - **A column of `spatial_values` changes `EndToEnd/app/schema.sql`, the queries of `NetTopologySuite/Queries/` and `NetTopologySuite/NetTopologySuiteQueryTests.cs` and its copy in `tests/DatabaseTests/SqlServer.SqlClient61` together.**
 - **A subtype by a type override goes in a column of its own type, `point_value geography` or `polygon_value geometry`**, since an override is keyed by the database type, and a file header's override of `geography` or `geometry` makes every column of it that subtype.
-- **`tests/DatabaseTests/TestHarness/EndToEnd/WrappingConnection.cs` keeps its reader to the members `DbDataReader` requires and its disposal**, so that the read through it takes `DbDataReader`'s `GetStream`; a query run through it has no parameter.
 
 ## JSON
 
 - **System.Text.Json is on in `EndToEnd/Json/` alone**, by its `sqlsource.json`, which also holds the opt-in of `json_values.settings_meta`: a query that needs its types or a class in a JSON column goes in that folder, whose files `CheckTests` names below 2025, `JsonColumns.sql` left out.
-- **A column of `json_values` or `json_columns` changes `EndToEnd/app/schema.sql` or `EndToEnd/app/new-types.sql`, the queries of `Json/Queries/` and `Json/JsonQueryTests.cs`, and its copy in `tests/DatabaseTests/SqlServer.SqlClient61`, together**; a class of `Json/Types/` changes that project's copy too.
+- **A column of `json_values` or `json_columns` changes `EndToEnd/app/schema.sql` or `EndToEnd/app/new-types.sql`, the queries of `Json/Queries/` and `Json/JsonQueryTests.cs`, and its copy in `tests/DatabaseTests/SqlServer.SqlClient61`, together**; a class of `Json/Types/` changes the copies of that project and of `tests/DatabaseTests/SqlServer.SyncAsync` too.
 
 ## `all_types` and the Dapper guide
 
 - **A column of `all_types` changes `EndToEnd/app/schema.sql`, `EndToEnd/app/seed.sql` and `tests/DatabaseTests/TestHarness/EndToEnd/SqlServerAllTypesRows.cs` together**, which holds its expectation and its property in `AllTypesProperties`, with its parameter in `WriteAllTypes`, declared `null`, and in `InsertAllTypes` or its row in `WriteSideLeftOut` of `EndToEnd/AllTypesQueryTests.cs`.
 - **`EndToEnd/ModelShapeTests.cs` and `tests/DatabaseTests/SqlServer.SqlClient61/AllTypesQueryTests.cs` compare the model with `AllTypesProperties`** and keep no list of their own.
-- **A change to `WriteSideLeftOut` changes the list of parameters Dapper cannot send in `site/guides/dapper.md#dapper-with-sql-server`.**
-- **`EndToEnd/DapperRecipeTests.cs` proves what that part of the guide says**, and `EndToEnd/Types/TypedParameter.cs`, `EndToEnd/Types/DateOnlyHandler.cs` and `EndToEnd/Types/TimeOnlyHandler.cs` are the same code as its samples, in this repository's layout: a change to one changes the other.
 
 > Maintenance: this file names specific files and folders.  If you rename, move, or remove them, update this file in the same commit.

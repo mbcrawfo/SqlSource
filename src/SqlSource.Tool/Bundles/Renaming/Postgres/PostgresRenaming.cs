@@ -12,6 +12,10 @@ namespace SqlSource.Tool.Bundles.Renaming.Postgres;
 /// and errors by <see cref="PostgresOwnStrings" />, its plans by <see cref="PostgresPlanRenamer" />, and what its
 /// pipeline makes by <see cref="PostgresDerivations" />.
 /// </summary>
+/// <remarks>
+/// This class only delegates, PostgreSQL's own strings by the field's method and path; a decision goes in the file of
+/// its concern, never here.
+/// </remarks>
 internal sealed class PostgresRenaming : IEngineRenaming
 {
     private PostgresRenaming() { }

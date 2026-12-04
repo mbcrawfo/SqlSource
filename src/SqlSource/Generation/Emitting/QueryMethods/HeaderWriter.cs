@@ -114,17 +114,17 @@ internal static class HeaderWriter
         ExecutionCapabilityWriter.AppendDocumentation(in context, indent);
     }
 
+    private const string RunsForEachItem =
+        "Runs the query once for each item of <paramref name=\"" + MethodArguments.Parameters + "\" />";
+
     // What a collection method does, by what its query returns, after the query's own summary.
     private static string BatchSummaryOf(ResultShape shape) =>
         shape switch
         {
-            ResultShape.Many or ResultShape.One or ResultShape.OneOptional =>
-                "Runs the query once for each item of <paramref name=\"parameters\" /> and returns the rows of every "
-                    + "item, in the order of the items.",
-            ResultShape.RowCount =>
-                "Runs the query once for each item of <paramref name=\"parameters\" /> and returns the number of rows "
-                    + "they affected.",
-            ResultShape.None => "Runs the query once for each item of <paramref name=\"parameters\" />, in order.",
+            ResultShape.Many or ResultShape.One or ResultShape.OneOptional => RunsForEachItem
+                + " and returns the rows of every item, in the order of the items.",
+            ResultShape.RowCount => RunsForEachItem + " and returns the number of rows they affected.",
+            ResultShape.None => RunsForEachItem + ", in order.",
             _ => throw UnexpectedEnumValueException.Of(shape),
         };
 

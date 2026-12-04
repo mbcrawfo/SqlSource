@@ -3,8 +3,7 @@
 ## The steps of a run
 
 - **`Describing/DescribeRun.cs` calls the steps in order, and they stay apart** ([a describe run](../../../docs/architecture/tool.md#a-describe-run)).  The step that decides never writes, the step that writes never decides, and the one that compares does neither.
-- **`--check` shares the run and replaces only the step that writes**, `SidecarStore`, with `Describing/SidecarCheck.cs`, which returns the differences as data.  It takes what it says of a sidecar to delete from `FileOutcomes`.
-- **A sidecar is written whole or not at all, through `SidecarStore`**, whose remarks name the leftover files a run removes.
+- **`--check` shares the run and replaces only the step that writes**, `SidecarStore`, with `Describing/SidecarCheck.cs`, which returns the differences as data.
 - **A run never leaves an entry of an older revision beside a new one.**  A file's target holds an entry for each query that needs one, described in this run or current (`SidecarEntry.IsCurrentFor`); a file with a query that has neither is left as it was, and one where nothing was described is not rewritten.
 - **A run never writes over a newer entry or format without `--overwrite-newer`**: it reports `SQLSRC221` and leaves the file.
 
@@ -29,9 +28,6 @@
 - **A describer is registered in the `DescriberRegistry` of `ToolHost.Create`** ([the host](../../../docs/architecture/tool.md#the-host)), and a query in a dialect with none registered is `SQLSRC216`.
 - **Every call a describer makes to an engine goes through `IDescribeExchange`**, the one it is given in its `OpenRequest`, so that a run can be recorded and replayed ([the exchange](../../../docs/architecture/postgres-describer.md#the-exchange)).
 - **The fixtures of a describer are in `tests/SqlSource.Tool.Tests/Fixtures/Describers/<engine>/<case>/`**, beside the engine's `schema.sql`; [PostgreSQL's](../../../tests/DatabaseTests/Postgres/README.md#the-describers-fixtures) and [SQL Server's](../../../tests/DatabaseTests/SqlServer/README.md#the-describers-fixtures) readmes say what a case holds and how one is recorded.  A case's `query.sql` is a complete SqlSource file with exactly one query.
-- **The fixtures are compared byte for byte**: `Fixtures/Describers/` and `Fixtures/Bundles/` are `text eol=lf` in `.gitattributes` and have `.editorconfig` sections.
-- **A change to an engine's `schema.sql` records every case of that engine again.**  `postgres/schema.sql` is what `tests/DatabaseTests/Postgres` applies to its container, and a change can move the OIDs that the captures hold.
-- **`tests/SqlSource.Tool.Tests/FakeDescriber.cs` is a describer written by these rules** ([test describers](../../../docs/architecture/postgres-describer.md#fixtures-and-test-describers)).  Its `OpenAsync` makes its `Outcome` with the constructor, as every opener does.
 
 ## Requests, answers and captures
 

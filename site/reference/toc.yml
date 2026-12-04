@@ -108,5 +108,6 @@
   items:
     - name: How errors are reported
       href: errors.md
+    # ../diagnostics.md is listed last, under Errors, though it is at the root of site/.
     - name: Errors (SQLSRC)
       href: ../diagnostics.md

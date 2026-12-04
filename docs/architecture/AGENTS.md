@@ -1,7 +1,5 @@
 # AGENTS.md - docs/architecture
 
-`README.md` is the overview: the components, the flow, where shared code lives, the glossary and the reading guide.
-
 ## Which page covers which code
 
 Each page is in this folder.
@@ -9,7 +7,7 @@ Each page is in this folder.
 | Folder | Page | Sections |
 |----|----|----|
 | `src/SqlSource`, its root | `generator.md` | `## The pipeline` |
-| `src/SqlSource/Generation`, with `Converters/`, `Models/`, `Paths/`, `Sidecars/` and `Types/`, with `Types/Drivers/`, `Types/Maps/` and `Types/MappedTypes/` | `generator.md` | `## The pipeline`; `### Converters` for `Converters/` |
+| `src/SqlSource/Generation`, with `Converters/`, `Exceptions/`, `Models/`, `Paths/`, `Sidecars/` and `Types/`, with `Types/Drivers/`, `Types/Maps/` and `Types/MappedTypes/` | `generator.md` | `## The pipeline`; `### Converters` for `Converters/`; `### The exceptions`, under `## Emitting`, for `Exceptions/` |
 | `src/SqlSource/Generation/Chains` | `generator.md` | `#### The chains` and `#### Which files are checked`, under `### Settings files` |
 | `src/SqlSource/Generation/Emitting` | `generator.md` | `## Emitting` |
 | `src/SqlSource/Generation/Emitting/QueryMethods`, with `CollectionMethods/` and `Lists/` | `generator.md` | `### Query methods` and `### Extending query methods`, under `## Emitting` |
@@ -40,7 +38,7 @@ Each page is in this folder.
 | `src/SqlSource.Tool/Describing/Describers` | `postgres-describer.md` | `## The describer contract` |
 | `src/SqlSource.Tool/Describing/Capture` | `postgres-describer.md`, `tool.md` | `## Capture and replay`; `### Describing` of `tool.md` for `RunCapture` |
 | `src/SqlSource.Tool/Describing/Postgres`, with `Columns/`, `Statements/` and `Types/` | `postgres-describer.md`, `postgres-nullability.md` | `## One describe, step by step`, `## Building parameters and columns`, `## Matching a table`, `## Errors`, `## Why a query cannot run a statement`; `## Nullability` in `postgres-nullability.md` |
-| `src/SqlSource.Tool/Describing/Postgres/Walk` | `postgres-nullability.md` | `## The plan walk` |
+| `src/SqlSource.Tool/Describing/Postgres/Walk`, with `Expressions/` | `postgres-nullability.md` | `## The plan walk` |
 | `src/SqlSource.Tool/Describing/SqlServer`, with `Columns/`, `Statements/` and `Types/` | `sqlserver-describer.md` | Every section |
 | `src/SqlSource.Tool/Describing/SqlServer/Proofs` | `sqlserver-describer.md` | `## Proofs of not null` |
 | `src/sqlfluff-templater-sqlsource` | `templater.md` | Every section |
@@ -50,9 +48,8 @@ A new page gets its rows here and its line in the reading guide of `README.md`, 
 ## Keeping the pages true
 
 - **A page is coupled to every name it gives.**  When a change renames, moves or removes a file, folder, type or member that a page names, the same commit updates the page, as root `AGENTS.md` asks of an `AGENTS.md`.
-- **Check a claim against the code before you write it.**  When the code and an older document disagree, the page says what the code does.  When the code itself is the problem, it is recorded in `docs/tech-debt`.
+- **Check a claim against the code before you write it.**  When the code and an older document disagree, the page says what the code does.
 - **Use the glossary's terms in its sense.**  A term that a second page needs goes in the glossary of `README.md`, and is not defined again on a page.
-- **Never describe the future as present.**  A page describes what is built.
 
 ## What belongs elsewhere
 

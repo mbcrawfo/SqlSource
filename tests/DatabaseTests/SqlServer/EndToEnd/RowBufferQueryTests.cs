@@ -16,6 +16,8 @@ namespace SqlSource.DatabaseTests.SqlServer.EndToEnd;
 // and ImmutableArray one that is never the default, ImmutableArray.Empty when there are no rows.  A pooled list is the
 // caller's alone: its capacity is the count, and clearing it changes no later call.  An even count runs on an open
 // connection and an odd one on a closed one, which the methods open.  The body is RowBufferReads of the harness.
+// This class is the eight generated methods and their twins handed to RowBufferReads of the harness, which holds the
+// body, so a check of what every collection type returns goes there.
 [Collection(UsesSqlServer.Name)]
 public sealed class RowBufferQueryTests(SqlServerDatabases sqlServer)
 {

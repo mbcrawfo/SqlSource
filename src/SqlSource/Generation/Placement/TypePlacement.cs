@@ -97,6 +97,11 @@ internal sealed class TypePlacement
     /// class named like a member of the type, and <c>SQLSRC125</c> for a member on the type named like a nested class.
     /// Each of the last three leaves out every file it names.
     /// </summary>
+    /// <remarks>
+    /// The order of these checks decides what a user sees: a file left out by one check is not seen by the later ones.
+    /// A new check goes in this order, and changes this summary and the list under Placement in
+    /// <c>docs/architecture/generator.md</c>.
+    /// </remarks>
     /// <param name="type">The type.</param>
     /// <param name="files">The type's files, in member order.</param>
     /// <param name="fileSettings">

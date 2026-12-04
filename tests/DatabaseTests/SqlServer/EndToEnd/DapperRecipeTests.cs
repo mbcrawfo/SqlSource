@@ -22,7 +22,8 @@ namespace SqlSource.DatabaseTests.SqlServer.EndToEnd;
 // read through their handlers; a mark in an alias is matched neither by a record nor by a class; and a command on a
 // connection in a transaction is given the transaction.  The generated SQL it runs is the constants of the ForDapper
 // copies, at the output models, of the queries of AllTypes.sql, Writes.sql and Notes.sql, beside statements of its own.
-// A test that writes rolls back.
+// A test that writes rolls back.  This class proves what site/guides/dapper.md#dapper-with-sql-server says: a change
+// to one changes the other.
 [Collection(UsesSqlServer.Name)]
 public sealed class DapperRecipeTests(SqlServerDatabases sqlServer)
 {

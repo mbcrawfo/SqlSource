@@ -296,6 +296,8 @@ internal static class CommandWriter
     // with the token when it takes one, the method's or default, and awaited when it is an asynchronous factory.  The
     // holder that the access starts with, when the locals give one to check, is checked first, in parentheses, and the
     // member is read from what the check gives, cast to the interface when the source has one to cast it to.
+    // MemberHiding models this read or call: no argument, or one CancellationToken, the method's or a default of its
+    // type.  An untyped default would bind to other overloads, so a change to these arguments changes MemberHiding too.
     private static void AppendSourceOrThrow(
         StringBuilder builder,
         CallSpelling spelling,

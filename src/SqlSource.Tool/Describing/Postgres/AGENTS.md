@@ -10,18 +10,17 @@
 - **An OID the describer names is a constant of `BuiltInTypes`.**
 - **`explain` asks for a generic plan through the prepared statement**, under `SET LOCAL`s that it ends by rolling back to the describe's savepoint, and never with `ANALYZE` or `GENERIC_PLAN` ([the plan](../../../../docs/architecture/postgres-nullability.md#the-plan)).
 - **`PlannerSettings` are for the tests and for `replay`, and its list is closed**: `ToolHost.Create` registers the describer with none, and `Bundles/BundleDescribers.cs` alone makes one with a folder's settings.
+- **`Columns/ColumnNullability.Of` is the one place of the rule of a `NOT NULL` for a column with an origin**: the walk and the table match call it for a query that is not gated, so the rule is written once.
 
 ## The connection, the calls and the errors
 
 - **The connection is made inside a `live` function and nowhere else** ([the connection](../../../../docs/architecture/postgres-describer.md#the-connection)).  `PostgresConnection` makes the data source, the connection, every command, every batch and the transaction; `PostgresLive.cs` holds the SQL sent; `PostgresSession` holds what is asked and what is made of each answer.
 - **Every `live` function answers through `PostgresLive.AnswerAsync`.**  The describer throws an error of its own as a `PostgresConnection.UnusableException` with a text of `ConnectionErrors` or `ConnectionTexts`, never as an `NpgsqlException`, which `ConnectionErrors` would answer as the driver's; `PostgresConnectionTests` fails for one.
-- **`NpgsqlRunLogger` forwards an allowlist of event ids**: an update of Npgsql reads the new version's messages again before it lists an id.
-- **The calls and their records are a contract with the captures** ([the calls and their records](../../../../docs/architecture/postgres-describer.md#the-calls-and-their-records)).  A call of `PostgresCallNames` is added and never renamed.  A member that came later reads null as what an older capture meant.  A change to what the describer asks changes the fixtures: record them with `tools/record-fixtures.sh` and read the diff.
+- **The calls and their records are a contract with the captures** ([the calls and their records](../../../../docs/architecture/postgres-describer.md#the-calls-and-their-records)).  A change to what the describer asks changes the fixtures: record them with `tools/record-fixtures.sh` and read the diff.
 - **A change to what the describer writes raises `DescriberRevisions.Postgres` or records a new reason** ([the guard](../../../../docs/architecture/sidecar-format.md#the-guard)).
 - **A member the describer starts to read gets its rule in `Bundles/Renaming/Postgres/PostgresFieldRules.cs`**, in the same change: a bug-report bundle refuses a string member with no rule and drops one ruled `Drop` ([the records](../../../../docs/architecture/postgres-describer.md#the-calls-and-their-records)).
-- **The SQL of a catalog call runs under the user's `search_path`**: write every type, function and collation in it with `pg_catalog.`, every operator as `OPERATOR(pg_catalog.op)`, and pair arrays with `ROWS FROM`, never `unnest(a, b)`.  A new comparison gets an operator of its argument types in `ScratchSchema.ShadowingOperators` and a request in `ShadowingOperatorsCallTests` whose answer it changes.
 - **`PostgresErrors` gives a server's error its id by the order of [errors](../../../../docs/architecture/postgres-describer.md#errors).**  A SQLSTATE is matched alone, since a message may be translated.  Which errors of `check` are a disagreement is decided in `NpgsqlCheck.Read` alone.
-- **`check` is the lexer against Npgsql** ([the check against Npgsql](../../../../docs/architecture/postgres-describer.md#the-check-against-npgsql)).  The sidecar records only a `bindName` that `check` bound in this run, and the tool never rewrites a user's SQL to make a parameter bindable.  `BatchRewritesTests` and `RowDescriptionsTests` pin the members read by reflection.
+- **`check` is the lexer against Npgsql** ([the check against Npgsql](../../../../docs/architecture/postgres-describer.md#the-check-against-npgsql)).  The sidecar records only a `bindName` that `check` bound in this run, and the tool never rewrites a user's SQL to make a parameter bindable.
 - **A rule of how PostgreSQL writes a name is `PostgresIdentifiers.cs`'s.**  A new reader uses it; one that keeps a rule of its own is listed, with why, in the remarks of `PostgresIdentifiers`.
 - **`tests/SqlSource.Tool.Tests/PostgresScript.cs` answers the session with no server**, so its tests hold what is asked as well as what is made of the answers.  What only a server can show is tested in `tests/DatabaseTests/Postgres/Describer/`.
 
@@ -40,5 +39,9 @@
 - A change to any of them gets a case in `tests/SqlSource.Tool.Tests/Describing/Postgres/` that shows what is refused.
 - A new place that puts a user's text into SQL the tool sends does it so that the driver cannot split the text, and gets a case with a canary beside `PrepareAsync_TextOfTwoStatements_AnswersTheServersErrorAndRunsNothing` in `tests/DatabaseTests/Postgres/Describer/ParameterTests.cs`, and for a text that goes to `check`, one beside `NpgsqlCheckTests.CheckAsync_TextNpgsqlWouldSplit_AnswersAnErrorAndRunsNothing` in `tests/DatabaseTests/Postgres/Describer/NpgsqlCheckTests.cs`.
 - Every text it sends, and how, is [why a query cannot run a statement](../../../../docs/architecture/postgres-describer.md#why-a-query-cannot-run-a-statement).
+
+## Driver logging
+
+- **`NpgsqlRunLogger` forwards an allowlist of event ids**: an update of Npgsql reads the new version's messages again before it lists an id ([the connection](../../../../docs/architecture/postgres-describer.md#the-connection)).
 
 > Maintenance: this file names specific files, folders, types and members.  If you rename, move, or remove them, update this file in the same commit.

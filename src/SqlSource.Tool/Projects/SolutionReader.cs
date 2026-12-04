@@ -42,6 +42,8 @@ internal static class SolutionReader
         catch (Exception exception)
             when (exception is SolutionException or XmlException or IOException or UnauthorizedAccessException)
         {
+            // The reason of SQLSRC223 is the text of the exception that Microsoft.VisualStudio.SolutionPersistence
+            // throws, so no test compares it.
             return Outcome<ImmutableArray<string>, string>.Failed(exception.Message);
         }
 

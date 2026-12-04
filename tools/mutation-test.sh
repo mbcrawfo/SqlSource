@@ -10,6 +10,9 @@
 # whose state then fails tests under the mutants that follow, so a run that tested one reports kills that are not
 # real, and the script fails it.  It fails a run whose test host crashed as well, which tests almost nothing and has
 # a score of 100%.  tools/README.md has what a report holds and Stryker's other limits.
+# A run keeps the static mutants out, since Stryker's runner reports false kills after it tests one: do not remove the
+# first of the two runs or the check of its report, nor the stack size and the check for crashes.  tools/README.md says
+# why, under "The two runs of a run" and "When the test host crashes".
 # Usage: mutation-test.sh <generator|tool> [--output <folder>] [--tests <filter>] [<glob> ...]
 #        mutation-test.sh compare <before.json> <after.json>
 # A glob names source files from the project's folder, as 'Parsing/*.cs', and with none every file is tested.  It

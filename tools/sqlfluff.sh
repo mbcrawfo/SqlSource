@@ -10,6 +10,8 @@
 #   rewrite files.
 set -euo pipefail
 
+# The image stays inside the sqlfluff range of the templater's pyproject.toml; the pip check of
+# tools/sqlfluff.Dockerfile fails the build when it does not.
 IMAGE='sqlfluff/sqlfluff:4.5.0@sha256:8a408e8f236e922fc128e06d634c74f4c683394970c8ffc5d44100a341e3adf0'
 TAG='sqlsource-sqlfluff:local'
 TEMPLATER='src/sqlfluff-templater-sqlsource'

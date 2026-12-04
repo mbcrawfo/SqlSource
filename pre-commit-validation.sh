@@ -44,6 +44,8 @@ source tools/platform.sh
 # rules are positive triggers, so a kind of file that none of them knows makes the run full instead of skipping its
 # checks.
 is_known_kind() {
+    # Add a kind here only after the trigger of every check that reads it handles it, since a kind that is listed no
+    # longer makes the run full, and an unlisted one does.
     known=true
     case "$1" in
     src/sqlfluff-templater-sqlsource/*) return ;;

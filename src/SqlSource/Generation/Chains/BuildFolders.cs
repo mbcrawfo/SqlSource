@@ -118,7 +118,9 @@ internal sealed record BuildFolders(EquatableArray<string> Folders)
 
     // The entry with %25, %7C, %23 and %3B, in either case, made the character each stands for, in one pass, so that
     // %2523 is %23.  Any other % is kept.  An entry without a % is returned as it is.  TransitivePackageAssemblies
-    // decodes its names with it, since the targets escape them as they escape a folder.
+    // decodes its names with it, since the targets escape them as they escape a folder.  The escaping in
+    // build/SqlSource.targets and the decoding here change together, and a folder the build writes C# files into, or a
+    // NuGet package folder, that the target leaves out lets its files reach a file above the root.
     internal static string Unescape(string entry)
     {
         var start = entry.IndexOf('%');

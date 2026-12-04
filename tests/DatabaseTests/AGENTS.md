@@ -9,25 +9,24 @@
 
 ## Containers
 
-- **A test that needs the server is in the project's collection** (`UsesPostgres`, `UsesSqlServer` or `UsesApp`, and `MeasuresPostgres` or `MeasuresSqlServer` in `QueryMethodAllocation`), whose fixture is the project's public sealed subclass of the harness's `PostgresContainer` or `SqlServerContainer`, started once for the run through `EngineImage`; the project gives it its driver's `DbProviderFactory`, its image and its databases with their scripts, and the harness brings no driver.
-- **A test that needs PostGIS is in the project's PostGIS collection** (`UsesPostgis`, or `UsesGis` in `Postgres.Npgsql8`), whose fixture subclasses the harness's `PostgisContainer`, so that no other test waits for its image; it builds `TestHarness/Postgis/Dockerfile` on the postgres image the fixture names, the run's or the default as the project's other container, when no image of its name exists, and keeps it ([the image](Postgres/README.md#the-postgis-image)).
-- **The PostGIS image is built from the pinned postgres image with PostGIS at `PostgisContainer.Package`, never from a `postgis/postgis` tag**, which names no minor (root `AGENTS.md` rule 5).
-- **The allocation tests of the generated methods are in `QueryMethodAllocation` and run only in the nightly's `allocation-postgres` and `allocation-sqlserver` jobs**, never in `dotnet test --solution`, `pre-commit-validation.sh` or `build.yml`: its `.csproj` is a test project only under `RunQueryMethodAllocation=true` ([why](QueryMethodAllocation/README.md)).
-- **The comparisons of each synchronous method with its asynchronous twin are in `Postgres.SyncAsync` and `SqlServer.SyncAsync` and run only in the nightly's `sync-async-postgres` and `sync-async-sqlserver` jobs**, never in `dotnet test --solution`, `pre-commit-validation.sh` or `build.yml`: each `.csproj` is a test project only under `RunSyncAsync=true` ([why](Postgres.SyncAsync/README.md#running)).
+- **A test that needs the server is in the project's collection** (`UsesPostgres`, `UsesSqlServer` or `UsesApp`, `MeasuresPostgres` or `MeasuresSqlServer` in `QueryMethodAllocation`, and `UsesPostgis` in `Postgres.SyncAsync`, whose one container has PostGIS), whose fixture is the project's public sealed subclass of the harness's `PostgresContainer` or `SqlServerContainer`, started once for the run through `EngineImage`; the project gives it its driver's `DbProviderFactory`, its image and its databases with their scripts, and the harness brings no driver.
+- **A test that needs PostGIS is in the project's PostGIS collection** (`UsesPostgis`, or `UsesGis` in `Postgres.Npgsql8`), whose fixture subclasses the harness's `PostgisContainer`, so that no other test waits for its image ([the image](Postgres/README.md#the-postgis-image)).
+- **The allocation tests of the generated methods are in `QueryMethodAllocation`, which only the nightly runs** ([why](QueryMethodAllocation/README.md)).
+- **The comparisons of each synchronous method with its asynchronous twin are in `Postgres.SyncAsync` and `SqlServer.SyncAsync`, which only the nightly runs** ([why](Postgres.SyncAsync/README.md#running)).
+- **A SQL Server script is applied through `EndToEndFiles` of the harness with `EndToEndEngine.SqlServer`**, whose `SqlServerBatches` splits it at the lines that hold `GO` alone, never through `sqlcmd`, whose `QUOTED_IDENTIFIER` is off.
+- **`pre-commit-validation.sh` runs the default image alone, and CI the floor image too**, so run a change whose answer depends on the version on the floor image to find its failure before CI does ([the commands](README.md#running)).
 
 ## Queries
 
 - **Format a query with `./format.sh sql`, or `tools/sqlfluff.sh -- fix <path>`, before `tools/describe-end-to-end.sh` describes it**, since formatting changes its hash and makes a sidecar described before it stale.
 - **SQL that a test exists for keeps its form**: a sqlfluff finding on it gets `-- noqa: <rule>` with the reason on the line above, or the rule goes in `exclude_rules` of the root `.sqlfluff` when test SQL breaks it widely.  A project that edits a query by its text is in `.sqlfluffignore`.
-- **Moving or renaming a `.sql` file writes the templater's corpus again**, which holds a case at each `.sql` file's path: run `TemplatingCorpusTests` of `tests/SqlSource.Tests` with `SQLSOURCE_UPDATE_TEMPLATER_CORPUS=1`, and change the links of `Postgres.Npgsql8`, `SqlServer.SqlClient61` and `QueryMethodAllocation` that name the file, in the same change ([the corpus](../README.md#the-templaters-corpus)).
+- **Moving or renaming a `.sql` file here changes the links of `Postgres.Npgsql8`, `SqlServer.SqlClient61` and `QueryMethodAllocation` that name it**, in the same change.
 
 ## References
 
 - **`Postgres.Npgsql8` and `SqlServer.SqlClient61` reference `src/SqlSource`, `tests/SqlSource.Repository` and `TestHarness` alone**, since they pin the oldest supported driver: a reference to the tool, to `tests/SqlSource.Tool.Testing` or to the engine's describer project is a package downgrade.
 - **`TestHarness` references `src/SqlSource`, `tests/SqlSource.Repository` and `tests/SqlSource.Testing` alone**, with no driver, no Dapper and nothing of the tool, so every project here but `SqlServer.ClrType`, the driver-floor ones included, references it; a helper that needs a driver stays in the project.
 - **`SqlServer.ClrType` references nothing of the repository, and only `SqlServer` references it**, both its net10.0 build and its net48 build, which `SqlServer.csproj` embeds as `ServerClrType.dll`, since SQL Server loads only .NET Framework's assemblies.
-- **`Postgres` and `SqlServer` reference `tests/SqlSource.Tool.Testing` too**, for the describer, fixture and realistic-corpus helpers, and are the two projects the tool's fixtures and corpora are recorded through.
-- **`QueryMethodAllocation` references `src/SqlSource`, `TestHarness`, the current Npgsql and Microsoft.Data.SqlClient, and NodaTime**, and nothing of the tool, and links its queries from the two describer projects.
-- **`Postgres.SyncAsync` and `SqlServer.SyncAsync` reference `src/SqlSource`, `TestHarness` and their engine's current driver**, and nothing of the tool, and copy their engine's end-to-end queries into `obj/Mirror/` ([why](Postgres.SyncAsync/README.md#the-queries)).
+- **`Postgres.SyncAsync` and `SqlServer.SyncAsync` reference `src/SqlSource`, `TestHarness` and their engine's current driver**, and nothing of the tool.
 
 > Maintenance: this file names specific files and folders.  If you rename, move, or remove them, update this file in the same commit.

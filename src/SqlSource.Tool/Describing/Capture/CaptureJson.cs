@@ -90,6 +90,11 @@ internal static class CaptureJson
     public static string TextOf(JsonElement element) => JsonSerializer.Serialize(element, Options);
 
     /// <summary>The file of a capture, whatever it holds.</summary>
+    /// <remarks>
+    /// Only for a capture known to hold no connection's value.  Any other capture is written through
+    /// <see cref="Write(DescribeCapture, ConnectionSecret)" />, which refuses one that holds a whole form or a part:
+    /// <see cref="CapturingExchange" /> records answers as given.
+    /// </remarks>
     public static string Write(DescribeCapture capture) =>
         JsonFile.Write(json =>
         {

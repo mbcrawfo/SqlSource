@@ -17,7 +17,9 @@ namespace SqlSource.Tool.Tests;
 // captured and replayed.  Under a replay its "live" functions never run: it then keeps nothing it was asked, and
 // its exceptions and the hooks that run before a call do nothing; the results of a describer with a bug and what
 // closing does still hold.  A query it was told nothing about is a statement without rows and without typed
-// parameters.
+// parameters.  Keep it to the rules of a real describer
+// (docs/architecture/postgres-describer.md#fixtures-and-test-describers): OpenAsync makes its Outcome with the
+// constructor, as every opener does.
 internal sealed class FakeDescriber(SqlDialect dialect = SqlDialect.PostgreSql) : IQueryDescriber
 {
     // The fake's own descriptor of a server's error, which exists in the tests alone.

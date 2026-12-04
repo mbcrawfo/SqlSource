@@ -7,7 +7,6 @@
 - **Every sidecar of `EndToEnd/Queries/`, `EndToEnd/NodaTime/Queries/`, `EndToEnd/NetTopologySuite/Queries/` and `EndToEnd/Json/Queries/` is written by `tools/describe-end-to-end.sh` alone, never by hand.**
 - **`CheckTests` runs `--check` over the real project, never a copy, through `CliRun.Real`**, which reads the test process's environment and runs the real MSBuild, as `ErrorPathTests` does.
 - **`CheckTests` is in `UsesPostgis` and gives every database of both containers its connection**, since a check of a database without its connection fails: a database added to either container gets its connection and its count line there.
-- **On a server that checks every realistic case, `CheckTests` runs once on the whole, with no `--database` and no file**, since only such a run reports a sidecar beside a file that needs none.
 
 ## Queries and tests
 
@@ -18,7 +17,7 @@
 - **Every test takes its data source from `EndToEndSources`**, and a test that writes runs in a transaction that is rolled back, or, for a method that commits a transaction of its own, writes into a temporary table of its own connection, as `EndToEnd/BatchQueryTests.cs` does.
 - **A test of a repository method, which takes no transaction, writes only a column's own value**, as `TouchNote` of `Queries/Repository.sql` does, so that it leaves the seed as it was, or into a temporary table of its own connection.
 - **A test that must show that a commit succeeds commits only into a temporary table of its own connection**, as the transaction test of `EndToEnd/StreamingQueryTests.cs` does, since a rollback cannot show that the transaction was not aborted.
-- **`EndToEnd/ErrorPaths/` is a fixture project that the test project never compiles or describes**: the `.csproj` removes it from `Compile`, `AdditionalFiles` and `None` and copies it to the output as `Fixtures/Projects/ErrorPaths/`.
+- **`EndToEnd/ErrorPaths/` is a fixture project that the test project never compiles or describes.**
 - **A change to `EndToEnd/ListQueryTests.cs`, `EndToEnd/SeedRows.cs`, the break in a transaction of `EndToEnd/StreamingQueryTests.cs`, the array tests of `EndToEnd/AllTypesQueryTests.cs` or `UpdatedInThisTransaction` of `EndToEnd/SynchronousMethodTests.cs` changes its copy in `tests/DatabaseTests/Postgres.Npgsql8` too**, which runs it on Npgsql 8.
 - **A query added here that has a pair under `method-type=both`, neither a stream nor a `<Query>Sync` copy, gets its scenarios in `tests/DatabaseTests/Postgres.SyncAsync` in the same change**, or that project's coverage test fails at night.
 - **`RowBufferQueryTests` is the eight generated methods and their twins handed to `RowBufferReads`** of `tests/DatabaseTests/TestHarness`, which holds the body, so a check of what every collection type returns goes there.
@@ -32,7 +31,7 @@
 
 - **NetTopologySuite is on in `EndToEnd/NetTopologySuite/` alone, whose `sqlsource.json` also names the database `gis`**: the project's `sqlsource.json` turns it off, since the project gets `Npgsql.NetTopologySuite` through the tool.  Its methods run on `EndToEndSources.GisWithNetTopologySuite`, in the collection `UsesPostgis`.
 - **A column of `spatial_values` changes `EndToEnd/gis/schema.sql`, `EndToEnd/gis/seed.sql`, `NetTopologySuite/Queries/NetTopologySuite.sql` and the rows of `NetTopologySuite/NetTopologySuiteQueryTests.cs` and of its copy in `tests/DatabaseTests/Postgres.Npgsql8` together.**
-- **A subtype such as `Point` is given by a query's `-- type-override:` of `public.geometry`**, never the file header's, since every column of `geometry` has that one key, whatever its modifier.
+- **A query of PostGIS's types goes in `NetTopologySuite/`, on the database `gis` of the PostGIS container, never into `app`**, whose container has no PostGIS.
 
 ## JSON
 
@@ -42,7 +41,6 @@
 ## `all_types` and the Dapper guide
 
 - **A column of `all_types` changes `EndToEnd/app/schema.sql`, `EndToEnd/app/seed.sql` and `tests/DatabaseTests/TestHarness/EndToEnd/AllTypesRows.cs` together**, with its parameter, declared `null`, in `InsertEveryType`, and its parameter in `InsertAllTypes` or its row in `WriteSideLeftOut` of `EndToEnd/AllTypesQueryTests.cs`.
-- **A type added to the map adds its key to `MapWritten` or `MapLeftOut` of `EndToEnd/ModelShapeTests.cs`.**
 - **A change to `WriteSideLeftOut` changes the list of parameters Dapper cannot send in `site/guides/dapper.md#dapper-with-postgresql`.**
 - **`EndToEnd/DapperRecipeTests.cs` writes each of its columns by the guide's remedy and proves the rest of that section**, and `EndToEnd/Types/TypedParameter.cs` and `EndToEnd/Types/EmailHandler.cs` are the same code as its samples, in this repository's layout: a change to one changes the other.
 

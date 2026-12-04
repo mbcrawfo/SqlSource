@@ -31,7 +31,7 @@ internal static class TypeDiagnostics
     // The failure's diagnostic.  NeedsDriver and Unreadable occur for both engines, and their helps name the engine's
     // driver and system schema; NeedsSqlServerTypes and NeedsNewerSqlClient are SQL Server's alone, and
     // NotWrittenByTheTool and the type override's failures read the same for both.  Every other kind is PostgreSQL's
-    // alone.
+    // alone.  A change to one engine's help leaves the other engine's text as it is.
     public static DiagnosticInfo Diagnose(
         TypeMapping failure,
         string subject,

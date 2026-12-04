@@ -42,6 +42,11 @@ namespace SqlSource.Tool.Watching;
 /// </remarks>
 internal sealed class WatchSession
 {
+    // ChangeDetectedMarker and WatchingMarker are a contract with users' editors: the manual's describe on save
+    // (site/reference/describing.md#describe-on-save) quotes them, the VS Code task of site/guides/describe-on-save.md
+    // reads them in its problem matcher, and EditorRecipeTests of tests/SqlSource.Repository.Tests/Watching/ holds the
+    // two together.  Change them only with both.
+
     /// <summary>What the session writes to standard output before every pass after the first.</summary>
     internal const string ChangeDetectedMarker = Cli.LinePrefix + "change detected; describing";
 
