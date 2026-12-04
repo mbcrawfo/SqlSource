@@ -399,12 +399,13 @@ internal static class QueryTyper
     }
 
     // The property type of one parameter or column, by the map of its type's engine, or null after its error is
-    // added.  A type of an engine this version does not know, or a parameter's that is null, is only in a sidecar
-    // edited by hand, and describing again mends it.  A type that a library's row gives keeps beside it the type it
-    // has without the library.  When that one fails because the type has no C# type without a library, as PostGIS's
-    // geometry has none, the row is kept with nothing beside it, and the failure's diagnostic is the query's
-    // withoutLibraryFailure, the first one, for the claims whose output is not Methods.  Any other failure, as of a
-    // driver the project lacks, is the type's, and the row is not used.
+    // added.  A parameter's type that is null is only in a sidecar edited by hand, and describing again mends it; no
+    // usable entry holds a type of an engine this version does not know, whose arm is named for the switch to be
+    // whole.  A type that a library's row gives keeps beside it the type it has without the library.  When that one
+    // fails because the type has no C# type without a library, as PostGIS's geometry has none, the row is kept with
+    // nothing beside it, and the failure's diagnostic is the query's withoutLibraryFailure, the first one, for the
+    // claims whose output is not Methods.  Any other failure, as of a driver the project lacks, is the type's, and the
+    // row is not used.
     private static PropertyType? TypeOf(
         SidecarType? type,
         string owner,

@@ -80,8 +80,8 @@ public sealed class QueryTyperTests
         diagnostic.Arguments.ShouldBe(["column 'c0'", "user_status[]", "Run 'sqlsource describe'"]);
     }
 
-    // A type of an engine this version does not know reaches the typer only in a sidecar edited by hand, since the
-    // checks give it no entry of another engine: it has no map, and gets the help to describe again.
+    // No usable entry holds a type of an engine this version does not know, since its engine is its file's dialect, so
+    // the typer meets one only when a test hands it the entry: it has no map, and gets the help to describe again.
     [Fact]
     public void Type_ColumnOfAnEngineThisVersionDoesNotKnow_IsSqlsrc246()
     {
@@ -95,7 +95,8 @@ public sealed class QueryTyperTests
         diagnostic.Arguments.ShouldBe(["column 'c0'", "INTEGER", "Run 'sqlsource describe'"]);
     }
 
-    // A -- param: marker's C# type does not map such a type either: the marker's type needs the map's beside it.
+    // Handed the same way, a -- param: marker's C# type does not map such a type either: the marker's type needs the
+    // map's beside it.
     [Fact]
     public void Type_MarkedParameterOfAnEngineThisVersionDoesNotKnow_IsSqlsrc246()
     {
