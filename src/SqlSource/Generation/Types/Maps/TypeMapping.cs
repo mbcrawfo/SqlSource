@@ -45,6 +45,9 @@ namespace SqlSource.Generation.Types.Maps;
 /// Whether the C# type is an array of one rank whose element, without the <c>?</c> of a nullable element, is a value
 /// type: <see cref="PropertyType.ElementIsValueType" />.
 /// </param>
+/// <param name="NullValue">
+/// The nulls of its own that a driver may give for a read as the C# type: <see cref="PropertyType.NullValue" />.
+/// </param>
 internal sealed record TypeMapping(
     TypeMappingKind Kind,
     string Key,
@@ -56,7 +59,8 @@ internal sealed record TypeMapping(
     PackageBinding? Package = null,
     string? Written = null,
     SqlLibrary? Library = null,
-    bool ElementIsValueType = false
+    bool ElementIsValueType = false,
+    NullValues NullValue = NullValues.None
 )
 {
     /// <summary>A public C# type whose use gives no warning.</summary>

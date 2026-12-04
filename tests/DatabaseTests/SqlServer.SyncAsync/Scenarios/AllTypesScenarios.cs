@@ -11,7 +11,8 @@ namespace SqlSource.DatabaseTests.SqlServer.SyncAsync.Scenarios;
 // of the seed, and the facets of the bindings, in a WHERE and in a write.  The values are those of row 1 of the seed,
 // written out, since a scenario holds its input before any database is read.  The errors are a duplicate id, a
 // varchar and a varbinary longer than their columns, which the server refuses, and a decimal outside its precision,
-// which SqlClient refuses before sending it.
+// which SqlClient refuses before sending it.  GetVariant and GetSqlString read a column as object and as SqlString,
+// which the method refuses when it holds a null.
 internal static class AllTypesScenarios
 {
     // The id of the row an insert adds, past the seed's two.
@@ -385,6 +386,38 @@ internal static class AllTypesScenarios
                     "low, which no row holds, closed",
                     Closed,
                     new ListTinyintLevelsArgs(Level.Low)
+                ),
+                Of(
+                    host,
+                    "GetVariant",
+                    ScenarioTag.Ordinary,
+                    "row 1, open",
+                    Open,
+                    new GetVariantArgs(SqlServerAllTypesRows.FullRowId)
+                ),
+                Of(
+                    host,
+                    "GetVariant",
+                    ScenarioTag.Other,
+                    "a null in a column that is never null, closed",
+                    Closed,
+                    new GetVariantArgs(SqlServerAllTypesRows.NullRowId)
+                ),
+                Of(
+                    host,
+                    "GetSqlString",
+                    ScenarioTag.Ordinary,
+                    "row 1, open",
+                    Open,
+                    new GetSqlStringArgs(SqlServerAllTypesRows.FullRowId)
+                ),
+                Of(
+                    host,
+                    "GetSqlString",
+                    ScenarioTag.Other,
+                    "a null in a column that is never null, closed",
+                    Closed,
+                    new GetSqlStringArgs(SqlServerAllTypesRows.NullRowId)
                 ),
             ];
         }

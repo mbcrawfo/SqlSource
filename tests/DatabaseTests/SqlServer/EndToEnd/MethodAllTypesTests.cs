@@ -50,6 +50,69 @@ public sealed class MethodAllTypesTests(SqlServerDatabases sqlServer)
         SqlServerAllTypesRows.ShouldBeTheNullRow(rows[1]);
     }
 
+    [Fact]
+    public async Task GetVariant_RowWithAValue_ReadsIt()
+    {
+        await using var connection = EndToEndSources.App(sqlServer);
+
+        var row = await connection.GetVariant(
+            new GetVariantArgs(SqlServerAllTypesRows.FullRowId),
+            cancellationToken: TestContext.Current.CancellationToken
+        );
+
+        row.Id.ShouldBe(SqlServerAllTypesRows.FullRowId);
+        row.SqlVariantValue.ShouldBe(42);
+    }
+
+    // SqlClient reads a NULL sql_variant as DBNull.Value, an object that is no null, so the method checks a column that
+    // the marker says is not null, and throws as a NULL of any other type does.
+    [Fact]
+    public async Task GetVariant_NullInANotNullObject_ThrowsInvalidCastException()
+    {
+        await using var connection = EndToEndSources.App(sqlServer);
+
+        var thrown = await Should.ThrowAsync<InvalidCastException>(() =>
+            connection.GetVariant(
+                new GetVariantArgs(SqlServerAllTypesRows.NullRowId),
+                cancellationToken: TestContext.Current.CancellationToken
+            )
+        );
+
+        thrown.Message.ShouldBe("Column 'sql_variant_value' is null.");
+    }
+
+    [Fact]
+    public async Task GetSqlString_RowWithAValue_ReadsIt()
+    {
+        await using var connection = EndToEndSources.App(sqlServer);
+
+        var row = await connection.GetSqlString(
+            new GetSqlStringArgs(SqlServerAllTypesRows.FullRowId),
+            cancellationToken: TestContext.Current.CancellationToken
+        );
+
+        row.Id.ShouldBe(SqlServerAllTypesRows.FullRowId);
+        row.NvarcharValue.IsNull.ShouldBeFalse();
+        row.NvarcharValue.Value.ShouldBe("Grüße, 日本語");
+    }
+
+    // SqlClient reads a NULL as the null SqlString, with no throw, so the method checks a column that the marker says
+    // is not null, and throws as a NULL of any other type does.
+    [Fact]
+    public async Task GetSqlString_NullInANotNullSqlString_ThrowsInvalidCastException()
+    {
+        await using var connection = EndToEndSources.App(sqlServer);
+
+        var thrown = await Should.ThrowAsync<InvalidCastException>(() =>
+            connection.GetSqlString(
+                new GetSqlStringArgs(SqlServerAllTypesRows.NullRowId),
+                cancellationToken: TestContext.Current.CancellationToken
+            )
+        );
+
+        thrown.Message.ShouldBe("Column 'nvarchar_value' is null.");
+    }
+
     // The insert that Dapper runs too, of every column but datetime2_value and rowversion_value, through its method.
     [Fact]
     public async Task InsertAllTypes_TheValuesOfRow1_ReturnsThemWritten()

@@ -1,7 +1,9 @@
 using System.Globalization;
+using System.Text;
 using Microsoft.CodeAnalysis.CSharp;
 using SqlSource.Generation.Converters;
 using SqlSource.Generation.Methods;
+using SqlSource.Generation.Types;
 using SqlSource.Settings;
 using Conversion = SqlSource.Generation.Methods.Conversion;
 
@@ -15,36 +17,30 @@ internal static class RowReaderWriter
 {
     /// <summary>
     /// The spelling of <see cref="MethodColumn.ReadText" /> that marks a column read as SqlClient's vector, which gives
-    /// <c>SqlVector&lt;float&gt;.Null</c> on a <c>NULL</c> instead of throwing: a not-null column read as exactly this
-    /// text is read into a local and refused when it <c>IsNull</c>, before a converter sees it.
+    /// <c>SqlVector&lt;float&gt;.Null</c> on a <c>NULL</c> instead of throwing, so that
+    /// <see cref="NullValues.SqlNull" /> is the null of a read as exactly this text.
     /// </summary>
     internal const string VectorType = "global::Microsoft.Data.SqlTypes.SqlVector<float>";
 
     /// <summary>
-    /// The one type of the engine's driver that the method checks for a null of its own, or null when it checks none.
-    /// A not-null column read as exactly this type is read into a local first and refused when it <c>IsNull</c>: it is
-    /// found by its read type, which is the fact the check is about.  Not every such type is checked: both drivers give
-    /// <c>DBNull.Value</c> for a <c>NULL</c> read as <c>object</c>, and SqlClient the <c>Null</c> of an
-    /// <c>INullable</c> type of <c>System.Data.SqlTypes</c> or <c>Microsoft.Data.SqlTypes</c>, such as <c>SqlInt32</c>
-    /// or <c>SqlJson</c>, and a not-null column read as one of them is not refused (TD-0139).
+    /// The nulls the engine's driver gives for a <c>NULL</c> where it does not throw: SqlClient gives
+    /// <c>DBNull.Value</c> for <c>object</c> and the type's <c>Null</c> for an <c>INullable</c>, and Npgsql throws on a
+    /// <c>NULL</c> for every type but <c>object</c>.
     /// </summary>
-    /// <param name="engine">The method's engine.</param>
-    internal static string? NullValueTypeOf(DatabaseEngine engine) =>
+    internal static NullValues NullValuesOf(DatabaseEngine engine) =>
         engine switch
         {
-            // Microsoft.Data.SqlClient gives SqlVector<float>.Null for a NULL.
-            DatabaseEngine.SqlServer => VectorType,
-            // Npgsql throws on a NULL for every type it reads but object (TD-0139).
-            DatabaseEngine.PostgreSql => null,
-            // IDE0072 reports a DatabaseEngine that this switch does not name.
+            DatabaseEngine.SqlServer => NullValues.DbNull | NullValues.SqlNull,
+            DatabaseEngine.PostgreSql => NullValues.DbNull,
+            // IDE0072 fails the build here for a member of DatabaseEngine that this switch does not name.
             _ => throw UnexpectedEnumValueException.Of(engine),
         };
 
     /// <summary>
-    /// A not-null column read as <c>SqlVector&lt;float&gt;</c> is read into a local first, and its <c>Null</c> is
+    /// A not-null column whose read type can give the driver's own null is read into a local first, and that null is
     /// refused as a <c>NULL</c> of any other not-null column is.
     /// </summary>
-    public static void AppendVectorChecks(in QueryMethodContext context, string indent, MethodOutput output)
+    public static void AppendNullValueChecks(in QueryMethodContext context, string indent, MethodOutput output)
     {
         var builder = context.Builder;
         var locals = context.Locals;
@@ -67,16 +63,37 @@ internal static class RowReaderWriter
                 .Append(">(")
                 .Append(index.ToString(CultureInfo.InvariantCulture))
                 .Append(");\n");
-            QueryMethodWriter.AppendIf(builder, indent, value + ".IsNull");
-            _ = builder
-                .Append(indent)
-                .Append(GeneratedText.Indent)
-                .Append("throw new global::System.InvalidCastException(")
-                .Append(SymbolDisplay.FormatLiteral("Column '" + column.Name + "' is null.", quote: true))
-                .Append(");\n");
-            QueryMethodWriter.AppendEnd(builder, indent);
+            var nulls = column.NullValue & locals.GivenNulls;
+            if ((nulls & NullValues.DbNull) != NullValues.None)
+            {
+                AppendNullCheck(builder, indent, value + " is global::System.DBNull", column);
+            }
+
+            if ((nulls & NullValues.SqlNull) != NullValues.None)
+            {
+                // A type that implements INullable.IsNull only explicitly is read through the interface, which boxes
+                // a struct; any other keeps its own IsNull, unboxed.
+                var isNull =
+                    (column.NullValue & NullValues.IsNullThroughInterface) != NullValues.None
+                        ? "((global::System.Data.SqlTypes.INullable)" + value + ").IsNull"
+                        : value + ".IsNull";
+                AppendNullCheck(builder, indent, isNull, column);
+            }
+
             _ = builder.Append('\n');
         }
+    }
+
+    private static void AppendNullCheck(StringBuilder builder, string indent, string condition, MethodColumn column)
+    {
+        QueryMethodWriter.AppendIf(builder, indent, condition);
+        _ = builder
+            .Append(indent)
+            .Append(GeneratedText.Indent)
+            .Append("throw new global::System.InvalidCastException(")
+            .Append(SymbolDisplay.FormatLiteral("Column '" + column.Name + "' is null.", quote: true))
+            .Append(");\n");
+        QueryMethodWriter.AppendEnd(builder, indent);
     }
 
     /// <summary>
