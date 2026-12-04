@@ -32,7 +32,7 @@ Every call a describer makes to an engine goes through the `IDescribeExchange` o
 
 ### Requests and answers
 
-A request and an answer are plain records that `CaptureJson.Options` writes and reads, so a capture can hold them and a replay can give them back.  A record of a call is sealed and holds strings, integers, booleans, nullable ones, `IReadOnlyList<T>` of them and records of the same kind.  A driver type, a `DateTime`, an `Exception`, an enum or an abstract base would not read back the same, and neither would an `Outcome`, a `DescribeFailure`, a `QueryDescription` or an `EquatableArray`, which System.Text.Json does not read.  So a describer maps between its records and the seam's types on its own side.
+A request and an answer are plain records that `CaptureJson.Options` writes and reads, so a capture can hold them and a replay can give them back.  A record of a call is sealed and holds strings, integers, booleans, nullable ones, `IReadOnlyList<T>` of them and records of the same kind.  A driver type, a `DateTime`, an `Exception`, an enum or an abstract base would not read back the same, and neither would an `Outcome`, a `DescribeFailure`, a `QueryDescription` or an `EquatableArray`, which System.Text.Json does not read.  So a describer maps between its records and the seam's types on its own side.  No record holds a dictionary or anything polymorphic either, so that two requests never share a key by accident ([finding a recorded answer](#finding-a-recorded-answer)).
 
 A call that can fail on the server has an answer with an `error` member that is null on success.  The failure is data, so a replay gives it again and the describer reports it as it did live.
 
