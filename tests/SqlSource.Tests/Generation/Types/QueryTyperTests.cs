@@ -80,6 +80,42 @@ public sealed class QueryTyperTests
         diagnostic.Arguments.ShouldBe(["column 'c0'", "user_status[]", "Run 'sqlsource describe'"]);
     }
 
+    // A type of an engine this version does not know reaches the typer only in a sidecar edited by hand, since the
+    // checks give it no entry of another engine: it has no map, and gets the help to describe again.
+    [Fact]
+    public void Type_ColumnOfAnEngineThisVersionDoesNotKnow_IsSqlsrc246()
+    {
+        var entry = Entry(SidecarValues.Engine.Postgres, columns: [new OtherEngineType("INTEGER")]);
+
+        var types = QueryTyper.Type(InputOf(SqlDialect.PostgreSql, entry, SettingsLevel.None));
+
+        types.Queries.ShouldBeEmpty();
+        var diagnostic = types.Diagnostics.ShouldHaveSingleItem();
+        diagnostic.Descriptor.ShouldBe(SqlDiagnostics.TypeHasNoCSharpType);
+        diagnostic.Arguments.ShouldBe(["column 'c0'", "INTEGER", "Run 'sqlsource describe'"]);
+    }
+
+    // A -- param: marker's C# type does not map such a type either: the marker's type needs the map's beside it.
+    [Fact]
+    public void Type_MarkedParameterOfAnEngineThisVersionDoesNotKnow_IsSqlsrc246()
+    {
+        var entry = Entry(SidecarValues.Engine.Postgres, parameters: [new OtherEngineType("INTEGER")]);
+
+        var types = QueryTyper.Type(
+            InputOf(
+                SqlDialect.PostgreSql,
+                entry,
+                SettingsLevel.None,
+                sql: "-- name: GetUser\n-- param: @p0 -> long\nSELECT @p0;\n"
+            )
+        );
+
+        types.Queries.ShouldBeEmpty();
+        var diagnostic = types.Diagnostics.ShouldHaveSingleItem();
+        diagnostic.Descriptor.ShouldBe(SqlDiagnostics.TypeHasNoCSharpType);
+        diagnostic.Arguments.ShouldBe(["parameter 'p0'", "INTEGER", "Run 'sqlsource describe'"]);
+    }
+
     // Each type of an mssql file's entry is SQL Server's map's, an alias type's its base's, facets dropped.
     [Fact]
     public void Type_SqlServerEntry_IsTypedByItsMap()
@@ -580,16 +616,17 @@ public sealed class QueryTyperTests
             : "-- name: GetUser\nSELECT " + string.Join(", ", entry.Parameters.Select(p => "@" + p.Name)) + ";\n";
 
     // The file Users of the dialect with the one query GetUser and its entry, under the file's level, Npgsql 10 and the
-    // SqlClient given, SqlClient 6.1 unless it is, and no library.
+    // SqlClient given, SqlClient 6.1 unless it is, and no library.  Its text is the sql given, or else SqlOf the entry.
     private static FileTypesInput InputOf(
         SqlDialect dialect,
         SidecarEntry entry,
         SettingsLevel level,
-        SqlClientProbe? sqlClient = null
+        SqlClientProbe? sqlClient = null,
+        string? sql = null
     )
     {
         var file = SqlFileReader.Read(
-            new InMemoryAdditionalText(GeneratorHarness.UsersPath, SqlOf(entry)),
+            new InMemoryAdditionalText(GeneratorHarness.UsersPath, sql ?? SqlOf(entry)),
             GeneratorHarness.UsersNormalizedPath,
             dialect,
             false,

@@ -9,9 +9,11 @@ namespace SqlSource.Parsing;
 /// </summary>
 internal static class SqlDescribableDialects
 {
-    /// <summary>The dialects, in the order a message names them.</summary>
-    public static ImmutableArray<SqlDialect> All { get; } =
-        ImmutableArray.Create(SqlDialect.PostgreSql, SqlDialect.SqlServer);
+    /// <summary>
+    /// The dialects, one for each member of <see cref="DatabaseEngine" />, by <see cref="DialectOf" /> in the enum's
+    /// order, which is the order a message names them.
+    /// </summary>
+    public static ImmutableArray<SqlDialect> All { get; } = ImmutableArray.CreateRange(DatabaseEngines.All, DialectOf);
 
     public static bool Contains(SqlDialect dialect) => All.Contains(dialect);
 

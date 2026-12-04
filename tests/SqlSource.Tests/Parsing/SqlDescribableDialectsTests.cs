@@ -14,6 +14,12 @@ public sealed class SqlDescribableDialectsTests
     public void All_Dialects_ArePostgresAndSqlServer() =>
         SqlDescribableDialects.All.Select(SqlDialectName.Canonical).ShouldBe(["postgres", "mssql"]);
 
+    // All is built from the enum, so a new engine is describable once its dialect has an arm of DialectOf, and the
+    // engine of each dialect of All is that engine, in the enum's order.
+    [Fact]
+    public void All_EnginesOfItsDialects_AreTheEnumInOrder() =>
+        SqlDescribableDialects.All.Select(SqlDescribableDialects.EngineOf).ShouldBe(DatabaseEngines.All);
+
     [Fact]
     public void Contains_EveryDialect_IsTrueForTheTwoAlone()
     {
