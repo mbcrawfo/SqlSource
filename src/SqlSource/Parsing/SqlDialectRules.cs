@@ -270,9 +270,16 @@ internal sealed class SqlDialectRules
         choice.ServerVersion != 0 && choice.Dialect is SqlDialect.MySql or SqlDialect.MariaDb
             ? ByServerVersion.GetOrAdd(
                 choice,
-                static key => new SqlDialectRules(For(key with { ServerVersion = 0 }), key.ServerVersion)
+                static key => WithServerVersion(For(key with { ServerVersion = 0 }), key.ServerVersion)
             )
             : WithoutServerVersion(choice);
+
+    /// <summary>
+    /// A copy of <paramref name="source" /> that reads a versioned comment by <paramref name="serverVersion" />, with
+    /// every other rule of <paramref name="source" />.  <see cref="For" /> makes one for MySQL and MariaDB alone.
+    /// </summary>
+    internal static SqlDialectRules WithServerVersion(SqlDialectRules source, int serverVersion) =>
+        new(source, serverVersion);
 
     private static SqlDialectRules WithoutServerVersion(SqlDialectChoice choice) =>
         choice.Dialect switch

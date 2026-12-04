@@ -150,12 +150,12 @@ Some queries whose output is `repository` or `methods` cannot get a method.  Giv
 
 ### A column that is never null holds `DBNull` or a `Null` value
 
-**What you see.**  A property that cannot be null holds `DBNull.Value`, or the `Null` value of a type such as `SqlInt32`.  The method does not throw.
+**What you see.**  A property that cannot be null holds `DBNull.Value`, or the `Null` value of a type such as `SqlInt32` or `SqlJson`.  The method does not throw.
 
 **Why.**  The method reads a column that is never null with no check, so the driver must throw on a null.  The drivers do not throw for some types:
 
 - Npgsql and Microsoft.Data.SqlClient give `DBNull.Value` for a null that they read as `object`.  A `sql_variant` column is read as `object`.
-- Microsoft.Data.SqlClient gives the `Null` value of a type of `System.Data.SqlTypes`, such as `SqlInt32`.
+- Microsoft.Data.SqlClient gives the `Null` value of a type of `System.Data.SqlTypes` or `Microsoft.Data.SqlTypes`, such as `SqlInt32` or `SqlJson`.
 
 **What to do.**  Do one of these:
 

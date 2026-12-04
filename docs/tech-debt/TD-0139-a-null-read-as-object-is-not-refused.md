@@ -5,7 +5,7 @@
 A query method reads a column whose property cannot be null with `GetFieldValue<T>(i)` and no check, so that the driver's throw on a `NULL` is the check ([`RowReaderWriter`](../../src/SqlSource/Generation/Emitting/QueryMethods/RowReaderWriter.cs)).  Not every read type throws:
 
 - Microsoft.Data.SqlClient and Npgsql both return `DBNull.Value` for a `NULL` read as `object`.  `sql_variant` maps to `object` ([`SqlServerTypeMap`](../../src/SqlSource/Generation/Types/Maps/SqlServerTypeMap.cs)), and an override can choose `object` for any column.
-- Microsoft.Data.SqlClient returns the `Null` of a type of `System.Data.SqlTypes`, such as `SqlInt32`, which an override can choose.
+- Microsoft.Data.SqlClient returns the `Null` of an `INullable` type of `System.Data.SqlTypes` or `Microsoft.Data.SqlTypes`, such as `SqlInt32` or `SqlJson`, which an override can choose.
 
 The method checks one such type alone, `SqlVector<float>` on SQL Server, from `RowReaderWriter.NullValueTypeOf`.  So a column marked never null, by a `!` alias, a `-- column:` marker or the tool, that is `NULL` at run time gives its property `DBNull.Value` or a `Null` value, and the method does not throw.
 

@@ -383,6 +383,18 @@ public sealed class SqlDialectRulesTests
         rules.WarnsOfParameterSpellings.ShouldBeFalse();
     }
 
+    // SQL Server's rules are all true, so the copy is told apart from a copy that drops them for default(false).
+    [Fact]
+    public void ParameterRules_OfACopyWithAServersVersion_AreTheSourcesWhenTheyAreTrue()
+    {
+        var rules = SqlDialectRules.WithServerVersion(SqlDialectRules.SqlServer, 80400);
+
+        rules.ServerVersion.ShouldBe(80400);
+        rules.EmptyListIsNull.ShouldBeTrue();
+        rules.RestrictsNegatedLists.ShouldBeTrue();
+        rules.WarnsOfParameterSpellings.ShouldBeTrue();
+    }
+
     private static SqlDialectChoice[] MySqlFamilyChoices()
     {
         SqlDialect[] dialects = [SqlDialect.MySql, SqlDialect.MariaDb];

@@ -24,8 +24,9 @@ internal static class RowReaderWriter
     /// The one type of the engine's driver that the method checks for a null of its own, or null when it checks none.
     /// A not-null column read as exactly this type is read into a local first and refused when it <c>IsNull</c>: it is
     /// found by its read type, which is the fact the check is about.  Not every such type is checked: both drivers give
-    /// <c>DBNull.Value</c> for a <c>NULL</c> read as <c>object</c>, and SqlClient the <c>Null</c> of a type of
-    /// <c>System.Data.SqlTypes</c>, and a not-null column read as one of them is not refused (TD-0139).
+    /// <c>DBNull.Value</c> for a <c>NULL</c> read as <c>object</c>, and SqlClient the <c>Null</c> of an
+    /// <c>INullable</c> type of <c>System.Data.SqlTypes</c> or <c>Microsoft.Data.SqlTypes</c>, such as <c>SqlInt32</c>
+    /// or <c>SqlJson</c>, and a not-null column read as one of them is not refused (TD-0139).
     /// </summary>
     /// <param name="engine">The method's engine.</param>
     internal static string? NullValueTypeOf(DatabaseEngine engine) =>
