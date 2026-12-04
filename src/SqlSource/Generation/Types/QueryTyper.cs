@@ -50,7 +50,8 @@ internal static class QueryTyper
     public static FileTypes Type(FileTypesInput input)
     {
         var check = input.Check;
-        if (input.File is not { } file)
+        // A file no engine describes has no usable entry, so its input holds no file.
+        if (input.File is not { Engine: { } engine } file)
         {
             return new FileTypes(
                 check.NormalizedPath,
@@ -61,8 +62,7 @@ internal static class QueryTyper
 
         var queries = ImmutableArray.CreateBuilder<QueryTypes>(check.UsableEntries.Count);
         var diagnostics = ImmutableArray.CreateBuilder<DiagnosticInfo>();
-        var engine = SqlDescribableDialects.EngineOf(file.Dialect);
-        var prefix = SqlDialectRules.For(new SqlDialectChoice(file.Dialect, SqlDialectOptions.None)).ParameterPrefix;
+        var prefix = SqlDialectRules.For(file.DialectChoice).ParameterPrefix;
         var levels = new List<(SettingsLevel Markers, LevelTypes Types)>();
         var next = 0;
         foreach (var entry in check.UsableEntries)
@@ -280,19 +280,22 @@ internal static class QueryTyper
     )
     {
         DatabaseEngine engine;
-        switch (type)
+        // IDE0010 fails the build here for a member of SidecarTypeShape that this switch does not name.
+        switch (type.Shape)
         {
-            case PostgresType:
+            case SidecarTypeShape.Postgres:
                 engine = DatabaseEngine.PostgreSql;
                 break;
-            case SqlServerType:
+            case SidecarTypeShape.SqlServer:
                 engine = DatabaseEngine.SqlServer;
                 break;
-            default:
+            case SidecarTypeShape.OtherEngine:
                 // A type of an engine this version does not know has no base map: its error is the map's, and no
                 // library's row gives it a type.
                 DiagnosticInfo? none = null;
                 return TypeOf(type, owner, name, typing, ref none);
+            default:
+                throw UnexpectedEnumValueException.Of(type.Shape);
         }
 
         var mapping = MappingOf(typing.MappedTypes, clrType, key, place);
@@ -318,18 +321,22 @@ internal static class QueryTyper
     }
 
     // The key that an entry of the type override for the type would have, which a converter's message names as its
-    // database type: of an array of PostgreSQL its element's with [], as the type override finds one.
+    // database type: of an array of PostgreSQL its element's with [], as the type override finds one.  No caller
+    // reaches the arm of OtherEngine, since Chosen returns first; it is named so that the switch is whole.  IDE0072
+    // fails the build here for a member of SidecarTypeShape that this switch does not name.
     private static string KeyOf(SidecarType type) =>
-        type switch
+        type.Shape switch
         {
-            SqlServerType sqlServer => SqlServerTypeMap.KeyOf(sqlServer),
-            PostgresType { Element: { } element } array
-                when array.Kind.Equals(SidecarValues.Kind.Array, StringComparison.Ordinal) => PostgresTypeMap.KeyOf(
-                element
-            ) + "[]",
-            PostgresType postgres => PostgresTypeMap.KeyOf(postgres),
-            _ => type.Name,
+            SidecarTypeShape.SqlServer => SqlServerTypeMap.KeyOf((SqlServerType)type),
+            SidecarTypeShape.Postgres => PostgresKeyOf((PostgresType)type),
+            SidecarTypeShape.OtherEngine => type.Name,
+            _ => throw UnexpectedEnumValueException.Of(type.Shape),
         };
+
+    private static string PostgresKeyOf(PostgresType postgres) =>
+        postgres.Element is { } element && postgres.Kind.Equals(SidecarValues.Kind.Array, StringComparison.Ordinal)
+            ? PostgresTypeMap.KeyOf(element) + "[]"
+            : PostgresTypeMap.KeyOf(postgres);
 
     // The mapping of a C# type that a level chose for a key, by the compilation's answer for its name.  A found type is
     // written as the resolver wrote it, its short names in full, and keeps the name beside a short name that found a
@@ -392,12 +399,13 @@ internal static class QueryTyper
     }
 
     // The property type of one parameter or column, by the map of its type's engine, or null after its error is
-    // added.  A type of an engine this version does not know, or a parameter's that is null, is only in a sidecar
-    // edited by hand, and describing again mends it.  A type that a library's row gives keeps beside it the type it
-    // has without the library.  When that one fails because the type has no C# type without a library, as PostGIS's
-    // geometry has none, the row is kept with nothing beside it, and the failure's diagnostic is the query's
-    // withoutLibraryFailure, the first one, for the claims whose output is not Methods.  Any other failure, as of a
-    // driver the project lacks, is the type's, and the row is not used.
+    // added.  A parameter's type that is null is only in a sidecar edited by hand, and describing again mends it; no
+    // usable entry holds a type of an engine this version does not know, whose arm is named for the switch to be
+    // whole.  A type that a library's row gives keeps beside it the type it has without the library.  When that one
+    // fails because the type has no C# type without a library, as PostGIS's geometry has none, the row is kept with
+    // nothing beside it, and the failure's diagnostic is the query's withoutLibraryFailure, the first one, for the
+    // claims whose output is not Methods.  Any other failure, as of a driver the project lacks, is the type's, and the
+    // row is not used.
     private static PropertyType? TypeOf(
         SidecarType? type,
         string owner,
@@ -406,13 +414,20 @@ internal static class QueryTyper
         ref DiagnosticInfo? withoutLibraryFailure
     )
     {
+        if (type is null)
+        {
+            return NoCSharpType(owner, name, "null", typing);
+        }
+
         TypeMapping mapping;
         TypeMapping? withoutLibrary = null;
         TypeMapping? deferred = null;
         DatabaseEngine engine;
-        switch (type)
+        // IDE0010 fails the build here for a member of SidecarTypeShape that this switch does not name.
+        switch (type.Shape)
         {
-            case PostgresType postgres:
+            case SidecarTypeShape.Postgres:
+                var postgres = (PostgresType)type;
                 var overrideOf = typing.Lookup?.OfPostgres;
                 mapping = PostgresTypeMap.Map(postgres, typing.Column, overrideOf, typing.Libraries);
                 if (mapping.Library is not null)
@@ -425,7 +440,8 @@ internal static class QueryTyper
 
                 engine = DatabaseEngine.PostgreSql;
                 break;
-            case SqlServerType sqlServer:
+            case SidecarTypeShape.SqlServer:
+                var sqlServer = (SqlServerType)type;
                 var overrideOfSqlServer = typing.Lookup?.OfSqlServer;
                 mapping = SqlServerTypeMap.Map(
                     sqlServer,
@@ -443,17 +459,10 @@ internal static class QueryTyper
 
                 engine = DatabaseEngine.SqlServer;
                 break;
+            case SidecarTypeShape.OtherEngine:
+                return NoCSharpType(owner, name, type.Name, typing);
             default:
-                typing.Diagnostics.Add(
-                    DiagnosticInfo.Create(
-                        SqlDiagnostics.TypeHasNoCSharpType,
-                        typing.Location,
-                        MessageSubject.Of(owner, name),
-                        type?.Name ?? "null",
-                        TypeDiagnostics.Describe
-                    )
-                );
-                return null;
+                throw UnexpectedEnumValueException.Of(type.Shape);
         }
 
         if (mapping is { Kind: TypeMappingKind.Mapped, Text: { } text })
@@ -488,6 +497,22 @@ internal static class QueryTyper
         return null;
     }
 
+    // SQLSRC246 for a type that has no map, of an engine this version does not know or null, with the help to describe
+    // again, which mends it.
+    private static PropertyType? NoCSharpType(string owner, string name, string typeName, Typing typing)
+    {
+        typing.Diagnostics.Add(
+            DiagnosticInfo.Create(
+                SqlDiagnostics.TypeHasNoCSharpType,
+                typing.Location,
+                MessageSubject.Of(owner, name),
+                typeName,
+                TypeDiagnostics.Describe
+            )
+        );
+        return null;
+    }
+
     // A library's mapping beside the one the type has without the library: the library's with that one beside it when
     // it is found; the library's with that failure deferred when the type has no C# type without a library; or else
     // that failure, which is the type's.  NodaTime's rows are all of types that the base map reads, so only a driver's
@@ -508,7 +533,8 @@ internal static class QueryTyper
     }
 
     // Whether the type, or the base type that its domains and arrays end in, is one of PostGIS's, whose help names the
-    // plugin of NetTopologySuite.  Only that type's failure, Unreadable, is an array's or a domain's own.
+    // plugin of NetTopologySuite.  Only that type's failure, Unreadable, is an array's or a domain's own.  False for a
+    // record of another engine is the answer, not a fallback: only PostgreSQL has PostGIS.
     private static bool IsPostgisAtItsLeaf(SidecarType type)
     {
         if (type is not PostgresType postgres)
@@ -555,18 +581,36 @@ internal static class QueryTyper
         );
 
     // What the base map alone reads the type as, with no lookup of the override at any level, the element's value
-    // type for an array or a domain over one, and whether the type holds JSON.
-    private static DatabaseType DatabaseTypeOf(SidecarType type, Typing typing)
-    {
-        if (type is SqlServerType sqlServer)
+    // type for an array or a domain over one, and whether the type holds JSON.  No caller reaches the arm of
+    // OtherEngine, since Chosen and TypeOf return first; it is named so that the switch is whole, and gives what a type
+    // with no base map has.  IDE0072 fails the build here for a member of SidecarTypeShape that this switch does not
+    // name.
+    private static DatabaseType DatabaseTypeOf(SidecarType type, Typing typing) =>
+        type.Shape switch
         {
-            return DatabaseTypeOf(SqlServerTypeMap.Map(sqlServer, typing.SqlClientColumn, null), null) with
-            {
-                HoldsJson = HoldsJson(sqlServer),
-            };
-        }
+            SidecarTypeShape.SqlServer => SqlServerDatabaseTypeOf((SqlServerType)type, typing),
+            SidecarTypeShape.Postgres => PostgresDatabaseTypeOf((PostgresType)type, typing),
+            SidecarTypeShape.OtherEngine => new DatabaseType(null, false, false),
+            _ => throw UnexpectedEnumValueException.Of(type.Shape),
+        };
 
-        var postgres = (PostgresType)type;
+    private static DatabaseType DatabaseTypeOf(TypeMapping mapping, TypeMapping? element) =>
+        mapping is { Kind: TypeMappingKind.Mapped, Text: { } text }
+            ? new DatabaseType(
+                text,
+                mapping.IsValueType,
+                element is { Kind: TypeMappingKind.Mapped, IsValueType: true }
+            )
+            : new DatabaseType(null, false, false);
+
+    private static DatabaseType SqlServerDatabaseTypeOf(SqlServerType sqlServer, Typing typing) =>
+        DatabaseTypeOf(SqlServerTypeMap.Map(sqlServer, typing.SqlClientColumn, null), null) with
+        {
+            HoldsJson = HoldsJson(sqlServer),
+        };
+
+    private static DatabaseType PostgresDatabaseTypeOf(PostgresType postgres, Typing typing)
+    {
         var array = postgres;
         while (array.Kind.Equals(SidecarValues.Kind.Domain, StringComparison.Ordinal) && array.Base is { } baseType)
         {
@@ -584,15 +628,6 @@ internal static class QueryTyper
             ),
         };
     }
-
-    private static DatabaseType DatabaseTypeOf(TypeMapping mapping, TypeMapping? element) =>
-        mapping is { Kind: TypeMappingKind.Mapped, Text: { } text }
-            ? new DatabaseType(
-                text,
-                mapping.IsValueType,
-                element is { Kind: TypeMappingKind.Mapped, IsValueType: true }
-            )
-            : new DatabaseType(null, false, false);
 
     // Whether the type, through the domains it is built on, is json or jsonb of pg_catalog, by its internal name
     // ignoring case, as the base map's rows are found.

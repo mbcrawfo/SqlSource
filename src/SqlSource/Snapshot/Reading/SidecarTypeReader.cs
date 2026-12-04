@@ -62,11 +62,15 @@ internal static class SidecarTypeReader
             return null;
         }
 
-        return engine switch
+        // IDE0072 fails the build here for a member of SidecarEngine that this switch does not name.  The discard is
+        // for a value that is no member, which SidecarEngines.Of never gives, so the reader still never throws.
+        var member = SidecarEngines.Of(engine);
+        return member switch
         {
-            SidecarValues.Engine.Postgres => ReadPostgres(cursor, brace, isParameter),
-            SidecarValues.Engine.SqlServer => ReadSqlServer(cursor, brace, isParameter),
-            _ => ReadOther(cursor, brace, isParameter),
+            SidecarEngine.Postgres => ReadPostgres(cursor, brace, isParameter),
+            SidecarEngine.SqlServer => ReadSqlServer(cursor, brace, isParameter),
+            SidecarEngine.Other => ReadOther(cursor, brace, isParameter),
+            _ => throw UnexpectedEnumValueException.Of(member),
         };
     }
 

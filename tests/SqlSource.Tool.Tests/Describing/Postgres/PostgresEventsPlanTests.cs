@@ -22,7 +22,8 @@ public sealed class PostgresEventsPlanTests
     private static readonly DescribeRequest Joined = new(
         "ListUserTotals",
         "SELECT u.id, o.total FROM users u LEFT JOIN orders o ON o.user_id = u.id",
-        new EquatableArray<SqlQueryParameter>([])
+        new EquatableArray<SqlQueryParameter>([]),
+        SqlDialect.PostgreSql
     );
 
     private static readonly PostgresColumnRow Total = PostgresTables.ColumnOf(

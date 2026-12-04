@@ -51,6 +51,19 @@ public sealed class CachingParseTests
             .ShouldContain("SELECT 1, 2;");
     }
 
+    // The switch for the engines not yet released comes from the options, which an edit to a .sql file leaves alone.
+    [Fact]
+    public void Run_SqlFileEdited_TakesTheUnreleasedEnginesFromThePreviousRun()
+    {
+        var compilation = GeneratorHarness.CreateCompilation(Sources);
+        var driver = _scene.FirstRun(OutputKind.Sql, compilation);
+
+        var edited = new InMemoryAdditionalText(_scene.Users.Path, "-- name: GetUser\nSELECT 1, 2;\n");
+        var result = Run(driver.ReplaceAdditionalText(_scene.Users, edited), compilation);
+
+        AllReasons(result, TrackingNames.UnreleasedEngines).ShouldBe([IncrementalStepRunReason.Cached]);
+    }
+
     [Fact]
     public void Run_SqlFileEditedWithoutChangingItsQueries_EmitsNothingAgain()
     {

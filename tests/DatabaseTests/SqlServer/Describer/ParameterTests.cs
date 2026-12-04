@@ -510,14 +510,14 @@ public sealed class ParameterTests(SqlServerDatabases sqlServer)
     {
         const string Sql =
             "DECLARE @x int = @n next_message: RECEIVE TOP (1) message_body, @p + 1 AS q FROM dbo.sqlsource_messages";
-        var parsed = SqlFileParser.Parse("-- dialect: mssql\n-- name: Q\n" + Sql, "Q.sql");
+        var parsed = SqlFileParser.Parse("-- dialect: mssql\n-- name: Q\n" + Sql, "Q.sql", UnreleasedEngines.Off);
         parsed.Errors.ShouldBeEmpty();
         var parameters = parsed.Blocks.ShouldHaveSingleItem().Parameters;
         parameters.Select(parameter => parameter.Name).ShouldBe(["n"]);
         await sqlServer.ExecuteAsync("CREATE QUEUE dbo.sqlsource_messages");
         try
         {
-            var failure = await ShouldFailAsync(Listed(Sql, [.. parameters]), "SQLSRC231");
+            var failure = await ShouldFailAsync(Listed(SqlDialect.SqlServer, Sql, [.. parameters]), "SQLSRC231");
 
             failure.Arguments.ShouldBe([
                 "SQL Server",
@@ -536,7 +536,7 @@ public sealed class ParameterTests(SqlServerDatabases sqlServer)
     public async Task DescribeAsync_ListLacksAParameterTheServerReports_IsSqlsrc231()
     {
         var failure = await ShouldFailAsync(
-            Listed("SELECT id FROM dbo.users WHERE id = @a AND name = @b", Inferred("a")),
+            Listed(SqlDialect.SqlServer, "SELECT id FROM dbo.users WHERE id = @a AND name = @b", Inferred("a")),
             "SQLSRC231"
         );
 
@@ -552,7 +552,7 @@ public sealed class ParameterTests(SqlServerDatabases sqlServer)
     public async Task DescribeAsync_ListHoldsAParameterTheServerDoesNotReport_IsSqlsrc231()
     {
         var failure = await ShouldFailAsync(
-            Listed("SELECT id FROM dbo.users WHERE id = @a", Inferred("a"), Inferred("b")),
+            Listed(SqlDialect.SqlServer, "SELECT id FROM dbo.users WHERE id = @a", Inferred("a"), Inferred("b")),
             "SQLSRC231"
         );
 

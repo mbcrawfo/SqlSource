@@ -141,22 +141,28 @@ internal static class SidecarWriter
 
     private static void WriteType(SidecarJsonBuilder json, string key, SidecarType? type)
     {
-        switch (type)
+        if (type is null)
         {
-            case null:
-                json.WriteNull(key);
+            json.WriteNull(key);
+            return;
+        }
+
+        // IDE0010 fails the build here for a member of SidecarTypeShape that this switch does not name.
+        switch (type.Shape)
+        {
+            case SidecarTypeShape.Postgres:
+                WritePostgres(json, key, (PostgresType)type);
                 break;
-            case PostgresType postgres:
-                WritePostgres(json, key, postgres);
+            case SidecarTypeShape.SqlServer:
+                WriteSqlServer(json, key, (SqlServerType)type);
                 break;
-            case SqlServerType sqlServer:
-                WriteSqlServer(json, key, sqlServer);
-                break;
-            default:
+            case SidecarTypeShape.OtherEngine:
                 json.BeginObject(key);
                 WriteName(json, type);
                 json.EndObject();
                 break;
+            default:
+                throw UnexpectedEnumValueException.Of(type.Shape);
         }
     }
 

@@ -1,3 +1,5 @@
+using System.Linq;
+using System.Reflection;
 using Shouldly;
 using SqlSource.Snapshot;
 using Xunit;
@@ -16,6 +18,20 @@ public sealed class DescriberRevisionsTests
         $"{DescriberRevisions.FirstMajor}.{DescriberRevisions.FirstMinor}.{DescriberRevisions.FirstPatch}".ShouldBe(
             DescriberRevisions.FirstRevisedRelease
         );
+
+    // An engine of the format has a describer, and a revision of 0 would leave none of its entries current.
+    [Fact]
+    public void Of_EachEngineOfTheFormat_IsAtLeastOne()
+    {
+        var names = typeof(SidecarValues.Engine)
+            .GetFields(BindingFlags.Public | BindingFlags.Static)
+            .Select(static field => (string)field.GetRawConstantValue()!);
+
+        foreach (var name in names)
+        {
+            DescriberRevisions.Of(name).ShouldNotBeNull(name).ShouldBeGreaterThanOrEqualTo(1, name);
+        }
+    }
 
     // 0.2.1 and later; the parts are compared as numbers, and anything after '-' or '+' is ignored.
     [Theory]

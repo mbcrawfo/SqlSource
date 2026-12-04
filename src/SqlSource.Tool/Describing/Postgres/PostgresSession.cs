@@ -40,6 +40,9 @@ internal sealed partial class PostgresSession : DescriberSession
     /// <summary>The oldest major version of PostgreSQL the describer supports.</summary>
     public const int MinimumMajorVersion = 14;
 
+    // The floor a server is compared with: MinimumMajorVersion.
+    private static readonly ServerFloor Floor = new(MinimumMajorVersion);
+
     // The first major that refuses a partition a generated column over its parent's plain one.
     private const int MajorOfPartitionsThatKeepWrittenValues = 16;
 
@@ -97,7 +100,7 @@ internal sealed partial class PostgresSession : DescriberSession
                 (_, token) => live.OpenAsync(token),
                 answer => answer.Error is { } error ? PostgresErrors.Open(error, request.Database) : null,
                 ServerOf,
-                static (_, server) => IsBelow(server.Version, MinimumMajorVersion),
+                static (_, server) => Floor.Excludes(server.Version),
                 server => PostgresErrors.VersionNotSupported(request.Database, server.Version),
                 (_, server) => new PostgresSession(request, log, connection, live, server, explainSettings)
             ),

@@ -84,7 +84,7 @@ internal static class DiagnoseRun
         var text =
             FileText.Read(file.Path)?.Text.ToString()
             ?? throw new InvalidOperationException($"The file '{file.Path}' could not be read again.");
-        var bundle = DiagnoseBundles.Raw(planned.Query, text, file.Dialect, described, host);
+        var bundle = DiagnoseBundles.Raw(planned.Query, text, file.DialectChoice, described, host);
         if (raw)
         {
             if (Write(outPath, output, stream => BundleWriter.Write(bundle, stream), context))
@@ -102,7 +102,7 @@ internal static class DiagnoseRun
 
         // The describer the query was described with, which the proof replays the renamed bundle with.
         var describer = BundleDescribers.For(
-            file.Dialect,
+            file.DialectChoice.Dialect,
             host.Describers,
             bundle.ExplainSettings,
             described.Capture.Capture.Engine,
@@ -114,7 +114,7 @@ internal static class DiagnoseRun
             return;
         }
 
-        await RenameAndWriteAsync(bundle, describer.Value, file.Dialect, outPath, output, context);
+        await RenameAndWriteAsync(bundle, describer.Value, file.DialectChoice.Dialect, outPath, output, context);
     }
 
     /// <summary>
@@ -176,7 +176,14 @@ internal static class DiagnoseRun
             return;
         }
 
-        await RenameAndWriteAsync(bundle, prepared.Value.Describer, prepared.Value.Dialect, outPath, output, context);
+        await RenameAndWriteAsync(
+            bundle,
+            prepared.Value.Describer,
+            prepared.Value.DialectChoice.Dialect,
+            outPath,
+            output,
+            context
+        );
     }
 
     // The plan with the query's file as its one filter, and the query of the file it names, or null when the plan or
@@ -322,7 +329,10 @@ internal static class DiagnoseRun
         var (host, reporter, cancellationToken) = context;
         var renamed = await BundleRenamer.RenameAsync(
             raw,
-            EngineRenamings.For(SqlDescribableDialects.EngineOf(dialect)),
+            // A bundle's dialect passed the bundle gate, so it has an engine.
+            EngineRenamings.For(
+                SqlDescribableDialects.OwnEngineOf(dialect) ?? throw UnexpectedEnumValueException.Of(dialect)
+            ),
             describer,
             RenamingKey.Random,
             cancellationToken

@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using SqlSource.Parsing;
 
 namespace SqlSource.Tool.Projects;
 
@@ -28,6 +29,12 @@ internal sealed class ProjectManifest
     /// has no such line.
     /// </summary>
     public required string BuildFolders { get; init; }
+
+    /// <summary>
+    /// The project's <c>SqlSourceUnreleasedEngines</c>, which the generator reads from the same property.  Off when the
+    /// manifest has no such line.
+    /// </summary>
+    public required UnreleasedEngines Unreleased { get; init; }
 
     /// <summary>
     /// The full paths of the <c>.sql</c> files of the project, as MSBuild gives them, in the order of its items.

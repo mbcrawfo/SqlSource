@@ -341,6 +341,12 @@
         SqlSourceBuildFolders holds the folders escaped as the compiler is given them, and the tool decodes them as the
         generator does.  A path comes from an item and is not split.
 
+        SqlSourceUnreleasedEngines=true is written only when the property is true, so that the manifest of a project
+        without it is as it always was: the tool reads its absence as off.  The condition reads the value as the
+        generator is given it: the compiler writes it into an options file, which cuts it at the first line break, "#"
+        or ";" and trims it, so the condition does the same, and then compares with Equals, ignoring case: a == would
+        read yes as true.  A value read differently would run the tool with the switch off for a generator with it on.
+
         A Settings line is written for every AdditionalFiles item named sqlsource.json, the ones the search added and
         any the project lists itself, so that the tool reads exactly the settings files the compiler is given.  Each
         is written once, by its full path, since the project may list a file by a relative path too.
@@ -363,6 +369,10 @@
             <SqlSourceManifestLine Include="LangVersion=$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Replace($(LangVersion), '\s+', ' ').Trim())))" />
             <SqlSourceManifestLine Include="DefineConstants=$([MSBuild]::Escape($([System.Text.RegularExpressions.Regex]::Replace($(DefineConstants), '\s+', ' ').Trim())))" />
             <SqlSourceManifestLine Include="SqlSourceBuildFolders=$([MSBuild]::Escape($(SqlSourceBuildFolders)))" />
+            <SqlSourceManifestLine
+                Include="SqlSourceUnreleasedEngines=true"
+                Condition="$([System.String]::Equals($([System.Text.RegularExpressions.Regex]::Replace('$(SqlSourceUnreleasedEngines)', '[\r\n#;][\s\S]*', '').Trim()), 'true', System.StringComparison.OrdinalIgnoreCase))"
+            />
             <SqlSourceManifestSqlFile Include="@(AdditionalFiles)" Condition="'%(Extension)' == '.sql'" />
             <SqlSourceManifestLine Include="@(SqlSourceManifestSqlFile->'File=%(FullPath)')" />
             <SqlSourceManifestSettingsFile

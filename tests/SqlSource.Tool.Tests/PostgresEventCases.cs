@@ -16,7 +16,8 @@ internal static class PostgresEventCases
     public static readonly DescribeRequest Query = new(
         "GetUser",
         "SELECT 1 FROM users WHERE id = @id",
-        new EquatableArray<SqlQueryParameter>([new SqlQueryParameter("id", null, null, false)])
+        new EquatableArray<SqlQueryParameter>([new SqlQueryParameter("id", null, null, false)]),
+        SqlDialect.PostgreSql
     );
 
     // Query as the session prepares it, and the types it sends for its parameter.
@@ -48,7 +49,8 @@ internal static class PostgresEventCases
     public static readonly DescribeRequest Listing = new(
         "ListUsers",
         "SELECT id, count(*) OVER () AS n FROM users",
-        EquatableArray<SqlQueryParameter>.Empty
+        EquatableArray<SqlQueryParameter>.Empty,
+        SqlDialect.PostgreSql
     );
 
     public static readonly PostgresColumnRow CountColumn = PostgresTables.ExpressionOf(1, "n", PostgresRows.Int8.Oid);

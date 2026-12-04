@@ -50,9 +50,9 @@ internal static class BundleReplays
         var engine = BundleReplay.EngineOf(bundle);
         var planned = BundleReplay.Plan(bundle, engine, path, token);
         planned.Failure.ShouldBeNull();
-        var (query, dialect) = planned.Value;
+        var (query, dialectChoice) = planned.Value;
         var describer = BundleDescribers.For(
-            dialect,
+            dialectChoice.Dialect,
             registry ?? ToolHost.Create().Describers,
             bundle.ExplainSettings,
             engine,
@@ -63,7 +63,7 @@ internal static class BundleReplays
         return await BundleReplay.RunAsync(
             new PreparedReplay(
                 query,
-                dialect,
+                dialectChoice,
                 capture.Value.ShouldNotBeNull(),
                 describer.Value.ShouldNotBeNull(),
                 Expected: null

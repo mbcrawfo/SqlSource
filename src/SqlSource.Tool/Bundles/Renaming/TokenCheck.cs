@@ -38,11 +38,11 @@ internal sealed partial class TokenCheck
     private readonly RenamingCopies _copies;
     private RenamingRefusal? _refusal;
 
-    private TokenCheck(IEngineRenaming engine, NameMapping mapping, RenamingCopies copies)
+    private TokenCheck(IEngineRenaming engine, SqlDialectRules rules, NameMapping mapping, RenamingCopies copies)
     {
         _engine = engine;
         _mapping = mapping;
-        _rules = SqlDialectRules.For(engine.Dialect);
+        _rules = rules;
         _copies = copies;
     }
 
@@ -60,7 +60,13 @@ internal sealed partial class TokenCheck
         string? expected
     )
     {
-        var check = new TokenCheck(engine, mapping, RenamingCopies.Of(engine, calls, static call => call.Renamed));
+        // The rules of the renamed query's own choice, since the check trusts nothing of the renaming.
+        var check = new TokenCheck(
+            engine,
+            SqlDialectRules.For(BundleQueryFile.DialectOf(query, engine.Dialect)),
+            mapping,
+            RenamingCopies.Of(engine, calls, static call => call.Renamed)
+        );
         foreach (var call in calls)
         {
             foreach (var part in (string[])[CaptureJson.RequestKey, CaptureJson.AnswerKey])

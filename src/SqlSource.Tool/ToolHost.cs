@@ -63,7 +63,7 @@ internal sealed record ToolHost(
 {
     /// <summary>
     /// The host of a real run: the console, the current directory, the environment, the processes and the
-    /// descriptions of .NET and of the system of the machine.  Its describers are PostgreSQL's and SQL Server's.
+    /// descriptions of .NET and of the system of the machine.  Its describers are <see cref="CreateDescribers" />.
     /// </summary>
     public static ToolHost Create() =>
         new(
@@ -74,7 +74,7 @@ internal sealed record ToolHost(
             new ProcessRunner(),
             Path.GetTempPath(),
             Environment.ProcessorCount,
-            new DescriberRegistry([new PostgresDescriber(), new SqlServerDescriber()]),
+            CreateDescribers(),
             static _ => LiveExchange.Instance,
             TimeProvider.System,
             NewFile,
@@ -84,6 +84,12 @@ internal sealed record ToolHost(
             RuntimeInformation.OSDescription,
             WatchFolder
         );
+
+    /// <summary>
+    /// The describers the released tool registers, one for each dialect it describes.  It is the one place in the tool
+    /// that names them: a new describer is registered here, and the tests reach the released ones through it.
+    /// </summary>
+    internal static DescriberRegistry CreateDescribers() => new([new PostgresDescriber(), new SqlServerDescriber()]);
 
     /// <summary>
     /// The <see cref="CreateFile"/> of a real run: makes the file on disk, or empties the one that is there, opened

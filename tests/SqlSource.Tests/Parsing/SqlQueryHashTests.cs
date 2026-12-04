@@ -5,10 +5,10 @@ using Xunit;
 
 namespace SqlSource.Tests.Parsing;
 
-// The hash ties a query to its entry in a sidecar.  Its input is fixed: the dialect's canonical name, a line feed, the
-// SQL without comments and with each token as {{name:default}}, {{name:}} or {{name}}, a line feed, a line for each
-// parameter that a marker declares with a type or a nullability, and a line for each name that a -- variable: marker
-// gives.
+// The hash ties a query to its entry in a sidecar.  Its input is fixed: the file's dialect and options, as
+// SqlDialectName.Format writes them, a line feed, the SQL without comments and with each token as {{name:default}},
+// {{name:}} or {{name}}, a line feed, a line for each parameter that a marker declares with a type or a
+// nullability, and a line for each name that a -- variable: marker gives.
 public sealed class SqlQueryHashTests
 {
     private const string Simple = "-- name: Q\nSELECT 1;\n";
@@ -136,16 +136,21 @@ public sealed class SqlQueryHashTests
     public void Hash_QueryWithAList_IsTheHashOfItsText()
     {
         const string Sql = "SELECT id FROM t WHERE (@ids IS NULL OR id IN @ids) AND a = @a;";
-        var result = SqlFileParser.Parse("-- name: Q\n" + Sql + "\n", "Query.sql", SqlDialect.PostgreSql);
+        var result = SqlFileParser.Parse(
+            "-- name: Q\n" + Sql + "\n",
+            "Query.sql",
+            UnreleasedEngines.Off,
+            SqlDialect.PostgreSql
+        );
         result.Errors.ShouldBeEmpty();
         var block = result.Blocks.ShouldHaveSingleItem();
         block.Segments.Count.ShouldBeGreaterThan(1);
 
         SqlQueryHash
-            .Compute(result.Dialect, block.Segments, block.Tokens, block.Parameters, block.MarkedVariables)
+            .Compute(result.DialectChoice, block.Segments, block.Tokens, block.Parameters, block.MarkedVariables)
             .ShouldBe(
                 SqlQueryHash.Compute(
-                    result.Dialect,
+                    result.DialectChoice,
                     new EquatableArray<SqlSegment>([new SqlSegment(SqlSegmentKind.Literal, Sql)]),
                     block.Tokens,
                     block.Parameters,
@@ -161,13 +166,28 @@ public sealed class SqlQueryHashTests
         Hash("-- name: Q\nSELECT id FROM t WHERE a IN @ids;\n", SqlDialect.SqlServer)
             .ShouldBe("dcca5cffdc7117122bff92a3f4d101d042e283ecd8fe7b79ca9a16d73a54ecd6");
 
+    // printf '<marker>\nSELECT 1;\n' | shasum -a 256.  The first line is the file's whole choice, as
+    // SqlDialectName.Format writes it, so a file with no option hashes as before and each option gives another hash.
+    [Theory]
+    [InlineData("mysql", "4939d4eaaee5f8cba545d82748c4afe341162b6cc40b2e417e3032b500b1bf26")]
+    [InlineData("mysql,ansi-quotes", "fa6cd187e42553cba593ba1eb10b53c7dcba722acff30269635d1b7cac8c42fb")]
+    [InlineData("mysql,no-backslash-escapes", "1d8e44fc3609d30ec193d3836da7a55e2ac0374dc5f9ecf420c57a8a1bb832b3")]
+    [InlineData("mysql,version=8.4.3", "57b04d2ee9f5d87a1aa738e977d05710fdb421193b7e6a01bd0f57d8d3e5e746")]
+    public void Compute_DialectOptions_AreItsFirstLine(string marker, string expected) =>
+        Hash("-- dialect: " + marker + "\n" + Simple).ShouldBe(expected);
+
     private static string Hash(string text, SqlDialect dialect = SqlDialect.PostgreSql)
     {
-        var result = SqlFileParser.Parse(text, "Query.sql", new SqlDialectChoice(dialect, SqlDialectOptions.None));
+        var result = SqlFileParser.Parse(
+            text,
+            "Query.sql",
+            UnreleasedEngines.Off,
+            new SqlDialectChoice(dialect, SqlDialectOptions.None)
+        );
         result.Errors.ShouldBeEmpty();
         var block = result.Blocks.ShouldHaveSingleItem();
         return SqlQueryHash.Compute(
-            result.Dialect,
+            result.DialectChoice,
             block.Segments,
             block.Tokens,
             block.Parameters,

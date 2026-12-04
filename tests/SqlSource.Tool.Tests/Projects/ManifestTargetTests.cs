@@ -2,9 +2,11 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.CodeAnalysis;
 using Shouldly;
 using SqlSource.Generation.Chains;
 using SqlSource.Generation.Paths;
+using SqlSource.Parsing;
 using SqlSource.Tool.Projects;
 using SqlSource.Tool.Testing.Fixtures;
 using Xunit;
@@ -73,6 +75,74 @@ public sealed class ManifestTargetTests : IDisposable
             !line.StartsWith("Property.", StringComparison.Ordinal)
             && !line.StartsWith("File.", StringComparison.Ordinal)
         );
+    }
+
+    // The line is written only when the property is true, which MSBuild compares ignoring case, and right after the
+    // folders of the build.  Without it the manifest is what it was.
+    [Theory]
+    [InlineData("true")]
+    [InlineData("TRUE")]
+    public async Task WriteManifest_UnreleasedEnginesOn_HasItsLineAfterTheBuildFolders(string value)
+    {
+        var lines = await _fixtures.WriteManifestAsync(_fixtures.Copy("Single"), "SqlSourceUnreleasedEngines=" + value);
+
+        lines[5].ShouldStartWith(BuildFoldersLine);
+        lines[6].ShouldBe("SqlSourceUnreleasedEngines=true");
+        lines.Count(line => line.StartsWith("SqlSourceUnreleasedEngines=", StringComparison.Ordinal)).ShouldBe(1);
+        var read = ManifestReader.Read(string.Join('\n', lines));
+        read.Succeeded.ShouldBeTrue(read.Failure);
+        read.Value.ShouldNotBeNull().Unreleased.On.ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData("false")]
+    [InlineData("")]
+    [InlineData("yes")]
+    public async Task WriteManifest_UnreleasedEnginesNotTrue_HasNoLineForIt(string value)
+    {
+        var lines = await _fixtures.WriteManifestAsync(_fixtures.Copy("Single"), "SqlSourceUnreleasedEngines=" + value);
+
+        lines.ShouldAllBe(line => !line.StartsWith("SqlSourceUnreleasedEngines", StringComparison.Ordinal));
+    }
+
+    // The switch the generator reads: the SDK writes the property into the options file the compiler is given as
+    // "build_property.<Name> = <value>", and the compiler's parse of that file trims the value and cuts it at the
+    // first ";" or "#".  A value of several lines is written as it is, and its first line is the value.
+    private static UnreleasedEngines GeneratorReads(string value)
+    {
+        var text = "is_global = true\nbuild_property.SqlSourceUnreleasedEngines = " + value + "\n";
+        var config = AnalyzerConfig.Parse(text, "/obj/Project.GeneratedMSBuildEditorConfig.editorconfig");
+        var options = AnalyzerConfigSet.Create(new[] { config }).GlobalConfigOptions.AnalyzerOptions;
+        return UnreleasedEngines.Of(
+            options.TryGetValue("build_property.sqlsourceunreleasedengines", out var read) ? read : null
+        );
+    }
+
+    // The tool must plan with the switch the generator parses with, whatever the project writes: a value the
+    // compiler trims, or cuts at a ";" or a "#", is read by the generator as it is read after that.
+    [Theory]
+    [InlineData("true", true)]
+    [InlineData("TRUE", true)]
+    [InlineData(" true ", true)]
+    [InlineData("true ", true)]
+    [InlineData("true #x", true)]
+    [InlineData("true;x", true)]
+    [InlineData("yes", false)]
+    [InlineData("false", false)]
+    [InlineData("", false)]
+    [InlineData("\ntrue\n", false)]
+    [InlineData("true\nx", true)]
+    public async Task WriteManifest_UnreleasedEnginesOfAnyForm_IsOnAsTheGeneratorReadsIt(string value, bool on)
+    {
+        GeneratorReads(value).On.ShouldBe(on);
+
+        // A ";" on the command line separates properties, so it is given escaped, as %3B.
+        var lines = await _fixtures.WriteManifestAsync(
+            _fixtures.Copy("Single"),
+            "SqlSourceUnreleasedEngines=" + value.Replace(";", "%3B", StringComparison.Ordinal)
+        );
+
+        lines.Contains("SqlSourceUnreleasedEngines=true").ShouldBe(on);
     }
 
     // The SDK adds the constants of the framework only on the way to a compile, so the manifest target depends on

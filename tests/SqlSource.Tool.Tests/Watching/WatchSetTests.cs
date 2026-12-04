@@ -3,6 +3,7 @@ using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using Shouldly;
+using SqlSource.Parsing;
 using SqlSource.Testing;
 using SqlSource.Tool.Projects;
 using SqlSource.Tool.Watching;
@@ -34,6 +35,7 @@ public sealed class WatchSetTests
             LangVersion = "",
             DefineConstants = [],
             BuildFolders = "",
+            Unreleased = UnreleasedEngines.Off,
             Files = [.. files],
             SettingsFiles = [.. settings],
             CompileFiles = [.. compile],

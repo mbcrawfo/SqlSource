@@ -24,11 +24,13 @@ internal static class SqlFileParser
     /// the dialect, with its options, that the project gives the file.  A <c>-- dialect:</c> marker in the file's
     /// header replaces it whole for the text after the marker.  <paramref name="commentsWanted" /> says that the level
     /// the parser cannot see, the chain of the file's folder, turns <c>keep-comments</c> on: the SQL of a query whose
-    /// markers and file header do not name it is then built with its comments too.
+    /// markers and file header do not name it is then built with its comments too.  <paramref name="unreleased" /> is
+    /// the switch for the engines not yet released, which decides the engine whose rules read a marker's type override.
     /// </summary>
     public static SqlFileParseResult Parse(
         string text,
         string fileName,
+        UnreleasedEngines unreleased,
         SqlDialectChoice dialect = default,
         bool commentsWanted = false
     )
@@ -37,12 +39,21 @@ internal static class SqlFileParser
         var headerEnd = SqlDialectMarker.Apply(lexer, text);
         var lexed = lexer.ReadToEnd();
         return lexed.Error is null
-            ? new Parser(text, fileName, lexed.Lexemes, headerEnd, lexer.Rules, commentsWanted, spans: null).Run()
+            ? new Parser(
+                text,
+                fileName,
+                lexed.Lexemes,
+                headerEnd,
+                lexer.Rules,
+                unreleased,
+                commentsWanted,
+                spans: null
+            ).Run()
             : new SqlFileParseResult(
                 EquatableArray<SqlBlock>.Empty,
                 new EquatableArray<SqlParseError>(ImmutableArray.Create(lexed.Error)),
                 EquatableArray<SqlParseError>.Empty,
-                lexer.Rules.Dialect
+                lexer.Rules.Choice
             );
     }
 
@@ -71,7 +82,17 @@ internal static class SqlFileParser
 
         // Tokens, parameters and the ends of queries are found by the parser, block by block.
         var spans = SqlTemplatingSpans.MarkerComments(text, lexed.Lexemes);
-        var parsed = new Parser(text, fileName, lexed.Lexemes, headerEnd, lexer.Rules, false, spans).Run();
+        // The switch is off, written out, so that the templater's plan does not depend on it.
+        var parsed = new Parser(
+            text,
+            fileName,
+            lexed.Lexemes,
+            headerEnd,
+            lexer.Rules,
+            UnreleasedEngines.Off,
+            false,
+            spans
+        ).Run();
 
         // Of the file's errors, SQLSRC120 comes from FindHiddenTokenEnds alone: those of the kept form are a block's.
         var error = Earliest(
@@ -110,6 +131,7 @@ internal static class SqlFileParser
         EquatableArray<SqlLexeme> lexemes,
         int headerEnd,
         SqlDialectRules rules,
+        UnreleasedEngines unreleased,
         bool commentsWanted,
         List<SqlTemplatingSpan>? spans
     )
@@ -145,7 +167,7 @@ internal static class SqlFileParser
                         _errors.OrderBy(static error => error.Span.Start).ToImmutableArray()
                     ),
                     EquatableArray<SqlParseError>.Empty,
-                    rules.Dialect
+                    rules.Choice
                 );
             }
 
@@ -162,7 +184,7 @@ internal static class SqlFileParser
                 new EquatableArray<SqlBlock>(_blocks.ToImmutableArray()),
                 EquatableArray<SqlParseError>.Empty,
                 warnings,
-                rules.Dialect
+                rules.Choice
             );
         }
 
@@ -246,7 +268,7 @@ internal static class SqlFileParser
 
         private SqlMarkerScope ReadPreamble(int end)
         {
-            var scope = new SqlMarkerScope(text, rules, SqlScopeKind.Preamble, _errors);
+            var scope = new SqlMarkerScope(text, rules, unreleased, SqlScopeKind.Preamble, _errors);
             var sqlReported = false;
             for (var index = 0; index < end; index++)
             {
@@ -382,7 +404,7 @@ internal static class SqlFileParser
                 }
                 else if (marker.Kind != SqlMarkerKind.Name)
                 {
-                    (scope ??= new SqlMarkerScope(text, rules, kind, _errors)).Read(marker);
+                    (scope ??= new SqlMarkerScope(text, rules, unreleased, kind, _errors)).Read(marker);
                 }
             }
 

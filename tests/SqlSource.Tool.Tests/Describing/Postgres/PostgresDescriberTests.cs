@@ -15,14 +15,20 @@ using Xunit;
 
 namespace SqlSource.Tool.Tests.Describing.Postgres;
 
-// The describer of PostgreSQL where no server is needed: its dialect, the secrets of a connection string, the password
-// Npgsql would take from the environment or a password file among them, its rewrite, the settings it is made with, and
-// what "open" answered, the session's server or the failure, a connection string the driver cannot read included.
+// The describer of PostgreSQL where no server is needed: its dialect, its decisions, the secrets of a connection
+// string, the password Npgsql would take from the environment or a password file among them, its rewrite, the settings
+// it is made with, and what "open" answered, the session's server or the failure, a connection string the driver
+// cannot read included.
 public sealed class PostgresDescriberTests
 {
     [Fact]
     public void Dialect_OfTheDescriber_IsPostgreSql() =>
         new PostgresDescriber().Dialect.ShouldBe(SqlDialect.PostgreSql);
+
+    // What replay prints without --verbose: the walk's decisions and the table match.
+    [Fact]
+    public void DecisionEvents_OfTheDescriber_AreTheWalksAndTheTableMatch() =>
+        new PostgresDescriber().DecisionEvents.ShouldBe(["walk.node", "walk.column", "table-match"]);
 
     [Fact]
     public void SecretsOf_ConnectionWithBothPasswords_IsBoth() =>

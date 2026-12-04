@@ -53,7 +53,12 @@ public sealed class UserDocsSamplesTests
             }
 
             // A warning is a problem too: a sample that a user copies must not warn.  A warning's own is `error`.
-            var result = SqlFileParser.Parse(text, "Example.sql", dialect);
+            var result = SqlFileParser.Parse(
+                text,
+                "Example.sql",
+                SqlDescribableDialects.GateOf(dialect.Dialect),
+                dialect
+            );
             problems.AddRange(result.Errors.Concat(result.Warnings).Select(error => Describe(file, line, text, error)));
         }
 

@@ -44,7 +44,11 @@ public sealed class SqlRenamerTests
         var engine = new FakeEngineRenaming(dialect);
         var mapping = new NameMapping(RenamingKey.Of(new byte[RenamingKey.Length]), engine.Fold, engine.Spelled);
         var parameters = new HashSet<string>(queryParameters, SqlParameterName.Comparer);
-        return (new SqlRenamer(engine, mapping, parameters, RenamingCopies.None), mapping, []);
+        return (
+            new SqlRenamer(engine, SqlDialectRules.For(dialect), mapping, parameters, RenamingCopies.None),
+            mapping,
+            []
+        );
     }
 
     private static string Rename(string sql, SqlDialect dialect = SqlDialect.PostgreSql)
@@ -238,6 +242,7 @@ public sealed class SqlRenamerTests
         );
         var renamer = new SqlRenamer(
             engine,
+            SqlDialectRules.For(engine.Dialect),
             mapping,
             new HashSet<string>(["before"], SqlParameterName.Comparer),
             copies
