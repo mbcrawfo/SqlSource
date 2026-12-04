@@ -9,9 +9,9 @@ using Xunit;
 namespace SqlSource.DatabaseTests.SqlServer.Describer;
 
 // The fixture cases of the SQL Server describer were recorded against the default image: the capture.json and the
-// expected.json of each carry the build its server reports.  FixtureCasesTests compares a live entry with its
-// expected.json whatever the version, because CI describes the cases on the oldest supported server too; this is
-// what fails when the default image moves and the cases are not recorded again.  It needs no server.
+// expected.json of each carry the build its server reports, which the registry records.  FixtureCasesTests compares a
+// live entry with its expected.json whatever the version, because CI describes the cases on the oldest supported server
+// too; this is what fails when the default image moves and the cases are not recorded again.  It needs no server.
 public sealed partial class FixtureVersionTests
 {
     private static readonly IReadOnlyList<FixtureCase> Found = FixtureCases.InFolder(
@@ -25,7 +25,7 @@ public sealed partial class FixtureVersionTests
     public void Recorded_Case_IsOfTheBuildOfTheDefaultImage(string name)
     {
         var fixture = Found.Single(found => found.Name == name);
-        var build = SqlServerContainer.ImageBuilds[DefaultImages.SqlServer];
+        var build = EngineImage.SqlServer.VersionOf(EngineImage.SqlServer.Default).ShouldNotBeNull();
 
         VersionsIn(ProductVersion().Matches(fixture.Capture)).ShouldBe([build], "the capture.json");
         VersionsIn(ServerVersion().Matches(fixture.Expected)).ShouldBe([build], "the expected.json");

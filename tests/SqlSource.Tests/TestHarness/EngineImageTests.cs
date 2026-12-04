@@ -1,15 +1,18 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Shouldly;
 using SqlSource.DatabaseTests.TestHarness;
+using SqlSource.Repository;
 using Xunit;
 using Xunit.Sdk;
 
 namespace SqlSource.Tests.TestHarness;
 
-// What the containers of both engines share, tested here with no server: the gates on a server's version, each of
-// which takes the version it is asked about so that a test names it; the tag of an image; each engine's default image
-// and whether it retries a crash at start; and the start that disposes a container whose start threw.
+// What the containers of every engine share, tested here with no server: the gates on a server's version, each of
+// which takes the version it is asked about so that a test names it; the tag of an image; each engine's images, which
+// are the registry's, its start policy and its recorded majors; the reading of a version; and the start that disposes
+// a container whose start threw.
 public sealed class EngineImageTests
 {
     [Theory]
@@ -27,16 +30,16 @@ public sealed class EngineImageTests
             .Message.ShouldEndWith("a reason");
 
     [Theory]
-    [InlineData(nameof(EngineImage.Postgres), 14)]
-    [InlineData(nameof(EngineImage.Postgres), 18)]
-    [InlineData(nameof(EngineImage.SqlServer), 14)]
-    [InlineData(nameof(EngineImage.SqlServer), 17)]
+    [InlineData("postgres", 14)]
+    [InlineData("postgres", 18)]
+    [InlineData("sqlserver", 14)]
+    [InlineData("sqlserver", 17)]
     public void SkipUnlessRecordedMajor_RecordedMajor_DoesNotSkip(string engine, int server) =>
         Should.NotThrow(() => EngineImageNamed(engine).SkipUnlessRecordedMajor(server, "The things"));
 
     [Theory]
-    [InlineData(nameof(EngineImage.Postgres), "The things are pinned for PostgreSQL 14 and 18 alone.")]
-    [InlineData(nameof(EngineImage.SqlServer), "The things are pinned for SQL Server 14 and 17 alone.")]
+    [InlineData("postgres", "The things are pinned for PostgreSQL 14 and 18 alone.")]
+    [InlineData("sqlserver", "The things are pinned for SQL Server 14 and 17 alone.")]
     public void SkipUnlessRecordedMajor_OtherMajor_SkipsNamingTheRecordedOnes(string engine, string message) =>
         Should
             .Throw<SkipException>(() => EngineImageNamed(engine).SkipUnlessRecordedMajor(16, "The things"))
@@ -48,19 +51,60 @@ public sealed class EngineImageTests
     public void TagOf_PinnedImage_IsWhatFollowsTheLastColon(string image, string tag) =>
         EngineImage.TagOf(image).ShouldBe(tag);
 
-    [Fact]
-    public void Default_OfEachEngine_IsItsDefaultImage()
-    {
-        EngineImage.Postgres.Default.ShouldBe(DefaultImages.Postgres);
-        EngineImage.SqlServer.Default.ShouldBe(DefaultImages.SqlServer);
-    }
+    [Theory]
+    [MemberData(nameof(Engines))]
+    public void Default_OfEachEngine_IsItsDefaultImage(string engine) =>
+        EngineImageNamed(engine).Default.ShouldBe(ImagesOf(engine, PinnedImageRole.Default).ShouldHaveSingleItem());
+
+    [Theory]
+    [MemberData(nameof(Engines))]
+    public void Floor_OfEachEngine_IsItsFloorImage(string engine) =>
+        EngineImageNamed(engine).Floor.ShouldBe(ImagesOf(engine, PinnedImageRole.Floor).ShouldHaveSingleItem());
+
+    [Theory]
+    [MemberData(nameof(Engines))]
+    public void Between_OfEachEngine_IsItsInBetweenImages(string engine) =>
+        EngineImageNamed(engine).Between.ShouldBe(ImagesOf(engine, PinnedImageRole.Between));
 
     // SQL Server's containers start again after sqlservr's crash (TD-0072); PostgreSQL's start once.
+    [Theory]
+    [InlineData("postgres", nameof(ContainerStartPolicy.Once))]
+    [InlineData("sqlserver", nameof(ContainerStartPolicy.AgainAfterSqlServerCrash))]
+    public void Start_OfEachEngine_IsItsPolicy(string engine, string start) =>
+        EngineImageNamed(engine).Start.ToString().ShouldBe(start);
+
+    [Theory]
+    [InlineData("postgres", new[] { 14, 18 })]
+    [InlineData("sqlserver", new[] { 14, 17 })]
+    public void RecordedMajors_OfEachEngine_AreItsFloorsAndDefaults(string engine, int[] majors) =>
+        EngineImageNamed(engine).RecordedMajors.ShouldBe(majors);
+
+    [Theory]
+    [InlineData("18.6", 18)]
+    [InlineData("14.0.3560.2", 14)]
+    [InlineData("12.3.4-MariaDB-ubu2404", 12)]
+    public void MajorOf_Version_IsItsLeadingDigits(string version, int major) =>
+        EngineImage.MajorOf(version).ShouldBe(major);
+
     [Fact]
-    public void RetriesCrashAtStart_OfEachEngine_IsSqlServersAlone()
+    public void MajorOf_TextWithNoLeadingDigit_Throws() =>
+        Should.Throw<FormatException>(() => EngineImage.MajorOf("beta1")).Message.ShouldContain("'beta1'");
+
+    [Fact]
+    public void VersionOf_PinnedImage_IsTheRegistrysVersion()
     {
-        EngineImage.SqlServer.RetriesCrashAtStart.ShouldBeTrue();
-        EngineImage.Postgres.RetriesCrashAtStart.ShouldBeFalse();
+        EngineImage.Postgres.VersionOf("postgres:14.24").ShouldBe("14.24");
+        EngineImage
+            .SqlServer.VersionOf("mcr.microsoft.com/mssql/server:2017-CU31-GDR19-ubuntu-18.04")
+            .ShouldBe("14.0.3560.2");
+    }
+
+    // An image of another engine, or one the registry does not name, has no version there.
+    [Fact]
+    public void VersionOf_ImageItDoesNotPin_IsNull()
+    {
+        EngineImage.Postgres.VersionOf("postgres:99.99").ShouldBeNull();
+        EngineImage.SqlServer.VersionOf(EngineImage.Postgres.Default).ShouldBeNull();
     }
 
     [Fact]
@@ -88,11 +132,12 @@ public sealed class EngineImageTests
         container.Disposals.ShouldBe(0);
     }
 
+    public static TheoryData<string> Engines => [with(EngineImage.All.Select(static engine => engine.Engine))];
+
     private static EngineImage EngineImageNamed(string engine) =>
-        engine switch
-        {
-            nameof(EngineImage.Postgres) => EngineImage.Postgres,
-            nameof(EngineImage.SqlServer) => EngineImage.SqlServer,
-            _ => throw new ArgumentOutOfRangeException(nameof(engine), engine, "No such engine."),
-        };
+        EngineImage.All.SingleOrDefault(image => image.Engine == engine)
+        ?? throw new ArgumentOutOfRangeException(nameof(engine), engine, "No such engine.");
+
+    private static string[] ImagesOf(string engine, PinnedImageRole role) =>
+        [.. PinnedImages.Repository.Of(engine).Where(image => image.Role == role).Select(image => image.Image)];
 }

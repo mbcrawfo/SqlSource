@@ -9,7 +9,7 @@ using Xunit.Sdk;
 
 namespace SqlSource.DatabaseTests.SqlServer;
 
-// The container itself: the image the variable names, pinned to its update and to the build the map records, the
+// The container itself: the image the variable names, pinned to its update and to the build the registry records, the
 // database of the fixtures with its schema applied, the table of the types of SQL Server 2025 made by the server's
 // major, and the skips by that major.
 [Collection(UsesSqlServer.Name)]
@@ -50,23 +50,24 @@ public sealed class SqlServerDatabasesTests(SqlServerDatabases sqlServer)
     }
 
     [Fact]
-    public void Image_OfTheRun_IsInTheMapOfBuilds() =>
-        SqlServerContainer.ImageBuilds.ShouldContainKey(EngineImage.SqlServer.Image);
+    public void Image_OfTheRun_IsPinnedInTheRegistry() =>
+        EngineImage.SqlServer.VersionOf(EngineImage.SqlServer.Image).ShouldNotBeNull();
 
     [Fact]
     public void Image_OfTheRun_IsTheVariablesValueOrTheDefault()
     {
         var named = Environment.GetEnvironmentVariable(EngineImage.SqlServer.Variable);
 
-        EngineImage.SqlServer.Image.ShouldBe(string.IsNullOrEmpty(named) ? DefaultImages.SqlServer : named);
+        EngineImage.SqlServer.Image.ShouldBe(string.IsNullOrEmpty(named) ? EngineImage.SqlServer.Default : named);
     }
 
     [Fact]
-    public async Task Server_OfTheImage_IsTheBuildTheMapRecords()
+    public async Task Server_OfTheImage_IsTheBuildTheRegistryRecords()
     {
         var build = await sqlServer.ScalarAsync("SELECT CAST(SERVERPROPERTY('ProductVersion') AS nvarchar(128))");
 
-        build.ShouldBe(SqlServerContainer.ImageBuilds[EngineImage.SqlServer.Image]);
+        build.ShouldBe(EngineImage.SqlServer.VersionOf(EngineImage.SqlServer.Image));
+        sqlServer.Version.ShouldBe(build);
     }
 
     // The build of 2025 is 17.0.5015.4: the major is the build's first number.
@@ -74,17 +75,20 @@ public sealed class SqlServerDatabasesTests(SqlServerDatabases sqlServer)
     public void Major_OfTheRun_IsTheMajorOfTheImagesBuild() =>
         sqlServer.Major.ShouldBe(
             int.Parse(
-                SqlServerContainer.ImageBuilds[EngineImage.SqlServer.Image].Split('.')[0],
+                EngineImage.SqlServer.VersionOf(EngineImage.SqlServer.Image)!.Split('.')[0],
                 CultureInfo.InvariantCulture
             )
         );
 
-    // Every image of the map, and so the one the tests run, names its cumulative update.  A bare year or -latest moves
-    // to each new update unseen; see tests/DatabaseTests/SqlServer/README.md.
+    // Every image of the registry, and so the one the tests run, names its cumulative update.  A bare year or -latest
+    // moves to each new update unseen; see tests/DatabaseTests/SqlServer/README.md.
     [Fact]
-    public void ImageBuilds_EveryImage_IsPinnedAndNotLatest()
+    public void RegistryImages_EveryOne_IsPinnedAndNotLatest()
     {
-        foreach (var image in SqlServerContainer.ImageBuilds.Keys)
+        foreach (
+            var image in (string[])
+                [EngineImage.SqlServer.Default, EngineImage.SqlServer.Floor, .. EngineImage.SqlServer.Between]
+        )
         {
             EngineImage.TagOf(image).ShouldMatch(PinnedTag);
         }

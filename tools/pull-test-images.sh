@@ -5,13 +5,12 @@
 # person can run it to have the images before a first test run.
 # An argument that holds `:` or `/`, as every pinned image does, is an image; any other is an engine that
 # tools/test-scopes.txt declares.  It pulls the default image of each engine named, or of every declared engine when
-# none is named, which it reads from tests/DatabaseTests/TestHarness/DefaultImages.cs by the line that declares it, then
-# each image given, such as the floor images.  Every argument is checked before the first pull.
+# none is named, which it reads from the registry, tests/DatabaseTests/TestHarness/pinned-images.txt, then each image
+# given, such as the floor images.  Every argument is checked before the first pull.
 # It needs Docker.
 # Usage: pull-test-images.sh [engine ...] [image ...]
 set -euo pipefail
 
-IMAGES='tests/DatabaseTests/TestHarness/DefaultImages.cs'
 SCOPES='tools/test-scopes.txt'
 
 usage() {
@@ -24,6 +23,8 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 # shellcheck source=tools/platform.sh
 source tools/platform.sh
+# shellcheck source=tools/pinned-images.sh
+source tools/pinned-images.sh
 
 # The engines, from the lines of the scopes file that declare them.
 declared=()
@@ -34,24 +35,10 @@ while read -r kind name _ || [[ -n "$kind" ]]; do
     kind=''
 done <"$SCOPES"
 
-# The default image of an engine, read from the constant of DefaultImages.cs that names it, and not repeated here.  An
-# engine with no row fails, since it has no default image to pull.
+# The default image of an engine, read from the registry and not repeated here.  An engine the registry lacks fails,
+# since it has no default image to pull.
 default_image_of() {
-    local constant image
-    case "$1" in
-    postgres) constant='Postgres' ;;
-    sqlserver) constant='SqlServer' ;;
-    *)
-        echo "pull-test-images.sh: the engine $1 has no default image here." >&2
-        exit 1
-        ;;
-    esac
-    image="$(sed -n "s/.*const string $constant = \"\\(.*\\)\";.*/\\1/p" "$IMAGES")"
-    if [[ -z "$image" ]]; then
-        echo "$IMAGES has no line that declares $constant as a string." >&2
-        exit 1
-    fi
-    echo "$image"
+    pinned_images "$1" default
 }
 
 engines=()
@@ -73,7 +60,7 @@ if [[ ${#engines[@]} -eq 0 ]]; then
     engines=("${declared[@]}")
 fi
 
-# Every default is read before the first pull, so that an engine with no row fails before anything is pulled.
+# Every default is read before the first pull, so that an engine with no image fails before anything is pulled.
 defaults=()
 for engine in "${engines[@]}"; do
     defaults+=("$(default_image_of "$engine")")

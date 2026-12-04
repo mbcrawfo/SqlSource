@@ -382,8 +382,9 @@ jobs:
         run: tools/build-postgis-image.sh --unchanged "$POSTGIS_IMAGE_ID"
 
   # SQL Server's nightly runs, as test-postgres's: tests/DatabaseTests/SqlServer on every supported major between 2017,
-  # the floor, and 2025, the default, which build.yml runs, each image with its row of SqlServerContainer.ImageBuilds;
-  # then the allocation tests and tests/DatabaseTests/SqlServer.SyncAsync on the default image.  SqlServerStart saves a
+  # the floor, and 2025, the default, which build.yml runs, each image with its line in the registry of images,
+  # tests/DatabaseTests/TestHarness/pinned-images.txt; then the allocation tests and
+  # tests/DatabaseTests/SqlServer.SyncAsync on the default image.  SqlServerStart saves a
   # SQL Server container that crashed at its start, its console log and the archive of its /var/opt/mssql/log with the
   # dump, in the folder of SQLSOURCE_TESTS_SQLSERVER_CRASHES, one for each step that starts containers, for the upload
   # after it (TD-0072).  Most runs have none, and upload nothing.

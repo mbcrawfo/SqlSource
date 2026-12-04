@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Data.Common;
-using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 using Testcontainers.MsSql;
@@ -24,21 +23,12 @@ public abstract class SqlServerContainer(DbProviderFactory factory, string image
     // ScalarAsync use.  Called once, when the container has started.
     protected abstract IReadOnlyList<(string Name, IReadOnlyList<string> Scripts)> DatabasesOf(int major);
 
-    // The server's major version, read once when the container has started, before DatabasesOf is called: 14 for
-    // SQL Server 2017, 17 for 2025.
-    public int Major { get; private set; }
+    // The build the server reports, EngineImage.SqlServer.VersionSql's answer, read once when the container has
+    // started, before DatabasesOf is called: "17.0.5015.4" on 2025-CU9-GDR1.  The registry records each image's.
+    public string Version { get; private set; } = "";
 
-    // The build that SERVERPROPERTY('ProductVersion') reports on each image the tests run: the default, the floor and
-    // the images of the nightly run, newest first, recorded when its tag was chosen.  Moving a tag changes its row; see
-    // tests/DatabaseTests/SqlServer/README.md.
-    public static IReadOnlyDictionary<string, string> ImageBuilds { get; } =
-        new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            ["mcr.microsoft.com/mssql/server:2025-CU9-GDR1-ubuntu-24.04"] = "17.0.5015.4",
-            ["mcr.microsoft.com/mssql/server:2022-CU27-GDR1-ubuntu-22.04"] = "16.0.4305.5",
-            ["mcr.microsoft.com/mssql/server:2019-CU32-GDR12-ubuntu-20.04"] = "15.0.4500.2",
-            ["mcr.microsoft.com/mssql/server:2017-CU31-GDR19-ubuntu-18.04"] = "14.0.3560.2",
-        };
+    // The server's major version, the leading digits of Version: 14 for SQL Server 2017, 17 for 2025.
+    public int Major { get; private set; }
 
     // Of the default database.
     public string ConnectionString => ConnectionStringOf(_database);
@@ -84,12 +74,8 @@ public abstract class SqlServerContainer(DbProviderFactory factory, string image
         try
         {
             await using var server = SourceOf("master");
-            var version = await TestDatabases.ScalarAsync(
-                server,
-                "SELECT CAST(SERVERPROPERTY('ProductMajorVersion') AS int)",
-                token
-            );
-            Major = Convert.ToInt32(version, CultureInfo.InvariantCulture);
+            Version = await EngineImage.SqlServer.ReadVersionAsync(server, token);
+            Major = EngineImage.MajorOf(Version);
             var databases = DatabasesOf(Major);
             _database = TestDatabases.DefaultOf(databases, GetType());
             await TestDatabases.BuildAsync(server, EndToEndEngine.SqlServer, databases, SourceOf, token);

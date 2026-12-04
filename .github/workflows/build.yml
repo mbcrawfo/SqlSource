@@ -271,8 +271,9 @@ jobs:
   # runs them on the engine's default image with coverage, then runs the first of them, the describer's and the
   # end-to-end project, again on the oldest image that is supported, without coverage: see the README of each
   # project.  Its key is the engine's name in tools/test-scopes.txt.  The default image is the one
-  # tools/pull-test-images.sh reads, so that no workflow names it; the floor is pinned as every image of the tests is,
-  # by rule 5 of AGENTS.md.  A leg for another engine is a row of its own.
+  # tools/pull-test-images.sh reads from the registry of images, so that no workflow names it; the floor is the
+  # registry's too, pinned as every image of the tests is, by rule 5 of AGENTS.md.  A leg for another engine is a row of
+  # its own.
   test-database:
     name: Test ${{ matrix.name }}
     runs-on: ubuntu-latest

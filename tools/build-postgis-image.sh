@@ -5,9 +5,9 @@
 # .github/actions/postgis-image before the tests, which loads the image from the Actions cache, or builds it with this
 # script so that a failed build fails a step of its own with Docker's whole output, and the tests then find the image
 # and build nothing.  tools/describe-end-to-end.sh builds the image through it too.
-# It builds the image of the postgres image given, or of the default image, which it reads from
-# tests/DatabaseTests/TestHarness/DefaultImages.cs by the line that declares it.  The PostGIS package is read from the
-# line of PostgisContainer.cs that declares Package.  It always builds, through Docker's cache.
+# It builds the image of the postgres image given, or of the default image, which it reads from the registry of images,
+# tests/DatabaseTests/TestHarness/pinned-images.txt, as it reads the PostGIS package.  It always builds, through
+# Docker's cache.
 # --name prints the image's name and builds nothing.  --id prints the ID of the image, which the action gives as its
 # output image-id, and --unchanged <id> fails when the image's ID is no longer that one, as it is not when the tests
 # built the image again, which would hide a failed build in their errors once more; each job runs it after its tests.
@@ -15,14 +15,14 @@
 # Usage: build-postgis-image.sh [--name | --id | --unchanged <id>] [postgres-image]
 set -euo pipefail
 
-IMAGES='tests/DatabaseTests/TestHarness/DefaultImages.cs'
-POSTGIS_CONTAINER='tests/DatabaseTests/TestHarness/PostgisContainer.cs'
 POSTGIS_DOCKERFILE='tests/DatabaseTests/TestHarness/Postgis'
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 # shellcheck source=tools/platform.sh
 source tools/platform.sh
+# shellcheck source=tools/pinned-images.sh
+source tools/pinned-images.sh
 
 usage() {
     echo 'Usage: build-postgis-image.sh [--name | --id | --unchanged <id>] [postgres-image]' >&2
@@ -49,18 +49,10 @@ fi
 
 postgres_image="${1:-}"
 if [[ -z "$postgres_image" ]]; then
-    postgres_image="$(sed -n 's/.*const string Postgres = "\(.*\)";.*/\1/p' "$IMAGES")"
-    if [[ -z "$postgres_image" ]]; then
-        echo "$IMAGES has no line that declares Postgres as a string." >&2
-        exit 1
-    fi
+    postgres_image="$(pinned_images postgres default)"
 fi
 
-package="$(sed -n 's/.*const string Package = "\(.*\)";.*/\1/p' "$POSTGIS_CONTAINER")"
-if [[ -z "$package" ]]; then
-    echo "$POSTGIS_CONTAINER has no line that declares Package as a string." >&2
-    exit 1
-fi
+package="$(postgis_package)"
 
 # The name is PostgisContainer.ImageOf's: the postgres tag, the PostGIS version, and the first twelve hex digits of the
 # SHA-256 of the Dockerfile without its carriage returns.  sha256sum where there is one, since Git's bash on Windows
