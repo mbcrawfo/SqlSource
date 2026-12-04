@@ -145,6 +145,15 @@ internal static class QueryMethodCases
         return builder.ToString();
     }
 
+    // The method as SQL Server's reads of its columns write it, with none of its engine's other behaviours, which
+    // are not what a test of the reading holds.
+    internal static string WriteWithoutCapabilities(QueryMethod method)
+    {
+        var builder = new StringBuilder();
+        QueryMethodWriter.Append(builder, string.Empty, method, ExecutionCapabilities.None);
+        return builder.ToString();
+    }
+
     // A method on the type, of the visibility.
     internal static MethodHost OnType(string visibilityName) =>
         new(Enum.Parse<Visibility>(visibilityName), MemberLocation.Class, null);

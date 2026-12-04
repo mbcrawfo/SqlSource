@@ -656,18 +656,15 @@ internal static class MethodPlanner
         }
 
         var transaction = settings.Transaction;
-        if (
-            method.Engine == DatabaseEngine.PostgreSql
-            && transaction is TransactionMode.ReadUncommitted or TransactionMode.Snapshot
-        )
+        if (method.Engine.RefusesIsolation(transaction))
         {
             problems.Add(
                 DiagnosticInfo.Create(
                     SqlDiagnostics.UnsupportedTransactionIsolation,
                     method.NameLocation,
                     method.QueryName,
-                    transaction == TransactionMode.Snapshot ? "snapshot" : "read-uncommitted",
-                    "PostgreSQL"
+                    GeneratorParameterList.Find(GeneratorParameters.Transaction).Words[(int)transaction],
+                    method.Engine.DatabaseName()
                 )
             );
             return null;
@@ -1160,17 +1157,13 @@ internal static class MethodPlanner
     }
 
     // The converters of the type's slice that serve each target, filtered once for the type, and only for a target that
-    // one of its queries is on: at most three lists, never one for each query.  A slice without a library's edge is
-    // every target's as it is, so a type without one allocates nothing.
+    // one of its queries is on: never one list for each query.  A slice without a library's edge is every target's as
+    // it is, so a type without one allocates nothing.  The lists are kept by the slot of the target's bit.
     private struct ServedConverters(EquatableArray<Converter> all)
     {
         private readonly bool _hasLibraryEdge = HasLibraryEdge(all);
 
-        private EquatableArray<Converter>? _sqlServer;
-
-        private EquatableArray<Converter>? _npgsqlBefore10;
-
-        private EquatableArray<Converter>? _npgsql10;
+        private EquatableArray<Converter>?[]? _slots;
 
         // The converters that serve the target, in the order of the slice.
         public EquatableArray<Converter> Of(ConverterTargets target)
@@ -1180,14 +1173,8 @@ internal static class MethodPlanner
                 return all;
             }
 
-            if (target == ConverterTargets.SqlServer)
-            {
-                return _sqlServer ??= Serving(all, target);
-            }
-
-            return target == ConverterTargets.NpgsqlBefore10
-                ? _npgsqlBefore10 ??= Serving(all, target)
-                : _npgsql10 ??= Serving(all, target);
+            _slots ??= new EquatableArray<Converter>?[ConverterTargetsExtensions.SlotCount];
+            return _slots[ConverterTargetsExtensions.SlotOf(target)] ??= Serving(all, target);
         }
 
         // By index, so that the search boxes no enumerator.

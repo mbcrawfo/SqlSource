@@ -211,7 +211,13 @@ public sealed class QueryMethodWriterStreamTests
 
     [Fact]
     public void Append_IAsyncEnumerableNotNullVectorColumn_ChecksBeforeYielding() =>
-        Write(Stream with { Output = VectorOutput(isNullable: false) })
+        WriteWithoutCapabilities(
+                Stream with
+                {
+                    Engine = DatabaseEngine.SqlServer,
+                    Output = VectorOutput(isNullable: false),
+                }
+            )
             .ShouldContain(
                 "            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))\n"
                     + "            {\n"

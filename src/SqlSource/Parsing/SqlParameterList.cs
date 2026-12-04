@@ -61,7 +61,7 @@ internal static class SqlParameterList
 
         // The uses of the static SQL, each with its parameter's place in the list, when any use is a list.
         var staticUses = uses.IsEmpty ? null : new List<StaticUse>(uses.Length);
-        var warnsOfSpellings = rules.Dialect == SqlDialect.SqlServer;
+        var warnsOfSpellings = rules.WarnsOfParameterSpellings;
         var token = 0;
         for (var position = 0; position < sql.Parameters.Length; position++)
         {
@@ -465,7 +465,7 @@ internal static class SqlParameterList
                     )
                 );
             }
-            else if (rules.Dialect == SqlDialect.SqlServer)
+            else if (rules.WarnsOfParameterSpellings)
             {
                 WarnOfSpelling(ref warned, warnings, rules, name, parameters[index], span);
             }

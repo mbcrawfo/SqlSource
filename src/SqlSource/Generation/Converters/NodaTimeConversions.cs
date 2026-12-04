@@ -1,3 +1,4 @@
+using SqlSource.Settings;
 using SqlSource.Settings.Libraries;
 
 namespace SqlSource.Generation.Converters;
@@ -24,7 +25,7 @@ internal static class NodaTimeConversions
 
     private const string NodaTime = "global::NodaTime.";
 
-    private static readonly LibraryScope Scope = new(SqlLibrary.NodaTime, ConverterTargets.SqlServer);
+    private static readonly LibraryScope Scope = LibraryScope.Of(SqlLibrary.NodaTime, Targets);
 
     // Every edge, in the order the class declares its methods.
     private static readonly ConversionEdge[] Table =
@@ -60,6 +61,16 @@ internal static class NodaTimeConversions
     /// has <c>\n</c> line endings and compiles without a warning against NodaTime 3.1.9 and later.
     /// </summary>
     public static string Source { get; } = ConversionClass.SourceOf(ShortClassName, Table);
+
+    // On PostgreSQL the plugin teaches Npgsql NodaTime's types, so only SQL Server is served.  IDE0072 holds the switch
+    // whole.
+    private static ConverterTargets Targets(DatabaseEngine engine) =>
+        engine switch
+        {
+            DatabaseEngine.PostgreSql => ConverterTargets.None,
+            DatabaseEngine.SqlServer => ConverterTargetsExtensions.AllOf(engine),
+            _ => throw UnexpectedEnumValueException.Of(engine),
+        };
 
     // An edge of the table, whose body is an expression over the argument, value.
     private static ConversionEdge Edge(string argument, string returnType, string expression) =>

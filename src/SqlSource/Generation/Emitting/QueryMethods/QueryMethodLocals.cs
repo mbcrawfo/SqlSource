@@ -36,6 +36,10 @@ internal sealed class QueryMethodLocals
     /// <param name="streams">Whether the method streams its rows.</param>
     /// <param name="capabilities">What the engine needs of the method beyond its command and its rows.</param>
     /// <param name="source">The member that gives a repository's method its connection, or null.</param>
+    /// <param name="nullValueType">
+    /// The type the engine's driver reads as a value with a null of its own, from
+    /// <see cref="RowReaderWriter.NullValueTypeOf" />, or null.  A not-null column read as it takes a value local.
+    /// </param>
     /// <param name="takesItems">
     /// Whether the method is a collection method, which reads its parameters from each item.  A flag, as
     /// <paramref name="streams" /> is, since the locals are built from values and not from the method.
@@ -47,6 +51,7 @@ internal sealed class QueryMethodLocals
         bool streams,
         ExecutionCapabilities capabilities,
         ConnectionSource? source,
+        string? nullValueType,
         bool takesItems = false
     )
     {
@@ -94,7 +99,7 @@ internal sealed class QueryMethodLocals
             for (var index = 0; index < output.Columns.Count; index++)
             {
                 var column = output.Columns[index];
-                if (!column.IsNullable && column.ReadText == RowReaderWriter.VectorType)
+                if (!column.IsNullable && nullValueType is not null && column.ReadText == nullValueType)
                 {
                     Values[index] = names.Take("value" + index.ToString(CultureInfo.InvariantCulture));
                 }
