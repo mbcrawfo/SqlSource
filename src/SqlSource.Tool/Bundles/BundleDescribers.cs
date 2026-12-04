@@ -37,7 +37,10 @@ internal static class BundleDescribers
         string path
     )
     {
-        if (!SqlDescribableDialects.Contains(dialect) || registry.Find(dialect) is not { } describer)
+        if (
+            SqlDescribableDialects.OwnEngineOf(dialect) is not { } describes
+            || registry.Find(dialect) is not { } describer
+        )
         {
             return Outcome<IQueryDescriber, ToolDiagnostic>.Failed(BundleErrors.NoDescriber(path, engine));
         }
@@ -47,7 +50,6 @@ internal static class BundleDescribers
             return Outcome<IQueryDescriber, ToolDiagnostic>.Of(describer);
         }
 
-        var describes = SqlDescribableDialects.EngineOf(dialect);
         return describes switch
         {
             DatabaseEngine.PostgreSql => WithSettings(explainSettings, path),

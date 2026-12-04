@@ -169,7 +169,13 @@ internal static class BundleQueryFile
         where T : class
     {
         var errors = new List<SqlParseError>();
-        var scope = new SqlMarkerScope(text, rules, SqlScopeKind.WholeFile, errors);
+        var scope = new SqlMarkerScope(
+            text,
+            rules,
+            SqlDescribableDialects.GateOf(rules.Dialect),
+            SqlScopeKind.WholeFile,
+            errors
+        );
         scope.Read(marker);
         return errors.Count == 0 ? read(scope) : null;
     }

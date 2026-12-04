@@ -45,6 +45,8 @@ internal static class TrackingNames
 
     public const string ClaimedPaths = nameof(ClaimedPaths);
 
+    public const string UnreleasedEngines = nameof(UnreleasedEngines);
+
     public const string FileParseInput = nameof(FileParseInput);
 
     public const string FileClaim = nameof(FileClaim);

@@ -222,6 +222,28 @@ public sealed class BundleReplayTests
         error.Arguments.ToArray().ShouldBe(["db2"]);
     }
 
+    // A pin for the unit that releases MySQL: its dialect is read, and no bundle of it is replayed while it is
+    // unreleased.
+    [Fact]
+    public void Prepare_BundleOfEngineMysql_IsSqlsrc291WhileMysqlIsUnreleased()
+    {
+        var bundle = BundleReplays.WithCapture(
+            BundleReplays.OfCase("postgres", "select-plain"),
+            new DescribeCapture("mysql")
+        );
+
+        var prepared = BundleReplay.Prepare(
+            bundle,
+            BundleInfos.Path,
+            ToolHost.Create().Describers,
+            TestContext.Current.CancellationToken
+        );
+
+        var error = prepared.Failure.ShouldNotBeNull();
+        error.Descriptor.Id.ShouldBe("SQLSRC291");
+        error.Arguments.ToArray().ShouldBe(["mysql"]);
+    }
+
     [Fact]
     public void Plan_Case_IsAsTheFixturesPlanIt()
     {

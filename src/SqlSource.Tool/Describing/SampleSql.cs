@@ -27,7 +27,7 @@ internal static class SampleSql
     /// </summary>
     /// <param name="query">The query.</param>
     /// <param name="dialectChoice">
-    /// The choice its file was read by, whose dialect is one of <see cref="SqlDescribableDialects.All" />.
+    /// The choice its file was read by, whose dialect the plan or the bundle gate let through.
     /// </param>
     public static DescribeRequest RequestOf(SqlQuery query, SqlDialectChoice dialectChoice) =>
         new(query.Name, Build(query, dialectChoice.Dialect), query.Parameters, dialectChoice);
@@ -55,7 +55,10 @@ internal static class SampleSql
     /// without a plan.
     /// </summary>
     /// <param name="query">The query.</param>
-    /// <param name="dialect">The dialect it is described in, one of <see cref="SqlDescribableDialects.All" />.</param>
+    /// <param name="dialect">
+    /// The dialect it is described in.  One with no engine of its own, which no gate lets through yet, is built as
+    /// PostgreSQL's.
+    /// </param>
     /// <exception cref="InvalidOperationException">
     /// A token has no default.  The plan gives such a query a problem, and the run does not describe it.
     /// </exception>
@@ -88,11 +91,13 @@ internal static class SampleSql
 
         // Each engine chooses its own text, so that one added here reaches no other engine's reader of its SQL.
         var text = sql.ToString();
-        return SqlDescribableDialects.EngineOf(dialect) switch
+        // A dialect with no engine of its own is built as PostgreSQL's, as it always has been.
+        var engine = SqlDescribableDialects.OwnEngineOf(dialect) ?? DatabaseEngine.PostgreSql;
+        return engine switch
         {
             DatabaseEngine.PostgreSql => nullTests is null ? text : WithPostgresStandIns(text, nullTests),
             DatabaseEngine.SqlServer => text,
-            _ => throw UnexpectedEnumValueException.Of(dialect),
+            _ => throw UnexpectedEnumValueException.Of(engine),
         };
     }
 

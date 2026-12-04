@@ -36,6 +36,9 @@ public sealed class SqlSourceGenerator : IIncrementalGenerator
 
     private const string FloorMember = "ThrowIfNullOrWhiteSpace";
 
+    // Where the compiler puts the switch for the engines not yet released.
+    private const string UnreleasedEnginesKey = "build_property." + UnreleasedEngines.PropertyName;
+
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
@@ -263,19 +266,34 @@ public sealed class SqlSourceGenerator : IIncrementalGenerator
         IncrementalValueProvider<EquatableArray<string>> claimedPaths
     )
     {
+        // The switch for the engines not yet released, the project's property, which the compiler puts where
+        // build/SqlSource.props shows it, as a CompilerVisibleProperty.  Another property's change reads it again and
+        // gives an equal value, so no file is parsed again.
+        var unreleased = context
+            .AnalyzerConfigOptionsProvider.Select(
+                static (options, _) =>
+                    UnreleasedEngines.Of(
+                        options.GlobalOptions.TryGetValue(UnreleasedEnginesKey, out var value) ? value : null
+                    )
+            )
+            .WithTrackingName(TrackingNames.UnreleasedEngines);
+
         // Stage one of the settings: each file with what its parse depends on, from the chain of its folder.  It is
         // resolved here, before the parse, so that a change to a settings file parses only the files whose input it
         // changes.
         var fileInputs = sqlFiles
             .Combine(settingsFiles)
+            .Combine(unreleased)
             .Select(
                 static (input, _) =>
                 {
-                    var path = SqlPath.Normalize(input.Left.Path);
+                    var (file, settings) = input.Left;
+                    var path = SqlPath.Normalize(file.Path);
                     return FileParseInput.Resolve(
-                        input.Left,
+                        file,
                         path,
-                        path is null ? SettingsChain.None : input.Right.ChainOf(path)
+                        path is null ? SettingsChain.None : settings.ChainOf(path),
+                        input.Right
                     );
                 }
             )
@@ -736,9 +754,8 @@ public sealed class SqlSourceGenerator : IIncrementalGenerator
         var filesWithNeeds = sidecars.Needs.Combine(parsedFiles.Sorted);
         foreach (var engine in DatabaseEngines.All)
         {
-            var dialect = SqlDescribableDialects.DialectOf(engine);
             var usesEntries = filesWithNeeds
-                .Select((input, _) => UsesEntriesOf(input.Left, input.Right, dialect))
+                .Select((input, _) => UsesEntriesOf(input.Left, input.Right, engine))
                 .WithTrackingName(UsesEntriesName(engine));
 
             switch (engine)
@@ -1287,18 +1304,18 @@ public sealed class SqlSourceGenerator : IIncrementalGenerator
                 .ToImmutableArray()
         );
 
-    // Whether a file with needs is read as this dialect.  A search for each file with needs, so that the cost does not
-    // grow with the files that have none.
+    // Whether a file with needs is described by this engine.  A search for each file with needs, so that the cost does
+    // not grow with the files that have none.
     private static bool UsesEntriesOf(
         EquatableArray<FileNeeds> fileNeeds,
         EquatableArray<ParsedSqlFile> files,
-        SqlDialect dialect
+        DatabaseEngine engine
     )
     {
         foreach (var needs in fileNeeds)
         {
             var index = SqlPath.IndexOf(files, needs.NormalizedPath, static file => file.NormalizedPath);
-            if (index >= 0 && files[index].DialectChoice.Dialect == dialect)
+            if (index >= 0 && files[index].Engine == engine)
             {
                 return true;
             }

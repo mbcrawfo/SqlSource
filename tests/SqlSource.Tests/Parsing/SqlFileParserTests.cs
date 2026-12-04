@@ -340,8 +340,8 @@ public sealed class SqlFileParserTests
     [InlineData("SELECT 'abc")]
     public void Parse_SameTextTwice_GivesEqualResults(string text)
     {
-        var first = SqlFileParser.Parse(text, "Query.sql");
-        var second = SqlFileParser.Parse(new string(text.ToCharArray()), "Query.sql");
+        var first = SqlFileParser.Parse(text, "Query.sql", UnreleasedEngines.Off);
+        var second = SqlFileParser.Parse(new string(text.ToCharArray()), "Query.sql", UnreleasedEngines.Off);
 
         second.ShouldNotBeSameAs(first);
         second.ShouldBe(first);
@@ -350,7 +350,9 @@ public sealed class SqlFileParserTests
 
     [Fact]
     public void Parse_DifferentText_GivesUnequalResults() =>
-        SqlFileParser.Parse("SELECT 1", "Query.sql").ShouldNotBe(SqlFileParser.Parse("SELECT 2", "Query.sql"));
+        SqlFileParser
+            .Parse("SELECT 1", "Query.sql", UnreleasedEngines.Off)
+            .ShouldNotBe(SqlFileParser.Parse("SELECT 2", "Query.sql", UnreleasedEngines.Off));
 
     [Theory]
     [InlineData("-- name: A", "A", null)]

@@ -120,7 +120,10 @@ internal static class BundleReplay
         CancellationToken token
     )
     {
-        if (!SqlDialectName.TryParse(engine, out var choice) || !SqlDescribableDialects.Contains(choice.Dialect))
+        if (
+            !SqlDialectName.TryParse(engine, out var choice)
+            || SqlDescribableDialects.OwnEngineOf(choice.Dialect) is null
+        )
         {
             return Outcome<(PlannedQuery, SqlDialectChoice), ToolDiagnostic>.Failed(
                 BundleErrors.NoDescriber(path, engine)
@@ -132,6 +135,7 @@ internal static class BundleReplay
             normalizedPath: null,
             choice,
             commentsWanted: false,
+            SqlDescribableDialects.GateOf(choice.Dialect),
             token
         );
         if (parsed.Errors.Count > 0)

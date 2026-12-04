@@ -192,6 +192,28 @@ public sealed class CachingSettingsFileTests
         OutputReasonsAfter(result, TrackingNames.RepositoryInterfaces).ShouldAllBeCached();
     }
 
+    // Another property changed: the switch for the engines not yet released is read again, and comes out equal, so no
+    // file's input is resolved again and no file is parsed again.
+    [Fact]
+    public void Run_BuildFolderChanged_LeavesTheUnreleasedEnginesUnchangedAndParsesNoFile()
+    {
+        var compilation = GeneratorHarness.CreateCompilation(Sources);
+        var driver = _scene.FirstRunWithSettingsFiles(compilation, _usersSettings, _ordersSettings);
+
+        var result = Run(
+            driver.WithUpdatedAnalyzerConfigOptions(
+                new TestOptionsProvider(
+                    properties: new Dictionary<string, string?> { ["SqlSourceBuildFolders"] = "/app/obj/" }
+                )
+            ),
+            compilation
+        );
+
+        AllReasons(result, TrackingNames.UnreleasedEngines).ShouldBe([IncrementalStepRunReason.Unchanged]);
+        AllReasons(result, TrackingNames.FileParseInput).ShouldAllBeCached();
+        AllReasons(result, TrackingNames.ParsedFile).ShouldAllBeCached();
+    }
+
     // What the IDE does when any property or an .editorconfig changes: new options, and the same folders of the build.
     // The folders are read again and come out equal, and nothing after them runs.
     [Fact]

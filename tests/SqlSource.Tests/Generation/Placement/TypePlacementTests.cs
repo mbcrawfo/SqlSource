@@ -869,7 +869,8 @@ public sealed class TypePlacementTests
             TestSidecars.Of(queries),
             TestSidecars.Of<DiagnosticInfo>(),
             TestSidecars.Of<DiagnosticInfo>(),
-            SqlDialect.Ansi
+            SqlDialect.Ansi,
+            Engine: null
         );
 
     // A query whose markers give what the test writes, from the file header unless the place says otherwise, at the

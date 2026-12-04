@@ -34,7 +34,10 @@ public sealed class DescriberRevisionGuardTests
 
     // Each describable dialect's engine, named as the tool names it in an entry (EntryBuilder), so that a new engine
     // is covered here, and fails here, until it has a revision and a revision.json.
-    private static readonly string[] Engines = [.. SqlDescribableDialects.All.Select(SqlDialectName.Canonical)];
+    private static readonly string[] Engines =
+    [
+        .. SqlDescribableDialects.All(UnreleasedEngines.Off).Select(SqlDialectName.Canonical),
+    ];
 
     public static TheoryData<string> EngineNames()
     {

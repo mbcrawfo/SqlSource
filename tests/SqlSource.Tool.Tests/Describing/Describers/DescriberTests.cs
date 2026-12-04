@@ -46,8 +46,8 @@ public sealed class DescriberTests
 
         registry
             .All.Select(static describer => describer.Dialect)
-            .ShouldBe(SqlDescribableDialects.All, ignoreOrder: true);
-        foreach (var dialect in SqlDescribableDialects.All)
+            .ShouldBe(SqlDescribableDialects.All(UnreleasedEngines.Off), ignoreOrder: true);
+        foreach (var dialect in SqlDescribableDialects.All(UnreleasedEngines.Off))
         {
             registry.Find(dialect).ShouldNotBeNull().Dialect.ShouldBe(dialect);
         }
@@ -73,7 +73,7 @@ public sealed class DescriberTests
     [Fact]
     public void Empty_EveryDescribableDialect_HasNoDescriber()
     {
-        foreach (var dialect in SqlDescribableDialects.All)
+        foreach (var dialect in SqlDescribableDialects.All(UnreleasedEngines.Off))
         {
             DescriberRegistry.Empty.Find(dialect).ShouldBeNull();
         }

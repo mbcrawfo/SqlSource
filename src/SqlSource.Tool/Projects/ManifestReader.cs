@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Immutable;
 using System.Globalization;
+using SqlSource.Parsing;
 
 namespace SqlSource.Tool.Projects;
 
@@ -39,6 +40,7 @@ internal static class ManifestReader
         var langVersion = "";
         var constants = "";
         var buildFolders = "";
+        var unreleased = UnreleasedEngines.Off;
         var files = ImmutableArray.CreateBuilder<string>();
         var settingsFiles = ImmutableArray.CreateBuilder<string>();
         var compileFiles = ImmutableArray.CreateBuilder<string>();
@@ -86,6 +88,9 @@ internal static class ManifestReader
                     break;
                 case "SqlSourceBuildFolders":
                     buildFolders = value;
+                    break;
+                case UnreleasedEngines.PropertyName:
+                    unreleased = UnreleasedEngines.Of(value);
                     break;
                 case "File":
                     files.Add(value);
@@ -136,6 +141,7 @@ internal static class ManifestReader
                     ),
                 ],
                 BuildFolders = buildFolders,
+                Unreleased = unreleased,
                 Files = files.ToImmutable(),
                 SettingsFiles = settingsFiles.ToImmutable(),
                 CompileFiles = compileFiles.ToImmutable(),

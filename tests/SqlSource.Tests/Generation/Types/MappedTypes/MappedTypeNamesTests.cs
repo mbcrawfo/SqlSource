@@ -123,6 +123,7 @@ public sealed class MappedTypeNamesTests
             SqlPath.Normalize(GeneratorHarness.UsersPath),
             SqlDialect.Ansi,
             false,
+            UnreleasedEngines.Off,
             TestContext.Current.CancellationToken
         );
 }

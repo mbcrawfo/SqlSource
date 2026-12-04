@@ -472,7 +472,9 @@ public sealed class SqlMarkerScopeTests
         );
         var errors = new List<SqlParseError>();
 
-        new SqlMarkerScope(line, SqlDialectRules.Ansi, kind, errors).Read(marker.ShouldNotBeNull());
+        new SqlMarkerScope(line, SqlDialectRules.Ansi, UnreleasedEngines.Off, kind, errors).Read(
+            marker.ShouldNotBeNull()
+        );
 
         return !errors.Any(static error => error.Kind == SqlParseErrorKind.MarkerNotAllowedHere);
     }
@@ -489,7 +491,7 @@ public sealed class SqlMarkerScopeTests
     {
         var text = string.Join("\n", lines);
         var errors = new List<SqlParseError>();
-        var scope = new SqlMarkerScope(text, rules, kind, errors);
+        var scope = new SqlMarkerScope(text, rules, UnreleasedEngines.Off, kind, errors);
         foreach (var lexeme in SqlLexer.Lex(text, rules).Lexemes)
         {
             if (SqlMarkerReader.Read(text, lexeme, rules) is { } marker)

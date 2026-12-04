@@ -37,7 +37,7 @@ internal static class SidecarChecker
 
         var diagnostics = ImmutableArray.CreateBuilder<DiagnosticInfo>();
         var needing = FindNeeding(file, input.Needs);
-        var checksQueries = needing.Count > 0 && CanCheckQueries(file.DialectChoice.Dialect, needing, diagnostics);
+        var checksQueries = needing.Count > 0 && CanCheckQueries(file, needing, diagnostics);
         var stopped = FindTokensWithoutDefault(needing, diagnostics);
         var sidecarFile = input.Sidecar;
         var sidecar = sidecarFile is null ? null : SidecarFileChecks.Read(sidecarFile, diagnostics);
@@ -93,13 +93,14 @@ internal static class SidecarChecker
     // describe can give them an entry, and the file then gets one error, at its first query that needs an entry,
     // where the tool reports it: one setting mends the file.
     private static bool CanCheckQueries(
-        SqlDialect dialect,
+        ParsedSqlFile file,
         List<(SqlQuery Query, OutputKind Output)> needing,
         ImmutableArray<DiagnosticInfo>.Builder diagnostics
     )
     {
         var (first, output) = needing[0];
-        if (!SqlDescribableDialects.Contains(dialect))
+        var dialect = file.DialectChoice.Dialect;
+        if (file.Engine is null)
         {
             diagnostics.Add(
                 DiagnosticInfo.Create(
@@ -112,7 +113,7 @@ internal static class SidecarChecker
             return false;
         }
 
-        if (!HasTypeMap(dialect))
+        if (!HasTypeMap(file))
         {
             diagnostics.Add(
                 DiagnosticInfo.Create(
@@ -127,9 +128,9 @@ internal static class SidecarChecker
         return true;
     }
 
-    // The dialects whose types this version can map: every describable dialect, since each is a DatabaseEngine's and
-    // every engine has a map.  So no dialect reports SQLSRC243, which is kept by the owner's decision.
-    private static bool HasTypeMap(SqlDialect dialect) => SqlDescribableDialects.Contains(dialect);
+    // Whether this version can map the types of the file's engine: every file that has one, since every engine has a
+    // map.  So no dialect reports SQLSRC243, which is kept by the owner's decision.
+    private static bool HasTypeMap(ParsedSqlFile file) => file.Engine is not null;
 
     // One error for each token without a default of a query that needs an entry, at the query, in file order: no
     // sqlsource describe can give the query an entry until it has one.  An empty default is one.  Gives the names of

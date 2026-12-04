@@ -124,6 +124,7 @@ internal static class FixtureReplay
             fixture.QueryPath,
             engine,
             commentsWanted: false,
+            SqlDescribableDialects.GateOf(engine.Dialect),
             token
         );
         if (parsed.Errors.Count > 0)

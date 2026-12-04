@@ -88,7 +88,14 @@ internal static class Sidecars
     private static void CheckParameters(SqlFile sqlFile, SidecarEntry[] entries)
     {
         var parses = Enum.GetValues<SqlDialect>()
-            .Select(dialect => SqlFileParser.Parse(sqlFile.Text ?? "", SqlPath.GetFileName(sqlFile.Path), dialect))
+            .Select(dialect =>
+                SqlFileParser.Parse(
+                    sqlFile.Text ?? "",
+                    SqlPath.GetFileName(sqlFile.Path),
+                    SqlDescribableDialects.GateOf(dialect),
+                    dialect
+                )
+            )
             .Where(result => result.Errors.Count == 0)
             .ToArray();
         foreach (var entry in entries)
@@ -154,7 +161,12 @@ internal static class Sidecars
         out SqlDialectChoice effective
     )
     {
-        var result = SqlFileParser.Parse(sqlFile.Text ?? "", SqlPath.GetFileName(sqlFile.Path), dialect);
+        var result = SqlFileParser.Parse(
+            sqlFile.Text ?? "",
+            SqlPath.GetFileName(sqlFile.Path),
+            SqlDescribableDialects.GateOf(dialect),
+            dialect
+        );
         effective = result.DialectChoice;
         if (result.Errors.Count > 0)
         {
