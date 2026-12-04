@@ -82,7 +82,7 @@ An arm is of one of three kinds.  **Data**: the answer is known.  **Inert**: the
 | the two capability bodies 0-3 keyed by engine | throws | 3-4; 3-3 |
 | `EngineRenamings.For` | throws | 4-2 |
 
-The two provisional rows are the research's numbers: 0-1b confirms them, and 3-2 changes an arm if the findings differ.  Any switch phase 0 added that the table lacks is sorted by the same kinds.
+The two provisional rows are the research's numbers.  0-1b measured them (part 3 of the findings): 65,535 is a prepared statement's limit, not an unprepared list's, and 64 characters bound the names of objects, not aliases or parameters; both are safe as provisional values, and 3-2 sets the arms from the findings.  Any switch phase 0 added that the table lacks is sorted by the same kinds.
 
 ### `DarkEngines` and the engines agree
 
