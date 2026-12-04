@@ -56,9 +56,9 @@ jobs:
       # cancelled, so that continue-on-error holds and !cancelled() stays true after it.
       - name: Trial a cut step
         id: trial
-        timeout-minutes: 0.25
+        timeout-minutes: 1
         continue-on-error: true
-        run: sleep 60
+        run: sleep 120
 
       - name: Trial what follows a cut step
         if: ${{ !cancelled() }}
