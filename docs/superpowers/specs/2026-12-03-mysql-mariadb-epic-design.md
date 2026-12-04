@@ -4,7 +4,7 @@
 
 This is the outline of an epic that adds MySQL and MariaDB as the third and fourth databases SqlSource describes and generates code for.  It records what the owner decided, the design, and the sub-phases that deliver it.  Each phase has a document under [`2026-12-03-mysql-mariadb/`](2026-12-03-mysql-mariadb/) with a brief for each of its sub-phases: what must be true when it is done.  **Each sub-phase of phases 0 and 1 also has a spec of its own**, linked from [The units](#the-units), written from the code and ready for an implementation plan.  **The sub-phases of phases 2 to 6 have briefs only.**  The owner writes each of those phases' specs before the phase starts, from the findings and from what the earlier phases built; a brief alone is not taken to a plan.  The [audit](2026-12-03-mysql-mariadb/audit.md) lists every place in the repository that assumes two engines.
 
-**Words used here.**  *The family* is MySQL and MariaDB together.  *The research* is `docs/research/additional-databases/mysql-and-mariadb.md`, a snapshot of 2026-11-29.  *The findings* is `2026-12-03-mysql-mariadb/verified-findings.md`, which sub-phases 0-1a and 0-1b write and which wins where it differs from the research.  *Dark* means present in the code and off for every user.  *The flavour* is `MySqlFlavour`, the one record that holds what differs between the two engines.
+**Words used here.**  *The family* is MySQL and MariaDB together.  *The research* is `docs/research/additional-databases/mysql-and-mariadb.md`, a snapshot of 2026-11-29.  *The findings* is `2026-12-03-mysql-mariadb/verified-findings.md`, which sub-phases 0-1a, 0-1b and 0-1c write and which wins where it differs from the research.  *Dark* means present in the code and off for every user.  *The flavour* is `MySqlFlavour`, the one record that holds what differs between the two engines.
 
 ## Intent
 
@@ -81,6 +81,8 @@ Within A, the engines are built as **a thin slice first, then widened** (the des
 12. A result column computed from a parameter is refused for now (2026-12-04).  How it is described is decided when 2-5's spec is written, from 0-1b's measurements.
 13. Each of the family's three rules that reach every project takes the dark switch (2026-12-04): the parser's list-parameter rules, a settings file's type keys, and the driver's namespace.  Nothing a user of a mid-epic release sees changes before launch.
 14. `SQLSRC243` is kept when 0-2 makes it unreachable (2026-12-04).  Retiring it is not part of this epic.
+15. A describe waits at most 30 seconds on a lock (2026-12-04).  Nothing of the driver bounds a prepare that waits on a metadata lock, so `open` sets the session's `lock_wait_timeout` to 30, and 1205 is `NoAnswerInTime` (1-4, 1-5a; measured by 0-1a).
+16. The driver's escaping is the `NoBackslashEscapes` option's alone (2026-12-04, measured by 0-1a).  The describer refuses the option when the session's mode at connect or the global mode lacks `NO_BACKSLASH_ESCAPES` (1-4), and nothing more: that a server with the mode needs the option, or every backslash of a string parameter is doubled, is a limit the manual states.
 
 ## The design
 
@@ -98,7 +100,7 @@ The user's text reaches the server only through a server-side prepare (`MySqlCom
 
 - **Parameter types**, in order: a `-- param:` declaration; the column the parameter stands beside, where the column is the whole operand (2-6); the server's inference (MySQL), whose category the context may narrow and not override; a failure that asks for a declaration (MariaDB).
 - **A result column computed from a parameter is unsolved.**  The describer prepares with `?` and generated code runs with the driver's literal, and the server types the two differently (measured by the review of 2026-12-04).  1-5b refuses such a column; 0-1b measures it; 2-5's spec settles it with the owner ([Open decisions](#open-decisions)).
-- **The describer's own SQL never carries the user's text as text.**  A name it looks up may come from the user's SQL, so every command of its own that carries a value is prepared, no SQL is built from a name, and the one pairing in which the driver cannot be trusted to quote a value, `NoBackslashEscapes=true` in the connection string against a session without that mode, is refused at open (1-4, 1-5a, 2-9).  With the option absent the driver follows the session and is safe.
+- **The describer's own SQL never carries the user's text as text.**  A name it looks up may come from the user's SQL, so every command of its own that carries a value is prepared, no SQL is built from a name, and the one pairing in which the driver cannot be trusted to quote a value, `NoBackslashEscapes=true` in the connection string against a session or a global mode without that mode, is refused at open (1-4, 1-5a, 2-9).  The driver's escaping is the option's alone, for the connection's life: it never follows the session's mode (the findings).  With the option absent no value can end its string, and on a session that has the mode a backslash of an unprepared value arrives doubled.
 - **Nullability**: the server's flag, widened by the outer-join gate on both engines and the `ROLLUP` gate on MariaDB, then narrowed by proofs from the text that can only undo a widening or prove a class that 0-1c tried and failed to make `NULL`.  The gate reads every spelling of an outer join, finds the views a statement reads from its text and not from origins, and trusts an origin only by the rules of 2-1: the review showed that an alias named like a table, a view inside a derived table and `LEFT OUTER JOIN` each got past the gate as first written.
 - **Checks**: one statement; no utility statement; the driver's parameter names equal the lexer's; the file's dialect options equal the server's SQL mode; the server runs exactly the versioned comments the lexer read as SQL; the server is the file's engine and at or above its floor.
 
@@ -167,7 +169,8 @@ Decided in phases 2 and 3, written for users in phase 6:
 - `TINYINT(1)` is `bool`, `BIT(n)` is `ulong`, `TIME` is `TimeSpan`.  A `CHAR(36)` column reads as `Guid`; one that holds other text needs `GuidFormat=None` in the connection string and an override to `string`; `BINARY(16)` depends on the connection string's `GuidFormat`.
 - A zero date on MariaDB throws at read unless the connection string converts it.
 - On MariaDB, an expression of type `INET4` or `INET6` is a string, and `UUID()` reads as `Guid`.  A column of those types has its own type when read from its table, and loses it when read through a CTE or an aliased view, as an `ENUM` loses its labels there.
-- **`NoBackslashEscapes=true` in a connection string is unsafe unless the server's mode has it.**  Generated code sends values unprepared, and under that pairing a string parameter can end its own literal.  The manual says never to set the option to match a describe refusal: remove it.
+- **`NoBackslashEscapes=true` in a connection string is unsafe unless the server's mode has it, for every session and for good.**  Generated code sends values unprepared, and on any session without the mode a string parameter can end its own literal: one whose mode is dropped later by `SET SESSION`, by `init_connect`, or by a pool's reset to a global mode without it.  The manual says never to set the option to match a describe refusal: remove it.
+- **A server whose `sql_mode` holds `NO_BACKSLASH_ESCAPES` for every session needs `NoBackslashEscapes=true` in the connection string**, or every backslash of a string parameter is doubled (0-1a; decision 16).
 - A file with a `-- variable:` marker needs `AllowUserVariables=true` in the connection string at run time.
 - A list or a batch past the server's `max_allowed_packet` fails with a broken connection, not a clean error.
 - A method that runs its own transaction leaves the session's isolation level as it found it, by restoring it; the level it runs at when none is given is the session's, not the driver's REPEATABLE READ (3-3).
@@ -235,14 +238,14 @@ Phases 0 and 1 are ready to run.  Each of phases 2 to 6 is ready once the owner 
 | Unit | Title | Needs | After | State |
 |----|----|----|----|----|
 | **Phase 0** | **[Foundations](2026-12-03-mysql-mariadb/phase-0-foundations.md)** | | | |
-| [0-1a](2026-12-03-mysql-mariadb-0-1a-verify-describer-findings-design.md) | Verify the research: the pins, and what phase 1 rests on | | | |
+| [0-1a](2026-12-03-mysql-mariadb-0-1a-verify-describer-findings-design.md) | Verify the research: the pins, and what phase 1 rests on | | | done |
 | [0-1b](2026-12-03-mysql-mariadb-0-1b-verify-generator-findings-design.md) | Verify the research: what generated code rests on | 0-1a | | |
 | [0-1c](2026-12-03-mysql-mariadb-0-1c-verify-types-origins-nullability-design.md) | Verify the research: types, origins and nullability | 0-1a | | |
 | [0-2](2026-12-03-mysql-mariadb-0-2-sidecar-types-and-typing-design.md) | Generator: sidecar types and typing fail the build for a new engine | | | done |
 | [0-3](2026-12-03-mysql-mariadb-0-3-engine-keyed-rules-design.md) | Generator: methods, converters, parsing and connections ask the engine | 0-2, 0-4a | | |
 | [0-4a](2026-12-03-mysql-mariadb-0-4a-dialect-options-reach-the-describer-design.md) | Tool: dialect options reach the describer | | | done; the renaming's tests read a backslash, not `"x"`, since the renamer and the token check read `"` by its opener (4-1) |
 | [0-4b](2026-12-03-mysql-mariadb-0-4b-no-list-of-two-describers-design.md) | Tool: no list of two describers | 0-4a | | done |
-| [0-5](2026-12-03-mysql-mariadb-0-5-validation-scopes-design.md) | Local validation: scopes that name any set of engines | | | |
+| [0-5](2026-12-03-mysql-mariadb-0-5-validation-scopes-design.md) | Local validation: scopes that name any set of engines | | | done |
 | [0-6](2026-12-03-mysql-mariadb-0-6-ci-ten-jobs-design.md) | CI: at most ten jobs at once | 0-5 | | |
 | [0-7a](2026-12-03-mysql-mariadb-0-7a-image-registry-design.md) | One registry of pinned images | 0-5, 0-6 | | |
 | [0-7b](2026-12-03-mysql-mariadb-0-7b-agents-room-design.md) | Room in the `AGENTS.md` files | 0-2, 0-3, 0-4a, 0-4b, 0-5, 0-6 | | |
