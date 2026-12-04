@@ -104,7 +104,8 @@ internal static class MappedTypeResolver
                         ? new EquatableArray<string>(found.Candidates)
                         : EquatableArray<string>.Empty,
                     found.Package,
-                    found.ElementIsValueType
+                    found.ElementIsValueType,
+                    found.NullValue
                 )
             );
 
@@ -254,12 +255,35 @@ internal static class MappedTypeResolver
                 constructed,
                 full,
                 Package: package,
-                ElementIsValueType: IsOneRank(name) && type.IsValueType
+                ElementIsValueType: IsOneRank(name) && type.IsValueType,
+                NullValue: name.Ranks.Count == 0 ? NullValueOf(compilation, type) : NullValues.None
             );
         }
 
         var symbol = AsWritten(compilation, constructed, name, use);
         return new Resolution(status, isValueType, isPublic, symbol, null, full, Package: package);
+    }
+
+    // The nulls of its own that a driver may give for a read as the type: SqlNull for INullable and each type that
+    // implements it, else DbNull when DBNull.Value converts to the type by reference.
+    private static NullValues NullValueOf(Compilation compilation, INamedTypeSymbol type)
+    {
+        if (
+            compilation.GetTypeByMetadataName("System.Data.SqlTypes.INullable") is { } nullable
+            && (
+                SymbolEqualityComparer.Default.Equals(type, nullable)
+                || type.AllInterfaces.Contains(nullable, SymbolEqualityComparer.Default)
+            )
+        )
+        {
+            return NullValues.SqlNull;
+        }
+
+        return
+            compilation.GetTypeByMetadataName("System.DBNull") is { } dbNull
+            && compilation.ClassifyCommonConversion(dbNull, type) is { IsImplicit: true, IsReference: true }
+            ? NullValues.DbNull
+            : NullValues.None;
     }
 
     // Whether the name is an array of one rank of one dimension, [] or ?[], whose element is the type the name names.
@@ -744,7 +768,8 @@ internal static class MappedTypeResolver
         ClrTypeName? Written = null,
         ImmutableArray<string> Candidates = default,
         PackageBinding? Package = null,
-        bool ElementIsValueType = false
+        bool ElementIsValueType = false,
+        NullValues NullValue = NullValues.None
     )
     {
         public static Resolution Failed(MappedTypeStatus status, ImmutableArray<string> candidates = default) =>

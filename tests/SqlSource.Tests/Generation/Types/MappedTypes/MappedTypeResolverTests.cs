@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Shouldly;
 using SqlSource.Generation;
 using SqlSource.Generation.Converters;
+using SqlSource.Generation.Types;
 using SqlSource.Generation.Types.MappedTypes;
 using SqlSource.Testing.Generator;
 using SqlSource.Testing.Snapshot;
@@ -627,6 +628,44 @@ public sealed class MappedTypeResolverTests
                 )
             );
     }
+
+    // The null a driver may give for a read as the type: a type of System.Data.SqlTypes has its own, and DBNull.Value
+    // is what the driver gives for a type it converts to by reference.
+    [Fact]
+    public void Resolve_SqlTypesStruct_IsSqlNull() =>
+        NullValueOf("global::System.Data.SqlTypes.SqlInt32").ShouldBe(NullValues.SqlNull);
+
+    [Fact]
+    public void Resolve_INullableItself_IsSqlNull() =>
+        NullValueOf("global::System.Data.SqlTypes.INullable").ShouldBe(NullValues.SqlNull);
+
+    [Theory]
+    [InlineData("global::System.IConvertible")]
+    [InlineData("global::System.Runtime.Serialization.ISerializable")]
+    public void Resolve_InterfaceThatDbNullImplements_IsDbNull(string name) =>
+        NullValueOf(name).ShouldBe(NullValues.DbNull);
+
+    // The keyword object is the base map's text, which KnownNullValues covers.
+    [Theory]
+    [InlineData("global::System.Guid")]
+    [InlineData("string")]
+    [InlineData("object")]
+    [InlineData("int[]")]
+    public void Resolve_OrdinaryType_IsNone(string name) => NullValueOf(name).ShouldBe(NullValues.None);
+
+    [Fact]
+    public void Resolve_TypeNotFound_IsNone() => NullValueOf("global::MyApp.Gone2").ShouldBe(NullValues.None);
+
+    private static NullValues NullValueOf(string name) =>
+        MappedTypeResolver
+            .Resolve(
+                Project.Value,
+                TestSidecars.Of(name),
+                TransitivePackageAssemblies.None,
+                TestContext.Current.CancellationToken
+            )
+            .Types.ShouldHaveSingleItem()
+            .NullValue;
 
     // A generic type is found exactly when the compiler takes it as a property's type, in a file with nullable
     // annotations on as a model's is, without an error or a warning: for each kind of constraint, a type argument

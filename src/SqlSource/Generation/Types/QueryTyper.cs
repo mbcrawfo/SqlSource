@@ -312,7 +312,8 @@ internal static class QueryTyper
                 DatabaseTypeOf(type, typing),
                 key,
                 ElementIsValueType: mapping.ElementIsValueType,
-                IsJson: isJson
+                IsJson: isJson,
+                NullValue: mapping.NullValue
             );
         }
 
@@ -370,7 +371,8 @@ internal static class QueryTyper
             place,
             mapped.Package,
             written,
-            ElementIsValueType: mapped.ElementIsValueType
+            ElementIsValueType: mapped.ElementIsValueType,
+            NullValue: mapped.NullValue
         );
     }
 
