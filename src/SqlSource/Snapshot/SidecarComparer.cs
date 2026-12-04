@@ -142,13 +142,27 @@ internal static class SidecarComparer
         var difference =
             Text(SidecarKeys.Name, committed.Name, described.Name)
             ?? Text(SidecarKeys.BindName, committed.BindName, described.BindName)
-            ?? (committed, described) switch
-            {
-                (PostgresType left, PostgresType right) => Postgres(left, right),
-                (SqlServerType left, SqlServerType right) => SqlServer(left, right),
-                _ => null,
-            };
+            ?? Facets(committed, described);
         return Under(SidecarKeys.Type, difference);
+    }
+
+    // The keys of the shape beyond the name and the bind name.  Two types of different shapes, which only entries of
+    // different engines hold, have no keys in common to compare.
+    private static SidecarDifference? Facets(SidecarType committed, SidecarType described)
+    {
+        if (committed.Shape != described.Shape)
+        {
+            return null;
+        }
+
+        // IDE0072 fails the build here for a member of SidecarTypeShape that this switch does not name.
+        return committed.Shape switch
+        {
+            SidecarTypeShape.Postgres => Postgres((PostgresType)committed, (PostgresType)described),
+            SidecarTypeShape.SqlServer => SqlServer((SqlServerType)committed, (SqlServerType)described),
+            SidecarTypeShape.OtherEngine => null,
+            _ => throw UnexpectedEnumValueException.Of(committed.Shape),
+        };
     }
 
     private static SidecarDifference? Postgres(PostgresType committed, PostgresType described) =>

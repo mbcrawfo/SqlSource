@@ -316,7 +316,7 @@ internal static class ModelReader
                     IsNullable(column, query.ColumnMarkers),
                     ColumnDocumentation(column, reading.Text),
                     MessageSubject.Of(MessageSubject.Column, column.Name),
-                    IsArrayType(column.Type)
+                    IsPostgresArray(column.Type)
                 )
             );
         }
@@ -336,18 +336,19 @@ internal static class ModelReader
     // its name ignoring case.  bytea is no array of the database's, and a multirange is an array of the C# alone.
     private static bool IsArraySequence(SidecarParameter parameter, PropertyType type, SqlQueryParameter? declared) =>
         parameter.Type is { } described
-        && IsArrayType(described)
+        && IsPostgresArray(described)
         && type.Text.EndsWith("[]", StringComparison.Ordinal)
         && type.Text.IndexOf("[,", StringComparison.Ordinal) < 0
         && declared?.ClrType is null;
 
-    // Whether Npgsql reads the type as an array, which is also how it reads a domain whose base type is one.
-    private static bool IsArrayType(SidecarType type) =>
+    // Whether Npgsql reads the type as an array, which is also how it reads a domain whose base type is one.  False for
+    // a record of another engine is the answer, not a fallback: only Npgsql reads a database array as a C# array.
+    private static bool IsPostgresArray(SidecarType type) =>
         type is PostgresType postgres
         && postgres.TryGetKind(out var kind)
         && (
             kind == PostgresTypeKind.Array
-            || (kind == PostgresTypeKind.Domain && postgres.Base is { } baseType && IsArrayType(baseType))
+            || (kind == PostgresTypeKind.Domain && postgres.Base is { } baseType && IsPostgresArray(baseType))
         );
 
     // Whether the property name of the parameter or column at the index is usable, after its error is added when it

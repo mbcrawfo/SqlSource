@@ -28,6 +28,8 @@ internal sealed record PostgresType(
     PostgresType? Subtype
 ) : SidecarType(Name)
 {
+    internal override SidecarTypeShape Shape => SidecarTypeShape.Postgres;
+
     /// <summary>
     /// Reads <see cref="Kind" />.  Returns false for a value that is not one of the format's seven, and never throws.
     /// </summary>

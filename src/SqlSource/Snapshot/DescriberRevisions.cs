@@ -39,13 +39,18 @@ internal static class DescriberRevisions
     /// <summary>
     /// The current revision of the describer of <paramref name="engine" />, or null for an engine it does not know.
     /// </summary>
-    public static int? Of(string engine) =>
-        engine switch
+    public static int? Of(string engine)
+    {
+        // IDE0072 fails the build here for a member of SidecarEngine that this switch does not name.
+        var member = SidecarEngines.Of(engine);
+        return member switch
         {
-            SidecarValues.Engine.Postgres => Postgres,
-            SidecarValues.Engine.SqlServer => SqlServer,
-            _ => null,
+            SidecarEngine.Postgres => Postgres,
+            SidecarEngine.SqlServer => SqlServer,
+            SidecarEngine.Other => null,
+            _ => throw UnexpectedEnumValueException.Of(member),
         };
+    }
 
     // Exactly three numeric parts before any '-' or '+', read in place so that a read allocates nothing: digits only
     // (no sign, no space), and a part too large for an int is no number, as int.TryParse with NumberStyles.None has it.
