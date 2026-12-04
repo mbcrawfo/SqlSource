@@ -61,6 +61,16 @@ public sealed class PostgisImageScriptTests
         (await NameAsync(copy.PathOf("tools/build-postgis-image.sh"), copy.Path)).ShouldBe(
             PostgisContainer.ImageOf(EngineImage.Postgres.Default)
         );
+
+        // The name drops what follows the package's first `+`, so it would not show a carriage return kept on the
+        // postgis line: the two readers' own output is compared too, whole.
+        var reader = copy.WriteFile(
+            "tools/read-registry.sh",
+            "source tools/pinned-images.sh\npinned_images postgres default\npostgis_package\n"
+        );
+        var read = await PostgisImageScript.RunCopyAsync(reader, copy.Path);
+        read.ExitCode.ShouldBe(0, read.Error);
+        read.Output.ShouldBe($"{EngineImage.Postgres.Default}\n{PostgisContainer.Package}\n");
     }
 
     // The name that the script prints for --name and the arguments given, which builds nothing.

@@ -83,12 +83,16 @@ public sealed class EngineImageTests
     [InlineData("18.6", 18)]
     [InlineData("14.0.3560.2", 14)]
     [InlineData("12.3.4-MariaDB-ubu2404", 12)]
+    [InlineData("18beta1", 18)]
+    [InlineData("19devel", 19)]
     public void MajorOf_Version_IsItsLeadingDigits(string version, int major) =>
         EngineImage.MajorOf(version).ShouldBe(major);
 
     [Fact]
     public void MajorOf_TextWithNoLeadingDigit_Throws() =>
-        Should.Throw<FormatException>(() => EngineImage.MajorOf("beta1")).Message.ShouldContain("'beta1'");
+        Should
+            .Throw<FormatException>(() => EngineImage.MajorOf("beta1"))
+            .Message.ShouldBe("The version 'beta1' does not start with a digit.");
 
     [Fact]
     public void VersionOf_PinnedImage_IsTheRegistrysVersion()
