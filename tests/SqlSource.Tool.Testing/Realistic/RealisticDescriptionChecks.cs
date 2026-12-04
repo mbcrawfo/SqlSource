@@ -16,6 +16,7 @@ internal sealed class RealisticDescriptionChecks(RealisticDescribe describe, int
     private const string SidecarScript = "tools/describe-end-to-end.sh";
 
     // A server for EntryBuilder, which reads only its version: the placeholder that both entries are compared with.
+    // Both entries' tool version, and the file's, are this placeholder too.
     private static readonly ServerInfo AnyServer = new(AnyVersion, null, null, new EquatableArray<ServerSetting>([]));
 
     private const string AnyVersion = "*";
@@ -37,8 +38,9 @@ internal sealed class RealisticDescriptionChecks(RealisticDescribe describe, int
     }
 
     // The entry of each case with models is the one its sidecar holds, whole: what --check compares, the origins
-    // among it, and the provenance, which it does not.  Only the server's version and where the query's name stands in
-    // the text are left out.  A case that an earlier major describes otherwise is left out on it by its checkedFrom.
+    // among it, and the provenance, which it does not.  Only the server's version, the tool's version and where the
+    // query's name stands in the text are left out: raising VersionPrefix changes no description.  A case that an
+    // earlier major describes otherwise is left out on it by its checkedFrom.
     public async Task ShouldBeItsCommittedEntryAsync(string name)
     {
         var found = describe.Start(name, major);
@@ -54,9 +56,9 @@ internal sealed class RealisticDescriptionChecks(RealisticDescribe describe, int
         var described = await describe.DescribeOnceAsync(found, connection);
 
         _ = RealisticDescriptions.ColumnsOf(found, described);
-        TextOf(describe.EntryOf(found, AnyServer, described.Value!))
+        TextOf(describe.EntryOf(found, AnyServer, described.Value!) with { ToolVersion = AnyVersion })
             .ShouldBe(
-                TextOf(committed with { ServerVersion = AnyVersion }),
+                TextOf(committed with { ServerVersion = AnyVersion, ToolVersion = AnyVersion }),
                 $"{found} is described otherwise than {found.SidecarPath} holds: read the difference, then write the "
                     + $"sidecars again with {SidecarScript}"
             );

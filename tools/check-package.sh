@@ -118,7 +118,7 @@ if grep --quiet '^tools/.*\.xml$' <<<"${tool_entries//DotnetToolSettings.xml/}";
     status=1
 fi
 
-# The two are released together, and a sidecar records the version of the tool for the generator to compare.
+# The two are released together: the generator's SQLSRC240 tells a user to describe with the tool of its own version.
 generator_version="$(basename "$generator" .nupkg)"
 generator_version="${generator_version#"$GENERATOR_ID".}"
 tool_version="$(basename "$tool" .nupkg)"
