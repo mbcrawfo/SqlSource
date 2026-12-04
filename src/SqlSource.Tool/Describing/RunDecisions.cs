@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
 using SqlSource.Diagnostics;
+using SqlSource.Parsing;
 using SqlSource.Snapshot;
 using SqlSource.Tool.Planning;
 using SqlSource.Tool.Reporting;
@@ -73,7 +74,11 @@ internal static class RunDecisions
                 new FileWork(
                     file,
                     onDisk,
-                    [.. file.Queries.Select(query => Decide(query, ready, onDisk, force, newerFails))]
+                    [
+                        .. file.Queries.Select(query =>
+                            Decide(query, file.DialectChoice, ready, onDisk, force, newerFails)
+                        ),
+                    ]
                 )
             );
         }
@@ -135,22 +140,29 @@ internal static class RunDecisions
     }
 
     // The rows of the table under "deciding" in docs/architecture/tool.md, in its order.
-    private static QueryWork Decide(PlannedQuery query, bool ready, SidecarOnDisk? onDisk, bool force, bool newerFails)
+    private static QueryWork Decide(
+        PlannedQuery query,
+        SqlDialectChoice dialectChoice,
+        bool ready,
+        SidecarOnDisk? onDisk,
+        bool force,
+        bool newerFails
+    )
     {
         if (!query.NeedsEntry)
         {
-            return new QueryWork(query, QueryState.NotNeeded);
+            return new QueryWork(query, dialectChoice, QueryState.NotNeeded);
         }
 
         // A file that is not ready has the plan's error, and a sidecar of a newer tool has SQLSRC221.
         if (!ready || query.Problems != QueryProblems.None || (query.IsSelected && newerFails))
         {
-            return new QueryWork(query, QueryState.Failed);
+            return new QueryWork(query, dialectChoice, QueryState.Failed);
         }
 
         if (query.IsSelected && force)
         {
-            return new QueryWork(query, QueryState.ToDescribe);
+            return new QueryWork(query, dialectChoice, QueryState.ToDescribe);
         }
 
         if (
@@ -159,9 +171,9 @@ internal static class RunDecisions
             && entry.IsCurrentFor(hash, database)
         )
         {
-            return new QueryWork(query, QueryState.Skipped, entry);
+            return new QueryWork(query, dialectChoice, QueryState.Skipped, entry);
         }
 
-        return new QueryWork(query, query.IsSelected ? QueryState.ToDescribe : QueryState.LeftOut);
+        return new QueryWork(query, dialectChoice, query.IsSelected ? QueryState.ToDescribe : QueryState.LeftOut);
     }
 }

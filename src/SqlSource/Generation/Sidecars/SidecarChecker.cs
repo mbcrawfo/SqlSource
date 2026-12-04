@@ -37,7 +37,7 @@ internal static class SidecarChecker
 
         var diagnostics = ImmutableArray.CreateBuilder<DiagnosticInfo>();
         var needing = FindNeeding(file, input.Needs);
-        var checksQueries = needing.Count > 0 && CanCheckQueries(file.Dialect, needing, diagnostics);
+        var checksQueries = needing.Count > 0 && CanCheckQueries(file.DialectChoice.Dialect, needing, diagnostics);
         var stopped = FindTokensWithoutDefault(needing, diagnostics);
         var sidecarFile = input.Sidecar;
         var sidecar = sidecarFile is null ? null : SidecarFileChecks.Read(sidecarFile, diagnostics);
@@ -46,7 +46,9 @@ internal static class SidecarChecker
             return Finish(file, diagnostics, NoEntries);
         }
 
-        var usable = checksQueries ? CheckQueries(file.Dialect, needing, stopped, sidecar, diagnostics) : NoEntries;
+        var usable = checksQueries
+            ? CheckQueries(file.DialectChoice, needing, stopped, sidecar, diagnostics)
+            : NoEntries;
         if (sidecarFile is not null && sidecar is not null && file.Errors.Count == 0)
         {
             FindOrphans(sidecarFile, sidecar, needing, diagnostics);
@@ -160,14 +162,14 @@ internal static class SidecarChecker
     // Each query that needs an entry against its entry.  The hash is computed here and nowhere else in the generator,
     // so that a query that needs no entry never pays for it.
     private static EquatableArray<SidecarEntry> CheckQueries(
-        SqlDialect dialect,
+        SqlDialectChoice dialectChoice,
         List<(SqlQuery Query, OutputKind Output)> needing,
         HashSet<string> stopped,
         Sidecar? sidecar,
         ImmutableArray<DiagnosticInfo>.Builder diagnostics
     )
     {
-        var engine = SqlDialectName.Canonical(dialect);
+        var engine = SqlDialectName.Canonical(dialectChoice.Dialect);
         var usable = ImmutableArray.CreateBuilder<SidecarEntry>();
         foreach (var (query, output) in needing)
         {
@@ -204,7 +206,7 @@ internal static class SidecarChecker
                 !string.Equals(
                     entry.Hash,
                     SqlQueryHash.Compute(
-                        dialect,
+                        dialectChoice,
                         query.Segments,
                         query.Tokens,
                         query.Parameters,

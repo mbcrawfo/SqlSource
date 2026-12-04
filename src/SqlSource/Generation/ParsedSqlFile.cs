@@ -14,12 +14,15 @@ namespace SqlSource.Generation;
 /// <param name="Warnings">
 /// What the file does that the parser warns of, located in the file.  Empty when <paramref name="Errors" /> is not.
 /// </param>
-/// <param name="Dialect">The dialect the file was read by.</param>
+/// <param name="DialectChoice">
+/// The dialect, options and server version the file was read by.  Its <c>Dialect</c> is what asks an engine; the whole
+/// choice is what the query's hash takes.
+/// </param>
 internal sealed record ParsedSqlFile(
     string NormalizedPath,
     string FileName,
     EquatableArray<SqlQuery> Queries,
     EquatableArray<DiagnosticInfo> Errors,
     EquatableArray<DiagnosticInfo> Warnings,
-    SqlDialect Dialect
+    SqlDialectChoice DialectChoice
 );

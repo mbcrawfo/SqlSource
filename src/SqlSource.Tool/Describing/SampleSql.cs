@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using Microsoft.CodeAnalysis.Text;
 using SqlSource.Generation;
@@ -20,13 +21,26 @@ internal static class SampleSql
     private const string SubqueryOfNull = "(SELECT NULL)";
 
     /// <summary>
-    /// The request that asks a database to describe <paramref name="query" />: its name, <see cref="Build" /> of it
-    /// and its parameters.  <c>describe</c> and <c>replay</c> both send it, so a replay asks what the run asked.
+    /// The request that asks a database to describe <paramref name="query" />: its name, <see cref="Build" /> of it,
+    /// its parameters and its file's choice.  <c>describe</c> and <c>replay</c> both send it, so a replay asks what the
+    /// run asked.
     /// </summary>
     /// <param name="query">The query.</param>
-    /// <param name="dialect">The dialect it is described in, one of <see cref="SqlDescribableDialects.All" />.</param>
+    /// <param name="dialectChoice">
+    /// The choice its file was read by, whose dialect is one of <see cref="SqlDescribableDialects.All" />.
+    /// </param>
+    public static DescribeRequest RequestOf(SqlQuery query, SqlDialectChoice dialectChoice) =>
+        new(query.Name, Build(query, dialectChoice.Dialect), query.Parameters, dialectChoice);
+
+    /// <summary>
+    /// Refuses a bare dialect, which would send a query without its file's options.  No call compiles.
+    /// </summary>
+#pragma warning disable S1133 // It is kept for good: it is what makes a bare dialect fail to compile.
+    [Obsolete(SqlDialectChoice.BareDialectRefused, error: true)]
+#pragma warning restore S1133
+    [ExcludeFromCodeCoverage]
     public static DescribeRequest RequestOf(SqlQuery query, SqlDialect dialect) =>
-        new(query.Name, Build(query, dialect), query.Parameters);
+        throw new NotSupportedException(SqlDialectChoice.BareDialectRefused);
 
     /// <summary>
     /// The query's SQL without comments, which the hash covers, with each token's resolved default in the place of

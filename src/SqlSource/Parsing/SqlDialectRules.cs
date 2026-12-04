@@ -80,6 +80,7 @@ internal sealed class SqlDialectRules
         _readers = source._readers;
         _starters = source._starters;
         Dialect = source.Dialect;
+        Options = source.Options;
         DeclaredVariables = source.DeclaredVariables;
         NestedComments = source.NestedComments;
         DashNeedsWhitespace = source.DashNeedsWhitespace;
@@ -140,6 +141,15 @@ internal sealed class SqlDialectRules
 
     /// <summary>The dialect these rules are for.</summary>
     public SqlDialect Dialect { get; private init; }
+
+    /// <summary>The options of <see cref="Dialect" /> these rules read by: none for a dialect without any.</summary>
+    public SqlDialectOptions Options { get; private init; }
+
+    /// <summary>
+    /// The choice these rules read by, with nothing the dialect does not take: <see cref="For" /> of it gives these
+    /// rules.
+    /// </summary>
+    public SqlDialectChoice Choice => new(Dialect, Options, ServerVersion);
 
     /// <summary>The character that starts a parameter, as in <c>@id</c>.</summary>
     public char ParameterPrefix { get; }
@@ -230,6 +240,7 @@ internal sealed class SqlDialectRules
                 ? new SqlDialectRules(('\'', singleQuote), ('"', doubleQuote), ('`', Doubled))
                 {
                     Dialect = SqlDialect.MariaDb,
+                    Options = options,
                     DashNeedsWhitespace = true,
                     HashComments = true,
                     MariaDbHints = true,
@@ -238,6 +249,7 @@ internal sealed class SqlDialectRules
                 : new SqlDialectRules(('\'', singleQuote), ('"', doubleQuote), ('`', Doubled), ('$', Dollar))
                 {
                     Dialect = SqlDialect.MySql,
+                    Options = options,
                     DashNeedsWhitespace = true,
                     HashComments = true,
                     CarriageReturnEndsLine = false,

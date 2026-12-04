@@ -55,7 +55,7 @@ internal static class RenamingBundles
             token
         );
         planned.Failure.ShouldBeNull();
-        var (query, dialect) = planned.Value;
+        var (query, dialectChoice) = planned.Value;
         var database = query.Database.ShouldNotBeNull();
         var capture = new DescribeCapture(Engine);
         var opened = await describer.OpenAsync(
@@ -67,10 +67,10 @@ internal static class RenamingBundles
         BundleOutcome outcome;
         await using (var session = opened.Value.ShouldNotBeNull())
         {
-            var described = await session.DescribeAsync(SampleSql.RequestOf(query.Query, dialect), token);
+            var described = await session.DescribeAsync(SampleSql.RequestOf(query.Query, dialectChoice), token);
             if (described.Value is { } description)
             {
-                var entry = EntryBuilder.Build(query, dialect, database, session.Server, description);
+                var entry = EntryBuilder.Build(query, dialectChoice.Dialect, database, session.Server, description);
                 expected = SidecarWriter.Write(
                     new Sidecar(SidecarFormat.Version, ToolVersion, new EquatableArray<SidecarEntry>([entry]))
                 );

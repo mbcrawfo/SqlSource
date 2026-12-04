@@ -67,7 +67,7 @@ internal static class FixtureReplay
     )
     {
         var token = TestContext.Current.CancellationToken;
-        var (planned, dialect) = Plan(fixture, token);
+        var (planned, dialectChoice) = Plan(fixture, token);
         var query = planned.Query;
         var database = planned.Database ?? throw new InvalidOperationException($"The case {fixture} has no database.");
 
@@ -81,13 +81,19 @@ internal static class FixtureReplay
 
         await using (session)
         {
-            var described = await session.DescribeAsync(SampleSql.RequestOf(query, dialect), token);
+            var described = await session.DescribeAsync(SampleSql.RequestOf(query, dialectChoice), token);
             if (!described.Succeeded)
             {
                 return Outcome<string, DescribeFailure>.Failed(described.Failure);
             }
 
-            var entry = EntryBuilder.Build(planned, dialect, database, session.Server, described.Value) with
+            var entry = EntryBuilder.Build(
+                planned,
+                dialectChoice.Dialect,
+                database,
+                session.Server,
+                described.Value
+            ) with
             {
                 ToolVersion = ToolVersion,
             };
@@ -99,9 +105,12 @@ internal static class FixtureReplay
         }
     }
 
-    // The one query of query.sql as the plan of a run holds it: read by the engine's dialect, with the hash of its
-    // SQL, for the database its markers name or else the one named as the dialect.
-    public static (PlannedQuery Query, SqlDialect Dialect) Plan(FixtureCase fixture, CancellationToken token)
+    // The one query of query.sql as the plan of a run holds it: read by the engine's dialect and the options of its
+    // marker, with the hash of its SQL, for the database its markers name or else the one named as the dialect.
+    public static (PlannedQuery Query, SqlDialectChoice DialectChoice) Plan(
+        FixtureCase fixture,
+        CancellationToken token
+    )
     {
         if (!SqlDialectName.TryParse(fixture.Engine, out var engine))
         {
@@ -127,9 +136,11 @@ internal static class FixtureReplay
             throw new InvalidOperationException($"{file} holds {parsed.Queries.Count} queries, and a case has one.");
         }
 
-        if (parsed.Dialect != engine.Dialect)
+        if (parsed.DialectChoice.Dialect != engine.Dialect)
         {
-            throw new InvalidOperationException($"{file} is read as '{SqlDialectName.Canonical(parsed.Dialect)}'.");
+            throw new InvalidOperationException(
+                $"{file} is read as '{SqlDialectName.Canonical(parsed.DialectChoice.Dialect)}'."
+            );
         }
 
         var query = parsed.Queries[0];
@@ -137,16 +148,16 @@ internal static class FixtureReplay
             new PlannedQuery(
                 query,
                 NeedsEntry: true,
-                query.Markers.Database ?? SqlDialectName.Canonical(parsed.Dialect),
+                query.Markers.Database ?? SqlDialectName.Canonical(parsed.DialectChoice.Dialect),
                 SqlQueryHash.Compute(
-                    parsed.Dialect,
+                    parsed.DialectChoice,
                     query.Segments,
                     query.Tokens,
                     query.Parameters,
                     query.MarkedVariables
                 )
             ),
-            parsed.Dialect
+            parsed.DialectChoice
         );
     }
 }

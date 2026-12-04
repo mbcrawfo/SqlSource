@@ -223,8 +223,11 @@ public sealed class SqlFileReaderTests
     [Fact]
     public void Read_Dialect_IsNamedOnTheFileByTheOneItWasReadBy()
     {
-        Read("SELECT 1;\n", dialect: SqlDialect.MySql).Dialect.ShouldBe(SqlDialect.MySql);
-        Read("-- dialect: postgres\nSELECT 1;\n", dialect: SqlDialect.MySql).Dialect.ShouldBe(SqlDialect.PostgreSql);
+        Read("SELECT 1;\n", dialect: SqlDialect.MySql).DialectChoice.ShouldBe(SqlDialect.MySql);
+        Read("-- dialect: postgres\nSELECT 1;\n", dialect: SqlDialect.MySql)
+            .DialectChoice.ShouldBe(SqlDialect.PostgreSql);
+        Read("-- dialect: mysql,ansi-quotes\nSELECT 1;\n", dialect: SqlDialect.MySql)
+            .DialectChoice.ShouldBe(new SqlDialectChoice(SqlDialect.MySql, SqlDialectOptions.AnsiQuotes));
     }
 
     [Fact]

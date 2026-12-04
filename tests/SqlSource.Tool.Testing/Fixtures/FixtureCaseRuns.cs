@@ -62,12 +62,12 @@ internal static class FixtureCaseRuns
     // What a run removes of the connection, made as DatabaseRuns makes it, for the database the case is planned for.
     private static ConnectionSecret SecretOf(FixtureCase fixture, IQueryDescriber describer, string connection)
     {
-        var (planned, dialect) = FixtureReplay.Plan(fixture, TestContext.Current.CancellationToken);
+        var (planned, dialectChoice) = FixtureReplay.Plan(fixture, TestContext.Current.CancellationToken);
         var database = planned.Database ?? throw new InvalidOperationException($"The case {fixture} has no database.");
         return new ConnectionSecret(
             connection,
             describer.SecretsOf(connection, Environment.GetEnvironmentVariable),
-            [database, SqlDialectName.Canonical(dialect)],
+            [database, SqlDialectName.Canonical(dialectChoice.Dialect)],
             [describer.RewriteOf(connection)]
         );
     }

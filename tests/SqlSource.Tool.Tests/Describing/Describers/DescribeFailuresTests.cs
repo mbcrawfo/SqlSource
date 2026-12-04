@@ -14,7 +14,12 @@ public sealed class DescribeFailuresTests
 {
     private const string Shape = "the shape";
 
-    private static readonly DescribeRequest Query = new("GetUser", "SELECT 1", EquatableArray<SqlQueryParameter>.Empty);
+    private static readonly DescribeRequest Query = new(
+        "GetUser",
+        "SELECT 1",
+        EquatableArray<SqlQueryParameter>.Empty,
+        SqlDialect.PostgreSql
+    );
 
     [Fact]
     public void Texts_OfTheFailures_AreTheOnesBothEnginesReport()

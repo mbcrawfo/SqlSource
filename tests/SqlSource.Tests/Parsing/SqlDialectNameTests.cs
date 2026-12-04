@@ -195,6 +195,48 @@ public sealed class SqlDialectNameTests
         parsed.Dialect.ShouldBe(Enum.Parse<SqlDialect>(dialect));
     }
 
+    // The canonical name, then each option that is on in the order of the enum's bits, by its first name, then the
+    // server's version without leading zeros.
+    [Theory]
+    [InlineData("mysql", "mysql")]
+    [InlineData("mysql,ansi_quotes", "mysql,ansi-quotes")]
+    [InlineData("MySQL,NO_BACKSLASH_ESCAPES", "mysql,no-backslash-escapes")]
+    [InlineData("mysql,no-backslash-escapes,ansi-quotes", "mysql,ansi-quotes,no-backslash-escapes")]
+    [InlineData("mariadb,version=10.11.6", "mariadb,version=10.11.6")]
+    [InlineData("mysql,version=08.04.03,ansi-quotes", "mysql,ansi-quotes,version=8.4.3")]
+    [InlineData(
+        "mysql,version=8.4.3,no_backslash_escapes,ansi_quotes",
+        "mysql,ansi-quotes,no-backslash-escapes,version=8.4.3"
+    )]
+    [InlineData("postgresql", "postgres")]
+    [InlineData("tsql", "mssql")]
+    public void Format_Choice_WritesItsCanonicalForm(string value, string expected)
+    {
+        SqlDialectName.TryParse(value, out var choice).ShouldBeTrue();
+
+        var formatted = SqlDialectName.Format(choice);
+
+        formatted.ShouldBe(expected);
+        SqlDialectName.TryParse(formatted, out var parsed).ShouldBeTrue();
+        parsed.ShouldBe(choice);
+    }
+
+    // A choice no name gives: the options and the version a dialect does not take are not written.
+    [Fact]
+    public void Format_OptionsAndVersionOfADialectThatTakesNone_AreLeftOut() =>
+        SqlDialectName
+            .Format(new SqlDialectChoice(SqlDialect.PostgreSql, SqlDialectOptions.AnsiQuotes, 80403))
+            .ShouldBe("postgres");
+
+    [Fact]
+    public void Format_EveryDialectWithNoOptions_IsItsCanonicalName()
+    {
+        foreach (var dialect in Enum.GetValues<SqlDialect>())
+        {
+            SqlDialectName.Format(dialect).ShouldBe(SqlDialectName.Canonical(dialect));
+        }
+    }
+
     [Fact]
     public void Ansi_AsADialect_IsTheDefaultValue() => default(SqlDialect).ShouldBe(SqlDialect.Ansi);
 }

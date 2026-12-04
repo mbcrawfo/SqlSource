@@ -19,7 +19,27 @@ public sealed class SqlFileParserDialectTests
     public void Parse_Result_NamesTheDialectTheFileWasReadBy(string text, string given, string expected) =>
         SqlFileParser
             .Parse(text, "Query.sql", new SqlDialectChoice(Enum.Parse<SqlDialect>(given), SqlDialectOptions.None))
-            .Dialect.ShouldBe(Enum.Parse<SqlDialect>(expected));
+            .DialectChoice.ShouldBe(new SqlDialectChoice(Enum.Parse<SqlDialect>(expected), SqlDialectOptions.None));
+
+    // The options and the server's version travel with the dialect: those a marker names replace the given ones whole,
+    // on the paths that end in an error too.
+    [Theory]
+    [InlineData("SELECT 1;\n", "mysql,ansi-quotes,version=8.4.3", "mysql,ansi-quotes,version=8.4.3")]
+    [InlineData(
+        "-- dialect: mariadb,no-backslash-escapes\nSELECT 1;\n",
+        "mysql,ansi-quotes",
+        "mariadb,no-backslash-escapes"
+    )]
+    [InlineData("-- dialect: mysql\nSELECT 1;\n", "mysql,ansi-quotes", "mysql")]
+    [InlineData("-- dialect: mysql,ansi-quotes\nSELECT 'open\n", "postgres", "mysql,ansi-quotes")]
+    [InlineData("-- dialect: mysql,ansi-quotes\n-- name: A\n-- name: A\nSELECT 1;\n", "postgres", "mysql,ansi-quotes")]
+    public void Parse_Result_KeepsTheOptionsTheFileWasReadBy(string text, string given, string expected)
+    {
+        SqlDialectName.TryParse(given, out var choice).ShouldBeTrue();
+        SqlDialectName.TryParse(expected, out var read).ShouldBeTrue();
+
+        SqlFileParser.Parse(text, "Query.sql", choice).DialectChoice.ShouldBe(read);
+    }
 
     // ANSI ends the string at the second quote, takes the rest of the line for a comment, and would keep the #.
     [Theory]

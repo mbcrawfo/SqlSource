@@ -236,12 +236,12 @@ internal static class MethodPlanner
 
             // Only a describable dialect's query has an entry, so only it can have a method or need a driver.
             var file = typeQueries.Files[usable.FileIndex];
-            if (!SqlDescribableDialects.Contains(file.Dialect))
+            if (!SqlDescribableDialects.Contains(file.DialectChoice.Dialect))
             {
                 continue;
             }
 
-            var engine = SqlDescribableDialects.EngineOf(file.Dialect);
+            var engine = SqlDescribableDialects.EngineOf(file.DialectChoice.Dialect);
             engines |= engine.ToMethodEngines();
             // A repository query's connection is its database's, or none when the resolution failed it, whose problem
             // the type has reported above.
@@ -274,7 +274,10 @@ internal static class MethodPlanner
         foreach (var usable in queries)
         {
             var file = typeQueries.Files[usable.FileIndex];
-            if (usable.Settings.Output != OutputKind.Repository || !SqlDescribableDialects.Contains(file.Dialect))
+            if (
+                usable.Settings.Output != OutputKind.Repository
+                || !SqlDescribableDialects.Contains(file.DialectChoice.Dialect)
+            )
             {
                 continue;
             }
@@ -286,7 +289,13 @@ internal static class MethodPlanner
             var index = needed.FindIndex(database => DatabaseName.Comparer.Equals(database.Name, name));
             if (index < 0)
             {
-                needed.Add(new NeededDatabase(name, SqlDescribableDialects.EngineOf(file.Dialect), takesParameters));
+                needed.Add(
+                    new NeededDatabase(
+                        name,
+                        SqlDescribableDialects.EngineOf(file.DialectChoice.Dialect),
+                        takesParameters
+                    )
+                );
             }
             else if (takesParameters && !needed[index].TakesParameters)
             {
@@ -302,7 +311,7 @@ internal static class MethodPlanner
         QuerySettings.ResolveDatabase(
             usable.Query.Markers,
             typeQueries.FileSettings[usable.FileIndex],
-            SqlDialectName.Canonical(file.Dialect)
+            SqlDialectName.Canonical(file.DialectChoice.Dialect)
         );
 
     // The connection of the database, by DatabaseName.Comparer, or null when the resolution failed it, or there is

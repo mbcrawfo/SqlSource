@@ -45,6 +45,27 @@ public sealed class TokenCheckTests
         return choice.Dialect;
     }
 
+    // The renamed query file is lexed by its own choice, whatever the renaming did.  Under ansi-quotes a backslash does
+    // not escape in "...", so the region is a backslash alone; under mysql's default it runs to the comment's quote.
+    [Theory]
+    [InlineData("mysql,ansi-quotes", "\\")]
+    [InlineData("mysql", "\\\", @p -- ")]
+    public void Check_QueryFile_IsLexedByItsDialectsOptions(string dialect, string refused)
+    {
+        var (engine, mapping) = Mapping(SqlDialect.MySql);
+        var query = mapping.Name("GetUsers", quoted: false, NameClass.Query);
+
+        var refusal = TokenCheck.Check(
+            engine,
+            mapping,
+            [],
+            $"-- dialect: {dialect}\n-- name: {query}\nSELECT \"\\\", @p -- \"\n",
+            expected: null
+        );
+
+        refusal.ShouldNotBeNull().Token.ShouldBe(refused);
+    }
+
     [Fact]
     public void Check_UnknownWord_IsRefusedNamingIt()
     {

@@ -230,8 +230,8 @@ public sealed class BundleReplayTests
 
         var planned = BundleReplay.Plan(WrittenBundles.Read(fixture.Folder), "postgres", BundleInfos.Path, token);
 
-        var (query, dialect) = FixtureReplay.Plan(fixture, token);
-        planned.Value.Dialect.ShouldBe(dialect);
+        var (query, dialectChoice) = FixtureReplay.Plan(fixture, token);
+        planned.Value.DialectChoice.ShouldBe(dialectChoice);
         planned.Value.Query.Hash.ShouldBe(query.Hash);
         planned.Value.Query.Database.ShouldBe(query.Database);
     }

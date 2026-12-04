@@ -26,7 +26,7 @@ public sealed class SidecarHarnessTests
         var parsed = SqlFileParser.Parse(QuerySql, "Users.sql", SqlDialect.PostgreSql);
         var block = parsed.Blocks.Single();
         var expected = SqlQueryHash.Compute(
-            SqlDialect.PostgreSql,
+            parsed.DialectChoice,
             block.Segments,
             block.Tokens,
             block.Parameters,
@@ -68,7 +68,7 @@ public sealed class SidecarHarnessTests
         var parsed = SqlFileParser.Parse(text, "Users.sql", SqlDialect.SqlServer);
         var block = parsed.Blocks.Single();
         var expected = SqlQueryHash.Compute(
-            SqlDialect.SqlServer,
+            parsed.DialectChoice,
             block.Segments,
             block.Tokens,
             block.Parameters,

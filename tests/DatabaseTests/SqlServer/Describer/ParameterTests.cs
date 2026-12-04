@@ -517,7 +517,7 @@ public sealed class ParameterTests(SqlServerDatabases sqlServer)
         await sqlServer.ExecuteAsync("CREATE QUEUE dbo.sqlsource_messages");
         try
         {
-            var failure = await ShouldFailAsync(Listed(Sql, [.. parameters]), "SQLSRC231");
+            var failure = await ShouldFailAsync(Listed(SqlDialect.SqlServer, Sql, [.. parameters]), "SQLSRC231");
 
             failure.Arguments.ShouldBe([
                 "SQL Server",
@@ -536,7 +536,7 @@ public sealed class ParameterTests(SqlServerDatabases sqlServer)
     public async Task DescribeAsync_ListLacksAParameterTheServerReports_IsSqlsrc231()
     {
         var failure = await ShouldFailAsync(
-            Listed("SELECT id FROM dbo.users WHERE id = @a AND name = @b", Inferred("a")),
+            Listed(SqlDialect.SqlServer, "SELECT id FROM dbo.users WHERE id = @a AND name = @b", Inferred("a")),
             "SQLSRC231"
         );
 
@@ -552,7 +552,7 @@ public sealed class ParameterTests(SqlServerDatabases sqlServer)
     public async Task DescribeAsync_ListHoldsAParameterTheServerDoesNotReport_IsSqlsrc231()
     {
         var failure = await ShouldFailAsync(
-            Listed("SELECT id FROM dbo.users WHERE id = @a", Inferred("a"), Inferred("b")),
+            Listed(SqlDialect.SqlServer, "SELECT id FROM dbo.users WHERE id = @a", Inferred("a"), Inferred("b")),
             "SQLSRC231"
         );
 

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Shouldly;
+using SqlSource.Generation;
 using SqlSource.Parsing;
 using SqlSource.Parsing.Markers;
 using SqlSource.Settings;
@@ -62,8 +63,8 @@ public sealed class BundleQueryFileTests
 
         using var folder = new TempFolder();
         var (file, text) = PlannedFileOf(Plans.Postgres(folder), "Q.sql", FileOf(kind, "Get"));
-        var written = BundleQueryFile.Of(file.Queries[0], text, file.Dialect);
-        var rules = SqlDialectRules.For(file.Dialect);
+        var written = BundleQueryFile.Of(file.Queries[0], text, file.DialectChoice);
+        var rules = SqlDialectRules.For(file.DialectChoice);
         var lexed = new SqlLexer(written, rules).ReadToEnd();
         var held = lexed.Lexemes.Any(lexeme =>
             SqlMarkerReader.Read(written, lexeme, rules) is { } found && found.Kind == kind
@@ -74,6 +75,7 @@ public sealed class BundleQueryFileTests
         var refusals = new List<RenamingRefusal>();
         var renamer = new SqlRenamer(
             engine,
+            SqlDialectRules.PostgreSql,
             mapping,
             new HashSet<string>(["id"], SqlParameterName.Comparer),
             RenamingCopies.None
@@ -109,6 +111,7 @@ public sealed class BundleQueryFileTests
         var refusals = new List<RenamingRefusal>();
         var renamer = new SqlRenamer(
             engine,
+            SqlDialectRules.PostgreSql,
             mapping,
             new HashSet<string>(["id"], SqlParameterName.Comparer),
             RenamingCopies.None
@@ -206,7 +209,7 @@ public sealed class BundleQueryFileTests
         );
 
         BundleQueryFile
-            .Of(file.Queries[1], text, file.Dialect)
+            .Of(file.Queries[1], text, file.DialectChoice)
             .ShouldBe(
                 """
                 -- dialect: postgres
@@ -235,7 +238,7 @@ public sealed class BundleQueryFileTests
             """
         );
 
-        var written = BundleQueryFile.Of(file.Queries[0], text, file.Dialect);
+        var written = BundleQueryFile.Of(file.Queries[0], text, file.DialectChoice);
 
         written.ShouldBe(
             """
@@ -246,8 +249,8 @@ public sealed class BundleQueryFileTests
 
             """
         );
-        var (query, dialect) = PlanOf(written);
-        dialect.ShouldBe(SqlDialect.PostgreSql);
+        var (query, dialectChoice) = PlanOf(written);
+        dialectChoice.ShouldBe(SqlDialect.PostgreSql);
         query.Database.ShouldBe("app");
         query.Query.Shape.ShouldBe(ResultShape.One);
     }
@@ -278,7 +281,7 @@ public sealed class BundleQueryFileTests
         );
 
         BundleQueryFile
-            .Of(file.Queries[0], text, file.Dialect)
+            .Of(file.Queries[0], text, file.DialectChoice)
             .ShouldBe(
                 """
                 -- dialect: postgres
@@ -315,11 +318,13 @@ public sealed class BundleQueryFileTests
         var (file, text) = PlannedFileOf(Plans.Postgres(folder), fileName, sql);
         var original = file.Queries[index];
 
-        var (query, _) = PlanOf(BundleQueryFile.Of(original, text, file.Dialect));
+        var (query, _) = PlanOf(BundleQueryFile.Of(original, text, file.DialectChoice));
 
         query.Query.Name.ShouldBe(original.Query.Name);
         query.Query.Shape.ShouldBe(original.Query.Shape);
-        SampleSql.Build(query.Query, file.Dialect).ShouldBe(SampleSql.Build(original.Query, file.Dialect));
+        SampleSql
+            .Build(query.Query, file.DialectChoice.Dialect)
+            .ShouldBe(SampleSql.Build(original.Query, file.DialectChoice.Dialect));
         // The C# type and the JSON opt-in describe nothing to the database, and query.sql drops them.
         SqlQueryParameter[] parameters = [.. query.Query.Parameters];
         parameters.ShouldBe([
@@ -327,6 +332,54 @@ public sealed class BundleQueryFileTests
         ]);
         query.Hash.ShouldBe(original.Hash);
         query.Database.ShouldBe(original.Database);
+    }
+
+    // The file's options are written in its -- dialect: line, and reading the bundle's file gives the choice and the
+    // plan's hash back.
+    [Fact]
+    public void Of_FileWithDialectOptions_WritesThemAndReadsBackToThePlansHash()
+    {
+        using var folder = new TempFolder();
+        var project = Plans.Postgres(folder);
+        project.Settings["dialect"] = "mysql,ansi-quotes";
+        var path = project.AddSql("Q.sql", "-- name: Q\nSELECT \"x\" FROM t;\n");
+        var file = Plans.Of(project).Files.Single();
+        var choice = new SqlDialectChoice(SqlDialect.MySql, SqlDialectOptions.AnsiQuotes);
+
+        var written = BundleQueryFile.Of(file.Queries[0], File.ReadAllText(path), file.DialectChoice);
+
+        written.ShouldStartWith("-- dialect: mysql,ansi-quotes\n");
+        BundleQueryFile.DialectOf(written, SqlDialect.MySql).ShouldBe(choice);
+        var queryPath = folder.PathOf("query.sql");
+        File.WriteAllText(queryPath, written);
+        var read = SqlFileReader.Read(
+            new SqlFileText(queryPath),
+            normalizedPath: null,
+            SqlDialect.MySql,
+            commentsWanted: false,
+            TestContext.Current.CancellationToken
+        );
+        read.DialectChoice.ShouldBe(choice);
+        var query = read.Queries.ShouldHaveSingleItem();
+        SqlQueryHash
+            .Compute(read.DialectChoice, query.Segments, query.Tokens, query.Parameters, query.MarkedVariables)
+            .ShouldBe(file.Queries[0].Hash);
+    }
+
+    // The choice a query.sql is read by: its marker's when that names the engine, else the engine with no options.
+    [Theory]
+    [InlineData(
+        "-- dialect: mysql,ansi-quotes,version=8.4.3\n-- name: Q\nSELECT 1;\n",
+        "mysql,ansi-quotes,version=8.4.3"
+    )]
+    [InlineData("-- name: Q\nSELECT 1;\n", "mysql")]
+    [InlineData("-- dialect: mariadb,ansi-quotes\n-- name: Q\nSELECT 1;\n", "mysql")]
+    [InlineData("-- dialect: nope\n-- name: Q\nSELECT 1;\n", "mysql")]
+    public void DialectOf_QueryFile_IsItsMarkersChoiceOfTheEngine(string queryFile, string expected)
+    {
+        SqlDialectName.TryParse(expected, out var choice).ShouldBeTrue();
+
+        BundleQueryFile.DialectOf(queryFile, SqlDialect.MySql).ShouldBe(choice);
     }
 
     private static (PlannedFile File, string Text) PlannedFileOf(TestProject project, string fileName, string sql)
@@ -339,11 +392,14 @@ public sealed class BundleQueryFileTests
         return (file, File.ReadAllText(path));
     }
 
-    private static (PlannedQuery Query, SqlDialect Dialect) PlanOf(string queryFile)
+    private static (PlannedQuery Query, SqlDialectChoice DialectChoice) PlanOf(
+        string queryFile,
+        string engine = "postgres"
+    )
     {
         var planned = BundleReplay.Plan(
             new Bundle(Info: null, queryFile, Capture: "{}", Expected: null, []),
-            "postgres",
+            engine,
             BundleInfos.Path,
             TestContext.Current.CancellationToken
         );

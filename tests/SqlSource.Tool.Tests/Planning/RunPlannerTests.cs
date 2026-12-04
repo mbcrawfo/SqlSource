@@ -58,7 +58,7 @@ public sealed class RunPlannerTests : IDisposable
         var file = result.Plan.Files.ShouldHaveSingleItem();
         file.Path.ShouldBe(sql);
         file.ProjectPath.ShouldBe(project.ProjectPath);
-        file.Dialect.ShouldBe(SqlDialect.PostgreSql);
+        file.DialectChoice.ShouldBe(SqlDialect.PostgreSql);
         file.State.ShouldBe(PlannedFileState.Ready);
         file.Queries.Select(query => (query.Query.Name, query.NeedsEntry, query.Database))
             .ShouldBe([("GetUser", true, "postgres"), ("CountUsers", false, null), ("GetInvoice", true, "billing")]);
@@ -66,7 +66,7 @@ public sealed class RunPlannerTests : IDisposable
         var getUser = file.Queries[0];
         getUser.Hash.ShouldBe(
             SqlQueryHash.Compute(
-                SqlDialect.PostgreSql,
+                file.DialectChoice,
                 getUser.Query.Segments,
                 getUser.Query.Tokens,
                 getUser.Query.Parameters,
@@ -483,7 +483,7 @@ public sealed class RunPlannerTests : IDisposable
         var file = Plans.Result(first, second).Plan.Files.Single(file => file.Path == shared);
 
         file.ProjectPath.ShouldBe(second.ProjectPath);
-        file.Dialect.ShouldBe(SqlDialect.SqlServer);
+        file.DialectChoice.ShouldBe(SqlDialect.SqlServer);
     }
 
     [Fact]
@@ -543,7 +543,7 @@ public sealed class RunPlannerTests : IDisposable
         );
         _ = project.AddSql("Q.sql", "SELECT 1;");
 
-        OnlyFile(project).Dialect.ShouldBe(SqlDialect.PostgreSql);
+        OnlyFile(project).DialectChoice.ShouldBe(SqlDialect.PostgreSql);
     }
 
     [Fact]
@@ -561,7 +561,7 @@ public sealed class RunPlannerTests : IDisposable
         _ = project.AddSource("Queries/Repository.cs", Plans.TypeNamed("Repository"));
         _ = project.AddSql("Queries/Q.sql", "SELECT 1;");
 
-        OnlyFile(project).Dialect.ShouldBe(SqlDialect.SqlServer);
+        OnlyFile(project).DialectChoice.ShouldBe(SqlDialect.SqlServer);
     }
 
     [Fact]
@@ -574,7 +574,24 @@ public sealed class RunPlannerTests : IDisposable
         );
         _ = project.AddSql("Q.sql", "-- dialect: postgres\nSELECT 1;");
 
-        OnlyFile(project).Dialect.ShouldBe(SqlDialect.PostgreSql);
+        OnlyFile(project).DialectChoice.ShouldBe(SqlDialect.PostgreSql);
+    }
+
+    // A file's options are the file's, and its queries are hashed with them: a change of them makes the entries stale.
+    [Fact]
+    public void Plan_FileWithDialectOptions_KeepsThemAndHashesWithThem()
+    {
+        const string Sql = "-- name: Q\nSELECT 1;\n";
+        using var folder = new TempFolder();
+        var project = Plans.Postgres(folder);
+        project.Settings["dialect"] = "mysql,ansi-quotes";
+        _ = project.AddSql("Q.sql", Sql);
+        using var bare = new TempFolder();
+
+        var file = OnlyFile(project);
+
+        file.DialectChoice.ShouldBe(new SqlDialectChoice(SqlDialect.MySql, SqlDialectOptions.AnsiQuotes));
+        file.Queries.ShouldHaveSingleItem().Hash.ShouldNotBeNull().ShouldNotBe(Plans.Query(bare, Sql, "mysql").Hash);
     }
 
     [Fact]

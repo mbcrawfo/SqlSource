@@ -74,7 +74,7 @@ internal static class SqlFileReader
             new EquatableArray<SqlQuery>(queries.ToImmutable()),
             DiagnosticsOf(file.Path, text, result.Errors),
             DiagnosticsOf(file.Path, text, result.Warnings),
-            result.Dialect
+            result.DialectChoice
         );
     }
 

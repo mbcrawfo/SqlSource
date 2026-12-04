@@ -21,6 +21,7 @@ namespace SqlSource.Tool.Bundles.Renaming;
 /// </remarks>
 internal sealed partial class SqlRenamer(
     IEngineRenaming engine,
+    SqlDialectRules rules,
     NameMapping mapping,
     IReadOnlySet<string> queryParameters,
     RenamingCopies copies
@@ -263,7 +264,7 @@ internal sealed partial class SqlRenamer(
 
     private readonly IEngineRenaming _engine = engine;
     private readonly NameMapping _mapping = mapping;
-    private readonly SqlDialectRules _rules = SqlDialectRules.For(engine.Dialect);
+    private readonly SqlDialectRules _rules = rules;
 
     /// <summary>
     /// The SQL renamed.  A new word is of the class given, or a function before <c>(</c> unless the class is

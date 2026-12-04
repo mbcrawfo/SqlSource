@@ -66,7 +66,7 @@ public sealed class TestProjectTests
 
         project.SettingsPath.ShouldBe(folder.PathOf("App/sqlsource.json"));
         JsonNode.DeepEquals(JsonNode.Parse(File.ReadAllText(project.SettingsPath)), project.Settings).ShouldBeTrue();
-        file.Dialect.ShouldBe(SqlDialect.SqlServer);
+        file.DialectChoice.ShouldBe(SqlDialect.SqlServer);
     }
 
     [Fact]

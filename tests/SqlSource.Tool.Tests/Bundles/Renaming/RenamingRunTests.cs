@@ -1,6 +1,7 @@
 using System;
 using Shouldly;
 using SqlSource.Tool.Bundles.Renaming;
+using SqlSource.Tool.Testing.Bundles;
 using Xunit;
 
 namespace SqlSource.Tool.Tests.Bundles.Renaming;
@@ -33,4 +34,21 @@ public sealed class RenamingRunTests
     [InlineData("!", "!", "")]
     public void MarkOf_Name_IsItsStemAndMark(string name, string stem, string mark) =>
         RenamingRun.MarkOf(name).ShouldBe((stem, mark));
+
+    // The query file is lexed by its own choice.  Under ansi-quotes a backslash does not escape in "...", so the
+    // region ends before @p, which is a parameter; under mysql's default it escapes the quote, and @p is inside.
+    [Theory]
+    [InlineData("mysql,ansi-quotes", true)]
+    [InlineData("mysql", false)]
+    public void For_QueryFile_IsLexedByItsDialectsOptions(string dialect, bool isParameter)
+    {
+        var engine = new FakeEngineRenaming(Parsing.SqlDialect.MySql);
+        var mapping = new NameMapping(BundleRenamings.Key(1), engine.Fold, engine.Spelled);
+        var query = "-- dialect: " + dialect + "\n-- name: Q\nSELECT \"\\\", @p -- \"\n";
+
+        var run = RenamingRun.For(engine, mapping, query, RenamingCopies.None);
+        run.RegisterParameters();
+
+        mapping.IsMapped("p", quoted: false).ShouldBe(isParameter);
+    }
 }

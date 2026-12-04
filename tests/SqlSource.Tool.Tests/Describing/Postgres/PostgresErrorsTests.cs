@@ -590,7 +590,8 @@ public sealed class PostgresErrorsTests
     private static readonly DescribeRequest Checked = new(
         "ListUsers",
         "SELECT id FROM users WHERE status = @status",
-        new EquatableArray<SqlQueryParameter>([new SqlQueryParameter("status", null, null, false)])
+        new EquatableArray<SqlQueryParameter>([new SqlQueryParameter("status", null, null, false)]),
+        SqlDialect.PostgreSql
     );
 
     private static IReadOnlyList<DescribedParameter> DescribedWith(string name, string bindName) =>
