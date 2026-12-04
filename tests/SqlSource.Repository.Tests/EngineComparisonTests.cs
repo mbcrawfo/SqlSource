@@ -62,6 +62,10 @@ public sealed class EngineComparisonTests
     [InlineData("x is not (SqlDialect.A or SqlDialect.B)")]
     [InlineData("x is { Dialect: SqlDialect.A }")]
     [InlineData("""x switch { _ when x == SqlDialect.A => 1, _ => 2 }""")]
+    [InlineData("x.Equals(DatabaseEngine.A)")]
+    [InlineData("DatabaseEngine.A.Equals(x)")]
+    [InlineData("System.Collections.Generic.EqualityComparer<DatabaseEngine>.Default.Equals(x, DatabaseEngine.A)")]
+    [InlineData("x switch { { Dialect: SqlDialect.A } => 1, _ => 2 }")]
     public void Find_EachShape_IsMatchedAndASwitchIsNot(string expression)
     {
         var source = $"class C {{ object M(object x) {{ return {expression}; }} }}";
@@ -118,6 +122,14 @@ public sealed class EngineComparisonTests
                         or SyntaxKind.NotEqualsExpression
                         or SyntaxKind.IsExpression => IsMember(binary.Left) || IsMember(binary.Right),
             IsPatternExpressionSyntax pattern => pattern.Pattern.DescendantNodesAndSelf().Any(IsMember),
+            // engine.Equals(DatabaseEngine.A), and a comparer's Equals(engine, DatabaseEngine.A).
+            InvocationExpressionSyntax invocation => IsEqualsCall(invocation),
+            // A property pattern in a switch's arm, { Dialect: SqlDialect.A }, which tests a property of another type
+            // and so is no switch over the enum.  Inside an is, the is counts it.
+            SubpatternSyntax subpattern => !subpattern
+                .Ancestors()
+                .Any(static ancestor => ancestor is IsPatternExpressionSyntax)
+                && subpattern.Pattern.DescendantNodesAndSelf().Any(IsMember),
             _ => false,
         };
 
@@ -147,6 +159,13 @@ public sealed class EngineComparisonTests
                 _ => false,
             };
     }
+
+    private static bool IsEqualsCall(InvocationExpressionSyntax invocation) =>
+        invocation.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Equals" } access
+        && (
+            IsMember(access.Expression)
+            || invocation.ArgumentList.Arguments.Any(argument => IsMember(argument.Expression))
+        );
 
     private static bool InBuildFolder(string relative) => relative.Split('/').Any(part => part is "bin" or "obj");
 }
