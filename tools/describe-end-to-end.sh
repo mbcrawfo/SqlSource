@@ -22,11 +22,17 @@
 #   the net48 build of tests/DatabaseTests/SqlServer.ClrType and the schema.sql and seed.sql of EndToEnd/user_clr/.
 #   It then writes the sidecars of examples/SqlServerExamples the same way, against a database "examples" made from its
 #   schema.sql, and runs after a change to a query or to the schema of those examples too.
+# Given engines, by the names of ENGINES, it runs the parts of those alone, in the list's order and once each; given
+# none, every part.  A part deletes and writes only its own engine's sidecars, so a run for one engine leaves the
+# others' alone.
 # It runs the tool as a project, where the other recording scripts run a test: a test project does not build until its
 # sidecars are current.  Each image is the default image of its engine's tests, which the sidecars are recorded on, so
 # SQLSOURCE_TESTS_POSTGRES_IMAGE and SQLSOURCE_TESTS_SQLSERVER_IMAGE are ignored.  It needs Docker.
-# Usage: describe-end-to-end.sh
+# Usage: describe-end-to-end.sh [engine ...]
 set -euo pipefail
+
+# The engines that have a part, describe_<engine>, by the names that record-fixtures.sh takes.
+ENGINES=(postgres mssql)
 
 IMAGES='tests/DatabaseTests/TestHarness/DefaultImages.cs'
 
@@ -58,10 +64,20 @@ SQLSERVER_PASSWORD='Describe-End-To-End-1'
 # a default image whose sqlcmd is at another path changes this path.
 SQLCMD=(/opt/mssql-tools18/bin/sqlcmd -C -I -b -S localhost -U sa -P "$SQLSERVER_PASSWORD")
 
-if [[ $# -ne 0 ]]; then
-    echo 'Usage: describe-end-to-end.sh' >&2
+usage() {
+    local IFS='|'
+    echo "Usage: describe-end-to-end.sh [${ENGINES[*]} ...]" >&2
     exit 2
-fi
+}
+
+# Every argument is checked before a container starts or a file is deleted.
+for argument in "$@"; do
+    known=false
+    for engine in "${ENGINES[@]}"; do
+        if [[ "$engine" == "$argument" ]]; then known=true; fi
+    done
+    if [[ "$known" == false ]]; then usage; fi
+done
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
@@ -193,7 +209,7 @@ describe_postgres() {
     postgis_container=''
 }
 
-describe_sqlserver() {
+describe_mssql() {
     local image port deadline database folder file files connection connections=() bits
     image="$(default_image SqlServer)"
 
@@ -295,5 +311,13 @@ SQL
     sqlserver_container=''
 }
 
-describe_postgres
-describe_sqlserver
+# The parts of the engines named, or of every engine, in the order of ENGINES and once each.
+for engine in "${ENGINES[@]}"; do
+    named=false
+    for argument in "$@"; do
+        if [[ "$argument" == "$engine" ]]; then named=true; fi
+    done
+    if [[ $# -eq 0 || "$named" == true ]]; then
+        "describe_$engine"
+    fi
+done

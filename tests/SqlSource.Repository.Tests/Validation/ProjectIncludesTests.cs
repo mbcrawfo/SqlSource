@@ -75,7 +75,7 @@ public sealed class ProjectIncludesTests : IDisposable
 
         ProjectIncludes
             .Refused(scopes, _root.Path)
-            .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/Other.csproj is None"]);
+            .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/Other.csproj is none"]);
     }
 
     [Fact]
@@ -86,7 +86,7 @@ public sealed class ProjectIncludesTests : IDisposable
 
         ProjectIncludes
             .Refused(scopes, _root.Path)
-            .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/File.cs is None"]);
+            .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/File.cs is none"]);
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public sealed class ProjectIncludesTests : IDisposable
 
         ProjectIncludes
             .Refused(scopes, _root.Path)
-            .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/Shared.props is None"]);
+            .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/Shared.props is none"]);
     }
 
     // MSBuild reads the items of an imported file as the project's, from the project's folder.
@@ -110,7 +110,7 @@ public sealed class ProjectIncludesTests : IDisposable
 
         ProjectIncludes
             .Refused(scopes, _root.Path)
-            .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/File.cs is None"]);
+            .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/File.cs is none"]);
     }
 
     // $(MSBuildThisFileDirectory) in an imported file is that file's folder, here tests/Shared/Deep, and not the
@@ -124,7 +124,7 @@ public sealed class ProjectIncludesTests : IDisposable
 
         ProjectIncludes
             .Refused(scopes, _root.Path)
-            .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/File.cs is None"]);
+            .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/File.cs is none"]);
     }
 
     // An imported file's own imports resolve from its folder, and are read too.
@@ -138,7 +138,7 @@ public sealed class ProjectIncludesTests : IDisposable
 
         ProjectIncludes
             .Refused(scopes, _root.Path)
-            .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/File.cs is None"]);
+            .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/File.cs is none"]);
     }
 
     [Fact]
@@ -151,7 +151,7 @@ public sealed class ProjectIncludesTests : IDisposable
 
         ProjectIncludes
             .Refused(scopes, _root.Path)
-            .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/File.cs is None"]);
+            .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/File.cs is none"]);
     }
 
     // MSBuild allows an Import of a file that is not there, under a Condition; the import is judged by its path alone.
@@ -163,7 +163,7 @@ public sealed class ProjectIncludesTests : IDisposable
 
         ProjectIncludes
             .Refused(scopes, _root.Path)
-            .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/Missing.props is None"]);
+            .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/Missing.props is none"]);
     }
 
     // A file outside tests/ is the code under test, whose items reach the project through its scope alone, as a
@@ -199,7 +199,7 @@ public sealed class ProjectIncludesTests : IDisposable
 
         ProjectIncludes
             .Refused(scopes, _root.Path)
-            .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/File.cs is None"]);
+            .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/File.cs is none"]);
     }
 
     // MSBuild resolves an Import from the folder of the file that holds it.
@@ -212,7 +212,7 @@ public sealed class ProjectIncludesTests : IDisposable
 
         ProjectIncludes
             .Refused(scopes, _root.Path)
-            .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/Shared.targets is None"]);
+            .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/Shared.targets is none"]);
     }
 
     // $(MSBuildThisFileDirectory) is the folder of the file that holds it, here tests/, and not the project's.
@@ -225,7 +225,7 @@ public sealed class ProjectIncludesTests : IDisposable
 
         ProjectIncludes
             .Refused(scopes, _root.Path)
-            .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/Shared.props is None"]);
+            .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/Shared.props is none"]);
     }
 
     // $(MSBuildProjectDirectory) is the project's folder, here tests/App, even in a file above it.
@@ -238,7 +238,7 @@ public sealed class ProjectIncludesTests : IDisposable
 
         ProjectIncludes
             .Refused(scopes, _root.Path)
-            .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/File.cs is None"]);
+            .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/File.cs is none"]);
     }
 
     // The library is a level deeper than the project, so only resolving from the library's folder finds the file.
@@ -251,7 +251,7 @@ public sealed class ProjectIncludesTests : IDisposable
 
         ProjectIncludes
             .Refused(scopes, _root.Path)
-            .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/File.cs is None"]);
+            .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/File.cs is none"]);
     }
 
     // The props is above the library and not above the project, and its item resolves from the library's folder.
@@ -265,7 +265,7 @@ public sealed class ProjectIncludesTests : IDisposable
 
         ProjectIncludes
             .Refused(scopes, _root.Path)
-            .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/File.cs is None"]);
+            .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/File.cs is none"]);
     }
 
     [Fact]
@@ -282,7 +282,7 @@ public sealed class ProjectIncludesTests : IDisposable
 
         ProjectIncludes
             .Refused(scopes, _root.Path)
-            .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/File.cs is None"]);
+            .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/File.cs is none"]);
     }
 
     [Fact]
@@ -295,7 +295,7 @@ public sealed class ProjectIncludesTests : IDisposable
 
         ProjectIncludes
             .Refused(scopes, _root.Path)
-            .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/File.cs is None"]);
+            .ShouldBe([TestScopes.AssemblyPrefix + "App: tests/Other/File.cs is none"]);
     }
 
     // A project outside tests/ is the code under test, whose files reach the project through its scope alone.
@@ -328,7 +328,9 @@ public sealed class ProjectIncludesTests : IDisposable
 
     // The project is `App`, in tests/App, and runs on PostgreSQL.
     private static TestScopes Scopes(params string[] lines) =>
-        TestScopes.Parse(string.Join('\n', lines.Prepend("project postgres tests/App/App.csproj")));
+        TestScopes.Parse(
+            string.Join('\n', lines.Prepend("project postgres tests/App/App.csproj").Prepend("engine postgres"))
+        );
 
     private void WriteProject(params XElement[] items) => WriteProject("tests/App/App.csproj", items);
 

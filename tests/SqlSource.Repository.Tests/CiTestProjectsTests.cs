@@ -1,9 +1,7 @@
-using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
-using System.Xml.Linq;
 using Shouldly;
 using Xunit;
 
@@ -64,26 +62,9 @@ public sealed class CiTestProjectsTests
     public void Unrun_ProjectsNamedInALoop_AreRun() =>
         Unrun(["tests/A", "tests/B"], "for project in tests/A \\\n    tests/B; do").ShouldBeEmpty();
 
-    // The folder of each project of the solution under tests/ that references xunit.v3: the libraries the test
-    // projects share reference only its parts.
+    // The folder of each test project of the solution.
     private static List<string> TestProjects() =>
-        [
-            .. XDocument
-                .Load(RepositoryRoot.Path("SqlSource.slnx"))
-                .Descendants("Project")
-                .Select(project => (string)project.Attribute("Path")!)
-                .Where(path => path.StartsWith("tests/", StringComparison.Ordinal))
-                .Where(path =>
-                    XDocument
-                        .Load(RepositoryRoot.Path(path))
-                        .Descendants()
-                        .Any(item =>
-                            item.Name.LocalName == "PackageReference"
-                            && (string?)item.Attribute("Include") == "xunit.v3"
-                        )
-                )
-                .Select(path => path[..path.LastIndexOf('/')]),
-        ];
+        [.. SolutionProjects.TestProjectFiles().Select(path => path[..path.LastIndexOf('/')])];
 
     // The projects that the workflow does not name outside its comment lines.  A path names a project only where no
     // character of a path stands before or after it, so tests/A/packages.lock.json does not name tests/A, nor

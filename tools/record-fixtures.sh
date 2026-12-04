@@ -5,13 +5,17 @@
 # or answers or to the engine's schema.sql, and reads the diff of what it wrote before committing it.
 # It needs Docker.  The image is the one of the tests, which SQLSOURCE_TESTS_POSTGRES_IMAGE or
 # SQLSOURCE_TESTS_SQLSERVER_IMAGE overrides.
-# Usage: record-fixtures.sh [postgres|mssql]   (both engines when none is given)
+# Usage: record-fixtures.sh [engine]   (every engine of ENGINES when none is given)
 set -euo pipefail
 
 IMAGES='tests/DatabaseTests/TestHarness/DefaultImages.cs'
 
+# The engines that have fixtures, each with a row in engine_row, by the name of its dialect and of its fixtures' folder.
+ENGINES=(postgres mssql)
+
 usage() {
-    echo 'Usage: record-fixtures.sh [postgres|mssql]' >&2
+    local IFS='|'
+    echo "Usage: record-fixtures.sh [${ENGINES[*]}]" >&2
     exit 2
 }
 
@@ -73,12 +77,15 @@ fi
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 
-if [[ $# -eq 1 ]]; then
-    # Only checks the argument, before anything runs: an engine with no row prints the usage.  record sets the row
-    # again for itself.
-    engine_row "$1"
-    record "$1"
-else
-    record postgres
-    record mssql
+# The arguments are checked before anything runs: an engine with no row prints the usage.  record sets the row again
+# for itself.
+engines=("$@")
+if [[ $# -eq 0 ]]; then
+    engines=("${ENGINES[@]}")
 fi
+for engine in "${engines[@]}"; do
+    engine_row "$engine"
+done
+for engine in "${engines[@]}"; do
+    record "$engine"
+done

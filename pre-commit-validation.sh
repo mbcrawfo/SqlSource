@@ -2,7 +2,8 @@
 # Runs the validations that the uncommitted change could break: formatting, linting, the manual's site, build, tests
 # and the three package checks, for the sqlfluff templater in src/sqlfluff-templater-sqlsource/ its three checks,
 # ruff check, ruff format --check and pytest, through uv, and sqlfluff on the .sql files, through tools/sqlfluff.sh.
-# A step or a pair of container test projects is skipped when nothing in the change reaches them.
+# A step, or an engine's container test projects, is skipped when nothing in the change reaches them: the engines, their
+# projects and the scope of each path are the lines of tools/test-scopes.txt, and no engine is named here.
 # --full runs everything, as a clean tree, a change to this script and a changed path of no known kind do.
 # Rewrites nothing.  Every step runs even when an earlier one fails, except that the tests and the package checks are
 # skipped when the build fails, and the package checks when the pack fails.
@@ -77,7 +78,9 @@ formats_everything() {
 
 # tools/test-scopes.txt, read once.  Its patterns hold no glob character, escape or extended glob operator but `*`,
 # which the C# reader refuses, and `*` matches `/` in bash as it does there, so matching a path against the pattern
-# unquoted gives the same answer.
+# unquoted gives the same answer.  The file is not validated here, which tests/SqlSource.Repository.Tests does; an
+# engine's name is a lower-case letter, then lower-case letters and digits, so it can be part of a variable's name.
+engines=()
 scope_names=()
 scope_patterns=()
 project_engines=()
@@ -85,6 +88,7 @@ project_paths=()
 while read -r kind second third || [[ -n "$kind" ]]; do
     case "$kind" in
     '' | '#'*) ;;
+    engine) engines+=("$second") ;;
     project)
         project_engines+=("$second")
         project_paths+=("$third")
@@ -96,6 +100,10 @@ while read -r kind second third || [[ -n "$kind" ]]; do
     esac
     kind=''
 done <"$SCOPES"
+if [[ ${#engines[@]} -eq 0 ]]; then
+    echo "pre-commit-validation.sh: $SCOPES declares no engine" >&2
+    exit 1
+fi
 
 scope_of() {
     local index
@@ -106,7 +114,7 @@ scope_of() {
             return
         fi
     done
-    scope=both
+    scope=all
 }
 
 # A path that can change what is packed or how the packages are checked.  README.md is the generator's readme, and
@@ -188,16 +196,18 @@ no_format='no .cs file changed'
 shell_trigger=''
 workflow_trigger=''
 site_trigger=''
-postgres_trigger=''
-sqlserver_trigger=''
+# Each engine's trigger is engine_<name>_trigger, so that no engine's name can take a step's.
+for engine in "${engines[@]}"; do
+    printf -v "engine_${engine}_trigger" '%s' ''
+done
 packages_trigger=''
 templater_trigger=''
 sql_trigger=''
 for path in ${changes[@]+"${changes[@]}"}; do
     is_known_kind "$path"
     formats_everything "$path"
-    # The scopes file places every path, so a change to it can move any path into either pair.
-    scope=both
+    # The scopes file places every path, so a change to it can move any path into any engine's scope.
+    scope=all
     if [[ "$path" != "$SCOPES" ]]; then scope_of "$path"; fi
     needs_packages "$path"
     if [[ "$known" == false ]]; then first unknown; fi
@@ -211,8 +221,11 @@ for path in ${changes[@]+"${changes[@]}"}; do
     if [[ "$path" == site/* || "$path" == dotnet-tools.json || "$path" == tools/build-site.sh ]]; then
         first site_trigger
     fi
-    if [[ "$scope" == postgres || "$scope" == both ]]; then first postgres_trigger; fi
-    if [[ "$scope" == sqlserver || "$scope" == both ]]; then first sqlserver_trigger; fi
+    # A list of engines is their names joined by commas, so an engine is in it when the list, between commas, holds
+    # the name between commas.
+    for engine in "${engines[@]}"; do
+        if [[ "$scope" == all || ",$scope," == *",$engine,"* ]]; then first "engine_${engine}_trigger"; fi
+    done
     if [[ "$packages" == true ]]; then first packages_trigger; fi
     # uv runs ruff and pytest in the project's folder, from its .python-version and uv.lock.
     # format.sh runs the templater's ruff steps too, so a change to it sets off the templater's checks.
@@ -272,8 +285,10 @@ decide workflow "$workflow_trigger" 'no workflow or tools/actionlint.sh changed'
 decide site "$site_trigger" 'nothing under site/ changed'
 decide templater "$templater_trigger" 'nothing under src/sqlfluff-templater-sqlsource/ changed'
 decide sql "$sql_trigger" 'no .sql file, sqlfluff or SqlSource setting, tools/sqlfluff.* or templater file changed'
-decide postgres "$postgres_trigger" "$no_scope"
-decide sqlserver "$sqlserver_trigger" "$no_scope"
+for engine in "${engines[@]}"; do
+    trigger_name="engine_${engine}_trigger"
+    decide "engine_$engine" "${!trigger_name}" "$no_scope"
+done
 decide packages "$packages_trigger" 'no change reaches the packages'
 
 # The templater's checks need uv, which installs the project's Python and creates its virtual environment on the first
@@ -305,7 +320,7 @@ run_step() {
 }
 
 # Runs a step when its verdict says so, and records the skip otherwise.  Under --plan it prints the verdict instead.
-# Without a command it only records the decision, as for a pair of test projects that the test step leaves out.
+# Without a command it only records the decision, as for an engine's test projects that the test step leaves out.
 step() {
     local name="$1" go_name="${2}_go" why_name="${2}_why"
     local go="${!go_name}" why="${!why_name}" action=run
@@ -348,14 +363,18 @@ while IFS= read -r project; do
 done < <(sed -n 's/.*<Project Path="\([^"]*\)".*/\1/p' "$SOLUTION")
 solution_tags=$(($(tr '\n' ' ' <"$SOLUTION" | { grep -o -E '<Project[[:space:]/>]' || true; } | wc -l)))
 
-# The test step runs a solution filter of every project but the container projects whose pair is skipped, and the
-# solution itself when no pair is.  The projects in the filter still run in parallel, as they do for the solution.  A
+# The test step runs a solution filter of every project but the container projects whose engine is skipped, and the
+# solution itself when no engine is.  The projects in the filter still run in parallel, as they do for the solution.  A
 # filter of a solution that was not read whole would drop a project without a word, so then the solution runs, and
-# both pairs with it.
+# every engine with it.
 test_solution="$work/tests.slnf"
 test_through="a filter of $SOLUTION"
-# shellcheck disable=SC2154 # decide sets them, through printf -v.
-if [[ "$postgres_go" == true && "$sqlserver_go" == true ]]; then
+every_engine=true
+for engine in "${engines[@]}"; do
+    go_name="engine_${engine}_go"
+    if [[ "${!go_name}" != true ]]; then every_engine=false; fi
+done
+if [[ "$every_engine" == true ]]; then
     test_solution="$SOLUTION"
     test_through="$SOLUTION"
 elif [[ ${#solution_projects[@]} -ne $solution_tags ]]; then
@@ -363,8 +382,9 @@ elif [[ ${#solution_projects[@]} -ne $solution_tags ]]; then
     echo "pre-commit-validation.sh: warning: only $unread, so the tests run the whole solution" >&2
     test_solution="$SOLUTION"
     test_through="$SOLUTION"
-    decide postgres "$unread" "$no_scope"
-    decide sqlserver "$unread" "$no_scope"
+    for engine in "${engines[@]}"; do
+        decide "engine_$engine" "$unread" "$no_scope"
+    done
 fi
 filter_projects=''
 project_plan=()
@@ -372,7 +392,7 @@ for project in ${solution_projects[@]+"${solution_projects[@]}"}; do
     decision=always
     for index in "${!project_paths[@]}"; do
         if [[ "${project_paths[index]}" == "$project" ]]; then
-            decision="${project_engines[index]}"
+            decision="engine_${project_engines[index]}"
         fi
     done
     go_name="${decision}_go"
@@ -419,8 +439,9 @@ if step 'build' always dotnet build "$SOLUTION"; then
         printf '        through %s\n' "$test_through"
         printf '%s\n' "${project_plan[@]}"
     fi
-    step 'postgres tests' postgres
-    step 'sqlserver tests' sqlserver
+    for engine in "${engines[@]}"; do
+        step "$engine tests" "engine_$engine"
+    done
     if step 'pack' packages dotnet pack "$SOLUTION" --output "$package_folder"; then
         for check in "${PACKAGE_CHECKS[@]}"; do
             step "$check" packages "tools/check-$check.sh" "$package_folder" || true
