@@ -16,6 +16,8 @@ public sealed class RepositoryRootTests
     // by the files it holds would fall in it.
     private static readonly TestScopes Scopes = TestScopes.Parse(
         """
+        engine postgres
+        engine sqlserver
         project postgres tests/PgTests/PgTests.csproj
         project sqlserver tests/MsTests/MsTests.csproj
         sqlserver tests/PgTests/Shared/*
@@ -30,6 +32,7 @@ public sealed class RepositoryRootTests
 
     private static readonly TestScopes DescriberScopes = TestScopes.Parse(
         """
+        engine postgres
         project postgres tests/PgTests/PgTests.csproj
         postgres tests/SqlSource.Tool.Tests/Fixtures/Describers/postgres/*
         none tests/*
@@ -45,8 +48,34 @@ public sealed class RepositoryRootTests
 
         thrown.Message.ShouldContain(Pg);
         thrown.Message.ShouldContain("tests/MsTests/schema.sql");
-        thrown.Message.ShouldContain(nameof(TestScope.SqlServer));
+        thrown.Message.ShouldContain("is sqlserver", Case.Sensitive);
         thrown.Message.ShouldContain("tools/test-scopes.txt");
+    }
+
+    // A scope of two of three engines runs a project of either, and refuses the third's, naming the list as the file
+    // writes it.
+    [Fact]
+    public void Check_PathOfTwoOfThreeEngines_ThrowsOnlyForTheThird()
+    {
+        var scopes = TestScopes.Parse(
+            """
+            engine alpha
+            engine beta
+            engine gamma
+            project alpha tests/A/A.csproj
+            project beta tests/B/B.csproj
+            project gamma tests/C/C.csproj
+            alpha,beta shared/ab/*
+            """
+        );
+
+        Should.NotThrow(() => RepositoryRoot.Check(TestScopes.AssemblyPrefix + "A", "shared/ab/x.cs", scopes));
+        Should.NotThrow(() => RepositoryRoot.Check(TestScopes.AssemblyPrefix + "B", "shared/ab/x.cs", scopes));
+        var thrown = Should.Throw<InvalidOperationException>(() =>
+            RepositoryRoot.Check(TestScopes.AssemblyPrefix + "C", "shared/ab/x.cs", scopes)
+        );
+
+        thrown.Message.ShouldContain("is alpha,beta", Case.Sensitive);
     }
 
     [Fact]
@@ -109,6 +138,7 @@ public sealed class RepositoryRootTests
         string[] folder = ["tests", "SqlSource.Repository.Tests"];
         Directory.Exists(RepositoryRoot.Path([.. folder, "bin"])).ShouldBeTrue();
         Directory.Exists(RepositoryRoot.Path([.. folder, "obj"])).ShouldBeTrue();
+        const string Engines = "engine postgres\nengine sqlserver\n";
         const string Build = """
             project postgres tests/PgTests/PgTests.csproj
             sqlserver tests/SqlSource.Repository.Tests/bin/*
@@ -117,9 +147,9 @@ public sealed class RepositoryRootTests
             """;
         var source = "tests/SqlSource.Repository.Tests/Validation/RepositoryRootTests.cs";
 
-        _ = Should.NotThrow(() => RepositoryRoot.PathFor(Pg, TestScopes.Parse(Build), folder));
+        _ = Should.NotThrow(() => RepositoryRoot.PathFor(Pg, TestScopes.Parse(Engines + Build), folder));
         var thrown = Should.Throw<InvalidOperationException>(() =>
-            RepositoryRoot.PathFor(Pg, TestScopes.Parse($"sqlserver {source}\n{Build}"), folder)
+            RepositoryRoot.PathFor(Pg, TestScopes.Parse($"{Engines}sqlserver {source}\n{Build}"), folder)
         );
 
         thrown.Message.ShouldContain(source);

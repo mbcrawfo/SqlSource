@@ -41,8 +41,8 @@ public sealed class ContainerProjectInputsTests
 
         var refused = ProjectIncludes.Refused(scopes, RepositoryRoot.Path());
 
-        refused.ShouldContain("SqlSource.DatabaseTests.Postgres: global.json is None");
-        refused.ShouldContain("SqlSource.DatabaseTests.SqlServer: global.json is None");
+        refused.ShouldContain("SqlSource.DatabaseTests.Postgres: global.json is none");
+        refused.ShouldContain("SqlSource.DatabaseTests.SqlServer: global.json is none");
     }
 
     [Fact]
