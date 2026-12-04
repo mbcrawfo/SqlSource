@@ -169,6 +169,7 @@ Decided in phases 2 and 3, written for users in phase 6:
 - `TINYINT(1)` is `bool`, `BIT(n)` is `ulong`, `TIME` is `TimeSpan`.  A `CHAR(36)` column reads as `Guid`; one that holds other text needs `GuidFormat=None` in the connection string and an override to `string`; `BINARY(16)` depends on the connection string's `GuidFormat`.
 - A zero date on MariaDB throws at read unless the connection string converts it.
 - On MariaDB, an expression of type `INET4` or `INET6` is a string, and `UUID()` reads as `Guid`.  A column of those types has its own type when read from its table, and loses it when read through a CTE or an aliased view, as an `ENUM` loses its labels there.
+- A column read through a CTE or a derived table whose inner `FROM` aliases its table, on MySQL, has no origin, so an `ENUM` or `SET` column read so loses its labels, as an expression does.
 - **`NoBackslashEscapes=true` in a connection string is unsafe unless the server's mode has it, for every session and for good.**  Generated code sends values unprepared, and on any session without the mode a string parameter can end its own literal: one whose mode is dropped later by `SET SESSION`, by `init_connect`, or by a pool's reset to a global mode without it.  The manual says never to set the option to match a describe refusal: remove it.
 - **A server whose `sql_mode` holds `NO_BACKSLASH_ESCAPES` for every session needs `NoBackslashEscapes=true` in the connection string**, or every backslash of a string parameter is doubled (0-1a; decision 16).
 - A file with a `-- variable:` marker needs `AllowUserVariables=true` in the connection string at run time.
@@ -240,7 +241,7 @@ Phases 0 and 1 are ready to run.  Each of phases 2 to 6 is ready once the owner 
 | **Phase 0** | **[Foundations](2026-12-03-mysql-mariadb/phase-0-foundations.md)** | | | |
 | [0-1a](2026-12-03-mysql-mariadb-0-1a-verify-describer-findings-design.md) | Verify the research: the pins, and what phase 1 rests on | | | done |
 | [0-1b](2026-12-03-mysql-mariadb-0-1b-verify-generator-findings-design.md) | Verify the research: what generated code rests on | 0-1a | | |
-| [0-1c](2026-12-03-mysql-mariadb-0-1c-verify-types-origins-nullability-design.md) | Verify the research: types, origins and nullability | 0-1a | | |
+| [0-1c](2026-12-03-mysql-mariadb-0-1c-verify-types-origins-nullability-design.md) | Verify the research: types, origins and nullability | 0-1a | | done |
 | [0-2](2026-12-03-mysql-mariadb-0-2-sidecar-types-and-typing-design.md) | Generator: sidecar types and typing fail the build for a new engine | | | done |
 | [0-3](2026-12-03-mysql-mariadb-0-3-engine-keyed-rules-design.md) | Generator: methods, converters, parsing and connections ask the engine | 0-2, 0-4a | | done |
 | [0-4a](2026-12-03-mysql-mariadb-0-4a-dialect-options-reach-the-describer-design.md) | Tool: dialect options reach the describer | | | done; the renaming's tests read a backslash, not `"x"`, since the renamer and the token check read `"` by its opener (4-1) |
