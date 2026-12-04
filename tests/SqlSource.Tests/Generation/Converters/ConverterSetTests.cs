@@ -197,7 +197,7 @@ public sealed class ConverterSetTests
             null,
             ConverterOrigin.Library,
             null,
-            new LibraryScope(SqlLibrary.NodaTime, ConverterTargets.All)
+            new LibraryScope(SqlLibrary.NodaTime, ConverterTargetsExtensions.All)
         );
 
     private static Converter ProjectConverter(string method, string argument, string result, int line) =>

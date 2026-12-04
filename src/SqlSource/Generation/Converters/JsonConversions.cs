@@ -1,4 +1,5 @@
 using SqlSource.Generation.Emitting;
+using SqlSource.Settings;
 using SqlSource.Settings.Libraries;
 
 namespace SqlSource.Generation.Converters;
@@ -23,12 +24,9 @@ internal static class JsonConversions
     private const string BodyIndent = GeneratedText.Indent + GeneratedText.Indent + GeneratedText.Indent;
 
     // Npgsql 10 reads and writes the nodes itself, and every version of Npgsql the element and the document.
-    private static readonly LibraryScope SqlServerOnly = new(SqlLibrary.Json, ConverterTargets.SqlServer);
+    private static readonly LibraryScope ElementScope = LibraryScope.Of(SqlLibrary.Json, ElementTargets);
 
-    private static readonly LibraryScope NodeTargets = new(
-        SqlLibrary.Json,
-        ConverterTargets.SqlServer | ConverterTargets.NpgsqlBefore10
-    );
+    private static readonly LibraryScope NodeScope = LibraryScope.Of(SqlLibrary.Json, NodeTargets);
 
     // Every edge, in the order the class declares its methods.  A node's parse gives null for a JSON null, so its read
     // returns its type with ?, and a cast to the object or the array throws InvalidCastException for a value of another
@@ -46,17 +44,17 @@ internal static class JsonConversions
                 + GeneratedText.Indent
                 + GeneratedText.Indent
                 + "}",
-            SqlServerOnly
+            ElementScope
         ),
-        new(JsonTypes.Element, String, "=> value.GetRawText();", SqlServerOnly),
-        new(String, JsonTypes.Document, "=> global::System.Text.Json.JsonDocument.Parse(value);", SqlServerOnly),
-        new(JsonTypes.Document, String, "=> value.RootElement.GetRawText();", SqlServerOnly),
-        new(String, JsonTypes.Node, "=> " + Parse + ";", NodeTargets, returnsNull: true),
-        new(JsonTypes.Node, String, "=> value.ToJsonString();", NodeTargets),
-        new(String, JsonTypes.Object, "=> (" + JsonTypes.Object + "?)" + Parse + ";", NodeTargets, returnsNull: true),
-        new(JsonTypes.Object, String, "=> value.ToJsonString();", NodeTargets),
-        new(String, JsonTypes.Array, "=> (" + JsonTypes.Array + "?)" + Parse + ";", NodeTargets, returnsNull: true),
-        new(JsonTypes.Array, String, "=> value.ToJsonString();", NodeTargets),
+        new(JsonTypes.Element, String, "=> value.GetRawText();", ElementScope),
+        new(String, JsonTypes.Document, "=> global::System.Text.Json.JsonDocument.Parse(value);", ElementScope),
+        new(JsonTypes.Document, String, "=> value.RootElement.GetRawText();", ElementScope),
+        new(String, JsonTypes.Node, "=> " + Parse + ";", NodeScope, returnsNull: true),
+        new(JsonTypes.Node, String, "=> value.ToJsonString();", NodeScope),
+        new(String, JsonTypes.Object, "=> (" + JsonTypes.Object + "?)" + Parse + ";", NodeScope, returnsNull: true),
+        new(JsonTypes.Object, String, "=> value.ToJsonString();", NodeScope),
+        new(String, JsonTypes.Array, "=> (" + JsonTypes.Array + "?)" + Parse + ";", NodeScope, returnsNull: true),
+        new(JsonTypes.Array, String, "=> value.ToJsonString();", NodeScope),
     ];
 
     /// <summary>The ten edges, in the order of <see cref="ConverterSet.Comparer" />.</summary>
@@ -69,6 +67,25 @@ internal static class JsonConversions
     /// <c>\n</c> line endings and compiles without a warning on .NET 8 and later.
     /// </summary>
     public static string Source { get; } = ConversionClass.SourceOf(ShortClassName, Table);
+
+    // SQL Server's json and nvarchar are strings the driver reads, so it is served whole; Npgsql reads the element and
+    // the document itself.  IDE0072 holds each switch whole.
+    private static ConverterTargets ElementTargets(DatabaseEngine engine) =>
+        engine switch
+        {
+            DatabaseEngine.PostgreSql => ConverterTargets.None,
+            DatabaseEngine.SqlServer => ConverterTargetsExtensions.AllOf(engine),
+            _ => throw UnexpectedEnumValueException.Of(engine),
+        };
+
+    // Npgsql 10 reads the nodes too, so only Npgsql before 10 is served.
+    private static ConverterTargets NodeTargets(DatabaseEngine engine) =>
+        engine switch
+        {
+            DatabaseEngine.PostgreSql => ConverterTargets.NpgsqlBefore10,
+            DatabaseEngine.SqlServer => ConverterTargetsExtensions.AllOf(engine),
+            _ => throw UnexpectedEnumValueException.Of(engine),
+        };
 
     // Of the types of the table, only the element is a value type.
     private static bool IsValueType(string type) => type == JsonTypes.Element;

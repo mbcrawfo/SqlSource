@@ -167,7 +167,8 @@ internal static partial class ConnectionResolver
                 return false;
             }
 
-            if (DriverEngineOf(candidate.DeclaredTypeName) is { } other && other != database.Engine)
+            var engines = DriverEngineOf(candidate.DeclaredTypeName);
+            if (engines != MethodEngines.None && (engines & database.Engine.ToMethodEngines()) == 0)
             {
                 Report(
                     DiagnosticInfo.Create(
@@ -372,17 +373,25 @@ internal static partial class ConnectionResolver
             || (name == MethodArguments.Parameters && database.TakesParameters);
     }
 
-    // The engine whose driver declares the type, or null for a type of neither driver, such as one of
-    // System.Data.Common: matched by the namespace of the type's metadata name.
-    private static DatabaseEngine? DriverEngineOf(string declaredTypeName)
+    // The engines whose driver declares the type, or none for a type of no driver, such as one of System.Data.Common:
+    // matched by the namespace of the type's metadata name, which the engine's namespace must be the whole of before a
+    // dot, so that Npgsql alone, or NpgsqlX.Y, is no driver's.
+    internal static MethodEngines DriverEngineOf(string declaredTypeName)
     {
-        if (declaredTypeName.StartsWith("Npgsql.", StringComparison.Ordinal))
+        var engines = MethodEngines.None;
+        foreach (var engine in DatabaseEngines.All)
         {
-            return DatabaseEngine.PostgreSql;
+            if (
+                engine.DriverNamespace() is { } driverNamespace
+                && declaredTypeName.Length > driverNamespace.Length
+                && declaredTypeName[driverNamespace.Length] == '.'
+                && string.CompareOrdinal(declaredTypeName, 0, driverNamespace, 0, driverNamespace.Length) == 0
+            )
+            {
+                engines |= engine.ToMethodEngines();
+            }
         }
 
-        return declaredTypeName.StartsWith("Microsoft.Data.SqlClient.", StringComparison.Ordinal)
-            ? DatabaseEngine.SqlServer
-            : null;
+        return engines;
     }
 }

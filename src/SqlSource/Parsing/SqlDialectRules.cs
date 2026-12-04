@@ -56,11 +56,19 @@ internal sealed class SqlDialectRules
     // quoted region in this one.
     private readonly char[] _starters;
 
-    private SqlDialectRules(params (char Opener, QuoteReader Reader)[] readers)
-        : this(AtSign, readers) { }
+    // What the dialect's engine does with lists and with the spellings of a parameter.
+    private readonly SqlParameterRules _parameterRules;
 
-    private SqlDialectRules(char parameterPrefix, (char Opener, QuoteReader Reader)[] readers)
+    private SqlDialectRules(SqlParameterRules parameterRules, params (char Opener, QuoteReader Reader)[] readers)
+        : this(parameterRules, AtSign, readers) { }
+
+    private SqlDialectRules(
+        SqlParameterRules parameterRules,
+        char parameterPrefix,
+        (char Opener, QuoteReader Reader)[] readers
+    )
     {
+        _parameterRules = parameterRules;
         ParameterPrefix = parameterPrefix;
         _starters = new char[CommentStarters.Length + 1 + readers.Length];
         CommentStarters.CopyTo(0, _starters, 0, CommentStarters.Length);
@@ -76,6 +84,7 @@ internal sealed class SqlDialectRules
     // The rules of source with the server's version that a versioned comment is read by.
     private SqlDialectRules(SqlDialectRules source, int serverVersion)
     {
+        _parameterRules = source._parameterRules;
         ParameterPrefix = source.ParameterPrefix;
         _readers = source._readers;
         _starters = source._starters;
@@ -95,10 +104,24 @@ internal sealed class SqlDialectRules
 
     /// <summary>The rules of the default dialect, used when no dialect is set.</summary>
     public static SqlDialectRules Ansi { get; } =
-        new(('\'', EscapeString), ('"', Doubled), ('`', Doubled), ('$', Dollar)) { NestedComments = true };
+        new(
+            new(EmptyListIsNull: false, RestrictsNegatedLists: false, WarnsOfParameterSpellings: false),
+            ('\'', EscapeString),
+            ('"', Doubled),
+            ('`', Doubled),
+            ('$', Dollar)
+        )
+        {
+            NestedComments = true,
+        };
 
     public static SqlDialectRules SqlServer { get; } =
-        new(('\'', Doubled), ('"', Doubled), ('[', EscapedBracket))
+        new(
+            new(EmptyListIsNull: true, RestrictsNegatedLists: true, WarnsOfParameterSpellings: true),
+            ('\'', Doubled),
+            ('"', Doubled),
+            ('[', EscapedBracket)
+        )
         {
             Dialect = SqlDialect.SqlServer,
             NestedComments = true,
@@ -107,7 +130,12 @@ internal sealed class SqlDialectRules
         };
 
     public static SqlDialectRules PostgreSql { get; } =
-        new(('\'', EscapeString), ('"', Doubled), ('$', Dollar))
+        new(
+            new(EmptyListIsNull: false, RestrictsNegatedLists: false, WarnsOfParameterSpellings: false),
+            ('\'', EscapeString),
+            ('"', Doubled),
+            ('$', Dollar)
+        )
         {
             Dialect = SqlDialect.PostgreSql,
             NestedComments = true,
@@ -115,7 +143,12 @@ internal sealed class SqlDialectRules
         };
 
     public static SqlDialectRules CockroachDb { get; } =
-        new(('\'', BytesEscapeString), ('"', Doubled), ('$', Dollar))
+        new(
+            new(EmptyListIsNull: false, RestrictsNegatedLists: false, WarnsOfParameterSpellings: false),
+            ('\'', BytesEscapeString),
+            ('"', Doubled),
+            ('$', Dollar)
+        )
         {
             Dialect = SqlDialect.CockroachDb,
             NestedComments = true,
@@ -130,14 +163,28 @@ internal sealed class SqlDialectRules
     public static SqlDialectRules MariaDb => MariaDbByOptions[(int)SqlDialectOptions.None];
 
     public static SqlDialectRules Sqlite { get; } =
-        new(('\'', Doubled), ('"', Doubled), ('`', Doubled), ('[', Bracket))
+        new(
+            new(EmptyListIsNull: false, RestrictsNegatedLists: false, WarnsOfParameterSpellings: false),
+            ('\'', Doubled),
+            ('"', Doubled),
+            ('`', Doubled),
+            ('[', Bracket)
+        )
         {
             Dialect = SqlDialect.Sqlite,
             CarriageReturnEndsLine = false,
         };
 
     public static SqlDialectRules Oracle { get; } =
-        new(('\'', QuoteOperator), ('"', Doubled)) { Dialect = SqlDialect.Oracle, LineHints = true };
+        new(
+            new(EmptyListIsNull: false, RestrictsNegatedLists: false, WarnsOfParameterSpellings: false),
+            ('\'', QuoteOperator),
+            ('"', Doubled)
+        )
+        {
+            Dialect = SqlDialect.Oracle,
+            LineHints = true,
+        };
 
     /// <summary>The dialect these rules are for.</summary>
     public SqlDialect Dialect { get; private init; }
@@ -150,6 +197,24 @@ internal sealed class SqlDialectRules
     /// rules.
     /// </summary>
     public SqlDialectChoice Choice => new(Dialect, Options, ServerVersion);
+
+    /// <summary>
+    /// Whether a list that no <c>NOT</c> reaches is sent empty as one <c>NULL</c>, which SQL Server takes where it
+    /// refuses a subquery.  See <see cref="SqlParameterRules.EmptyListIsNull" />.
+    /// </summary>
+    public bool EmptyListIsNull => _parameterRules.EmptyListIsNull;
+
+    /// <summary>
+    /// Whether a list that a <c>NOT</c> reaches may not stand inside an aggregate, a <c>GROUP BY</c> or an
+    /// <c>OUTPUT</c> clause (<c>SQLSRC127</c>).  <see cref="SqlListUses.Places" /> knows T-SQL's aggregates and
+    /// <c>OUTPUT</c> alone, so an engine that refuses a subquery elsewhere needs its words there.
+    /// </summary>
+    public bool RestrictsNegatedLists => _parameterRules.RestrictsNegatedLists;
+
+    /// <summary>
+    /// Whether a second spelling of a parameter, with another letter case, is warned of (<c>SQLSRC121</c>).
+    /// </summary>
+    public bool WarnsOfParameterSpellings => _parameterRules.WarnsOfParameterSpellings;
 
     /// <summary>The character that starts a parameter, as in <c>@id</c>.</summary>
     public char ParameterPrefix { get; }
@@ -205,9 +270,16 @@ internal sealed class SqlDialectRules
         choice.ServerVersion != 0 && choice.Dialect is SqlDialect.MySql or SqlDialect.MariaDb
             ? ByServerVersion.GetOrAdd(
                 choice,
-                static key => new SqlDialectRules(For(key with { ServerVersion = 0 }), key.ServerVersion)
+                static key => WithServerVersion(For(key with { ServerVersion = 0 }), key.ServerVersion)
             )
             : WithoutServerVersion(choice);
+
+    /// <summary>
+    /// A copy of <paramref name="source" /> that reads a versioned comment by <paramref name="serverVersion" />, with
+    /// every other rule of <paramref name="source" />.  <see cref="For" /> makes one for MySQL and MariaDB alone.
+    /// </summary>
+    internal static SqlDialectRules WithServerVersion(SqlDialectRules source, int serverVersion) =>
+        new(source, serverVersion);
 
     private static SqlDialectRules WithoutServerVersion(SqlDialectChoice choice) =>
         choice.Dialect switch
@@ -237,7 +309,12 @@ internal sealed class SqlDialectRules
             var singleQuote = noBackslash ? Doubled : Backslash;
             var doubleQuote = noBackslash || ansiQuotes ? Doubled : Backslash;
             family[index] = isMariaDb
-                ? new SqlDialectRules(('\'', singleQuote), ('"', doubleQuote), ('`', Doubled))
+                ? new SqlDialectRules(
+                    new(EmptyListIsNull: false, RestrictsNegatedLists: false, WarnsOfParameterSpellings: false),
+                    ('\'', singleQuote),
+                    ('"', doubleQuote),
+                    ('`', Doubled)
+                )
                 {
                     Dialect = SqlDialect.MariaDb,
                     Options = options,
@@ -246,7 +323,13 @@ internal sealed class SqlDialectRules
                     MariaDbHints = true,
                     CarriageReturnEndsLine = false,
                 }
-                : new SqlDialectRules(('\'', singleQuote), ('"', doubleQuote), ('`', Doubled), ('$', Dollar))
+                : new SqlDialectRules(
+                    new(EmptyListIsNull: false, RestrictsNegatedLists: false, WarnsOfParameterSpellings: false),
+                    ('\'', singleQuote),
+                    ('"', doubleQuote),
+                    ('`', Doubled),
+                    ('$', Dollar)
+                )
                 {
                     Dialect = SqlDialect.MySql,
                     Options = options,

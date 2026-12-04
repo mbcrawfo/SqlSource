@@ -167,6 +167,30 @@ public sealed class SqlListSegmentsTests
             .ShouldHaveSingleItem()
             .Segments.ShouldBe([Literal("WHERE a IN "), List("@ids", emptyIsNull: false), Literal(";")]);
 
+    // Whether a list is sent empty as one NULL is the rule that the caller gives, and not whether places were read.
+    [Fact]
+    public void Split_PlacesReadWithoutTheNullRule_KeepsTheSubqueryForEveryList()
+    {
+        const string Sql = "WHERE a IN @ids;";
+        var segments = new EquatableArray<SqlSegment>([Literal(Sql)]);
+        var sql = new SqlBlockText(Sql, [(0, 0)], [new TextSpan(11, 4)]);
+        var parameters = new EquatableArray<SqlQueryParameter>([
+            new SqlQueryParameter("ids", null, null, false, IsList: true),
+        ]);
+
+        SqlListSegments
+            .Split(
+                segments,
+                EquatableArray<SqlTokenOccurrence>.Empty,
+                sql,
+                [SqlParameterUse.List],
+                [SqlListPlace.None],
+                parameters,
+                emptyListIsNull: false
+            )
+            .ShouldBe([Literal("WHERE a IN "), List("@ids", emptyIsNull: false), Literal(";")]);
+    }
+
     // Without a list nothing is split, and the segments come back as they were, with nothing allocated.
     [Theory]
     [InlineData(false)]
@@ -185,7 +209,8 @@ public sealed class SqlListSegmentsTests
             sql,
             uses,
             [],
-            parameters
+            parameters,
+            emptyListIsNull: false
         );
 
         split.ShouldBe(segments);
@@ -194,13 +219,29 @@ public sealed class SqlListSegmentsTests
         // The first calls pay for one-off work: JIT compilation and static initialisers.
         for (var iteration = 0; iteration < Iterations; iteration++)
         {
-            _ = SqlListSegments.Split(segments, EquatableArray<SqlTokenOccurrence>.Empty, sql, uses, [], parameters);
+            _ = SqlListSegments.Split(
+                segments,
+                EquatableArray<SqlTokenOccurrence>.Empty,
+                sql,
+                uses,
+                [],
+                parameters,
+                emptyListIsNull: false
+            );
         }
 
         var before = GC.GetAllocatedBytesForCurrentThread();
         for (var iteration = 0; iteration < Iterations; iteration++)
         {
-            _ = SqlListSegments.Split(segments, EquatableArray<SqlTokenOccurrence>.Empty, sql, uses, [], parameters);
+            _ = SqlListSegments.Split(
+                segments,
+                EquatableArray<SqlTokenOccurrence>.Empty,
+                sql,
+                uses,
+                [],
+                parameters,
+                emptyListIsNull: false
+            );
         }
 
         (GC.GetAllocatedBytesForCurrentThread() - before).ShouldBe(0);
