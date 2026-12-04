@@ -27,7 +27,8 @@ internal static class SampleSql
     /// </summary>
     /// <param name="query">The query.</param>
     /// <param name="dialectChoice">
-    /// The choice its file was read by, whose dialect is one of <see cref="SqlDescribableDialects.All" />.
+    /// The choice its file was read by, whose dialect is one of
+    /// <see cref="SqlDescribableDialects.All(UnreleasedEngines)" />.
     /// </param>
     public static DescribeRequest RequestOf(SqlQuery query, SqlDialectChoice dialectChoice) =>
         new(query.Name, Build(query, dialectChoice.Dialect), query.Parameters, dialectChoice);
@@ -55,7 +56,9 @@ internal static class SampleSql
     /// without a plan.
     /// </summary>
     /// <param name="query">The query.</param>
-    /// <param name="dialect">The dialect it is described in, one of <see cref="SqlDescribableDialects.All" />.</param>
+    /// <param name="dialect">
+    /// The dialect it is described in, one of <see cref="SqlDescribableDialects.All(UnreleasedEngines)" />.
+    /// </param>
     /// <exception cref="InvalidOperationException">
     /// A token has no default.  The plan gives such a query a problem, and the run does not describe it.
     /// </exception>
