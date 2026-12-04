@@ -98,7 +98,7 @@ The user's text reaches the server only through a server-side prepare (`MySqlCom
 
 - **Parameter types**, in order: a `-- param:` declaration; the column the parameter stands beside, where the column is the whole operand (2-6); the server's inference (MySQL), whose category the context may narrow and not override; a failure that asks for a declaration (MariaDB).
 - **A result column computed from a parameter is unsolved.**  The describer prepares with `?` and generated code runs with the driver's literal, and the server types the two differently (measured by the review of 2026-12-04).  1-5b refuses such a column; 0-1b measures it; 2-5's spec settles it with the owner ([Open decisions](#open-decisions)).
-- **The describer's own SQL never carries the user's text as text.**  A name it looks up may come from the user's SQL, so every command of its own that carries a value is prepared, no SQL is built from a name, and the one pairing in which the driver cannot be trusted to quote a value, `NoBackslashEscapes=true` in the connection string against a session without that mode, is refused at open (1-4, 1-5a, 2-9).  With the option absent the driver follows the session and is safe.
+- **The describer's own SQL never carries the user's text as text.**  A name it looks up may come from the user's SQL, so every command of its own that carries a value is prepared, no SQL is built from a name, and the one pairing in which the driver cannot be trusted to quote a value, `NoBackslashEscapes=true` in the connection string against a session without that mode, is refused at open (1-4, 1-5a, 2-9).  With the option absent no value can end its string; the driver then escapes for a session without the mode until `SET SESSION` changes it, so on a session that has the mode from its start a backslash of an unprepared value arrives doubled (the findings).
 - **Nullability**: the server's flag, widened by the outer-join gate on both engines and the `ROLLUP` gate on MariaDB, then narrowed by proofs from the text that can only undo a widening or prove a class that 0-1c tried and failed to make `NULL`.  The gate reads every spelling of an outer join, finds the views a statement reads from its text and not from origins, and trusts an origin only by the rules of 2-1: the review showed that an alias named like a table, a view inside a derived table and `LEFT OUTER JOIN` each got past the gate as first written.
 - **Checks**: one statement; no utility statement; the driver's parameter names equal the lexer's; the file's dialect options equal the server's SQL mode; the server runs exactly the versioned comments the lexer read as SQL; the server is the file's engine and at or above its floor.
 
@@ -168,6 +168,7 @@ Decided in phases 2 and 3, written for users in phase 6:
 - A zero date on MariaDB throws at read unless the connection string converts it.
 - On MariaDB, an expression of type `INET4` or `INET6` is a string, and `UUID()` reads as `Guid`.  A column of those types has its own type when read from its table, and loses it when read through a CTE or an aliased view, as an `ENUM` loses its labels there.
 - **`NoBackslashEscapes=true` in a connection string is unsafe unless the server's mode has it.**  Generated code sends values unprepared, and under that pairing a string parameter can end its own literal.  The manual says never to set the option to match a describe refusal: remove it.
+- **A server whose `sql_mode` holds `NO_BACKSLASH_ESCAPES` for every session needs `NoBackslashEscapes=true` in the connection string**, or every backslash of a string parameter is doubled (0-1a; the owner decides whether the describer warns of it, until then a limit).
 - A file with a `-- variable:` marker needs `AllowUserVariables=true` in the connection string at run time.
 - A list or a batch past the server's `max_allowed_packet` fails with a broken connection, not a clean error.
 - A method that runs its own transaction leaves the session's isolation level as it found it, by restoring it; the level it runs at when none is given is the session's, not the driver's REPEATABLE READ (3-3).
@@ -235,7 +236,7 @@ Phases 0 and 1 are ready to run.  Each of phases 2 to 6 is ready once the owner 
 | Unit | Title | Needs | After | State |
 |----|----|----|----|----|
 | **Phase 0** | **[Foundations](2026-12-03-mysql-mariadb/phase-0-foundations.md)** | | | |
-| [0-1a](2026-12-03-mysql-mariadb-0-1a-verify-describer-findings-design.md) | Verify the research: the pins, and what phase 1 rests on | | | |
+| [0-1a](2026-12-03-mysql-mariadb-0-1a-verify-describer-findings-design.md) | Verify the research: the pins, and what phase 1 rests on | | | done |
 | [0-1b](2026-12-03-mysql-mariadb-0-1b-verify-generator-findings-design.md) | Verify the research: what generated code rests on | 0-1a | | |
 | [0-1c](2026-12-03-mysql-mariadb-0-1c-verify-types-origins-nullability-design.md) | Verify the research: types, origins and nullability | 0-1a | | |
 | [0-2](2026-12-03-mysql-mariadb-0-2-sidecar-types-and-typing-design.md) | Generator: sidecar types and typing fail the build for a new engine | | | |

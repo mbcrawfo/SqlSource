@@ -45,7 +45,7 @@ It is data with two instances, not an interface with two classes, so a later mem
 ### The connection
 
 - `Read(connection)` makes a `MySqlConnectionStringBuilder` of the value and sets `IgnorePrepare = false` on it, and nothing else; any exception but `OutOfMemoryException` gives null.  Under `IgnorePrepare=true` the driver's `Prepare()` does nothing, and 1-5a rests on it.
-- `SecretsOf` gives the builder's `Password` and `CertificatePassword` that are not empty.  It ignores the environment: `MySqlConnector` reads no password from a variable or a file (the research; to be confirmed by the findings, 0-1a).
+- `SecretsOf` gives the builder's `Password` and `CertificatePassword` that are not empty.  It ignores the environment: `MySqlConnector` reads no password from a variable or a file ([the findings](2026-12-03-mysql-mariadb/verified-findings.md), "Connection string").
 - `RewriteOf` gives that builder's `ConnectionString`, the forced setting included: it is the only text the driver is handed, so the only one it can quote.
 - A value that cannot be read gives no secret and a null rewrite, and at the first `live` call, which opens the one connection, an `UnusableException` of `ConnectionErrors.UnreadableConnectionString`, "MySqlConnector cannot read the connection string".
 - `ToString` leaves the value out, and `.editorconfig` gains the `CA2100` section that `SqlServerConnection.cs` has.  In `ServerInfo` the driver is `MySqlConnector`, at its informational version cut at `+`.
@@ -54,7 +54,7 @@ It is data with two instances, not an interface with two classes, so a later mem
 
 The describer's own SQL is executed, and from 2-1 on it looks up names that came out of the user's text, so it must not be a second way for that text to run.  `OwnCommandAsync(string text, IReadOnlyList<MySqlParameter> values, CancellationToken)` gives a `MySqlFamilyOwnCommand`, which shows `ExecuteReaderAsync` and nothing of the `MySqlCommand` inside it.
 
-- **A command that carries a value is prepared** before it is handed out, so the value travels in the binary protocol.  Unprepared, the driver writes each value into the text of a `COM_QUERY` itself, which may hold several statements, and under the one pairing of step 3 below a value can end its own string (to be confirmed by the findings, 0-1a).
+- **A command that carries a value is prepared** before it is handed out, so the value travels in the binary protocol.  Unprepared, the driver writes each value into the text of a `COM_QUERY` itself, which may hold several statements, and under the one pairing of step 3 below a value can end its own string ([the findings](2026-12-03-mysql-mariadb/verified-findings.md), "The describer's own SQL and backslash escapes").
 - **Executing one that holds a value and is not prepared throws**, a bug, before anything is sent.
 - **A command's text is a constant.**  No describer command builds SQL from a name: a name is a value.
 
@@ -62,7 +62,7 @@ The describer's own SQL is executed, and from 2-1 on it looks up names that came
 
 ### The `open` call
 
-`MySqlFamilyCallNames.Open` is `open`.  Its `live` function runs the describer's own `SELECT VERSION(), @@SESSION.sql_mode, @@SESSION.collation_connection, DATABASE()`.  `MySqlFamilyOpenRequest` has no member and a static `Instance`, written `{}`.
+`MySqlFamilyCallNames.Open` is `open`.  Its `live` function first sets `SET SESSION lock_wait_timeout = 30`, then runs the describer's own `SELECT VERSION(), @@SESSION.sql_mode, @@SESSION.collation_connection, DATABASE()`.  Nothing of the driver bounds a statement that waits on a metadata lock, neither a command timeout nor a cancelled token, and the server's own bound is a year on MySQL and a day on MariaDB (the findings, "Timeouts"); 30 seconds is the other drivers' default command timeout, and the value is the owner's, asked by 0-1a.  The setting carries no value and is not a prepared command.  `MySqlFamilyOpenRequest` has no member and a static `Instance`, written `{}`.
 
 | Member of `MySqlFamilyOpenAnswer` | Type | Holds |
 |----|----|----|
@@ -81,7 +81,7 @@ In the order `DescriberSession.OpenAsync` gives:
 
 1. **An error** is `SQLSRC224` through `DescribeFailures.Open`, with the help of `SqlServerErrors.OpenHelp`, "a user" in place of "a login".
 2. **The wrong server**, when `MySqlFlavour.OfServer(answer.Version)` is not the describer's flavour.  The opening's `ErrorOf` returns it, so `SessionOpening` gains no member.  It comes before the floor: MariaDB 10.11 is above MySQL's 8.4, so a floor check first would pass a MariaDB server for a `mysql` file.
-3. **The one unsafe pairing of escapes**: the answer's `NoBackslashEscapes` is true and its `sql_mode` lacks `NO_BACKSLASH_ESCAPES`, also from `ErrorOf`.  With the option the driver writes a backslash raw and doubles a quote, whatever the session's mode, so on a session without the mode a value ends its own string: measured for this epic on MySQL 8.4 and 9.7 and MariaDB 10.11 and 12.3, an unprepared bound string dropped a table (to be confirmed by the findings, 0-1a).  Nothing else is refused.  Without the option the driver follows the session's mode, even one set mid-session, so a default string opens on a server with the mode or without it; and the option on a server with the mode is consistent.  The describer's own commands do not rest on this check, since theirs are prepared; it is the second lock, and it stops a sidecar being described through a string that makes generated code injectable.
+3. **The one unsafe pairing of escapes**: the answer's `NoBackslashEscapes` is true and its `sql_mode` lacks `NO_BACKSLASH_ESCAPES`, also from `ErrorOf`.  With the option the driver writes a backslash raw and doubles a quote, whatever the session's mode, so on a session without the mode a value ends its own string: measured for this epic on MySQL 8.4 and 9.7 and MariaDB 10.11 and 12.3, an unprepared bound string dropped a table, and the findings measured the same on all six pinned images.  Nothing else is refused.  Without the option no value can end its string, whatever the session's mode, so a default string opens on a server with the mode or without it; and the option on a server with the mode is consistent.  The driver takes its escaping at open from the option alone and follows only a mode changed later by `SET SESSION`: without the option, on a session that has the mode from its start, every backslash of an unprepared value arrives doubled.  That corrupts a value and cannot end a string, the describer's own commands are prepared, and what generated code does about it is the owner's, asked by 0-1a; until the owner answers, it is a limit the manual states.  The describer's own commands do not rest on this check, since theirs are prepared; it is the second lock, and it stops a sidecar being described through a string that makes generated code injectable.
 4. **Below the floor**, when `flavour.Floor.Excludes(server.Version)`, is `SQLSRC235` with the database, `flavour.EngineName`, the version and the floor's text, and the help "upgrade the server, or describe against a database of {`EngineName`} {the floor} or later".
 
 The new diagnostic is `ToolDiagnostics.ServerIsAnotherEngine`, an error that is not configurable:
@@ -103,10 +103,10 @@ Both ids go in `DarkEngines` (1-1a), which the documentation tests read as 1-1c 
 |----|----|
 | 1045, access denied | `LoginRefused`, "the server refused the login" |
 | 1049, unknown database | `UnknownDatabase`, "the server has no such database" |
-| 1042, unable to connect | `ConnectionTexts.Unreachable(UnreachablePrefix, socket)` when `ExceptionChain.Find` gives a `SocketException`, else `UnreachablePrefix`, "MySqlConnector could not reach the server" |
+| 1042, unable to connect | `UnreachablePrefix`, "MySqlConnector could not reach the server".  The driver's 1042 has no inner exception, for a refused port or an unknown host alike (the findings, "Errors"), so there is no `SocketException` to add |
 | any other | `ConnectionTexts.SessionRefused` |
 
-A server line is `Error 1045 (28000): the server refused the login`, without the parentheses when there is no SQLSTATE, and the text alone for the describer's own.  The numbers are the research's, to be confirmed by 0-1a.
+A server line is `Error 1045 (28000): the server refused the login`, without the parentheses when there is no SQLSTATE, and the text alone for the describer's own.  The numbers and SQLSTATEs are the findings', the same on all six pinned images; 1042 has no SQLSTATE.
 
 ### Registration and the package
 
