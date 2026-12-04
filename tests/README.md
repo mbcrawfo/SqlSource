@@ -180,6 +180,7 @@ The golden corpus holds what the generator writes for a set of `.sql` files, sid
 - **The files** are in `tests/SqlSource.Tests/Generator/Golden/`, one `<engine>/<scenario>.txt` for each case, at LF in every checkout.  `QueryMethodCorpusTests` of `tests/SqlSource.Tests/Generator/` checks them, so RoslynFloor checks them too, against Roslyn 4.14.0.
 - **A file holds** a line that says what it is, then the generator's diagnostics, the compiler's errors and the compiler's warnings in generated code, each `(none)` when empty, and then every file the generator wrote, by its hint name in ordinal order, as written.  A file that does not end in a newline is followed by `\ No newline at end of file`.
 - **A case is named** `<engine>/<scenario>`.  An engine is a row of `CorpusEngine` in `tests/SqlSource.Testing/Generator/Corpus/`, which runs every shared scenario of `QueryMethodCorpus` and then its own, so a new engine is new rows and new files.
+- **Two cases are outside the engines' rows**: `unreleased-off/mysql` and `unreleased-off/mariadb`, in `QueryMethodCorpus.UnreleasedOff` (`CorpusUnreleasedScenarios.cs`), whose cases carry the trait `engine` = `unreleased-off`.  Each runs one `mysql` or `mariadb` project with no MSBuild property, over four types, one for each output, a file that its header reads as `postgres`, and sidecars written by hand.  They record what those files give while the engines are unreleased, and no change to the build switch for them changes their files.
 
 To run the corpus:
 
