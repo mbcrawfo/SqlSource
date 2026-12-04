@@ -597,7 +597,8 @@ public sealed partial class BuildFileTests
                 "@(SqlSourceManifestUsingAlias->'UsingAlias=%(Alias)=%(Identity)')",
             ]);
 
-    // Written only when the property is true, so that a manifest without it is as it always was.
+    // Written only when the property is true as the generator is given it, cut at the first line break, "#" or ";"
+    // and trimmed, so that a manifest without it is as it always was.  ManifestTargetTests runs it on each form.
     [Fact]
     public void Targets_ManifestTarget_WritesTheUnreleasedEnginesLineOnlyWhenTheyAreOn() =>
         Manifest()
@@ -606,7 +607,8 @@ public sealed partial class BuildFileTests
             .Attribute("Condition")
             .ShouldNotBeNull()
             .Value.ShouldBe(
-                "$([System.String]::Equals('$(SqlSourceUnreleasedEngines)', 'true', "
+                @"$([System.String]::Equals($([System.Text.RegularExpressions.Regex]::Replace("
+                    + @"'$(SqlSourceUnreleasedEngines)', '[\r\n#;][\s\S]*', '').Trim()), 'true', "
                     + "System.StringComparison.OrdinalIgnoreCase))"
             );
 

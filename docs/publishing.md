@@ -37,7 +37,7 @@ Packages go to nuget.org through [trusted publishing](https://learn.microsoft.co
    git push origin v0.2.0
    ```
 
-6. `publish.yml` builds the tag and runs two jobs side by side.  `publish` fails unless the build gave exactly `SqlSource.0.2.0.nupkg` and `SqlSource.Tool.0.2.0.nupkg`, and pushes both to nuget.org.  `publish-pypi` fails unless it gave exactly `sqlfluff_templater_sqlsource-0.2.0-py3-none-any.whl` and `sqlfluff_templater_sqlsource-0.2.0.tar.gz`, and pushes both to PyPI.  Each matches when the tag is `v<VersionPrefix>`.  When both jobs pass, the workflow creates the GitHub release with all four files attached, and then publishes the manual's site from the tag through `docs.yml`.
+6. `publish.yml` builds the tag and runs two jobs side by side.  `publish` fails unless the build gave exactly `SqlSource.0.2.0.nupkg` and `SqlSource.Tool.0.2.0.nupkg`, and pushes both to nuget.org.  `publish-pypi` fails unless it gave exactly `sqlfluff_templater_sqlsource-0.2.0-py3-none-any.whl` and `sqlfluff_templater_sqlsource-0.2.0.tar.gz`, and pushes both to PyPI.  Each matches when the tag is `v<VersionPrefix>`.  When both jobs pass, the workflow creates the GitHub release with all four files attached and notes generated from the merged pull requests, except those labelled `unreleased-engines`, which `.github/release.yml` leaves out, and then publishes the manual's site from the tag through `docs.yml`.
    - If the site fails to publish, the packages and the release stand: run `docs.yml` again from the tag, `gh workflow run docs.yml --ref v0.2.0`.
    - If a push fails, run the failed jobs again, from the run's page or with `gh run rerun <run id> --failed`.  `--skip-duplicate` passes over a NuGet package that is already pushed, and `skip-existing` over a file that is already on PyPI, so a rerun is safe after a partial push.  The release and the site wait for both pushes, and run in the rerun.
 7. Raise `VersionPrefix` in the next pull request.  Until then, betas built from `main` sort below the release just published.  Raising it does not warn or rewrite a sidecar: a sidecar is out of date only when a change to a describer raises its revision, and that change's own pull request writes the sidecars again, see [the describer revision](architecture/sidecar-format.md#describer-revision).
@@ -81,6 +81,7 @@ It builds the branch it runs on, so a run on `main` between releases publishes p
 | | Allow administrators to bypass | Off |
 | GitHub Pages | Source | GitHub Actions |
 | GitHub environment `github-pages` | Deployment branches and tags | Branch `main`, tags `v*` |
+| GitHub label `unreleased-engines` | Used by | `.github/release.yml`, which leaves a pull request with it out of a release's generated notes; removed, with the exclusion, after the launch release |
 | GitHub ruleset `PR Required` | Target branches | The default branch and `refs/heads/integration/**/*` |
 | | Require a pull request before merging | On, no approvals, conversations resolved |
 | | Required status check | `ci`, branch up to date before merging |

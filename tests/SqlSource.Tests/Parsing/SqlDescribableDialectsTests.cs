@@ -74,13 +74,13 @@ public sealed class SqlDescribableDialectsTests
     }
 
     [Fact]
-    public void All_Either_Switch_NamesTheTwoWhileNothingIsHeld() =>
+    public void All_EitherSwitch_NamesTheTwoWhileNothingIsHeld() =>
         SqlDescribableDialects
             .All(UnreleasedEngines.Off)
             .ShouldBe(SqlDescribableDialects.All(new UnreleasedEngines(true)));
 
     [Fact]
-    public void EveryDialect_Either_Switch_AgreesWhileNothingIsHeld()
+    public void EachMember_EitherSwitch_AgreesForEveryDialectWhileNothingIsHeld()
     {
         var on = new UnreleasedEngines(true);
         foreach (var dialect in Enum.GetValues<SqlDialect>())
