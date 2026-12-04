@@ -18,6 +18,8 @@
 - **`SQLSOURCE_CONNECTION` is for a run with one database in `RunDecisions.DescribableDatabases`**: a selected database whose every selected query the plan failed is none of them, and `SQLSRC215` neither counts nor names it ([connections](../../../docs/architecture/tool.md#connections)).
 - **A query the plan could not describe, and every query of a file not `Ready`, counts as failed with no further error.**
 - **A described entry or a capture that holds the secret is refused, not cleaned** ([where a connection's value goes](../../../docs/architecture/tool.md#where-a-connections-value-goes)).  `Describing/EntrySecretCheck.cs` searches an entry for the whole forms alone, inside the guard of `Describing/DatabaseRuns.cs`; a finding is `SQLSRC200`, and no sidecar is written.
+- **A member of an entry that a describer gives must be left out in `EntrySecretCheck.WithoutTheDescribersPart`**, or a value in it is never found, and gets a fact in `tests/SqlSource.Tool.Tests/Describing/EntrySecretCheckTests.cs`.
+- **A capture is written through `CaptureJson.Write(DescribeCapture, ConnectionSecret)`**, which refuses one that holds a whole form or a part: `CapturingExchange` records answers as given.  The overload without it is for a capture known to hold no connection.
 
 ## Describers
 

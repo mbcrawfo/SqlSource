@@ -40,4 +40,8 @@
 - A new place that puts a user's text into SQL the tool sends does it so that the driver cannot split the text, and gets a case with a canary beside `PrepareAsync_TextOfTwoStatements_AnswersTheServersErrorAndRunsNothing` in `tests/DatabaseTests/Postgres/Describer/ParameterTests.cs`, and for a text that goes to `check`, one beside `NpgsqlCheckTests.CheckAsync_TextNpgsqlWouldSplit_AnswersAnErrorAndRunsNothing` in `tests/DatabaseTests/Postgres/Describer/NpgsqlCheckTests.cs`.
 - Every text it sends, and how, is [why a query cannot run a statement](../../../../docs/architecture/postgres-describer.md#why-a-query-cannot-run-a-statement).
 
+## Driver logging
+
+- **`NpgsqlRunLogger` forwards an allowlist of event ids**: an update of Npgsql reads the new version's messages again before it lists an id ([the connection](../../../../docs/architecture/postgres-describer.md#the-connection)).
+
 > Maintenance: this file names specific files, folders, types and members.  If you rename, move, or remove them, update this file in the same commit.
