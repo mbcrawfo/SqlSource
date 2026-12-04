@@ -190,3 +190,21 @@ SELECT tinyint_value
 FROM dbo.all_types
 WHERE tinyint_value = @level
 ORDER BY id;
+
+-- name: GetVariant -> one
+-- summary: The sql_variant of one row, which the marker says is never null, so that a NULL throws.
+-- column: sql_variant_value not null
+SELECT
+    id,
+    sql_variant_value
+FROM dbo.all_types
+WHERE id = @id;
+
+-- name: GetSqlString -> one
+-- summary: The nvarchar of one row, read as a SqlString, which the marker says is never null, so that a NULL throws.
+-- column: nvarchar_value not null -> System.Data.SqlTypes.SqlString
+SELECT
+    id,
+    nvarchar_value
+FROM dbo.all_types
+WHERE id = @id;

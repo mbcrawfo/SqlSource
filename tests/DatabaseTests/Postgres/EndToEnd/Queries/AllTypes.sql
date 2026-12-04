@@ -201,3 +201,12 @@ INSERT INTO all_types (
     @int4ArrayValue, @textArrayValue, @dateArrayValue, @statusArrayValue, @emailValue, @statusValue
 )
 RETURNING *;
+
+-- name: GetAsObject -> one
+-- summary: The text of one row, read as an object, which the marker says is never null, so that a NULL throws.
+-- column: text_value not null -> object
+SELECT
+    id,
+    text_value
+FROM all_types
+WHERE id = @id;
