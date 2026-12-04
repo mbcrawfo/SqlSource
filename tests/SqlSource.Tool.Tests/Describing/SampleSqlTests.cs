@@ -30,14 +30,26 @@ public sealed class SampleSqlTests : IDisposable
         SampleSql.RequestOf(query, choice).DialectChoice.ShouldBe(choice);
     }
 
-    // A dialect with no engine of its own, which no gate lets through yet, is built as PostgreSQL's: 0-4a's tests ask
-    // for a mysql query, and its text is what it was.
+    // A dialect with no engine of its own, which no gate lets through, is built as PostgreSQL's.
     [Fact]
     public void Build_QueryOfADialectWithNoEngine_IsBuiltAsPostgresBuildsIt()
     {
         const string Sql = "-- name: A\nSELECT 1 FROM t WHERE (@ids IS NULL OR id IN @ids);\n";
 
-        SampleSql.Build(Plans.Query(_folder, Sql, "mysql").Query, SqlDialect.MySql).ShouldBe(Sample(Sql));
+        SampleSql.Build(Plans.Query(_folder, Sql, "ansi").Query, SqlDialect.Ansi).ShouldBe(Sample(Sql));
+    }
+
+    // MySQL and MariaDB take SQL Server's text, NULL for a list's null test, until unit 1-5b confirms it.
+    [Theory]
+    [InlineData("mysql", (int)SqlDialect.MySql)]
+    [InlineData("mariadb", (int)SqlDialect.MariaDb)]
+    public void Build_QueryOfMySqlOrMariaDb_HasNullForAListsNullTest(string name, int dialect)
+    {
+        const string Sql = "-- name: A\nSELECT 1 FROM t WHERE (@ids IS NULL OR id IN @ids);\n";
+
+        SampleSql
+            .Build(Plans.Query(_folder, Sql, name).Query, (SqlDialect)dialect)
+            .ShouldBe("SELECT 1 FROM t WHERE (NULL IS NULL OR id IN (@ids));");
     }
 
     [Fact]

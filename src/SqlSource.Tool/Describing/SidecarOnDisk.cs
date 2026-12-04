@@ -22,13 +22,18 @@ namespace SqlSource.Tool.Describing;
 /// <param name="OpenFailure">
 /// The reason the system gave, when something is at the path and it could not be opened.  Null otherwise.
 /// </param>
+/// <param name="Unreleased">
+/// Whether the <c>.sql</c> file's engine is one the switch of the unreleased engines holds, past the plan's gate, which
+/// <see cref="NewerEntry" /> asks each entry's revision with.
+/// </param>
 internal sealed record SidecarOnDisk(
     string Path,
     bool Exists,
     string? Text,
     Sidecar? Sidecar,
     int? FormatVersion,
-    string? OpenFailure
+    string? OpenFailure,
+    bool Unreleased
 )
 {
     /// <summary>The format version of the file, when it is higher than the tool's.</summary>
@@ -36,12 +41,13 @@ internal sealed record SidecarOnDisk(
 
     /// <summary>
     /// The first entry whose revision is higher than this tool's for its engine: one that a newer tool described.
-    /// Null when there is none, or the entry's engine is one this tool does not know.
+    /// Null when there is none, or the entry's engine is one this tool does not know, or one not yet released that is
+    /// not the file's.
     /// </summary>
     public SidecarEntry? NewerEntry =>
         Sidecar is { } sidecar
-            ? sidecar.Queries.FirstOrDefault(static entry =>
-                DescriberRevisions.Of(entry.Engine) is { } revision && entry.DescriberRevision > revision
+            ? sidecar.Queries.FirstOrDefault(entry =>
+                DescriberRevisions.Of(entry.Engine, Unreleased) is { } revision && entry.DescriberRevision > revision
             )
             : null;
 
@@ -49,7 +55,9 @@ internal sealed record SidecarOnDisk(
     /// Reads the sidecar of a <c>.sql</c> file.  One that is absent, that the system will not open, that is
     /// malformed, or that has a lower format version has no <see cref="Sidecar" />, and is written again.
     /// </summary>
-    public static SidecarOnDisk Read(string sqlPath)
+    /// <param name="sqlPath">The <c>.sql</c> file's full path.</param>
+    /// <param name="unreleased">See <see cref="Unreleased" />.</param>
+    public static SidecarOnDisk Read(string sqlPath, bool unreleased)
     {
         var path = SidecarFormat.PathFor(sqlPath);
         string text;
@@ -62,10 +70,18 @@ internal sealed record SidecarOnDisk(
         {
             // No file, a directory, or a file that is locked: writing it will say so if it cannot be mended.
             var exists = File.Exists(path) || Directory.Exists(path);
-            return new SidecarOnDisk(path, exists, null, null, null, exists ? exception.Message : null);
+            return new SidecarOnDisk(path, exists, null, null, null, exists ? exception.Message : null, unreleased);
         }
 
         var read = SidecarReader.Read(text);
-        return new SidecarOnDisk(path, Exists: true, text, read.Sidecar, read.FormatVersion, OpenFailure: null);
+        return new SidecarOnDisk(
+            path,
+            Exists: true,
+            text,
+            read.Sidecar,
+            read.FormatVersion,
+            OpenFailure: null,
+            unreleased
+        );
     }
 }

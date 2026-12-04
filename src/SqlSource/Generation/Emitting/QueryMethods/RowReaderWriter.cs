@@ -36,6 +36,8 @@ internal static class RowReaderWriter
             DatabaseEngine.SqlServer => VectorType,
             // Npgsql throws on a NULL for every type it reads but object (TD-0139).
             DatabaseEngine.PostgreSql => null,
+            // MySqlConnector throws on a NULL for every type it reads but object.
+            DatabaseEngine.MySql or DatabaseEngine.MariaDb => null,
             // IDE0072 reports a DatabaseEngine that this switch does not name.
             _ => throw UnexpectedEnumValueException.Of(engine),
         };

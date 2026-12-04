@@ -40,7 +40,7 @@ internal static class SidecarChecker
         var checksQueries = needing.Count > 0 && CanCheckQueries(file, needing, diagnostics);
         var stopped = FindTokensWithoutDefault(needing, diagnostics);
         var sidecarFile = input.Sidecar;
-        var sidecar = sidecarFile is null ? null : SidecarFileChecks.Read(sidecarFile, diagnostics);
+        var sidecar = sidecarFile is null ? null : SidecarFileChecks.Read(sidecarFile, file.Engine, diagnostics);
         if (sidecarFile is not null && sidecar is null)
         {
             return Finish(file, diagnostics, NoEntries);

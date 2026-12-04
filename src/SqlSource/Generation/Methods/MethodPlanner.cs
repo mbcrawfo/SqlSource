@@ -679,6 +679,7 @@ internal static class MethodPlanner
             {
                 DatabaseEngine.PostgreSql => plainSegments,
                 DatabaseEngine.SqlServer => method.Segments,
+                DatabaseEngine.MySql or DatabaseEngine.MariaDb => throw UnreleasedEngines.FilledBy("3-4"),
                 _ => throw UnexpectedEnumValueException.Of(method.Engine),
             },
         };

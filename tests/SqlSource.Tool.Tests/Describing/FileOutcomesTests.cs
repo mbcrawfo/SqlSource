@@ -319,7 +319,7 @@ public sealed class FileOutcomesTests : IDisposable
         var project = Plans.Postgres(_folder, "Other");
         var sidecar = SidecarFormat.PathFor(project.AddSql("Plain.sql", "-- name: Plain\n-- output: sql\nSELECT 3;\n"));
         _ = Directory.CreateDirectory(sidecar);
-        var reason = SidecarOnDisk.Read(project.PathOf("Plain.sql")).OpenFailure.ShouldNotBeNull();
+        var reason = SidecarOnDisk.Read(project.PathOf("Plain.sql"), unreleased: false).OpenFailure.ShouldNotBeNull();
 
         var outcome = Outcome(Described(Plans.Of(project)));
 

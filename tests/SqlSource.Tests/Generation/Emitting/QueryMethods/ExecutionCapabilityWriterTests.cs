@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Text;
 using System.Text.RegularExpressions;
 using Shouldly;
-using SqlSource.Generation.Emitting;
 using SqlSource.Generation.Emitting.QueryMethods;
 using SqlSource.Generation.Methods;
 using SqlSource.Settings;
@@ -740,6 +739,43 @@ public sealed class ExecutionCapabilityWriterTests
         exception.Message.ShouldBe("FindsFailedItemByCompletion is never given to a method of SqlServer.");
     }
 
+    // Unit 3-4 writes the search for the failed command of MySQL and MariaDB.
+    [Theory]
+    [InlineData((int)DatabaseEngine.MySql)]
+    [InlineData((int)DatabaseEngine.MariaDb)]
+    public void AppendFailedCommandSearch_StubbedEngine_ThrowsNamingUnit3To4(int engine)
+    {
+        var method = GetUser with { Engine = (DatabaseEngine)engine, Batch = new BatchCall(TransactionMode.On) };
+        var context = ContextOf(method, ExecutionCapabilities.FindsFailedItemByCompletion);
+
+        Should
+            .Throw<NotSupportedException>(() =>
+                ExecutionCapabilityWriter.AppendFailedCommandSearch(in context, string.Empty)
+            )
+            .Message.ShouldContain("unit 3-4 ");
+    }
+
+    // Unit 3-3 writes the read and the restore of the session's isolation level of MySQL and MariaDB.
+    [Theory]
+    [InlineData((int)DatabaseEngine.MySql)]
+    [InlineData((int)DatabaseEngine.MariaDb)]
+    public void AppendIsolationLevelReadAndRestore_StubbedEngine_ThrowNamingUnit3To3(int engine)
+    {
+        var method = GetUser with { Engine = (DatabaseEngine)engine, Batch = new BatchCall(TransactionMode.On) };
+        var context = ContextOf(method, ExecutionCapabilities.RestoresSessionIsolation);
+
+        Should
+            .Throw<NotSupportedException>(() =>
+                ExecutionCapabilityWriter.AppendIsolationLevelRead(in context, string.Empty)
+            )
+            .Message.ShouldContain("unit 3-3 ");
+        Should
+            .Throw<NotSupportedException>(() =>
+                ExecutionCapabilityWriter.AppendIsolationLevelRestore(in context, string.Empty)
+            )
+            .Message.ShouldContain("unit 3-3 ");
+    }
+
     // The session's isolation level is read and set back in T-SQL: a PostgreSQL method never has the flag.
     [Fact]
     public void AppendIsolationLevelRead_PostgreSqlCollectionMethod_Throws()
@@ -762,34 +798,6 @@ public sealed class ExecutionCapabilityWriterTests
 
         _ = Should.Throw<InvalidOperationException>(() =>
             ExecutionCapabilityWriter.AppendIsolationLevelRestore(in context, string.Empty)
-        );
-    }
-
-    private static QueryMethodContext ContextOf(QueryMethod method, ExecutionCapabilities capabilities)
-    {
-        var tokens = MethodWriter.GetTokens(method.Segments);
-        var arguments = MethodArguments.Of(method, tokens);
-        var locals = new QueryMethodLocals(
-            arguments,
-            method.Input,
-            method.Output,
-            streams: false,
-            capabilities,
-            source: null,
-            nullValueType: null,
-            takesItems: method.Batch is not null
-        );
-        return new QueryMethodContext(
-            new StringBuilder(),
-            method,
-            method.Host,
-            tokens,
-            MethodArguments.SpellTokens(tokens),
-            arguments,
-            locals,
-            capabilities,
-            streams: false,
-            CallSpelling.For(method.Synchrony)
         );
     }
 

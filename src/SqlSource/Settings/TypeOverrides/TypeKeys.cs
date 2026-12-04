@@ -121,8 +121,18 @@ internal static class TypeKeys
         {
             DatabaseEngine.PostgreSql => TryNormalizePostgresParts(key, schema, name, isArray, out normalized),
             DatabaseEngine.SqlServer => TryNormalizeSqlServerParts(key, schema, name, isArray, out normalized),
+            // This runs for every settings file in every build, so it reads no key until unit 3-1b fills it behind
+            // the switch of the unreleased engines.
+            DatabaseEngine.MySql or DatabaseEngine.MariaDb => ReadsNoKey(out normalized),
             _ => throw UnexpectedEnumValueException.Of(engine),
         };
+
+    // The reading of an engine that reads no key.
+    internal static bool ReadsNoKey(out string normalized)
+    {
+        normalized = string.Empty;
+        return false;
+    }
 
     // PostgreSQL's reading of a key that TrySplit split.
     private static bool TryNormalizePostgresParts(

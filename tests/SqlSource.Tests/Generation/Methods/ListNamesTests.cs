@@ -82,6 +82,20 @@ public sealed class ListNamesTests
         ListNames.PrefixOf(parameters[1], 1, parameters, None, DatabaseEngine.PostgreSql).ShouldBe(tooLong + "_");
     }
 
+    // A MySQL or MariaDB name holds at most 64 characters, and an index takes up to five digits.
+    [Theory]
+    [InlineData((int)DatabaseEngine.MySql)]
+    [InlineData((int)DatabaseEngine.MariaDb)]
+    public void PrefixOf_TooLongForTheMySqlFamily_UsesTheOrdinal(int engine)
+    {
+        var longest = new string('a', 58);
+        var tooLong = new string('b', 59);
+        var parameters = Of(List(longest), List(tooLong), Scalar("list1_0"));
+
+        ListNames.PrefixOf(parameters[0], 0, parameters, None, (DatabaseEngine)engine).ShouldBe(longest + "_");
+        ListNames.PrefixOf(parameters[1], 1, parameters, None, (DatabaseEngine)engine).ShouldBe("list1__");
+    }
+
     private static readonly EquatableArray<string> None = EquatableArray<string>.Empty;
 
     private static SqlQueryParameter List(string name) => new(name, null, null, false, IsList: true);

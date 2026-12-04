@@ -36,7 +36,8 @@ internal static class SqlDescribableDialects
     /// <summary>
     /// The engine of the dialect, for code that is past a gate and so knows the dialect counts: the inverse of
     /// <see cref="DialectOf" />, and null for a dialect with no engine, which is every dialect but
-    /// <see cref="SqlDialect.PostgreSql" /> and <see cref="SqlDialect.SqlServer" />.  The one switch over
+    /// <see cref="SqlDialect.PostgreSql" />, <see cref="SqlDialect.SqlServer" />, <see cref="SqlDialect.MySql" /> and
+    /// <see cref="SqlDialect.MariaDb" />.  The one switch over
     /// <see cref="SqlDialect" />, which the other members derive from.
     /// </summary>
     public static DatabaseEngine? OwnEngineOf(SqlDialect dialect) =>
@@ -44,12 +45,9 @@ internal static class SqlDescribableDialects
         {
             SqlDialect.PostgreSql => DatabaseEngine.PostgreSql,
             SqlDialect.SqlServer => DatabaseEngine.SqlServer,
-            SqlDialect.Ansi
-            or SqlDialect.MySql
-            or SqlDialect.MariaDb
-            or SqlDialect.Sqlite
-            or SqlDialect.Oracle
-            or SqlDialect.CockroachDb => null,
+            SqlDialect.MySql => DatabaseEngine.MySql,
+            SqlDialect.MariaDb => DatabaseEngine.MariaDb,
+            SqlDialect.Ansi or SqlDialect.Sqlite or SqlDialect.Oracle or SqlDialect.CockroachDb => null,
             _ => throw UnexpectedEnumValueException.Of(dialect),
         };
 
@@ -75,6 +73,8 @@ internal static class SqlDescribableDialects
         {
             DatabaseEngine.PostgreSql => SqlDialect.PostgreSql,
             DatabaseEngine.SqlServer => SqlDialect.SqlServer,
+            DatabaseEngine.MySql => SqlDialect.MySql,
+            DatabaseEngine.MariaDb => SqlDialect.MariaDb,
             _ => throw UnexpectedEnumValueException.Of(engine),
         };
 

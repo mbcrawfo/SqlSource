@@ -69,7 +69,12 @@ internal static class SidecarTypeReader
         {
             SidecarEngine.Postgres => ReadPostgres(cursor, brace, isParameter),
             SidecarEngine.SqlServer => ReadSqlServer(cursor, brace, isParameter),
-            SidecarEngine.Other => ReadOther(cursor, brace, isParameter),
+            // Read as a name this version does not know, as it was before the engines, until unit 1-2's record.
+            SidecarEngine.MySql or SidecarEngine.MariaDb or SidecarEngine.Other => ReadOther(
+                cursor,
+                brace,
+                isParameter
+            ),
             _ => throw UnexpectedEnumValueException.Of(member),
         };
     }

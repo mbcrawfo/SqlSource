@@ -16,4 +16,10 @@ internal enum SidecarEngine
 
     /// <summary><see cref="SidecarValues.Engine.SqlServer" />.</summary>
     SqlServer,
+
+    /// <summary><see cref="SidecarValues.Engine.MySql" />.</summary>
+    MySql,
+
+    /// <summary><see cref="SidecarValues.Engine.MariaDb" />.</summary>
+    MariaDb,
 }

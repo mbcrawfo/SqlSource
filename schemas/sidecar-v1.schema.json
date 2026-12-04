@@ -63,7 +63,7 @@
         "engine": {
           "description": "The canonical name of the file's dialect, which picks the shape of every type object in the entry: 'postgres' or 'mssql'.",
           "type": "string",
-          "enum": ["postgres", "mssql"]
+          "enum": ["postgres", "mssql", "mysql", "mariadb"]
         },
         "serverVersion": {
           "description": "Informational: the server's version, short so that a change of server shows in a diff as one word. PostgreSQL: server_version cut at its first space, '16.4'. SQL Server: SERVERPROPERTY('ProductVersion'), '16.0.4135.4'.",

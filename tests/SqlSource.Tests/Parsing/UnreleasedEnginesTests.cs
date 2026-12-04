@@ -1,5 +1,7 @@
+using System.Linq;
 using Shouldly;
 using SqlSource.Parsing;
+using SqlSource.Repository;
 using SqlSource.Settings;
 using Xunit;
 
@@ -25,11 +27,27 @@ public sealed class UnreleasedEnginesTests
     public void Off_AsWrittenAtACall_IsNotOn() => UnreleasedEngines.Off.On.ShouldBeFalse();
 
     [Fact]
-    public void Holds_EveryEngine_IsFalseInThisRelease()
+    public void Holds_EveryEngine_IsTrueForMySqlAndMariaDbAlone()
     {
         foreach (var engine in DatabaseEngines.All)
         {
-            UnreleasedEngines.Holds(engine).ShouldBeFalse(engine.ToString());
+            UnreleasedEngines
+                .Holds(engine)
+                .ShouldBe(engine is DatabaseEngine.MySql or DatabaseEngine.MariaDb, engine.ToString());
         }
     }
+
+    // A stubbed arm's exception names the unit that fills it.
+    [Fact]
+    public void FilledBy_Unit_IsNotSupportedNamingTheUnit() =>
+        UnreleasedEngines.FilledBy("1-2").Message.ShouldContain("unit 1-2 ");
+
+    // The repository's list of the engines it keeps hidden is the switch's: the canonical names of the engines that
+    // Holds holds, in the enum's order.
+    [Fact]
+    public void Holds_Engines_AreTheDarkEnginesOfTheRepository() =>
+        DatabaseEngines
+            .All.Where(UnreleasedEngines.Holds)
+            .Select(engine => SqlDialectName.Canonical(SqlDescribableDialects.DialectOf(engine)))
+            .ShouldBe(DarkEngines.All.Select(engine => engine.Dialect));
 }

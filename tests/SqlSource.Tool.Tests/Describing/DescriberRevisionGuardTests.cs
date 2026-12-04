@@ -55,7 +55,7 @@ public sealed class DescriberRevisionGuardTests
     public void Guard_Engine_HasARevisionAndARevisionJson(string engine)
     {
         _ = DescriberRevisions
-            .Of(engine)
+            .Of(engine, unreleased: false)
             .ShouldNotBeNull(
                 $"{engine} has no describer revision: add its constant and its arm of DescriberRevisions.Of, and "
                     + "its revision.json; see \"Adding a database engine\" in docs/architecture/generator.md"
@@ -76,13 +76,16 @@ public sealed class DescriberRevisionGuardTests
             .GetField(name, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static)
             .ShouldNotBeNull($"DescriberRevisions has no constant {name}, named as SidecarValues.Engine.{name} is");
         constant.IsLiteral.ShouldBeTrue();
-        constant.GetRawConstantValue().ShouldBeOfType<int>().ShouldBe(DescriberRevisions.Of(engine).ShouldNotBeNull());
+        constant
+            .GetRawConstantValue()
+            .ShouldBeOfType<int>()
+            .ShouldBe(DescriberRevisions.Of(engine, unreleased: true).ShouldNotBeNull());
     }
 
     [Theory]
     [MemberData(nameof(EngineNames))]
     public void Guard_Revision_IsTheEnginesRevision(string engine) =>
-        DescriberRevisions.Of(engine).ShouldBe(Revision(engine).GetProperty("revision").GetInt32());
+        DescriberRevisions.Of(engine, unreleased: false).ShouldBe(Revision(engine).GetProperty("revision").GetInt32());
 
     [Theory]
     [MemberData(nameof(EngineNames))]

@@ -16,7 +16,8 @@ internal static class EntryBuilder
     /// <summary>
     /// The entry.  Its parameters are the query's list in the list's order: the name and the nullability are the
     /// list's, the ordinal is the index, and the type with its source is what the description gives for that name,
-    /// compared ignoring case, or null.
+    /// compared ignoring case, or null.  Its revision is that of the dialect's engine, asked as a file of the dialect
+    /// past a gate: the entry is the dialect's own.
     /// </summary>
     /// <exception cref="InvalidOperationException">
     /// The description holds a parameter that the query's list does not: a bug of the describer.
@@ -62,7 +63,7 @@ internal static class EntryBuilder
             query.Query.Name,
             default,
             query.Hash ?? throw new InvalidOperationException($"The query '{query.Query.Name}' needs no entry."),
-            DescriberRevisions.Of(engine)
+            DescriberRevisions.Of(engine, SqlDescribableDialects.GateOf(dialect).On)
                 ?? throw new InvalidOperationException($"The tool has no describer for the engine '{engine}'."),
             PackageVersion.Prefix,
             engine,

@@ -21,6 +21,9 @@ internal enum ConverterTargets
 
     /// <summary>PostgreSQL through Npgsql 10 or later.</summary>
     Npgsql10 = 4,
+
+    /// <summary>MySQL and MariaDB, through MySqlConnector, which serves both.</summary>
+    MySqlConnector = 8,
 }
 
 /// <summary>The target of a query's engine and driver.</summary>
@@ -43,6 +46,7 @@ internal static class ConverterTargetsExtensions
         {
             DatabaseEngine.PostgreSql => ConverterTargets.NpgsqlBefore10 | ConverterTargets.Npgsql10,
             DatabaseEngine.SqlServer => ConverterTargets.SqlServer,
+            DatabaseEngine.MySql or DatabaseEngine.MariaDb => ConverterTargets.MySqlConnector,
             _ => throw UnexpectedEnumValueException.Of(engine),
         };
 
@@ -62,8 +66,9 @@ internal static class ConverterTargetsExtensions
     }
 
     /// <summary>
-    /// The one target that a query of <paramref name="engine" /> is on: <see cref="ConverterTargets.SqlServer" />, or
-    /// for PostgreSQL <see cref="ConverterTargets.Npgsql10" /> when <paramref name="npgsqlAtLeast10" />, else
+    /// The one target that a query of <paramref name="engine" /> is on: <see cref="ConverterTargets.SqlServer" />,
+    /// <see cref="ConverterTargets.MySqlConnector" /> for MySQL and MariaDB, or for PostgreSQL
+    /// <see cref="ConverterTargets.Npgsql10" /> when <paramref name="npgsqlAtLeast10" />, else
     /// <see cref="ConverterTargets.NpgsqlBefore10" />.
     /// </summary>
     public static ConverterTargets Of(DatabaseEngine engine, bool npgsqlAtLeast10) =>
@@ -71,6 +76,7 @@ internal static class ConverterTargetsExtensions
         {
             DatabaseEngine.PostgreSql => npgsqlAtLeast10 ? ConverterTargets.Npgsql10 : ConverterTargets.NpgsqlBefore10,
             DatabaseEngine.SqlServer => ConverterTargets.SqlServer,
+            DatabaseEngine.MySql or DatabaseEngine.MariaDb => ConverterTargets.MySqlConnector,
             _ => throw UnexpectedEnumValueException.Of(engine),
         };
 

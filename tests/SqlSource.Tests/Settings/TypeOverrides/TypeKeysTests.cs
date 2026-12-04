@@ -285,6 +285,28 @@ public sealed class TypeKeysTests
         keys[DatabaseEngine.SqlServer].ShouldBeNull();
     }
 
+    // Unit 3-1b reads the keys of MySQL and MariaDB: until then neither reads a key, one the other engines read
+    // included.
+    [Theory]
+    [InlineData("int", (int)DatabaseEngine.MySql)]
+    [InlineData("int", (int)DatabaseEngine.MariaDb)]
+    [InlineData("dbo.Email", (int)DatabaseEngine.MySql)]
+    [InlineData("dbo.Email", (int)DatabaseEngine.MariaDb)]
+    public void TryNormalizeEach_KeyOfTheOtherEngines_IsNoneOfTheMySqlFamilys(string key, int engine)
+    {
+        TypeKeys.TryNormalizeEach(key.AsSpan(), out var keys).ShouldBeTrue();
+
+        keys[(DatabaseEngine)engine].ShouldBeNull();
+    }
+
+    [Fact]
+    public void ReadsNoKey_Always_IsFalseWithAnEmptyKey()
+    {
+        TypeKeys.ReadsNoKey(out var normalized).ShouldBeFalse();
+
+        normalized.ShouldBeEmpty();
+    }
+
     private static void ShouldNormalizeSqlServer(string key, string expected)
     {
         TypeKeys.TryNormalizeSqlServer(key.AsSpan(), out var normalized).ShouldBeTrue();

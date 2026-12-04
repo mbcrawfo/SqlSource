@@ -177,18 +177,22 @@ internal sealed class LibraryRows
             SqlLibrary.NetTopologySuite => engine switch
             {
                 DatabaseEngine.PostgreSql or DatabaseEngine.SqlServer => Empty(),
+                // Units 3-6 and 3-7 fill the libraries' rows of MySQL and MariaDB.
+                DatabaseEngine.MySql or DatabaseEngine.MariaDb => Empty(),
                 _ => throw UnexpectedEnumValueException.Of(engine),
             },
             SqlLibrary.Json => engine switch
             {
                 DatabaseEngine.PostgreSql => JsonRows(),
                 DatabaseEngine.SqlServer => JsonSqlServerRows(),
+                DatabaseEngine.MySql or DatabaseEngine.MariaDb => Empty(),
                 _ => throw UnexpectedEnumValueException.Of(engine),
             },
             SqlLibrary.NodaTime => engine switch
             {
                 DatabaseEngine.PostgreSql => NodaTimeRows(),
                 DatabaseEngine.SqlServer => NodaTimeSqlServerRows(),
+                DatabaseEngine.MySql or DatabaseEngine.MariaDb => Empty(),
                 _ => throw UnexpectedEnumValueException.Of(engine),
             },
             _ => throw UnexpectedEnumValueException.Of(library),
@@ -204,6 +208,7 @@ internal sealed class LibraryRows
         {
             DatabaseEngine.PostgreSql => BuildPostgisRows(),
             DatabaseEngine.SqlServer => BuildSqlServerSpatialRows(),
+            DatabaseEngine.MySql or DatabaseEngine.MariaDb => null,
             _ => throw UnexpectedEnumValueException.Of(engine),
         };
 

@@ -183,6 +183,8 @@ internal static class TypeOverrideGrammar
         {
             DatabaseEngine.PostgreSql => TypeKeys.TryNormalizePostgres(key, out normalized),
             DatabaseEngine.SqlServer => TypeKeys.TryNormalizeSqlServer(key, out normalized),
+            // Unit 3-1b fills the keys of MySQL and MariaDB.
+            DatabaseEngine.MySql or DatabaseEngine.MariaDb => TypeKeys.ReadsNoKey(out normalized),
             _ => throw UnexpectedEnumValueException.Of(engine),
         };
 

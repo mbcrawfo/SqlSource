@@ -13,6 +13,8 @@ internal static class SidecarEngines
         {
             SidecarValues.Engine.Postgres => SidecarEngine.Postgres,
             SidecarValues.Engine.SqlServer => SidecarEngine.SqlServer,
+            SidecarValues.Engine.MySql => SidecarEngine.MySql,
+            SidecarValues.Engine.MariaDb => SidecarEngine.MariaDb,
             _ => SidecarEngine.Other,
         };
 }

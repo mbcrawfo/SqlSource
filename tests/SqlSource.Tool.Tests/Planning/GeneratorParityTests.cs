@@ -593,6 +593,45 @@ public sealed class GeneratorParityTests : IDisposable
             .ShouldBe(["SQLSRC209 First.sql", "SQLSRC209 Second.sql", "SQLSRC210 First.sql", "SQLSRC210 Second.sql"]);
     }
 
+    // With the switch on, a mysql file at models is its engine's on both sides: neither reports SQLSRC209, and both
+    // give the file's query SQLSRC241, no entry, at the same place.  Off, both give SQLSRC209.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Errors_OfAMySqlFileUnderEitherSwitch_AreTheGenerators(bool unreleased)
+    {
+        var project = new TestProject(_folder, directory: "") { LangVersion = "12.0", Unreleased = unreleased };
+        var source = new SourceFile(project.AddSource("App/Queries.cs", Plans.Type), Plans.Type);
+        const string Query = "-- name: First\nSELECT 1;\n";
+        const string Json = /*lang=json,strict*/
+            "{\"dialect\": \"mysql\", \"output\": \"models\"}";
+        SqlFile[] files =
+        [
+            new(project.AddSql("App/First.sql", Query), Query),
+            GeneratorHarness.SettingsFile(project.AddSettings("App/sqlsource.json", Json), Json),
+        ];
+
+        var run = GeneratorHarness.Run(
+            null,
+            [source],
+            files,
+            properties: new Dictionary<string, string?>
+            {
+                [UnreleasedEngines.PropertyName] = unreleased ? "true" : null,
+            }
+        );
+        var plan = RunPlanner.Plan([project.Manifest()], RunFilters.None, TestContext.Current.CancellationToken);
+
+        var expected = ReportedByGenerator(run, IsCompared);
+        var actual = ReportedByTool(plan, IsCompared);
+
+        actual.ShouldBe(expected);
+        expected.Select(error => error.Id).ShouldBe(unreleased ? [] : ["SQLSRC209"]);
+        plan.Plan.Files.ShouldHaveSingleItem()
+            .State.ShouldBe(unreleased ? PlannedFileState.Ready : PlannedFileState.NotDescribable);
+        run.Diagnostics.Any(text => text.StartsWith("SQLSRC241 ", StringComparison.Ordinal)).ShouldBe(unreleased);
+    }
+
     private static bool IsCompared(DiagnosticDescriptor descriptor) =>
         descriptor.Id == ToolDiagnostics.OutputNeedsDescribableDialect.Id
         || descriptor.Id == ToolDiagnostics.TokenHasNoDefault.Id;

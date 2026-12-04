@@ -70,14 +70,12 @@ public sealed class FileParseInputTests
             .Single<FileParseInput>(RunUsers(SqlDialect.PostgreSql, value), TrackingNames.FileParseInput)
             .Unreleased.ShouldBe(new UnreleasedEngines(on));
 
-    // No engine is held back yet, so the switch changes nothing: a file of each dialect, with a current entry, gives
-    // the same sources and diagnostics with it on as without the property.  A dialect an engine describes gets its
-    // method and reports nothing; any other reports SQLSRC209.
+    // The switch changes nothing for a file of an engine it does not hold: a file of such a dialect, with a current
+    // entry, gives the same sources and diagnostics with it on as without the property.  A dialect an engine describes
+    // gets its method and reports nothing; any other reports SQLSRC209.
     [Theory]
     [InlineData(nameof(SqlDialect.PostgreSql), true)]
     [InlineData(nameof(SqlDialect.SqlServer), true)]
-    [InlineData(nameof(SqlDialect.MySql), false)]
-    [InlineData(nameof(SqlDialect.MariaDb), false)]
     [InlineData(nameof(SqlDialect.Ansi), false)]
     public void Run_UnreleasedEnginesOn_GivesWhatARunWithoutThePropertyGives(string dialect, bool described)
     {

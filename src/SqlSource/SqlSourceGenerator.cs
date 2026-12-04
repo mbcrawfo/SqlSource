@@ -766,6 +766,10 @@ public sealed class SqlSourceGenerator : IIncrementalGenerator
                 case DatabaseEngine.SqlServer:
                     RegisterDriverReport(context, typing.SqlClientProbe, usesEntries);
                     break;
+                case DatabaseEngine.MySql:
+                case DatabaseEngine.MariaDb:
+                    // No probe of MySqlConnector reports on it until unit 3-5.
+                    break;
                 default:
                     throw UnexpectedEnumValueException.Of(engine);
             }
@@ -778,6 +782,8 @@ public sealed class SqlSourceGenerator : IIncrementalGenerator
         {
             DatabaseEngine.PostgreSql => TrackingNames.UsesPostgresEntries,
             DatabaseEngine.SqlServer => TrackingNames.UsesSqlServerEntries,
+            DatabaseEngine.MySql => TrackingNames.UsesMySqlEntries,
+            DatabaseEngine.MariaDb => TrackingNames.UsesMariaDbEntries,
             _ => throw UnexpectedEnumValueException.Of(engine),
         };
 

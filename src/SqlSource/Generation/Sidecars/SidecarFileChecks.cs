@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using SqlSource.Diagnostics;
+using SqlSource.Parsing;
+using SqlSource.Settings;
 using SqlSource.Snapshot;
 using SqlSource.Snapshot.Reading;
 
@@ -16,12 +18,23 @@ internal static class SidecarFileChecks
     /// The sidecar of <paramref name="file" /> when it was read and is of this format, and null otherwise, with the
     /// error that says why.  A sidecar with an entry described by an earlier version is read, with a warning.
     /// </summary>
-    public static Sidecar? Read(SidecarFile file, ImmutableArray<DiagnosticInfo>.Builder diagnostics)
+    /// <param name="file">The sidecar.</param>
+    /// <param name="engine">
+    /// The engine of the sidecar's <c>.sql</c> file, <c>ParsedSqlFile.Engine</c>, which a gate gave: an entry is asked
+    /// its revision for this file, so an engine not yet released has one only when it is the file's own.
+    /// </param>
+    /// <param name="diagnostics">Where the errors and the warning go.</param>
+    public static Sidecar? Read(
+        SidecarFile file,
+        DatabaseEngine? engine,
+        ImmutableArray<DiagnosticInfo>.Builder diagnostics
+    )
     {
         var result = file.Result;
         if (result.Sidecar is { } sidecar)
         {
-            if (FirstDescribedEarlier(sidecar) is { } index)
+            var unreleased = engine is { } own && UnreleasedEngines.Holds(own);
+            if (FirstDescribedEarlier(sidecar, unreleased) is { } index)
             {
                 var entry = sidecar.Queries[index];
                 diagnostics.Add(
@@ -69,12 +82,12 @@ internal static class SidecarFileChecks
     // of a lower describer revision than its engine has now: one warning for the sidecar.  An entry of an engine
     // without a revision is left to the checks of its engine, and the versions of the tool are not compared, since a
     // release that describes as the last did needs no new sidecar.
-    private static int? FirstDescribedEarlier(Sidecar sidecar)
+    private static int? FirstDescribedEarlier(Sidecar sidecar, bool unreleased)
     {
         for (var index = 0; index < sidecar.Queries.Count; index++)
         {
             var entry = sidecar.Queries[index];
-            if (DescriberRevisions.Of(entry.Engine) is { } current && entry.DescriberRevision < current)
+            if (DescriberRevisions.Of(entry.Engine, unreleased) is { } current && entry.DescriberRevision < current)
             {
                 return index;
             }

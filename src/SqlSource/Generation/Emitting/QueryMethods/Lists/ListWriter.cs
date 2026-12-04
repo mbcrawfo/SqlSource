@@ -186,6 +186,9 @@ internal static class ListWriter
                 "SQL Server",
                 ", or send them as one JSON array read with OPENJSON"
             ),
+            // The most a prepared statement takes; generated code sends its values unprepared, so unit 3-2 sets the
+            // limit from the end-to-end tests.
+            DatabaseEngine.MySql or DatabaseEngine.MariaDb => new EngineLimit(65535, engine.DatabaseName(), ""),
             _ => throw UnexpectedEnumValueException.Of(engine),
         };
 

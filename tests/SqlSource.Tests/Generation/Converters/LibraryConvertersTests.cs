@@ -244,6 +244,13 @@ public sealed class LibraryConvertersTests
         );
     }
 
+    // Units 3-6 and 3-7 decide what MySqlConnector reads of the libraries: until then no edge serves it.
+    [Fact]
+    public void Of_WithNodaTimeAndJson_ServesNoMySqlConnector() =>
+        LibraryConverters
+            .Of(Probe() with { Json = true })
+            .ShouldAllBe(edge => !edge.Serves(ConverterTargets.MySqlConnector));
+
     [Fact]
     public void SourceOf_Json_IsTheClassOfTheEdgesWithTheStandardHeader()
     {

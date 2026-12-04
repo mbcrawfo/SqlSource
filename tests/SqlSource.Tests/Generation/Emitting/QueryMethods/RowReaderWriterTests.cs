@@ -15,4 +15,11 @@ public sealed class RowReaderWriterTests
     [Fact]
     public void NullValueTypeOf_PostgreSql_IsNull() =>
         RowReaderWriter.NullValueTypeOf(DatabaseEngine.PostgreSql).ShouldBeNull();
+
+    // MySqlConnector throws on a NULL for every type it reads but object, so neither engine has one checked.
+    [Theory]
+    [InlineData((int)DatabaseEngine.MySql)]
+    [InlineData((int)DatabaseEngine.MariaDb)]
+    public void NullValueTypeOf_MySqlFamily_IsNull(int engine) =>
+        RowReaderWriter.NullValueTypeOf((DatabaseEngine)engine).ShouldBeNull();
 }

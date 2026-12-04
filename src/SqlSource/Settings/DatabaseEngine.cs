@@ -13,4 +13,10 @@ internal enum DatabaseEngine
 
     /// <summary>SQL Server.</summary>
     SqlServer,
+
+    /// <summary>MySQL.</summary>
+    MySql,
+
+    /// <summary>MariaDB.</summary>
+    MariaDb,
 }

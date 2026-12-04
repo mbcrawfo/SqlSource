@@ -19,7 +19,8 @@ public sealed class DescriberRevisionsTests
             DescriberRevisions.FirstRevisedRelease
         );
 
-    // An engine of the format has a describer, and a revision of 0 would leave none of its entries current.
+    // An engine of the format has a describer, and a revision of 0 would leave none of its entries current.  Each is
+    // asked as a file of its own engine past a gate.
     [Fact]
     public void Of_EachEngineOfTheFormat_IsAtLeastOne()
     {
@@ -29,7 +30,7 @@ public sealed class DescriberRevisionsTests
 
         foreach (var name in names)
         {
-            DescriberRevisions.Of(name).ShouldNotBeNull(name).ShouldBeGreaterThanOrEqualTo(1, name);
+            DescriberRevisions.Of(name, unreleased: true).ShouldNotBeNull(name).ShouldBeGreaterThanOrEqualTo(1, name);
         }
     }
 
@@ -84,6 +85,35 @@ public sealed class DescriberRevisionsTests
                 DescriberRevision = DescriberRevisions.OfUnrevised(toolVersion),
             }
         )
-            .IsCurrentFor("h", "app")
+            .IsCurrentFor("h", "app", unreleased: false)
             .ShouldBe(expected);
+
+    // Off, an entry named as an unreleased engine is read as one this version does not know, as it was before the
+    // engines: a sidecar a person wrote by hand gains no warning and no other status.
+    [Theory]
+    [InlineData(SidecarValues.Engine.MySql)]
+    [InlineData(SidecarValues.Engine.MariaDb)]
+    public void Of_UnreleasedEngineNotAskedForItsOwnFile_IsNull(string engine) =>
+        DescriberRevisions.Of(engine, unreleased: false).ShouldBeNull();
+
+    [Theory]
+    [InlineData(SidecarValues.Engine.MySql, DescriberRevisions.MySql)]
+    [InlineData(SidecarValues.Engine.MariaDb, DescriberRevisions.MariaDb)]
+    public void Of_UnreleasedEngineAskedForItsOwnFile_IsItsRevision(string engine, int revision) =>
+        DescriberRevisions.Of(engine, unreleased: true).ShouldBe(revision);
+
+    // The switch reaches only the engines it holds.
+    [Theory]
+    [InlineData(SidecarValues.Engine.Postgres, false)]
+    [InlineData(SidecarValues.Engine.Postgres, true)]
+    [InlineData(SidecarValues.Engine.SqlServer, false)]
+    [InlineData(SidecarValues.Engine.SqlServer, true)]
+    public void Of_ReleasedEngine_IsItsRevisionEitherWay(string engine, bool unreleased) =>
+        DescriberRevisions.Of(engine, unreleased).ShouldBe(1);
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Of_UnknownEngine_IsNullEitherWay(bool unreleased) =>
+        DescriberRevisions.Of("oracle", unreleased).ShouldBeNull();
 }

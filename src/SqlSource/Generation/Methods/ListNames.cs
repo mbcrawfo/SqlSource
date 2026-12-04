@@ -15,6 +15,10 @@ internal static class ListNames
     // since a query sends SQL Server no more than 2098 parameters.
     private const int SqlServerLongestPrefix = 127 - 4;
 
+    // A MySQL or MariaDB name holds at most 64 characters, and an index at most five digits, below 65535, so a list's
+    // prefix is at most 59.  A parameter's name has no such limit, so this is safe rather than required.
+    private const int MySqlLongestPrefix = 64 - 5;
+
     /// <summary>
     /// The prefix of the names a list sends, which no other parameter of the query, and no variable it declares, can
     /// take: the list's name and an underscore, <c>ids_</c>, with another underscore for as long as another parameter
@@ -81,6 +85,7 @@ internal static class ListNames
         {
             DatabaseEngine.PostgreSql => false,
             DatabaseEngine.SqlServer => prefix.Length > SqlServerLongestPrefix,
+            DatabaseEngine.MySql or DatabaseEngine.MariaDb => prefix.Length > MySqlLongestPrefix,
             _ => throw UnexpectedEnumValueException.Of(engine),
         };
 

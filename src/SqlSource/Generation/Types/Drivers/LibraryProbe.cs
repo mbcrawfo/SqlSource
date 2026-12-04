@@ -109,6 +109,8 @@ internal sealed record LibraryProbe(
             {
                 DatabaseEngine.PostgreSql => NodaTime && NpgsqlNodaTime,
                 DatabaseEngine.SqlServer => NodaTime,
+                // Units 3-6 and 3-7 fill the libraries of MySQL and MariaDB.
+                DatabaseEngine.MySql or DatabaseEngine.MariaDb => false,
                 _ => throw UnexpectedEnumValueException.Of(engine),
             },
             SqlLibrary.NetTopologySuite => NetTopologySuite
@@ -116,6 +118,7 @@ internal sealed record LibraryProbe(
                 {
                     DatabaseEngine.PostgreSql => NpgsqlNetTopologySuite,
                     DatabaseEngine.SqlServer => SqlServerBytes,
+                    DatabaseEngine.MySql or DatabaseEngine.MariaDb => false,
                     _ => throw UnexpectedEnumValueException.Of(engine),
                 },
             SqlLibrary.Json => Json,
@@ -134,6 +137,7 @@ internal sealed record LibraryProbe(
             {
                 DatabaseEngine.PostgreSql => IsAvailable(library, engine),
                 DatabaseEngine.SqlServer => false,
+                DatabaseEngine.MySql or DatabaseEngine.MariaDb => false,
                 _ => throw UnexpectedEnumValueException.Of(engine),
             }
                 ? LibraryState.On
@@ -155,12 +159,14 @@ internal sealed record LibraryProbe(
             {
                 DatabaseEngine.PostgreSql => "Npgsql.NodaTime",
                 DatabaseEngine.SqlServer => NodaTimeAssemblyName,
+                DatabaseEngine.MySql or DatabaseEngine.MariaDb => NodaTimeAssemblyName,
                 _ => throw UnexpectedEnumValueException.Of(engine),
             },
             SqlLibrary.NetTopologySuite => engine switch
             {
                 DatabaseEngine.PostgreSql => "Npgsql.NetTopologySuite",
                 DatabaseEngine.SqlServer => SqlServerSpatialPackages,
+                DatabaseEngine.MySql or DatabaseEngine.MariaDb => NetTopologySuiteAssemblyName,
                 _ => throw UnexpectedEnumValueException.Of(engine),
             },
             SqlLibrary.Json => JsonAssemblyName,
@@ -245,6 +251,7 @@ internal sealed record LibraryProbe(
         {
             DatabaseEngine.PostgreSql => false,
             DatabaseEngine.SqlServer => IsSqlServerBytesBelowTheFloor,
+            DatabaseEngine.MySql or DatabaseEngine.MariaDb => false,
             _ => throw UnexpectedEnumValueException.Of(engine),
         };
 

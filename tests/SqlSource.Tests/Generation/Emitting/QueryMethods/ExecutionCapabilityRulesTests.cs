@@ -251,6 +251,26 @@ public sealed class ExecutionCapabilityRulesTests
         ExecutionCapabilityRules.Of(method).Has(ExecutionCapabilities.RestoresSessionIsolation).ShouldBe(restores);
     }
 
+    // Unit 1-2 gives MySQL's and MariaDB's methods their flags, 3-3 those of their transactions and 3-4 those of
+    // their batches: until then every method of either throws.
+    [Theory]
+    [InlineData(nameof(DatabaseEngine.MySql), false)]
+    [InlineData(nameof(DatabaseEngine.MySql), true)]
+    [InlineData(nameof(DatabaseEngine.MariaDb), false)]
+    [InlineData(nameof(DatabaseEngine.MariaDb), true)]
+    public void Of_StubbedEngine_ThrowsNamingUnit1To2(string engineName, bool isCollection)
+    {
+        var method = QueryMethodCases.GetUser with
+        {
+            Engine = Enum.Parse<DatabaseEngine>(engineName),
+            Batch = isCollection ? new BatchCall(TransactionMode.On) : null,
+        };
+
+        Should
+            .Throw<NotSupportedException>(() => ExecutionCapabilityRules.Of(method))
+            .Message.ShouldContain("unit 1-2 ");
+    }
+
     [Theory]
     [InlineData(nameof(ExecutionCapabilities.RefusesCompletedTransaction))]
     [InlineData(nameof(ExecutionCapabilities.DrainsLaterResults))]
