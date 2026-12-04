@@ -1,5 +1,5 @@
 # Checks, builds, tests and packs every pull request to main or an integration/* branch, every merge queue's group
-# for one, and every push to one.
+# for main, and every push to one.
 # coverage-comment.yml runs after this workflow and finds it by its name.
 name: CI
 
@@ -8,13 +8,13 @@ on:
     branches:
       - main
       - integration/**
-  # A merge queue waits for the required `ci` check on the commit of its group, so the queue needs this trigger.
+  # A merge queue waits for the required `ci` check on the commit of its group, so the queue needs this trigger.  Only
+  # main can have one: GitHub puts no merge queue on a wildcard branch pattern such as integration/**.
   merge_group:
     types:
       - checks_requested
     branches:
       - main
-      - integration/**
   push:
     branches:
       - main
