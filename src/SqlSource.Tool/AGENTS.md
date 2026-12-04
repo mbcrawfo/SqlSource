@@ -10,9 +10,8 @@ Where each of the tool's tests goes: [`tests/README.md`](../../tests/README.md).
 
 - **The tool shares the generator's code and never copies it.**  It references `src/SqlSource/SqlSource.csproj` and sees its internals ([folders](../../docs/architecture/tool.md#folders)).  Code that both need goes in the generator's project, where `netstandard2.0` and Roslyn 4.14.0 bound it.
 - **It targets `net8.0` with `RollForward` `Major`, and references a current Roslyn by `VersionOverride`.**  Do not raise the target: a user with only the .NET 8 SDK must be able to run it.  `tools/check-tool-install.sh` runs the packed tool on the newest runtime the machine has.
-- **The tool writes English**, and `SatelliteResourceLanguages` keeps other languages out of the package.
 - **`README.md` here is the package's short page on nuget.org**: what the tool is for, how to install it, its commonest commands, and links to the manual and the repository's `README.md`.
-- **The tool is documented in `site/reference/`**: `cli.md`, where a new command, option, environment variable or exit code goes, `describing.md`, `online-build.md`, `connections.md`, `sidecars.md`, `bundles.md` and `databases/`.  The `database` setting is in `settings.md`.
+- **The tool is documented in `site/reference/`**, a command, option, environment variable or exit code in `cli.md`.
 - **`README.md` states nothing that a page of `site/` does not own.**
 
 ## The host
@@ -28,11 +27,11 @@ Where each of the tool's tests goes: [`tests/README.md`](../../tests/README.md).
 
 - **A result that may fail has one shape where files meet.**  A method that another file calls and that gives one value or one reason returns an `Outcome<TValue, TFailure>` and reports nothing: its caller does, as `PlanSteps.FindUnit` reports what `Projects/RunUnitFinder.cs` found.  `Outcome.cs` says what is no `Outcome`, and how one of a value that must be disposed is made.
 - **Every error goes through `Reporting/Reporter.cs` with a descriptor of `ToolDiagnostics`**, or of `SqlDiagnostics` where the generator reports the same condition.  The descriptors are in the generator's project; `src/SqlSource/Diagnostics/AGENTS.md` lists the four places a new one touches.  A wrong command line is the one exception, below.
-- **The exit code is `0`, `1` or `2`**: the manual's [exit codes](../../site/reference/cli.md#exit-codes).  `Cli.ExitCodeOf` takes it from the reporter, so a command reports, goes on, and never returns `1`.  `2` is for `SQLSRC219` and for `replay`'s answer that is not the bundle's; a query that cannot be described is "could not check", never `SQLSRC219`.
+- **The exit code is `0`, `1` or `2`, and `Cli.ExitCodeOf` takes it from the reporter**: a command reports and goes on, never returns `1`, and reports a query it could not describe as an error, never `SQLSRC219` ([exit codes](../../site/reference/cli.md#exit-codes), [the steps of a run](../../docs/architecture/tool.md#the-steps-of-a-run)).
 - **Every text the tool prints and did not write goes through `Reporting/OneLine.cs`**, which writes a line break as a space: an argument of a message, a path, a label, the name of an unknown option.
 - **A token's path is printed or logged in full only when `UsageValue.MayBePrintedAsPath` allows** ([why](../../docs/architecture/tool.md#how-a-path-is-named)), so a new place that prints one takes its `UsageValue`.
 - **No error carries a hint to a log.**  A failed `describe` with no log ends with `Cli.RunAgainLine` instead, but not under `--online` or `--watch`.
-- **An exception is `SQLSRC200`**, caught in `Cli.RunCommandAsync`, in each pass of `Watching/WatchSession.cs`, in `Cli.Run` when the host cannot be made, and in `Describing/DatabaseRuns.cs`, which rethrows a describer's as a `DescriberFaultException` without the connection's value ([describing](../../docs/architecture/tool.md#describing)).
+- **An exception is `SQLSRC200`**, and `Describing/DatabaseRuns.cs` rethrows a describer's as a `DescriberFaultException` without the connection's value ([describing](../../docs/architecture/tool.md#describing)).
 - **No `catch (InvalidOperationException)` may stand between `Describing/DatabaseRuns.cs` and `Cli.RunCommandAsync` or `Watching/WatchSession.cs`**: `DescriberFaultException` derives from it, so the catch would swallow the fault.
 
 ## A connection's value
@@ -44,15 +43,13 @@ Where each of the tool's tests goes: [`tests/README.md`](../../tests/README.md).
 
 ## What a run says
 
-- **A step that reports nothing writes no event either**: its caller writes it from what the step returned, as for the planner, `RunDecisions`, `FileOutcomes` and `SidecarCheck`.  `Logging/RunEvents.cs` builds every event but `run.start`, `run.end` and `diagnostic`, and says each line of `describe --verbose` through `RunTrace.Say`, their one writer.
+- **A step that reports nothing writes no event either**: its caller writes it from what the step returned, as for the planner, `RunDecisions`, `FileOutcomes` and `SidecarCheck` ([the trace](../../docs/architecture/tool.md#the-trace)).
 - **Under `--online` a run always prints a line of the tool's own**, an error or a `sqlsource:` line: `SqlSourceRunOnline` reads silence as a tool that could not start, a bare exit code of 1 as `SQLSRC027` ([why](../../docs/architecture/tool.md#build-integration-options)).  A plan error the compiler reports too goes through `Reporter.ReportWithoutWriting`.
-- **An event's name and its members are read by people and by `replay`'s lines.**  A member is added and never renamed, and a value is one of `Logging/LogValue.cs`'s closed set ([the log](../../docs/architecture/tool.md#the-log)).
 
 ## The command line
 
 - **A wrong command line is reported by `UsageCheck.cs`, before System.CommandLine reads it, and never repeats a token's text**, since a token can be a secret ([reading a command line](../../docs/architecture/tool.md#reading-a-command-line)).  Its lines have no id and do not go through the reporter.
-- **`UsageCheck` and System.CommandLine must read a command line the same way**, or `Cli` runs nothing.  The remarks of `UsageCheck.cs` name the tests that hold them together, which a new option joins.
+- **`UsageCheck` and System.CommandLine must read a command line the same way**, or `Cli` runs nothing.  An option is declared by the rules in the remarks of `SharedOptions`, and the remarks of `UsageCheck.cs` name the tests that hold the two together, which a new option joins.
 - **A command's own rules for its values are in the command**, as `DescribeCommand.CheckUsage`, whose lines name a position and never a token.
-- **An option is declared by the rules in the remarks of `SharedOptions`**, so that `UsageCheck` reads it right.
 
 > Maintenance: this file names specific files, folders, types and members.  If you rename, move, or remove them, update this file in the same commit.

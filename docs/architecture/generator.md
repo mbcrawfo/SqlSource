@@ -609,6 +609,8 @@ A nested class is written by `TypeEmitter.OpenNestedClass` as `<visibility> stat
 
 A type's file, and a file of methods, is written for .NET 8 or later and C# 12 or later: a method calls `ArgumentException.ThrowIfNullOrWhiteSpace`, which `SupportedFramework` looks for, `ArgumentNullException.ThrowIfNull` and `ImmutableArray<T>.Builder.DrainToImmutable`.  The `SupportedFramework` and `UnsupportedLanguageVersion` steps check the two, and `PathResolver.Resolve` gives a type `SQLSRC003` or `SQLSRC012`, and so no file, when either fails.  [`LanguageSupport`](../../src/SqlSource/Generation/Emitting/LanguageSupport.cs) holds the C# floor.
 
+The pin of `Microsoft.CodeAnalysis.CSharp` in `Directory.Packages.props`, 4.14.0, is the compiler floor: the .NET SDK 9.0.300 and Visual Studio 17.14 are the first to carry that compiler.  Raising the pin drops the consumers of an older SDK or Visual Studio, and changes each statement of that floor in the README and the manual, which `git grep -n -E '9\.0\.300|17\.14' -- README.md site` finds.
+
 The attribute file is different.  It goes into every project that references the package, including one on an older framework that will only ever get `SQLSRC003`, and such a project compiles C# 7.3.  So [`AttributeSource`](../../src/SqlSource/Generation/AttributeSource.cs) uses nothing newer than C# 7.3.
 
 ### Token methods

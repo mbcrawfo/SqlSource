@@ -10,4 +10,8 @@
 
 - **A test whose answer depends on the version branches on `SqlServerDatabases.Major` or skips by `SkipBelow` or `SkipUnlessRecordedMajor` of the container**, which call the gates of `EngineImage`.  A realistic case skips by `SkipUnlessRunsOn` and `SkipIfRefused` of `RealisticCase`.
 
+## Waits
+
+- **A test holds a command on a row lock or an application lock, never on a `WAITFOR`**, which SQL Server ends early when it runs short of threads, as `RunTimeArgumentTests` and `SessionTests` do.
+
 > Maintenance: this file names specific files and folders.  If you rename, move, or remove them, update this file in the same commit.
