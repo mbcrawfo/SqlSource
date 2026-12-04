@@ -44,4 +44,29 @@ internal static class DatabaseEngineExtensions
             DatabaseEngine.SqlServer => "global::Microsoft.Data.SqlClient.SqlConnection",
             _ => throw UnexpectedEnumValueException.Of(engine),
         };
+
+    /// <summary>
+    /// Whether a collection method of the engine refuses a transaction at the level, which <c>SQLSRC297</c> reports:
+    /// PostgreSQL runs read uncommitted as read committed, and has no snapshot.
+    /// </summary>
+    public static bool RefusesIsolation(this DatabaseEngine engine, TransactionMode mode) =>
+        engine switch
+        {
+            DatabaseEngine.PostgreSql => mode is TransactionMode.ReadUncommitted or TransactionMode.Snapshot,
+            DatabaseEngine.SqlServer => false,
+            _ => throw UnexpectedEnumValueException.Of(engine),
+        };
+
+    /// <summary>
+    /// The namespace that holds the types of the engine's driver, by which the resolver knows a connection member of
+    /// the engine's driver.  Null is an engine whose driver's types the resolver does not know yet.  It is not
+    /// <see cref="DriverName" />, which names the package: the two are the same for these drivers alone.
+    /// </summary>
+    public static string? DriverNamespace(this DatabaseEngine engine) =>
+        engine switch
+        {
+            DatabaseEngine.PostgreSql => "Npgsql",
+            DatabaseEngine.SqlServer => "Microsoft.Data.SqlClient",
+            _ => throw UnexpectedEnumValueException.Of(engine),
+        };
 }

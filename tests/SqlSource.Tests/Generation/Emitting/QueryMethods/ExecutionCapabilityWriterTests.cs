@@ -1,9 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.Text;
 using System.Text.RegularExpressions;
 using Shouldly;
+using SqlSource.Generation.Emitting;
 using SqlSource.Generation.Emitting.QueryMethods;
 using SqlSource.Generation.Methods;
+using SqlSource.Generation.Types;
 using SqlSource.Settings;
 using SqlSource.Testing.Generator;
 using SqlSource.Testing.Snapshot;
@@ -680,6 +683,116 @@ public sealed class ExecutionCapabilityWriterTests
         + "    throw;\n"
         + indent
         + "}\n";
+
+    // Every flag that the rules give a method of an engine is one the writer has a body for, for every shape, a
+    // stream and a collection method of each transaction mode: writing it throws nothing.
+    [Theory]
+    [InlineData(nameof(DatabaseEngine.PostgreSql))]
+    [InlineData(nameof(DatabaseEngine.SqlServer))]
+    public void Append_EveryFlagOfTheRules_IsWrittenWithoutAThrow(string engineName)
+    {
+        var engine = Enum.Parse<DatabaseEngine>(engineName);
+        foreach (var method in MethodsOf(engine))
+        {
+            var capabilities = ExecutionCapabilityRules.Of(method);
+
+            _ = Should.NotThrow(() => WriteWith(method, capabilities));
+        }
+    }
+
+    // Each engine's methods cover every shape, a stream, and a collection method on and off a transaction of its own.
+    private static QueryMethod[] MethodsOf(DatabaseEngine engine)
+    {
+        var shapes = Enum.GetValues<ResultShape>();
+        var methods = new List<QueryMethod>();
+        foreach (var shape in shapes)
+        {
+            var collection = shape is ResultShape.Many ? CollectionKind.List : CollectionKind.Array;
+            var single = GetUser with { Engine = engine, Shape = shape, Collection = collection };
+            methods.Add(single);
+            foreach (var mode in new[] { TransactionMode.Off, TransactionMode.On, TransactionMode.Serializable })
+            {
+                methods.Add(single with { Batch = new BatchCall(mode) });
+            }
+        }
+
+        methods.Add(
+            GetUser with
+            {
+                Engine = engine,
+                Shape = ResultShape.Many,
+                Collection = CollectionKind.IAsyncEnumerable,
+            }
+        );
+        return [.. methods];
+    }
+
+    // The search for the failed command is Npgsql's: a SQL Server method never has the flag.
+    [Fact]
+    public void AppendFailedCommandSearch_SqlServerCollectionMethod_Throws()
+    {
+        var method = GetUser with { Engine = DatabaseEngine.SqlServer, Batch = new BatchCall(TransactionMode.On) };
+        var context = ContextOf(method, ExecutionCapabilities.FindsFailedItemByCompletion);
+
+        var exception = Should.Throw<InvalidOperationException>(() =>
+            ExecutionCapabilityWriter.AppendFailedCommandSearch(in context, string.Empty)
+        );
+
+        exception.Message.ShouldBe("FindsFailedItemByCompletion is never given to a method of SqlServer.");
+    }
+
+    // The session's isolation level is read and set back in T-SQL: a PostgreSQL method never has the flag.
+    [Fact]
+    public void AppendIsolationLevelRead_PostgreSqlCollectionMethod_Throws()
+    {
+        var method = GetUser with { Batch = new BatchCall(TransactionMode.On) };
+        var context = ContextOf(method, ExecutionCapabilities.RestoresSessionIsolation);
+
+        var exception = Should.Throw<InvalidOperationException>(() =>
+            ExecutionCapabilityWriter.AppendIsolationLevelRead(in context, string.Empty)
+        );
+
+        exception.Message.ShouldBe("RestoresSessionIsolation is never given to a method of PostgreSql.");
+    }
+
+    [Fact]
+    public void AppendIsolationLevelRestore_PostgreSqlCollectionMethod_Throws()
+    {
+        var method = GetUser with { Batch = new BatchCall(TransactionMode.On) };
+        var context = ContextOf(method, ExecutionCapabilities.RestoresSessionIsolation);
+
+        _ = Should.Throw<InvalidOperationException>(() =>
+            ExecutionCapabilityWriter.AppendIsolationLevelRestore(in context, string.Empty)
+        );
+    }
+
+    private static QueryMethodContext ContextOf(QueryMethod method, ExecutionCapabilities capabilities)
+    {
+        var tokens = MethodWriter.GetTokens(method.Segments);
+        var arguments = MethodArguments.Of(method, tokens);
+        var locals = new QueryMethodLocals(
+            arguments,
+            method.Input,
+            method.Output,
+            streams: false,
+            capabilities,
+            source: null,
+            givenNulls: NullValues.None,
+            takesItems: method.Batch is not null
+        );
+        return new QueryMethodContext(
+            new StringBuilder(),
+            method,
+            method.Host,
+            tokens,
+            MethodArguments.SpellTokens(tokens),
+            arguments,
+            locals,
+            capabilities,
+            streams: false,
+            CallSpelling.For(method.Synchrony)
+        );
+    }
 
     private static string WriteWith(QueryMethod method, ExecutionCapabilities capabilities)
     {

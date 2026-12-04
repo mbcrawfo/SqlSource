@@ -21,17 +21,46 @@ internal enum ConverterTargets
 
     /// <summary>PostgreSQL through Npgsql 10 or later.</summary>
     Npgsql10 = 4,
-
-    /// <summary>PostgreSQL through any version of Npgsql.</summary>
-    PostgreSql = NpgsqlBefore10 | Npgsql10,
-
-    /// <summary>Every engine and driver.</summary>
-    All = SqlServer | PostgreSql,
 }
 
 /// <summary>The target of a query's engine and driver.</summary>
 internal static class ConverterTargetsExtensions
 {
+    /// <summary>
+    /// Every target of every engine, the union of <see cref="AllOf" /> over <see cref="DatabaseEngines.All" />.
+    /// </summary>
+    public static ConverterTargets All { get; } = UnionOfEngines();
+
+    /// <summary>
+    /// One more than the highest <see cref="SlotOf" />: the length of an array with a place for each target.
+    /// </summary>
+    public static int SlotCount { get; } = HighestBitOf(All) + 1;
+
+    /// <summary>Every target of <paramref name="engine" />: for PostgreSQL both of Npgsql's.</summary>
+    public static ConverterTargets AllOf(DatabaseEngine engine) =>
+        // IDE0072 holds this switch whole: it fails the build for an engine that has no arm.
+        engine switch
+        {
+            DatabaseEngine.PostgreSql => ConverterTargets.NpgsqlBefore10 | ConverterTargets.Npgsql10,
+            DatabaseEngine.SqlServer => ConverterTargets.SqlServer,
+            _ => throw UnexpectedEnumValueException.Of(engine),
+        };
+
+    /// <summary>
+    /// The number of the bit of <paramref name="target" />, from 0, for a value that is exactly one bit of
+    /// <see cref="All" />.  Throws <see cref="UnexpectedEnumValueException" /> for any other, none included.
+    /// </summary>
+    public static int SlotOf(ConverterTargets target)
+    {
+        var bits = (int)target;
+        if (bits == 0 || (bits & (bits - 1)) != 0 || (target & All) != target)
+        {
+            throw UnexpectedEnumValueException.Of(target);
+        }
+
+        return HighestBitOf(target);
+    }
+
     /// <summary>
     /// The one target that a query of <paramref name="engine" /> is on: <see cref="ConverterTargets.SqlServer" />, or
     /// for PostgreSQL <see cref="ConverterTargets.Npgsql10" /> when <paramref name="npgsqlAtLeast10" />, else
@@ -44,4 +73,28 @@ internal static class ConverterTargetsExtensions
             DatabaseEngine.SqlServer => ConverterTargets.SqlServer,
             _ => throw UnexpectedEnumValueException.Of(engine),
         };
+
+    private static ConverterTargets UnionOfEngines()
+    {
+        var all = ConverterTargets.None;
+        foreach (var engine in DatabaseEngines.All)
+        {
+            all |= AllOf(engine);
+        }
+
+        return all;
+    }
+
+    private static int HighestBitOf(ConverterTargets target)
+    {
+        var bits = (int)target;
+        var highest = -1;
+        while (bits != 0)
+        {
+            highest++;
+            bits >>= 1;
+        }
+
+        return highest;
+    }
 }
