@@ -81,6 +81,8 @@ Within A, the engines are built as **a thin slice first, then widened** (the des
 12. A result column computed from a parameter is refused for now (2026-12-04).  How it is described is decided when 2-5's spec is written, from 0-1b's measurements.
 13. Each of the family's three rules that reach every project takes the dark switch (2026-12-04): the parser's list-parameter rules, a settings file's type keys, and the driver's namespace.  Nothing a user of a mid-epic release sees changes before launch.
 14. `SQLSRC243` is kept when 0-2 makes it unreachable (2026-12-04).  Retiring it is not part of this epic.
+15. A describe waits at most 30 seconds on a lock (2026-12-04).  Nothing of the driver bounds a prepare that waits on a metadata lock, so `open` sets the session's `lock_wait_timeout` to 30, and 1205 is `NoAnswerInTime` (1-4, 1-5a; measured by 0-1a).
+16. The driver's escaping is the `NoBackslashEscapes` option's alone (2026-12-04, measured by 0-1a).  The describer refuses the option when the session's mode at connect or the global mode lacks `NO_BACKSLASH_ESCAPES` (1-4), and nothing more: that a server with the mode needs the option, or every backslash of a string parameter is doubled, is a limit the manual states.
 
 ## The design
 
@@ -168,7 +170,7 @@ Decided in phases 2 and 3, written for users in phase 6:
 - A zero date on MariaDB throws at read unless the connection string converts it.
 - On MariaDB, an expression of type `INET4` or `INET6` is a string, and `UUID()` reads as `Guid`.  A column of those types has its own type when read from its table, and loses it when read through a CTE or an aliased view, as an `ENUM` loses its labels there.
 - **`NoBackslashEscapes=true` in a connection string is unsafe unless the server's mode has it, for every session and for good.**  Generated code sends values unprepared, and on any session without the mode a string parameter can end its own literal: one whose mode is dropped later by `SET SESSION`, by `init_connect`, or by a pool's reset to a global mode without it.  The manual says never to set the option to match a describe refusal: remove it.
-- **A server whose `sql_mode` holds `NO_BACKSLASH_ESCAPES` for every session needs `NoBackslashEscapes=true` in the connection string**, or every backslash of a string parameter is doubled (0-1a; the owner decides whether the describer warns of it, until then a limit).
+- **A server whose `sql_mode` holds `NO_BACKSLASH_ESCAPES` for every session needs `NoBackslashEscapes=true` in the connection string**, or every backslash of a string parameter is doubled (0-1a; decision 16).
 - A file with a `-- variable:` marker needs `AllowUserVariables=true` in the connection string at run time.
 - A list or a batch past the server's `max_allowed_packet` fails with a broken connection, not a clean error.
 - A method that runs its own transaction leaves the session's isolation level as it found it, by restoring it; the level it runs at when none is given is the session's, not the driver's REPEATABLE READ (3-3).
