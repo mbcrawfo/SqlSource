@@ -234,14 +234,14 @@ internal static class MethodPlanner
                 continue;
             }
 
-            // Only a describable dialect's query has an entry, so only it can have a method or need a driver.
+            // Only the query of a file an engine describes has an entry, so only it can have a method or need a
+            // driver.
             var file = typeQueries.Files[usable.FileIndex];
-            if (!SqlDescribableDialects.Contains(file.Dialect))
+            if (file.Engine is not { } engine)
             {
                 continue;
             }
 
-            var engine = SqlDescribableDialects.EngineOf(file.Dialect);
             engines |= engine.ToMethodEngines();
             // A repository query's connection is its database's, or none when the resolution failed it, whose problem
             // the type has reported above.
@@ -262,11 +262,11 @@ internal static class MethodPlanner
         return engines;
     }
 
-    // The databases of the type's repository queries in a file of a describable dialect, by the query's markers and
-    // its file's level, else its dialect's name, each once by DatabaseName.Comparer, in the order of the queries, with
-    // its first query's spelling and engine, or null when there is none, so that a type without one allocates nothing.
-    // A database takes parameters when one of its queries has an input model, as TryReadInput reads it.  A query of
-    // any other dialect has no entry, so it needs no connection.
+    // The databases of the type's repository queries in a file an engine describes, by the query's markers and its
+    // file's level, else its dialect's name, each once by DatabaseName.Comparer, in the order of the queries, with its
+    // first query's spelling and engine, or null when there is none, so that a type without one allocates nothing.  A
+    // database takes parameters when one of its queries has an input model, as TryReadInput reads it.  A query of any
+    // other file has no entry, so it needs no connection.
     private static List<NeededDatabase>? NeededDatabases(MethodsInput input, UsableQuerySequence queries)
     {
         var typeQueries = input.Type;
@@ -274,7 +274,7 @@ internal static class MethodPlanner
         foreach (var usable in queries)
         {
             var file = typeQueries.Files[usable.FileIndex];
-            if (usable.Settings.Output != OutputKind.Repository || !SqlDescribableDialects.Contains(file.Dialect))
+            if (usable.Settings.Output != OutputKind.Repository || file.Engine is not { } engine)
             {
                 continue;
             }
@@ -286,7 +286,7 @@ internal static class MethodPlanner
             var index = needed.FindIndex(database => DatabaseName.Comparer.Equals(database.Name, name));
             if (index < 0)
             {
-                needed.Add(new NeededDatabase(name, SqlDescribableDialects.EngineOf(file.Dialect), takesParameters));
+                needed.Add(new NeededDatabase(name, engine, takesParameters));
             }
             else if (takesParameters && !needed[index].TakesParameters)
             {
@@ -302,7 +302,7 @@ internal static class MethodPlanner
         QuerySettings.ResolveDatabase(
             usable.Query.Markers,
             typeQueries.FileSettings[usable.FileIndex],
-            SqlDialectName.Canonical(file.Dialect)
+            SqlDialectName.Canonical(file.DialectChoice.Dialect)
         );
 
     // The connection of the database, by DatabaseName.Comparer, or null when the resolution failed it, or there is

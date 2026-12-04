@@ -12,7 +12,8 @@ namespace SqlSource.Testing.Generator.Corpus;
 // golden corpus of query methods" in tests/README.md.  The shared scenarios are here and, by theme, in the other parts
 // of this class: CorpusTokenScenarios.cs, CorpusTypeScenarios.cs, CorpusConverterScenarios.cs, CorpusListScenarios.cs,
 // CorpusLibraryScenarios.cs and CorpusRepositoryScenarios.cs.  The scenarios only one engine has, which
-// CorpusEngine.cs lists, are in CorpusLibraryScenarios.cs and CorpusEngineScenarios.cs.
+// CorpusEngine.cs lists, are in CorpusLibraryScenarios.cs and CorpusEngineScenarios.cs.  The two cases outside the
+// engines' rows, UnreleasedOff, are in CorpusUnreleasedScenarios.cs.
 //
 // Like the other files of this folder, it stays within Roslyn 4.14.0, since tests/SqlSource.Tests.RoslynFloor
 // references this library.
@@ -103,6 +104,14 @@ internal static partial class QueryMethodCorpus
             if (string.Equals(caseName, name, StringComparison.Ordinal))
             {
                 return scenario.Run(engine);
+            }
+        }
+
+        foreach (var (caseName, run) in UnreleasedOff)
+        {
+            if (string.Equals(caseName, name, StringComparison.Ordinal))
+            {
+                return run();
             }
         }
 

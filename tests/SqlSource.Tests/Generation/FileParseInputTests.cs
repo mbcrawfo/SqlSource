@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Shouldly;
 using SqlSource.Generation;
 using SqlSource.Generation.Chains;
@@ -10,7 +12,7 @@ using Xunit;
 namespace SqlSource.Tests.Generation;
 
 // What a file's parse depends on, stage one of the settings: the dialect and whether comments may be wanted, from the
-// chain of its folder.
+// chain of its folder, and the project's switch for the engines not yet released.
 public sealed class FileParseInputTests
 {
     [Theory]
@@ -55,6 +57,61 @@ public sealed class FileParseInputTests
         Resolve(file, ChainOf("mysql", "sort-input")).ShouldBe(Resolve(file, ChainOf(" MySQL ", "sort-input")));
     }
 
+    // The project's property reaches each file's input: on for true, in any case, and off for anything else, a missing
+    // property included.
+    [Theory]
+    [InlineData("true", true)]
+    [InlineData("TRUE", true)]
+    [InlineData("1", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void Run_UnreleasedEnginesProperty_ReachesTheFilesInput(string? value, bool on) =>
+        StepOutputs
+            .Single<FileParseInput>(RunUsers(SqlDialect.PostgreSql, value), TrackingNames.FileParseInput)
+            .Unreleased.ShouldBe(new UnreleasedEngines(on));
+
+    // No engine is held back yet, so the switch changes nothing: a file of each dialect, with a current entry, gives
+    // the same sources and diagnostics with it on as without the property.  A dialect an engine describes gets its
+    // method and reports nothing; any other reports SQLSRC209.
+    [Theory]
+    [InlineData(nameof(SqlDialect.PostgreSql), true)]
+    [InlineData(nameof(SqlDialect.SqlServer), true)]
+    [InlineData(nameof(SqlDialect.MySql), false)]
+    [InlineData(nameof(SqlDialect.MariaDb), false)]
+    [InlineData(nameof(SqlDialect.Ansi), false)]
+    public void Run_UnreleasedEnginesOn_GivesWhatARunWithoutThePropertyGives(string dialect, bool described)
+    {
+        var read = Enum.Parse<SqlDialect>(dialect);
+
+        var off = RunUsers(read, null);
+        var on = RunUsers(read, "true");
+
+        off.Diagnostics.Count.ShouldBe(described ? 0 : 1);
+        off.Diagnostics.ShouldAllBe(diagnostic => diagnostic.StartsWith("SQLSRC209 ", StringComparison.Ordinal));
+
+        on.Sources.OrderBy(source => source.Key, StringComparer.Ordinal)
+            .ShouldBe(off.Sources.OrderBy(source => source.Key, StringComparer.Ordinal));
+        on.Diagnostics.ShouldBe(off.Diagnostics);
+        on.CompilationErrors.ShouldBe(off.CompilationErrors);
+    }
+
+    // Users.sql with a current entry of GetUser, read as the dialect, for Methods with both drivers, with the property
+    // of this value, or without it for null.
+    private static GeneratorRun RunUsers(SqlDialect dialect, string? unreleased) =>
+        GeneratorHarness.Run(
+            OutputKind.Methods,
+            [GeneratorHarness.SampleSourceFile],
+            [
+                GeneratorHarness.UsersFile,
+                Testing.Generator.Sidecars.Current(GeneratorHarness.UsersFile, dialect, "GetUser"),
+            ],
+            references: [NpgsqlReferences.Npgsql10, SqlClientReferences.SqlClient7],
+            dialect: SqlDialectName.Canonical(dialect),
+            properties: unreleased is null
+                ? null
+                : new Dictionary<string, string?> { [UnreleasedEngines.PropertyName] = unreleased }
+        );
+
     // A chain with this dialect and this list of generator parameters, or SettingsChain.None for neither.
     private static SettingsChain ChainOf(string? dialect, string? parameters)
     {
@@ -79,5 +136,5 @@ public sealed class FileParseInputTests
     }
 
     private static FileParseInput Resolve(InMemoryAdditionalText file, SettingsChain chain) =>
-        FileParseInput.Resolve(file, GeneratorHarness.UsersNormalizedPath, chain);
+        FileParseInput.Resolve(file, GeneratorHarness.UsersNormalizedPath, chain, UnreleasedEngines.Off);
 }

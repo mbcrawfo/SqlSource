@@ -48,16 +48,16 @@ internal sealed class RealisticDescribe(RealisticCorpus corpus, string database,
     // The request of the case's one query as a run plans it.
     public static DescribeRequest RequestOf(RealisticCase found)
     {
-        var (planned, dialect) = FixtureReplay.Plan(found.AsFixture, TestContext.Current.CancellationToken);
-        return SampleSql.RequestOf(planned.Query, dialect);
+        var (planned, dialectChoice) = FixtureReplay.Plan(found.AsFixture, TestContext.Current.CancellationToken);
+        return SampleSql.RequestOf(planned.Query, dialectChoice);
     }
 
     // The entry that a run writes for the case's one query from its description, as tools/describe-end-to-end.sh
     // wrote the case's sidecar: the query as the plan of a run holds it, on the corpus's database.
     public SidecarEntry EntryOf(RealisticCase found, ServerInfo server, QueryDescription description)
     {
-        var (planned, dialect) = FixtureReplay.Plan(found.AsFixture, TestContext.Current.CancellationToken);
-        return EntryBuilder.Build(planned, dialect, database, server, description);
+        var (planned, dialectChoice) = FixtureReplay.Plan(found.AsFixture, TestContext.Current.CancellationToken);
+        return EntryBuilder.Build(planned, dialectChoice.Dialect, database, server, description);
     }
 
     // The case's description, described once in a run and kept by the case's name: each check of a case and the

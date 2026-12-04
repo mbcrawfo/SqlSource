@@ -207,7 +207,8 @@ internal static class RunPlanner
             chain,
             FileLevel.Resolve(path, chain)?.Level ?? SettingsLevel.None,
             types,
-            isInRun
+            isInRun,
+            manifest.Unreleased
         );
     }
 
@@ -254,33 +255,40 @@ internal static class RunPlanner
             if (work.Owner.Text.CompilerFallsBack)
             {
                 errors.Add(FileNotUtf8(work));
-                return FileOf(work, parsed.Dialect, PlannedFileState.NotUtf8, EquatableArray<PlannedQuery>.Empty);
+                return FileOf(work, parsed.DialectChoice, PlannedFileState.NotUtf8, EquatableArray<PlannedQuery>.Empty);
             }
 
             errors.AddRange(parsed.Errors.Select(ToolDiagnostic.From));
-            return FileOf(work, parsed.Dialect, PlannedFileState.HasParseErrors, EquatableArray<PlannedQuery>.Empty);
+            return FileOf(
+                work,
+                parsed.DialectChoice,
+                PlannedFileState.HasParseErrors,
+                EquatableArray<PlannedQuery>.Empty
+            );
         }
 
         var state = PlannedFileState.Ready;
         var queries = ImmutableArray.CreateBuilder<PlannedQuery>(parsed.Queries.Count);
         foreach (var query in parsed.Queries)
         {
-            queries.Add(PlanQuery(query, work, parsed.Dialect, ref state, errors));
+            queries.Add(PlanQuery(query, work, parsed, ref state, errors));
         }
 
-        return FileOf(work, parsed.Dialect, state, new EquatableArray<PlannedQuery>(queries.MoveToImmutable()));
+        return FileOf(work, parsed.DialectChoice, state, new EquatableArray<PlannedQuery>(queries.MoveToImmutable()));
     }
 
     // Parses a claimed file with its dialect: its header marker, else the chain's, else ansi.  Comments are never
     // wanted: the hash comes from the SQL without them.
     private static ParsedSqlFile Parse(ClaimedFile owner, CancellationToken cancellationToken)
     {
-        var input = FileParseInput.Resolve(owner.Text, owner.NormalizedPath, owner.Chain);
+        // The switch of the project the file is planned under, as the generator of that project reads it.
+        var input = FileParseInput.Resolve(owner.Text, owner.NormalizedPath, owner.Chain, owner.Unreleased);
         return SqlFileReader.Read(
             owner.Text,
             owner.NormalizedPath,
             input.Dialect,
             commentsWanted: false,
+            input.Unreleased,
             cancellationToken
         );
     }
@@ -290,11 +298,12 @@ internal static class RunPlanner
     private static PlannedQuery PlanQuery(
         SqlQuery query,
         FileWork work,
-        SqlDialect dialect,
+        ParsedSqlFile parsed,
         ref PlannedFileState state,
         ImmutableArray<ToolDiagnostic>.Builder errors
     )
     {
+        var dialectChoice = parsed.DialectChoice;
         var output = GreatestOutput(query, work, inRunOnly: false);
         if (output == OutputKind.Sql)
         {
@@ -310,7 +319,7 @@ internal static class RunPlanner
             state = PlannedFileState.NotUtf8;
             errors.Add(FileNotUtf8(work));
         }
-        else if (state == PlannedFileState.Ready && !SqlDescribableDialects.Contains(dialect))
+        else if (state == PlannedFileState.Ready && parsed.Engine is null)
         {
             state = PlannedFileState.NotDescribable;
             errors.Add(
@@ -318,7 +327,7 @@ internal static class RunPlanner
                     ToolDiagnostics.OutputNeedsDescribableDialect,
                     query.NameLocation,
                     SettingValue.NameOf(output),
-                    SqlDialectName.Canonical(dialect)
+                    SqlDialectName.Canonical(dialectChoice.Dialect)
                 )
             );
         }
@@ -341,8 +350,8 @@ internal static class RunPlanner
         return new PlannedQuery(
             query,
             NeedsEntry: true,
-            QuerySettings.ResolveDatabase(query.Markers, owner.Level, SqlDialectName.Canonical(dialect)),
-            SqlQueryHash.Compute(dialect, query.Segments, query.Tokens, query.Parameters, query.MarkedVariables),
+            QuerySettings.ResolveDatabase(query.Markers, owner.Level, SqlDialectName.Canonical(dialectChoice.Dialect)),
+            SqlQueryHash.Compute(dialectChoice, query.Segments, query.Tokens, query.Parameters, query.MarkedVariables),
             problems,
             // A query that only a project left out by --project needs is kept when it is current, and is not described.
             IsSelected: GreatestOutput(query, work, inRunOnly: true) != OutputKind.Sql
@@ -355,7 +364,7 @@ internal static class RunPlanner
     // The planned file of a work, under its owner.
     private static PlannedFile FileOf(
         FileWork work,
-        SqlDialect dialect,
+        SqlDialectChoice dialectChoice,
         PlannedFileState state,
         EquatableArray<PlannedQuery> queries
     ) =>
@@ -363,7 +372,7 @@ internal static class RunPlanner
             work.Owner.Text.Path,
             work.Owner.NormalizedPath,
             work.Owner.ProjectPath,
-            dialect,
+            dialectChoice,
             state,
             queries,
             ClaimsOf(work)
@@ -429,14 +438,14 @@ internal static class RunPlanner
 
                 if (!known.TryGetValue(name, out var database))
                 {
-                    database = new DatabaseWork(name, file.Dialect);
+                    database = new DatabaseWork(name, file.DialectChoice.Dialect);
                     known.Add(name, database);
                     names.Add(name);
                 }
 
                 if (database.File is null && file.State == PlannedFileState.Ready)
                 {
-                    database.Dialect = file.Dialect;
+                    database.Dialect = file.DialectChoice.Dialect;
                     database.File = file.Path;
                 }
             }
@@ -460,7 +469,7 @@ internal static class RunPlanner
                 if (
                     file.State == PlannedFileState.Ready
                     && database.File is { } firstFile
-                    && database.Dialect != file.Dialect
+                    && database.Dialect != file.DialectChoice.Dialect
                 )
                 {
                     problems |= QueryProblems.DatabaseDialectConflict;
@@ -471,7 +480,7 @@ internal static class RunPlanner
                                 ToolDiagnostics.DatabaseHasTwoDialects,
                                 query.Query.NameLocation,
                                 database.Name,
-                                SqlDialectName.Canonical(file.Dialect),
+                                SqlDialectName.Canonical(file.DialectChoice.Dialect),
                                 SqlDialectName.Canonical(database.Dialect),
                                 firstFile
                             )
@@ -565,7 +574,7 @@ internal static class RunPlanner
 
     // One claimed file as one project sees it.  Chain is that of the file's folder in the project's settings files, and
     // Level is the chain's, as the generator's FileLevel gives it.  IsInRun is false for a project that --project
-    // leaves out.
+    // leaves out.  Unreleased is the project manifest's switch, which the first project that claims the file decides.
     private sealed record ClaimedFile(
         string ProjectPath,
         string NormalizedPath,
@@ -573,7 +582,8 @@ internal static class RunPlanner
         SettingsChain Chain,
         SettingsLevel Level,
         List<TypeClaim> Types,
-        bool IsInRun
+        bool IsInRun,
+        UnreleasedEngines Unreleased
     );
 
     // One claimed file of the run, with every project that claims it.  The first is the one it is planned under.

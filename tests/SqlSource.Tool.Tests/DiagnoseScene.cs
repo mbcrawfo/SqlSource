@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using Shouldly;
 using SqlSource.Tool.Bundles;
 using SqlSource.Tool.Describing.Capture;
+using SqlSource.Tool.Describing.Describers;
 using SqlSource.Tool.Describing.Postgres;
 using SqlSource.Tool.Describing.SqlServer;
 using SqlSource.Tool.Testing;
@@ -36,13 +37,18 @@ internal sealed class DiagnoseScene : IDisposable
     public DiagnoseScene(string engine = PostgresRenamings.Engine)
     {
         Engine = engine;
-        Run.Describers.Add(engine == PostgresRenamings.Engine ? new PostgresDescriber() : new SqlServerDescriber());
+        var (describer, connection) = engine switch
+        {
+            PostgresRenamings.Engine => ((IQueryDescriber)new PostgresDescriber(), Secrets.Connection),
+            SqlServerRenamings.Engine => (new SqlServerDescriber(), "Server=db;Password=hunter2"),
+            _ => throw new ArgumentException($"No describer is known for the engine {engine}.", nameof(engine)),
+        };
+        Run.Describers.Add(describer);
         Project = new TestProject(Run.Folder, "App", directory: "");
         Project.Settings["dialect"] = engine;
         _ = Project.AddSource("Queries.cs", Plans.Type);
         _ = Project.AnsweredBy(Run.Processes);
-        Run.Environment["SQLSOURCE_CONNECTION_" + engine.ToUpperInvariant()] =
-            engine == PostgresRenamings.Engine ? Secrets.Connection : "Server=db;Password=hunter2";
+        Run.Environment["SQLSOURCE_CONNECTION_" + engine.ToUpperInvariant()] = connection;
     }
 
     public string Engine { get; }

@@ -20,20 +20,29 @@ namespace SqlSource.Tool.Bundles.Renaming;
 internal sealed class RenamingRun
 {
     private readonly IEngineRenaming _engine;
+    private readonly SqlDialectRules _rules;
     private readonly SqlRenamer _sql;
     private readonly IReadOnlyList<string> _parameters;
 
     private RenamingRun(
         IEngineRenaming engine,
+        SqlDialectRules rules,
         NameMapping mapping,
         IReadOnlyList<string> parameters,
         RenamingCopies copies
     )
     {
         _engine = engine;
+        _rules = rules;
         _parameters = parameters;
         Mapping = mapping;
-        _sql = new SqlRenamer(engine, mapping, new HashSet<string>(parameters, SqlParameterName.Comparer), copies);
+        _sql = new SqlRenamer(
+            engine,
+            rules,
+            mapping,
+            new HashSet<string>(parameters, SqlParameterName.Comparer),
+            copies
+        );
     }
 
     /// <summary>The bundle's one mapping.</summary>
@@ -45,10 +54,13 @@ internal sealed class RenamingRun
     /// <summary>
     /// A run over the parameters of a query file, the names of its parameter lexemes in their order, and the copies of
     /// them that the raw capture records.  A file that does not lex has no parameter here, and its renaming refuses it.
+    /// The file and every SQL of the bundle are lexed by the rules of the file's choice, as
+    /// <see cref="BundleQueryFile.DialectOf" /> gives it.
     /// </summary>
     public static RenamingRun For(IEngineRenaming engine, NameMapping mapping, string query, RenamingCopies copies)
     {
-        var lexed = SqlLexer.Lex(query, SqlDialectRules.For(engine.Dialect));
+        var rules = SqlDialectRules.For(BundleQueryFile.DialectOf(query, engine.Dialect));
+        var lexed = SqlLexer.Lex(query, rules);
         List<string> parameters = [];
         if (lexed.Error is null)
         {
@@ -62,7 +74,7 @@ internal sealed class RenamingRun
             }
         }
 
-        return new RenamingRun(engine, mapping, parameters, copies);
+        return new RenamingRun(engine, rules, mapping, parameters, copies);
     }
 
     /// <summary>
@@ -173,7 +185,7 @@ internal sealed class RenamingRun
     // A parameter's name, after the dialect's prefix when it has one.
     private string Parameter(string value)
     {
-        var prefix = SqlDialectRules.For(_engine.Dialect).ParameterPrefix;
+        var prefix = _rules.ParameterPrefix;
         return value.Length > 1 && value[0] == prefix
             ? prefix + _sql.ParameterName(value[1..])
             : _sql.ParameterName(value);

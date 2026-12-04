@@ -68,7 +68,7 @@ internal static class Sidecars
                             TestSidecars.Parameter(ordinal, parameter.Name, null, parameter.Nullable)
                     )
                     .ToArray();
-                return Entry(name, hash, SqlDialectName.Canonical(effective)) with
+                return Entry(name, hash, SqlDialectName.Canonical(effective.Dialect)) with
                 {
                     Parameters = TestSidecars.Of(parameters),
                 };
@@ -88,7 +88,14 @@ internal static class Sidecars
     private static void CheckParameters(SqlFile sqlFile, SidecarEntry[] entries)
     {
         var parses = Enum.GetValues<SqlDialect>()
-            .Select(dialect => SqlFileParser.Parse(sqlFile.Text ?? "", SqlPath.GetFileName(sqlFile.Path), dialect))
+            .Select(dialect =>
+                SqlFileParser.Parse(
+                    sqlFile.Text ?? "",
+                    SqlPath.GetFileName(sqlFile.Path),
+                    SqlDescribableDialects.GateOf(dialect),
+                    dialect
+                )
+            )
             .Where(result => result.Errors.Count == 0)
             .ToArray();
         foreach (var entry in entries)
@@ -101,7 +108,7 @@ internal static class Sidecars
                 if (
                     block is null
                     || SqlQueryHash.Compute(
-                        result.Dialect,
+                        result.DialectChoice,
                         block.Segments,
                         block.Tokens,
                         block.Parameters,
@@ -141,16 +148,26 @@ internal static class Sidecars
         }
     }
 
-    private static string HashOf(SqlFile sqlFile, string queryName, SqlDialect dialect, out SqlDialect effective)
+    private static string HashOf(SqlFile sqlFile, string queryName, SqlDialect dialect, out SqlDialectChoice effective)
     {
         var block = BlockOf(sqlFile, queryName, dialect, out effective);
         return SqlQueryHash.Compute(effective, block.Segments, block.Tokens, block.Parameters, block.MarkedVariables);
     }
 
-    private static SqlBlock BlockOf(SqlFile sqlFile, string queryName, SqlDialect dialect, out SqlDialect effective)
+    private static SqlBlock BlockOf(
+        SqlFile sqlFile,
+        string queryName,
+        SqlDialect dialect,
+        out SqlDialectChoice effective
+    )
     {
-        var result = SqlFileParser.Parse(sqlFile.Text ?? "", SqlPath.GetFileName(sqlFile.Path), dialect);
-        effective = result.Dialect;
+        var result = SqlFileParser.Parse(
+            sqlFile.Text ?? "",
+            SqlPath.GetFileName(sqlFile.Path),
+            SqlDescribableDialects.GateOf(dialect),
+            dialect
+        );
+        effective = result.DialectChoice;
         if (result.Errors.Count > 0)
         {
             throw new InvalidOperationException($"{sqlFile.Path} does not parse: {result.Errors[0].Kind}.");

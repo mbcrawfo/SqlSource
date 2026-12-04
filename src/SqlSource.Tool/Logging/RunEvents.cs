@@ -94,7 +94,7 @@ internal static class RunEvents
             "file",
             new("path", file.Path),
             new("project", file.ProjectPath),
-            new("dialect", SqlDialectName.Canonical(file.Dialect)),
+            new("dialect", SqlDialectName.Canonical(file.DialectChoice.Dialect)),
             new("state", StateOf(file.State)),
             new(
                 "claims",
@@ -114,7 +114,7 @@ internal static class RunEvents
             string.Create(CultureInfo.InvariantCulture, $"{claim.SourcePath}({claim.Position.Line + 1})")
         );
         trace.Say(
-            $"file '{file.Path}': {SqlDialectName.Canonical(file.Dialect)}, {StateInWords(file.State)}, "
+            $"file '{file.Path}': {SqlDialectName.Canonical(file.DialectChoice.Dialect)}, {StateInWords(file.State)}, "
                 + $"claimed by {string.Join(", ", claims)}"
         );
     }

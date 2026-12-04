@@ -23,10 +23,10 @@ public sealed class SidecarHarnessTests
     {
         var file = new SqlFile(GeneratorHarness.UsersPath, QuerySql);
 
-        var parsed = SqlFileParser.Parse(QuerySql, "Users.sql", SqlDialect.PostgreSql);
+        var parsed = SqlFileParser.Parse(QuerySql, "Users.sql", UnreleasedEngines.Off, SqlDialect.PostgreSql);
         var block = parsed.Blocks.Single();
         var expected = SqlQueryHash.Compute(
-            SqlDialect.PostgreSql,
+            parsed.DialectChoice,
             block.Segments,
             block.Tokens,
             block.Parameters,
@@ -65,10 +65,10 @@ public sealed class SidecarHarnessTests
 
         var sidecar = Sidecars.Current(file, SqlDialect.PostgreSql, "Q");
 
-        var parsed = SqlFileParser.Parse(text, "Users.sql", SqlDialect.SqlServer);
+        var parsed = SqlFileParser.Parse(text, "Users.sql", UnreleasedEngines.Off, SqlDialect.SqlServer);
         var block = parsed.Blocks.Single();
         var expected = SqlQueryHash.Compute(
-            SqlDialect.SqlServer,
+            parsed.DialectChoice,
             block.Segments,
             block.Tokens,
             block.Parameters,

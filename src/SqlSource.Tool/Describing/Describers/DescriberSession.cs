@@ -96,13 +96,6 @@ internal abstract class DescriberSession(IDescribeExchange exchange, TimeProvide
             new EquatableArray<ServerSetting>([.. settings])
         );
 
-    /// <summary>
-    /// Whether the leading digits of <paramref name="version" /> are a major below <paramref name="minimum" />.  A
-    /// version that starts with no digit is not below it, since the tool cannot tell what it is.
-    /// </summary>
-    protected static bool IsBelow(string version, int minimum) =>
-        Versions.LeadingMajor(version) is { } major && major < minimum;
-
     /// <summary>The <c>Outcome</c> of a describe that failed with <paramref name="failure" />.</summary>
     protected static Outcome<QueryDescription, DescribeFailure> Failed(DescribeFailure failure) =>
         Outcome<QueryDescription, DescribeFailure>.Failed(failure);

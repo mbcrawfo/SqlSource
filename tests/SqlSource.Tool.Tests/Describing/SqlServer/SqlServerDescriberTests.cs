@@ -13,12 +13,17 @@ using Xunit;
 
 namespace SqlSource.Tool.Tests.Describing.SqlServer;
 
-// The describer of SQL Server where no server is needed: its dialect, the parts of a connection's value that it gives
-// the run to remove, and the values its open refuses with its own line.
+// The describer of SQL Server where no server is needed: its dialect, its decisions, the parts of a connection's value
+// that it gives the run to remove, and the values its open refuses with its own line.
 public sealed class SqlServerDescriberTests
 {
     [Fact]
     public void Dialect_Is_SqlServer() => new SqlServerDescriber().Dialect.ShouldBe(SqlDialect.SqlServer);
+
+    // What replay prints without --verbose: the table match, since SQL Server's describer walks no plan.
+    [Fact]
+    public void DecisionEvents_OfTheDescriber_AreTheTableMatch() =>
+        new SqlServerDescriber().DecisionEvents.ShouldBe(["table-match"]);
 
     [Fact]
     public void SecretsOf_ValueWithAPassword_GivesThePassword() =>

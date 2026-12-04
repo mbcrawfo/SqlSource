@@ -5,6 +5,7 @@ using System.Text;
 using Microsoft.CodeAnalysis.Text;
 using Shouldly;
 using SqlSource.Diagnostics;
+using SqlSource.Parsing;
 using SqlSource.Testing;
 using SqlSource.Tool.Planning;
 using SqlSource.Tool.Projects;
@@ -41,6 +42,7 @@ public sealed class AttributeReaderTests : IDisposable
             LangVersion = langVersion,
             DefineConstants = [.. constants],
             BuildFolders = "",
+            Unreleased = UnreleasedEngines.Off,
             Files = [],
             SettingsFiles = [],
             CompileFiles = [.. compile],

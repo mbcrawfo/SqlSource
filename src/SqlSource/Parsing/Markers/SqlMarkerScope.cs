@@ -22,6 +22,7 @@ namespace SqlSource.Parsing.Markers;
 internal sealed class SqlMarkerScope(
     string text,
     SqlDialectRules rules,
+    UnreleasedEngines unreleased,
     SqlScopeKind scopeKind,
     List<SqlParseError> errors
 )
@@ -344,7 +345,7 @@ internal sealed class SqlMarkerScope(
     private SettingPlace Place => scopeKind == SqlScopeKind.Preamble ? SettingPlace.FileHeader : SettingPlace.Query;
 
     // The engine of the file, whose rules read its type override's keys and whose entries its markers give.
-    private DatabaseEngine Engine => SqlDescribableDialects.EngineOf(rules.Dialect);
+    private DatabaseEngine Engine => SqlDescribableDialects.EngineOf(rules.Dialect, unreleased);
 
     private EquatableArray<TypeOverride>? BuildTypeOverrides() =>
         _typeOverrides is null ? null : new EquatableArray<TypeOverride>(_typeOverrides.ToImmutableArray());

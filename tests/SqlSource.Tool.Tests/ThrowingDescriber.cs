@@ -14,6 +14,8 @@ internal sealed class ThrowingDescriber(Func<OpenRequest, Exception> throws) : I
 {
     public SqlDialect Dialect => SqlDialect.PostgreSql;
 
+    public IReadOnlyList<string> DecisionEvents => [];
+
     public IReadOnlyList<string> SecretsOf(string connection, Func<string, string?> getEnvironmentVariable) => [];
 
     public string? RewriteOf(string connection) => null;

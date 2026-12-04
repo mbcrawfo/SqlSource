@@ -8,6 +8,7 @@ using System.Xml.Linq;
 using Shouldly;
 using SqlSource.Diagnostics;
 using SqlSource.Generation.Repositories;
+using SqlSource.Parsing;
 using Xunit;
 
 namespace SqlSource.Tests.Package;
@@ -120,10 +121,10 @@ public sealed partial class BuildFileTests
 
     // A source generator sees only the properties that are listed here, and the settings are in settings files, so
     // the compiler is shown the folders of the build and the assemblies that only a package brings, which the targets
-    // set, whether the project's exceptions are public and whether its repositories get interfaces, alone.  No
-    // metadata is listed: the SDK would write a section into the file the compiler reads for every item of a type that
-    // is.  A project that sets SqlSourceIncludeFiles to false lists its own .sql files, and still needs the
-    // properties, so nothing may put a condition on the items.
+    // set, whether the project's exceptions are public, whether its repositories get interfaces and the switch for the
+    // engines not yet released, alone.  No metadata is listed: the SDK would write a section into the file the compiler
+    // reads for every item of a type that is.  A project that sets SqlSourceIncludeFiles to false lists its own .sql
+    // files, and still needs the properties, so nothing may put a condition on the items.
     [Fact]
     public void Props_PropertiesTheCompilerIsShown_AreTheBuildsFoldersThePackageAssembliesAndTheProjectsSwitches()
     {
@@ -131,7 +132,13 @@ public sealed partial class BuildFileTests
 
         items
             .Select(item => item.Attribute("Include").ShouldNotBeNull().Value)
-            .ShouldBe([BuildFolders, PackageAssemblies, PublicExceptions, RepositoryInterfaces.PropertyName]);
+            .ShouldBe([
+                BuildFolders,
+                PackageAssemblies,
+                PublicExceptions,
+                RepositoryInterfaces.PropertyName,
+                UnreleasedEngines.PropertyName,
+            ]);
         items.SelectMany(ConditionsAround).ShouldBeEmpty();
         Props.Descendants("CompilerVisibleItemMetadata").ShouldBeEmpty();
         Targets.Descendants("CompilerVisibleProperty").ShouldBeEmpty();
@@ -583,11 +590,27 @@ public sealed partial class BuildFileTests
                 $"LangVersion=$([MSBuild]::Escape({OnOneLine("LangVersion")}))",
                 $"DefineConstants=$([MSBuild]::Escape({OnOneLine("DefineConstants")}))",
                 $"{BuildFolders}=$([MSBuild]::Escape($({BuildFolders})))",
+                "SqlSourceUnreleasedEngines=true",
                 "@(SqlSourceManifestSqlFile->'File=%(FullPath)')",
                 "@(SqlSourceManifestSettingsFile->'%(FullPath)'->Distinct()->'Settings=%(Identity)')",
                 "@(Compile->'Compile=%(FullPath)')",
                 "@(SqlSourceManifestUsingAlias->'UsingAlias=%(Alias)=%(Identity)')",
             ]);
+
+    // Written only when the property is true as the generator is given it, cut at the first line break, "#" or ";"
+    // and trimmed, so that a manifest without it is as it always was.  ManifestTargetTests runs it on each form.
+    [Fact]
+    public void Targets_ManifestTarget_WritesTheUnreleasedEnginesLineOnlyWhenTheyAreOn() =>
+        Manifest()
+            .Descendants("SqlSourceManifestLine")
+            .Single(line => line.Attribute("Include")!.Value == "SqlSourceUnreleasedEngines=true")
+            .Attribute("Condition")
+            .ShouldNotBeNull()
+            .Value.ShouldBe(
+                @"$([System.String]::Equals($([System.Text.RegularExpressions.Regex]::Replace("
+                    + @"'$(SqlSourceUnreleasedEngines)', '[\r\n#;][\s\S]*', '').Trim()), 'true', "
+                    + "System.StringComparison.OrdinalIgnoreCase))"
+            );
 
     [Fact]
     public void Targets_ManifestTarget_ListsTheSqlFilesAndTheCompileFiles()

@@ -290,7 +290,7 @@ public sealed class PostgresEventsTests
         await DescribeAsync(
             script,
             new SessionRunLog(log, new ConnectionSecret("secret"), "postgres."),
-            new DescribeRequest(Name, Sql, EquatableArray<SqlQueryParameter>.Empty)
+            new DescribeRequest(Name, Sql, EquatableArray<SqlQueryParameter>.Empty, SqlDialect.PostgreSql)
         );
 
         var asked = log

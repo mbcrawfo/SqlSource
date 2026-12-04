@@ -14,14 +14,16 @@ namespace SqlSource.Tool.Tests.Describing.Capture;
 // Every record that a describer passes to AskAsync is held to the rule of a capture: a sealed record of strings,
 // integers, booleans, nullable ones, lists of them and records of the same kind, which is the same text after a
 // round trip through the options of a capture.  A record is found by its name, which ends in Request or Answer, in
-// the namespace of an engine's describer or of the describer of the tests.
+// the namespace of a describer the tool registers or of the describer of the tests.
 public sealed class CallRecordTests
 {
-    // A namespace of an engine's describer, with every namespace under it.
+    // The namespace of each describer the released tool registers, with every namespace under it.
     private static readonly string[] Under =
     [
-        "SqlSource.Tool.Describing.Postgres",
-        "SqlSource.Tool.Describing.SqlServer",
+        .. ToolHost
+            .CreateDescribers()
+            .All.Select(static describer => describer.GetType().Namespace!)
+            .Distinct(StringComparer.Ordinal),
     ];
 
     // The namespace of the describer of the tests, and no namespace under it: the tests have their own types there.
@@ -40,6 +42,8 @@ public sealed class CallRecordTests
 
     public static TheoryData<string> Records => [with(Found.Keys.Order(StringComparer.Ordinal))];
 
+    public static TheoryData<string> Namespaces => [with(Under.Order(StringComparer.Ordinal))];
+
     // The search finds something: a rule that holds for no record holds nothing.
     [Fact]
     public void Records_OfTheDescriberOfTheTests_AreFound() =>
@@ -48,6 +52,16 @@ public sealed class CallRecordTests
             .Select(static type => type.Name)
             .Order(StringComparer.Ordinal)
             .ShouldBe(["FakeDescribeAnswer", "FakeDescribeRequest", "FakeOpenAnswer", "FakeOpenRequest"]);
+
+    // Each registered describer's records are found, so that its calls are held to the rule below.
+    [Theory]
+    [MemberData(nameof(Namespaces))]
+    public void Records_OfARegisteredDescriber_AreFound(string root) =>
+        Found
+            .Values.Where(type =>
+                type.Namespace == root || type.Namespace!.StartsWith(root + ".", StringComparison.Ordinal)
+            )
+            .ShouldNotBeEmpty($"no record of a call is found under {root}");
 
     // The records of SQL Server's calls, each held to the rule below; a row is held as a member of its answer.
     [Fact]

@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using SqlSource.Parsing;
 using SqlSource.Snapshot;
@@ -21,7 +22,7 @@ internal static class DiagnoseBundles
     /// </summary>
     /// <param name="query">The query, as the plan holds it.</param>
     /// <param name="fileText">The text of its file, as the plan read it.</param>
-    /// <param name="dialect">The dialect the file was read by.</param>
+    /// <param name="dialectChoice">The dialect, options and server version the file was read by.</param>
     /// <param name="described">
     /// What describing the query gave: the capture of its session, which opened and closed, and the entry or the
     /// describer's refusal.
@@ -34,7 +35,7 @@ internal static class DiagnoseBundles
     public static Bundle Raw(
         PlannedQuery query,
         string fileText,
-        SqlDialect dialect,
+        SqlDialectChoice dialectChoice,
         DescribedQuery described,
         ToolHost host
     )
@@ -68,13 +69,28 @@ internal static class DiagnoseBundles
 
         var bundle = new Bundle(
             info,
-            BundleQueryFile.Of(query, fileText, dialect),
+            BundleQueryFile.Of(query, fileText, dialectChoice),
             text,
             Expected: null,
             ExplainSettings: []
         );
         return entry is null ? bundle : bundle with { Expected = ExpectedOf(bundle, entry) };
     }
+
+    /// <summary>
+    /// Refuses a bare dialect, which would write the bundle without its file's options.  No call compiles.
+    /// </summary>
+#pragma warning disable S1133 // It is kept for good: it is what makes a bare dialect fail to compile.
+    [Obsolete(SqlDialectChoice.BareDialectRefused, error: true)]
+#pragma warning restore S1133
+    [ExcludeFromCodeCoverage]
+    public static Bundle Raw(
+        PlannedQuery query,
+        string fileText,
+        SqlDialect dialect,
+        DescribedQuery described,
+        ToolHost host
+    ) => throw new NotSupportedException(SqlDialectChoice.BareDialectRefused);
 
     // A refusal as bundle.json names it: its id, and its step as an error prints it, or none.
     private static BundleOutcome OutcomeOf(DescribeFailure failure) =>

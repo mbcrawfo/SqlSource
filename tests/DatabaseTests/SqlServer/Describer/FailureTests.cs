@@ -41,7 +41,7 @@ public sealed class FailureTests(SqlServerDatabases sqlServer)
     public async Task DescribeAsync_ExecOfAVariable_IsSqlsrc264()
     {
         var failure = await ShouldFailAsync(
-            Listed("DECLARE @s nvarchar(max) = N'SELECT 1 AS a'; EXEC(@s)"),
+            Listed(SqlDialect.SqlServer, "DECLARE @s nvarchar(max) = N'SELECT 1 AS a'; EXEC(@s)"),
             "SQLSRC264"
         );
 

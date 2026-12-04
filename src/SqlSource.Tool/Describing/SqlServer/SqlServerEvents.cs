@@ -207,7 +207,10 @@ internal static class SqlServerEvents
     /// <c>column</c> is.
     /// </summary>
     public static void TableMatch(IRunLog log, string query, SidecarTable? table, string tableMatch) =>
-        log.Write("table-match", [new("query", query), .. DescriberEvents.TableMatchTail(table, tableMatch)]);
+        log.Write(
+            DescriberEvents.TableMatch,
+            [new("query", query), .. DescriberEvents.TableMatchTail(table, tableMatch)]
+        );
 
     // The event of a call of sys.dm_exec_describe_first_result_set over a text and declarations.
     private static void Described(

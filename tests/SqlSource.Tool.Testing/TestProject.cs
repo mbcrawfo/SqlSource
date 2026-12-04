@@ -42,6 +42,10 @@ internal sealed class TestProject
     // Settings or in a settings file.
     public string BuildFolders { get; set; } = "";
 
+    // Whether the manifest has the line SqlSourceUnreleasedEngines=true, which the package's target writes only when
+    // the project's property is true.
+    public bool Unreleased { get; set; }
+
     // The project's own settings file, sqlsource.json in the folder of the project file, as a user writes it.  Whenever
     // it has a key, the file is written from it each time the manifest is, so that a change made after the runner was
     // told of the project still reaches the run, and listed before the files a test adds or lists.
@@ -118,6 +122,11 @@ internal sealed class TestProject
         _ = text.Append("LangVersion=").Append(LangVersion).Append('\n');
         _ = text.Append("DefineConstants=").AppendJoin(';', Constants).Append('\n');
         _ = text.Append("SqlSourceBuildFolders=").Append(BuildFolders).Append('\n');
+        if (Unreleased)
+        {
+            _ = text.Append("SqlSourceUnreleasedEngines=true\n");
+        }
+
         foreach (var path in _sql)
         {
             _ = text.Append("File=").Append(path).Append('\n');

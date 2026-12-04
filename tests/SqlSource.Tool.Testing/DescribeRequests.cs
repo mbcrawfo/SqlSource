@@ -8,7 +8,8 @@ using SqlSource.Tool.Describing.Describers;
 namespace SqlSource.Tool.Testing;
 
 // A DescribeRequest for a query named Q, the way a test of a describer writes one.  Of makes one as the plan of a
-// run does, from SQL a test writes; Listed takes the parameters as the test gives them.
+// run does, from SQL a test writes; Listed takes the parameters as the test gives them.  A request carries the choice
+// of the file its query came from: Of gives that of its rules, and Listed PostgreSQL's unless it is given one.
 internal static class DescribeRequests
 {
     public const string Query = "Q";
@@ -35,7 +36,7 @@ internal static class DescribeRequests
             Add(parameters, name, declared);
         }
 
-        return Listed(sql, [.. parameters]);
+        return Listed(rules.Choice, sql, [.. parameters]);
     }
 
     // A request as a run makes it from the SQL of a file: the query is planned in a project of the dialect, and its
@@ -45,14 +46,21 @@ internal static class DescribeRequests
         using var folder = new TempFolder();
         var query = Plans.Query(folder, "-- name: " + Query + "\n" + sql + ";\n", dialect).Query;
         var read = SqlDialectName.TryParse(dialect, out var choice)
-            ? choice.Dialect
+            ? choice
             : throw new ArgumentException($"'{dialect}' is no dialect.", nameof(dialect));
         return SampleSql.RequestOf(query, read);
     }
 
-    // A request whose parameters are those the test gives, in its order, whatever the SQL holds.
+    // A request of PostgreSQL whose parameters are those the test gives, in its order, whatever the SQL holds.
     public static DescribeRequest Listed(string sql, params SqlQueryParameter[] parameters) =>
-        new(Query, sql, new EquatableArray<SqlQueryParameter>([.. parameters]));
+        Listed(SqlDialect.PostgreSql, sql, parameters);
+
+    // A request of the choice whose parameters are those the test gives, in its order, whatever the SQL holds.
+    public static DescribeRequest Listed(
+        SqlDialectChoice dialectChoice,
+        string sql,
+        params SqlQueryParameter[] parameters
+    ) => new(Query, sql, new EquatableArray<SqlQueryParameter>([.. parameters]), dialectChoice);
 
     // A parameter whose type the server infers.
     public static SqlQueryParameter Inferred(string name) => new(name, null, null, false);

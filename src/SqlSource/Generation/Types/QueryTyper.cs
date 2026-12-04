@@ -50,7 +50,8 @@ internal static class QueryTyper
     public static FileTypes Type(FileTypesInput input)
     {
         var check = input.Check;
-        if (input.File is not { } file)
+        // A file no engine describes has no usable entry, so its input holds no file.
+        if (input.File is not { Engine: { } engine } file)
         {
             return new FileTypes(
                 check.NormalizedPath,
@@ -61,8 +62,7 @@ internal static class QueryTyper
 
         var queries = ImmutableArray.CreateBuilder<QueryTypes>(check.UsableEntries.Count);
         var diagnostics = ImmutableArray.CreateBuilder<DiagnosticInfo>();
-        var engine = SqlDescribableDialects.EngineOf(file.Dialect);
-        var prefix = SqlDialectRules.For(new SqlDialectChoice(file.Dialect, SqlDialectOptions.None)).ParameterPrefix;
+        var prefix = SqlDialectRules.For(file.DialectChoice).ParameterPrefix;
         var levels = new List<(SettingsLevel Markers, LevelTypes Types)>();
         var next = 0;
         foreach (var entry in check.UsableEntries)

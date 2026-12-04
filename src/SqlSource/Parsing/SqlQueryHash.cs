@@ -1,3 +1,5 @@
+using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using System.Text;
 using SqlSource.Parsing.Tokens;
@@ -8,12 +10,14 @@ namespace SqlSource.Parsing;
 /// The hash that ties a query to a description of it.
 /// </summary>
 /// <remarks>
-/// SHA-256, in lower-case hex, of the UTF-8 bytes of: the dialect's canonical name, as
-/// <see cref="SqlDialectName.Canonical" /> gives it; a line feed; the query's SQL without comments, with each use of a
-/// list as the SQL writes it and each token as <c>{{name:default}}</c>, <c>{{name:}}</c> for an empty default and
-/// <c>{{name}}</c> for none; a line feed; and for each parameter that a <c>-- param:</c> marker declares with a type,
-/// a nullability or both, in the order of the query's list, its name, a space and its type when it has one,
-/// <c> null</c> or <c> not null</c> when the marker says so, and a line feed; then, only for a query whose
+/// SHA-256, in lower-case hex, of the UTF-8 bytes of: the file's dialect choice, as
+/// <see cref="SqlDialectName.Format" /> writes it, which is the canonical name alone for a dialect with no options
+/// and no server version, so that no such dialect hashes differently from before they were part of it; a line feed;
+/// the query's SQL without comments, with each use of a list as the SQL writes it and each token as
+/// <c>{{name:default}}</c>, <c>{{name:}}</c> for an empty default and <c>{{name}}</c> for none; a line feed; and for
+/// each parameter that a <c>-- param:</c> marker declares with a type, a nullability or both, in the order of the
+/// query's list, its name, a space and its type when it has one, <c> null</c> or <c> not null</c> when the marker says
+/// so, and a line feed; then, only for a query whose
 /// <c>-- variable:</c> markers name any, for each name once, in marker order and as first written, <c>@</c>, the name
 /// and a line feed, so that no other query's hash moved when the marker came.  A comment changes no type and is not
 /// part of it, nor is a marker that gives neither, which describes nothing; a parameter's name, a default, a declared
@@ -29,7 +33,7 @@ internal static class SqlQueryHash
     /// file is parsed: a query that needs no description never pays for it.
     /// </summary>
     public static string Compute(
-        SqlDialect dialect,
+        SqlDialectChoice dialectChoice,
         EquatableArray<SqlSegment> segments,
         EquatableArray<SqlToken> tokens,
         EquatableArray<SqlQueryParameter> parameters,
@@ -37,7 +41,7 @@ internal static class SqlQueryHash
     )
     {
         var input = new StringBuilder();
-        _ = input.Append(SqlDialectName.Canonical(dialect)).Append('\n');
+        _ = input.Append(SqlDialectName.Format(dialectChoice)).Append('\n');
         foreach (var segment in segments)
         {
             switch (segment.Kind)
@@ -101,6 +105,19 @@ internal static class SqlQueryHash
 
         return new string(hex);
     }
+
+    /// <summary>Refuses a bare dialect, which would hash a file without its options.  No call of it compiles.</summary>
+#pragma warning disable S1133 // It is kept for good: it is what makes a bare dialect fail to compile.
+    [Obsolete(SqlDialectChoice.BareDialectRefused, error: true)]
+#pragma warning restore S1133
+    [ExcludeFromCodeCoverage]
+    public static string Compute(
+        SqlDialect dialect,
+        EquatableArray<SqlSegment> segments,
+        EquatableArray<SqlToken> tokens,
+        EquatableArray<SqlQueryParameter> parameters,
+        EquatableArray<string> markedVariables
+    ) => throw new NotSupportedException(SqlDialectChoice.BareDialectRefused);
 
     private static string? DefaultOf(EquatableArray<SqlToken> tokens, string name)
     {

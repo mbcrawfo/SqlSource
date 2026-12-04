@@ -8,8 +8,8 @@ using Xunit;
 
 namespace SqlSource.Tool.Tests.Bundles;
 
-// The lines replay prints of a describer's events: the decisions of the walk and of the table match, and every event
-// under --verbose.
+// The lines replay prints of a describer's events: the decisions it names, of its own engine, and every event under
+// --verbose.
 public sealed class ReplayLinesTests : IDisposable
 {
     private readonly RecordingLog _inner = new();
@@ -17,7 +17,14 @@ public sealed class ReplayLinesTests : IDisposable
 
     public void Dispose() => _output.Dispose();
 
-    private ReplayLines Lines(bool verbose = false) => new(_inner, _output, verbose);
+    private ReplayLines Lines(bool verbose = false, string engine = "postgres", params string[] decisions) =>
+        new(
+            _inner,
+            _output,
+            verbose,
+            engine,
+            decisions.Length == 0 ? ["walk.node", "walk.column", "table-match"] : decisions
+        );
 
     [Fact]
     public void Write_WalkNode_WritesALine()
@@ -42,14 +49,43 @@ public sealed class ReplayLinesTests : IDisposable
     }
 
     [Theory]
-    [InlineData("postgres.walk.column")]
-    [InlineData("postgres.table-match")]
-    [InlineData("mssql.table-match")]
-    public void Write_DecisionOfAnEngine_WritesALine(string name)
+    [InlineData("postgres", "postgres.walk.column", "walk.column")]
+    [InlineData("postgres", "postgres.table-match", "table-match")]
+    [InlineData("mssql", "mssql.table-match", "table-match")]
+    [InlineData("mysql", "mysql.join.side", "join.side")]
+    public void Write_ListedDecisionOfTheEngine_WritesALine(string engine, string name, string decision)
     {
-        Lines().Write(name, new LogMember("query", "GetUser"));
+        Lines(engine: engine, decisions: decision).Write(name, new LogMember("query", "GetUser"));
 
         _output.ToString().ShouldBe($"sqlsource: {name}: query=\"GetUser\"\n");
+    }
+
+    // A decision of another engine, a name that is not listed, and a listed name without its engine are no decisions
+    // of this one.
+    [Theory]
+    [InlineData("mssql.table-match")]
+    [InlineData("postgres.walk")]
+    [InlineData("table-match")]
+    [InlineData("postgrestable-match")]
+    public void Write_NameThatIsNotAListedDecisionOfTheEngine_WritesNoLine(string name)
+    {
+        Lines(engine: "postgres", decisions: "table-match").Write(name, new LogMember("query", "GetUser"));
+
+        _output.ToString().ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Write_NoDecisions_WritesNoLineUnlessVerbose()
+    {
+        var none = new ReplayLines(_inner, _output, verbose: false, "postgres", []);
+        none.Write("postgres.table-match", new LogMember("query", "GetUser"));
+        _output.ToString().ShouldBeEmpty();
+
+        new ReplayLines(_inner, _output, verbose: true, "postgres", []).Write(
+            "mssql.table-match",
+            new LogMember("query", "GetUser")
+        );
+        _output.ToString().ShouldBe("sqlsource: mssql.table-match: query=\"GetUser\"\n");
     }
 
     [Fact]

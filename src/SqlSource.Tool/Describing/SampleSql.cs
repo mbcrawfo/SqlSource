@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using Microsoft.CodeAnalysis.Text;
 using SqlSource.Generation;
@@ -20,13 +21,26 @@ internal static class SampleSql
     private const string SubqueryOfNull = "(SELECT NULL)";
 
     /// <summary>
-    /// The request that asks a database to describe <paramref name="query" />: its name, <see cref="Build" /> of it
-    /// and its parameters.  <c>describe</c> and <c>replay</c> both send it, so a replay asks what the run asked.
+    /// The request that asks a database to describe <paramref name="query" />: its name, <see cref="Build" /> of it,
+    /// its parameters and its file's choice.  <c>describe</c> and <c>replay</c> both send it, so a replay asks what the
+    /// run asked.
     /// </summary>
     /// <param name="query">The query.</param>
-    /// <param name="dialect">The dialect it is described in, one of <see cref="SqlDescribableDialects.All" />.</param>
+    /// <param name="dialectChoice">
+    /// The choice its file was read by, whose dialect the plan or the bundle gate let through.
+    /// </param>
+    public static DescribeRequest RequestOf(SqlQuery query, SqlDialectChoice dialectChoice) =>
+        new(query.Name, Build(query, dialectChoice.Dialect), query.Parameters, dialectChoice);
+
+    /// <summary>
+    /// Refuses a bare dialect, which would send a query without its file's options.  No call compiles.
+    /// </summary>
+#pragma warning disable S1133 // It is kept for good: it is what makes a bare dialect fail to compile.
+    [Obsolete(SqlDialectChoice.BareDialectRefused, error: true)]
+#pragma warning restore S1133
+    [ExcludeFromCodeCoverage]
     public static DescribeRequest RequestOf(SqlQuery query, SqlDialect dialect) =>
-        new(query.Name, Build(query, dialect), query.Parameters);
+        throw new NotSupportedException(SqlDialectChoice.BareDialectRefused);
 
     /// <summary>
     /// The query's SQL without comments, which the hash covers, with each token's resolved default in the place of
@@ -41,20 +55,16 @@ internal static class SampleSql
     /// without a plan.
     /// </summary>
     /// <param name="query">The query.</param>
-    /// <param name="dialect">The dialect it is described in, one of <see cref="SqlDescribableDialects.All" />.</param>
+    /// <param name="dialect">
+    /// The dialect it is described in.  One with no engine of its own, which no gate lets through yet, is built as
+    /// PostgreSQL's.
+    /// </param>
     /// <exception cref="InvalidOperationException">
     /// A token has no default.  The plan gives such a query a problem, and the run does not describe it.
     /// </exception>
     public static string Build(SqlQuery query, SqlDialect dialect)
     {
-        var nullTest = SqlDescribableDialects.EngineOf(dialect) switch
-        {
-            DatabaseEngine.PostgreSql => SubqueryOfNull,
-            DatabaseEngine.SqlServer => Null,
-            _ => throw UnexpectedEnumValueException.Of(dialect),
-        };
-
-        // Each null test is NULL here, and where it starts is kept, so that a stand-in of another text can replace it.
+        // Each null test is NULL here, and where it starts is kept, so that an engine's stand-in can replace it.
         List<int>? nullTests = null;
         var sql = new StringBuilder();
         foreach (var segment in query.Segments)
@@ -79,21 +89,29 @@ internal static class SampleSql
             }
         }
 
+        // Each engine chooses its own text, so that one added here reaches no other engine's reader of its SQL.
         var text = sql.ToString();
-        return nullTests is null || nullTest == Null ? text : WithStandIns(text, nullTests, nullTest);
+        // A dialect with no engine of its own is built as PostgreSQL's, as it always has been.
+        var engine = SqlDescribableDialects.OwnEngineOf(dialect) ?? DatabaseEngine.PostgreSql;
+        return engine switch
+        {
+            DatabaseEngine.PostgreSql => nullTests is null ? text : WithPostgresStandIns(text, nullTests),
+            DatabaseEngine.SqlServer => text,
+            _ => throw UnexpectedEnumValueException.Of(engine),
+        };
     }
 
-    // The sample with the stand-in for each null test outside an index predicate, which is PostgreSQL's alone.
-    private static string WithStandIns(string text, List<int> nullTests, string nullTest)
+    // PostgreSQL's sample: the stand-in (SELECT NULL) for each null test outside an index predicate.
+    private static string WithPostgresStandIns(string text, List<int> nullTests)
     {
-        var predicates = IndexPredicates(text);
-        var sample = new StringBuilder(text.Length + (nullTests.Count * (nullTest.Length - Null.Length)));
+        var predicates = PostgresIndexPredicates(text);
+        var sample = new StringBuilder(text.Length + (nullTests.Count * (SubqueryOfNull.Length - Null.Length)));
         var copied = 0;
         foreach (var start in nullTests)
         {
             _ = sample
                 .Append(text, copied, start - copied)
-                .Append(predicates.Exists(predicate => predicate.Contains(start)) ? Null : nullTest);
+                .Append(predicates.Exists(predicate => predicate.Contains(start)) ? Null : SubqueryOfNull);
             copied = start + Null.Length;
         }
 
@@ -106,7 +124,7 @@ internal static class SampleSql
     // stands in one, so the same words that end anywhere else, such as a join ON a function named conflict and the
     // WHERE after it, are no predicate: such a run is dropped at the ON, at a ")" that closes its depth, at a ";" and
     // at the end.
-    private static List<TextSpan> IndexPredicates(string text)
+    private static List<TextSpan> PostgresIndexPredicates(string text)
     {
         var predicates = new List<TextSpan>();
         var rules = SqlDialectRules.PostgreSql;
@@ -252,7 +270,8 @@ internal static class SampleSql
         throw new InvalidOperationException($"The token '{name}' of the query '{query.Name}' has no default.");
     }
 
-    // What the walk of IndexPredicates meets: a word, a parenthesis, a ";", or anything else that is not white space.
+    // What the walk of PostgresIndexPredicates meets: a word, a parenthesis, a ";", or anything else that is not white
+    // space.
     private enum Item
     {
         Word,
@@ -262,7 +281,7 @@ internal static class SampleSql
         Other,
     }
 
-    // How far the walk of IndexPredicates has read into an ON CONFLICT clause.
+    // How far the walk of PostgresIndexPredicates has read into an ON CONFLICT clause.
     private enum Stage
     {
         // Outside one.

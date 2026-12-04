@@ -726,7 +726,8 @@ public sealed class TypeEmitterTests
             TestSidecars.Of(queries),
             TestSidecars.Of<DiagnosticInfo>(),
             TestSidecars.Of<DiagnosticInfo>(),
-            SqlDialect.Ansi
+            SqlDialect.Ansi,
+            Engine: null
         );
 
     // "SELECT * FROM {{table}};", which is a method with one parameter.

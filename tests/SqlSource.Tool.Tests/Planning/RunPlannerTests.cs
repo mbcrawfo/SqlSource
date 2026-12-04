@@ -58,7 +58,7 @@ public sealed class RunPlannerTests : IDisposable
         var file = result.Plan.Files.ShouldHaveSingleItem();
         file.Path.ShouldBe(sql);
         file.ProjectPath.ShouldBe(project.ProjectPath);
-        file.Dialect.ShouldBe(SqlDialect.PostgreSql);
+        file.DialectChoice.ShouldBe(SqlDialect.PostgreSql);
         file.State.ShouldBe(PlannedFileState.Ready);
         file.Queries.Select(query => (query.Query.Name, query.NeedsEntry, query.Database))
             .ShouldBe([("GetUser", true, "postgres"), ("CountUsers", false, null), ("GetInvoice", true, "billing")]);
@@ -66,7 +66,7 @@ public sealed class RunPlannerTests : IDisposable
         var getUser = file.Queries[0];
         getUser.Hash.ShouldBe(
             SqlQueryHash.Compute(
-                SqlDialect.PostgreSql,
+                file.DialectChoice,
                 getUser.Query.Segments,
                 getUser.Query.Tokens,
                 getUser.Query.Parameters,
@@ -279,6 +279,30 @@ public sealed class RunPlannerTests : IDisposable
         file.Queries.ShouldHaveSingleItem().NeedsEntry.ShouldBeTrue();
     }
 
+    // The first project that claims a file hands its switch for the unreleased engines to the reader, as the
+    // generator of that project does.  No engine is held yet, so the plan cannot show which switch was used: it is
+    // the same whichever project has it on.  1-1b makes the choice visible.
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void Plan_FileThatTwoProjectsClaim_IsPlannedAlikeWhicheverProjectHasTheSwitchOn(bool firstOn, bool secondOn)
+    {
+        var shared = _folder.WriteFile("Shared/One.sql", "-- dialect: postgres\n\n-- name: One\nSELECT 1;\n");
+        var first = Postgres("A");
+        first.Unreleased = firstOn;
+        _ = first.AddSource("Queries.cs", Plans.TypeNamed("Queries", "Source = \"../Shared\""));
+        first.ListSql(shared);
+        var second = Postgres("B");
+        second.Unreleased = secondOn;
+        _ = second.AddSource("Queries.cs", Plans.TypeNamed("Queries", "Source = \"../Shared\""));
+        second.ListSql(shared);
+
+        var plan = Plans.Result(first, second).Plan;
+
+        plan.Files.ShouldHaveSingleItem().ProjectPath.ShouldBe(first.ProjectPath);
+        plan.Files[0].State.ShouldBe(PlannedFileState.Ready);
+    }
+
     // A file that two projects claim is planned once, and each counts it as claimed.
     [Fact]
     public void Plan_FileThatTwoProjectsClaim_CountsUnclaimedForEach()
@@ -483,7 +507,7 @@ public sealed class RunPlannerTests : IDisposable
         var file = Plans.Result(first, second).Plan.Files.Single(file => file.Path == shared);
 
         file.ProjectPath.ShouldBe(second.ProjectPath);
-        file.Dialect.ShouldBe(SqlDialect.SqlServer);
+        file.DialectChoice.ShouldBe(SqlDialect.SqlServer);
     }
 
     [Fact]
@@ -543,7 +567,7 @@ public sealed class RunPlannerTests : IDisposable
         );
         _ = project.AddSql("Q.sql", "SELECT 1;");
 
-        OnlyFile(project).Dialect.ShouldBe(SqlDialect.PostgreSql);
+        OnlyFile(project).DialectChoice.ShouldBe(SqlDialect.PostgreSql);
     }
 
     [Fact]
@@ -561,7 +585,7 @@ public sealed class RunPlannerTests : IDisposable
         _ = project.AddSource("Queries/Repository.cs", Plans.TypeNamed("Repository"));
         _ = project.AddSql("Queries/Q.sql", "SELECT 1;");
 
-        OnlyFile(project).Dialect.ShouldBe(SqlDialect.SqlServer);
+        OnlyFile(project).DialectChoice.ShouldBe(SqlDialect.SqlServer);
     }
 
     [Fact]
@@ -574,7 +598,24 @@ public sealed class RunPlannerTests : IDisposable
         );
         _ = project.AddSql("Q.sql", "-- dialect: postgres\nSELECT 1;");
 
-        OnlyFile(project).Dialect.ShouldBe(SqlDialect.PostgreSql);
+        OnlyFile(project).DialectChoice.ShouldBe(SqlDialect.PostgreSql);
+    }
+
+    // A file's options are the file's, and its queries are hashed with them: a change of them makes the entries stale.
+    [Fact]
+    public void Plan_FileWithDialectOptions_KeepsThemAndHashesWithThem()
+    {
+        const string Sql = "-- name: Q\nSELECT 1;\n";
+        using var folder = new TempFolder();
+        var project = Plans.Postgres(folder);
+        project.Settings["dialect"] = "mysql,ansi-quotes";
+        _ = project.AddSql("Q.sql", Sql);
+        using var bare = new TempFolder();
+
+        var file = OnlyFile(project);
+
+        file.DialectChoice.ShouldBe(new SqlDialectChoice(SqlDialect.MySql, SqlDialectOptions.AnsiQuotes));
+        file.Queries.ShouldHaveSingleItem().Hash.ShouldNotBeNull().ShouldNotBe(Plans.Query(bare, Sql, "mysql").Hash);
     }
 
     [Fact]

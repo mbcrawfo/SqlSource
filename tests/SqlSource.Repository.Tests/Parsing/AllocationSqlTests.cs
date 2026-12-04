@@ -103,7 +103,13 @@ public sealed class AllocationSqlTests
     // keep-comments is on for it by its markers over the chain of its settings files, as MethodPlanner chooses.
     private static string SentSql(string text, string fileName, SqlDialect dialect, SettingsLevel chain, string query)
     {
-        var result = SqlFileParser.Parse(text, fileName, dialect, commentsWanted: chain.KeepsComments);
+        var result = SqlFileParser.Parse(
+            text,
+            fileName,
+            UnreleasedEngines.Off,
+            dialect,
+            commentsWanted: chain.KeepsComments
+        );
         result.Errors.ShouldBeEmpty();
         var block = result
             .Blocks.SingleOrDefault(block => block.Name == query)

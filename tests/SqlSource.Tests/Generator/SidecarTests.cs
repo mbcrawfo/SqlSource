@@ -387,7 +387,7 @@ public sealed class SidecarTests
     [Fact]
     public void Run_EachDescribableDialect_IsNeverSqlsrc243()
     {
-        foreach (var dialect in SqlDescribableDialects.All)
+        foreach (var dialect in SqlDescribableDialects.All(UnreleasedEngines.Off))
         {
             var run = Run(OutputKind.Models, [GeneratorHarness.UsersFile], SqlDialectName.Canonical(dialect));
 

@@ -102,10 +102,10 @@ internal sealed partial class SqlServerSession
                 )
             );
 
-    // Below the floor, unless the edition is Azure's.  The leading digits of the version decide, as for PostgreSQL: a
-    // version that starts with no digit is not refused, since the tool cannot tell what it is.
+    // Below the floor, unless the edition is Azure's.  The floor reads the version (ServerFloor.Excludes): one that
+    // starts with no digit is not refused, since the tool cannot tell what it is.
     private static bool IsBelowTheFloor(string version, int? edition) =>
-        edition is not (AzureSqlDatabase or AzureSqlManagedInstance) && IsBelow(version, MinimumMajorVersion);
+        edition is not (AzureSqlDatabase or AzureSqlManagedInstance) && Floor.Excludes(version);
 
     private static ServerInfo ServerOf(SqlServerOpenAnswer answer) =>
         ServerOf(
