@@ -34,8 +34,6 @@ set -euo pipefail
 # The engines that have a part, describe_<engine>, by the names that record-fixtures.sh takes.
 ENGINES=(postgres mssql)
 
-IMAGES='tests/DatabaseTests/TestHarness/DefaultImages.cs'
-
 POSTGRES_PROJECT='tests/DatabaseTests/Postgres'
 POSTGRES_END_TO_END="$POSTGRES_PROJECT/EndToEnd"
 POSTGRES_REALISTIC="$POSTGRES_PROJECT/Realistic"
@@ -83,6 +81,9 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 # shellcheck source=tools/platform.sh
 source tools/platform.sh
+# The default image of each engine is read from the registry, pinned_images, and not repeated here.
+# shellcheck source=tools/pinned-images.sh
+source tools/pinned-images.sh
 
 # The containers that are running, which are removed however the script ends.
 postgres_container=''
@@ -97,17 +98,6 @@ remove_containers() {
     done
 }
 trap remove_containers EXIT
-
-# The default image of an engine, read from the tests' line that names it, and not repeated here.
-default_image() {
-    local constant="$1" image
-    image="$(sed -n "s/.*const string $constant = \"\\(.*\\)\";.*/\\1/p" "$IMAGES")"
-    if [[ -z "$image" ]]; then
-        echo "$IMAGES has no line that declares $constant as a string." >&2
-        exit 1
-    fi
-    echo "$image"
-}
 
 # Starts a container of a PostgreSQL image, sets the variable named by the second argument to it, so that the trap
 # removes it, and waits until the server answers.
@@ -152,7 +142,7 @@ create_postgres_database() {
 
 describe_postgres() {
     local image postgis_image port postgis_port database folder connection connections=()
-    image="$(default_image Postgres)"
+    image="$(pinned_images postgres default)"
 
     start_postgres "$image" postgres_container
     port="$(postgres_port "$postgres_container")"
@@ -211,7 +201,7 @@ describe_postgres() {
 
 describe_mssql() {
     local image port deadline database folder file files connection connections=() bits
-    image="$(default_image SqlServer)"
+    image="$(pinned_images sqlserver default)"
 
     # The image is built for x64 alone, which an arm64 host runs under emulation.  Keep --platform linux/amd64.
     printf 'Starting %s ... ' "$image"

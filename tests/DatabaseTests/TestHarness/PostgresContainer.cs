@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Data.Common;
-using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 using Testcontainers.PostgreSql;
@@ -24,7 +23,11 @@ public abstract class PostgresContainer(DbProviderFactory factory, string image)
     // ScalarAsync use.  Called once, when the container has started.
     protected abstract IReadOnlyList<(string Name, IReadOnlyList<string> Scripts)> DatabasesOf(int major);
 
-    // The server's major version, read once when the container has started, before DatabasesOf is called.
+    // The version the server reports, EngineImage.Postgres.VersionSql's answer, read once when the container has
+    // started, before DatabasesOf is called: "18.6" on postgres:18.6.
+    public string Version { get; private set; } = "";
+
+    // The server's major version, the leading digits of Version.
     public int Major { get; private set; }
 
     // Of the default database.
@@ -76,12 +79,8 @@ public abstract class PostgresContainer(DbProviderFactory factory, string image)
         try
         {
             await using var server = factory.CreateDataSource(_container.GetConnectionString());
-            var version = await TestDatabases.ScalarAsync(
-                server,
-                "SELECT current_setting('server_version_num')::int",
-                token
-            );
-            Major = Convert.ToInt32(version, CultureInfo.InvariantCulture) / 10000;
+            Version = await EngineImage.Postgres.ReadVersionAsync(server, token);
+            Major = EngineImage.MajorOf(Version);
             var databases = DatabasesOf(Major);
             _database = TestDatabases.DefaultOf(databases, GetType());
             await TestDatabases.BuildAsync(server, EndToEndEngine.Postgres, databases, SourceOf, token);

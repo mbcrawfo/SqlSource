@@ -312,7 +312,8 @@ internal static class QueryTyper
                 DatabaseTypeOf(type, typing),
                 key,
                 ElementIsValueType: mapping.ElementIsValueType,
-                IsJson: isJson
+                IsJson: isJson,
+                NullValue: mapping.NullValue
             );
         }
 
@@ -370,7 +371,8 @@ internal static class QueryTyper
             place,
             mapped.Package,
             written,
-            ElementIsValueType: mapped.ElementIsValueType
+            ElementIsValueType: mapped.ElementIsValueType,
+            NullValue: mapped.NullValue
         );
     }
 
@@ -577,7 +579,8 @@ internal static class QueryTyper
             mapping.Key,
             mapping.Detail,
             mapping.Detail is null ? null : DatabaseTypeOf(type, typing),
-            ElementIsValueType: mapping.Detail is not null && mapping.ElementIsValueType
+            ElementIsValueType: mapping.Detail is not null && mapping.ElementIsValueType,
+            NullValue: mapping.NullValue
         );
 
     // What the base map alone reads the type as, with no lookup of the override at any level, the element's value

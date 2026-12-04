@@ -2,6 +2,8 @@ using Shouldly;
 using SqlSource.Generation.Emitting.QueryMethods;
 using SqlSource.Generation.Methods;
 using SqlSource.Generation.Repositories;
+using SqlSource.Generation.Types;
+using SqlSource.Testing.Snapshot;
 using Xunit;
 
 namespace SqlSource.Tests.Generation.Emitting.QueryMethods;
@@ -18,7 +20,7 @@ public sealed class QueryMethodLocalsTests
             streams: false,
             ExecutionCapabilities.None,
             source: null,
-            nullValueType: null
+            NullValues.None
         );
 
         locals.Connection.ShouldBe("connection");
@@ -42,49 +44,42 @@ public sealed class QueryMethodLocalsTests
                 access: "connection",
                 leadingName: "connection"
             ),
-            nullValueType: null
+            NullValues.None
         );
 
         locals.Connection.ShouldBe("connection1");
         locals.Transaction.ShouldBeEmpty();
     }
 
-    // The engine says which type has a null of its own, and a not-null column read as it is read into a local.
-    [Theory]
-    [InlineData(RowReaderWriter.VectorType, true)]
-    [InlineData(null, false)]
-    public void Values_OfANotNullColumnReadAsTheNullValueType_HoldALocalOnlyWhenTheEngineGivesIt(
-        string? nullValueType,
-        bool hasLocal
-    )
-    {
-        var locals = new QueryMethodLocals(
-            new MethodArguments(input: null, tokens: [], streams: false, takesConnection: true),
-            input: null,
-            QueryMethodCases.VectorOutput(isNullable: false),
-            streams: false,
-            ExecutionCapabilities.None,
-            source: null,
-            nullValueType
-        );
+    [Fact]
+    public void Values_NotNullColumnOfAGivenNull_TakesALocal() =>
+        ValuesOf(NullValues.DbNull | NullValues.SqlNull, isNullable: false, NullValues.DbNull)
+            .ShouldBe([null, "value1"]);
 
-        locals.Values[0].ShouldBeNull();
-        (locals.Values[1] is not null).ShouldBe(hasLocal);
-    }
+    // Npgsql gives no SqlNull, so a column read as an INullable type needs no check.
+    [Fact]
+    public void Values_NotNullColumnOfANullNotGiven_TakesNone() =>
+        ValuesOf(NullValues.DbNull, isNullable: false, NullValues.SqlNull).ShouldBe([null, null]);
 
     [Fact]
-    public void Values_OfANullableColumnReadAsTheNullValueType_HoldNoLocal()
-    {
-        var locals = new QueryMethodLocals(
+    public void Values_NullableColumn_TakesNone() =>
+        ValuesOf(NullValues.DbNull, isNullable: true, NullValues.DbNull).ShouldBe([null, null]);
+
+    // The values of an output of an id and a column of the null given, for an engine that gives these nulls.
+    private static string?[] ValuesOf(NullValues given, bool isNullable, NullValues column) =>
+        new QueryMethodLocals(
             new MethodArguments(input: null, tokens: [], streams: false, takesConnection: true),
             input: null,
-            QueryMethodCases.VectorOutput(isNullable: true),
+            QueryMethodCases.GetUser.Output! with
+            {
+                Columns = TestSidecars.Of(
+                    new MethodColumn("id", "Id", "int", false),
+                    new MethodColumn("value", "Value", "object", isNullable, NullValue: column)
+                ),
+            },
             streams: false,
             ExecutionCapabilities.None,
             source: null,
-            RowReaderWriter.VectorType
-        );
-
-        locals.Values[1].ShouldBeNull();
-    }
+            given
+        ).Values;
 }

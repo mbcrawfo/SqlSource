@@ -104,7 +104,7 @@ internal static class RowsWriter
 
         QueryMethodWriter.AppendEnd(builder, indent);
         _ = builder.Append('\n');
-        RowReaderWriter.AppendVectorChecks(in context, indent, output);
+        RowReaderWriter.AppendNullValueChecks(in context, indent, output);
         _ = builder.Append(indent).Append("var ").Append(locals.Row).Append(" = ");
         RowReaderWriter.AppendRow(in context, output);
         _ = builder.Append(";\n");
@@ -146,7 +146,7 @@ internal static class RowsWriter
 
         if (!tracksRow && !checksRollback)
         {
-            RowReaderWriter.AppendVectorChecks(in context, innerIndent, output);
+            RowReaderWriter.AppendNullValueChecks(in context, innerIndent, output);
             _ = builder.Append(innerIndent).Append("yield return ");
             RowReaderWriter.AppendRow(in context, output);
             _ = builder.Append(";\n");
@@ -226,7 +226,7 @@ internal static class RowsWriter
             rowIndent = GeneratedText.Deeper(indent);
         }
 
-        RowReaderWriter.AppendVectorChecks(in context, rowIndent, output);
+        RowReaderWriter.AppendNullValueChecks(in context, rowIndent, output);
         _ = builder.Append(rowIndent).Append(locals.Row).Append(" = ");
         RowReaderWriter.AppendRow(in context, output);
         _ = builder.Append(";\n");
@@ -262,7 +262,7 @@ internal static class RowsWriter
     internal static void AppendAdd(in QueryMethodContext context, string indent, MethodOutput output)
     {
         var builder = context.Builder;
-        RowReaderWriter.AppendVectorChecks(in context, indent, output);
+        RowReaderWriter.AppendNullValueChecks(in context, indent, output);
         _ = builder.Append(indent).Append(context.Locals.Rows).Append(".Add(");
         RowReaderWriter.AppendRow(in context, output);
         _ = builder.Append(");\n");

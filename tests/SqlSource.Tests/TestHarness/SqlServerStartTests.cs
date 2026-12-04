@@ -17,7 +17,7 @@ namespace SqlSource.Tests.TestHarness;
 // fakes: the crash does not happen on a developer's machine, so no container is started here.
 public sealed class SqlServerStartTests : IDisposable
 {
-    private const string ImageName = DefaultImages.SqlServer;
+    private static readonly string ImageName = EngineImage.SqlServer.Default;
 
     private const string CrashLog =
         $"SQL Server 2025 will run as non-root by default.\n{SqlServerStart.FatalError}\n"

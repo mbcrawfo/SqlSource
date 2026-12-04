@@ -8,6 +8,7 @@ using SqlSource.Generation.Emitting;
 using SqlSource.Generation.Models;
 using SqlSource.Generation.Placement;
 using SqlSource.Generation.Repositories;
+using SqlSource.Generation.Types;
 using SqlSource.Parsing;
 using SqlSource.Parsing.Tokens;
 using SqlSource.Settings;
@@ -953,7 +954,8 @@ internal static class MethodPlanner
                     property.Type.Text,
                     property.IsNullable,
                     read,
-                    ThrowsOnJsonNull(property, read)
+                    ThrowsOnJsonNull(property, read),
+                    NullValueOf(property, read)
                 )
             );
         }
@@ -966,6 +968,17 @@ internal static class MethodPlanner
         );
         return !isBlocked;
     }
+
+    // The nulls of its own that the driver may give for the read: the property type's and the null of its text when it
+    // is read as it is, and the converter's database side's when converted.  A read by element and the spatial read
+    // have none.
+    private static NullValues NullValueOf(ModelProperty property, Conversion? read) =>
+        read switch
+        {
+            null => property.Type.NullValue | KnownNullValues.NullValuesOfText(property.Type.Text),
+            { IsByElement: true } or { Kind: ConversionKind.Spatial } => NullValues.None,
+            _ => KnownNullValues.NullValuesOfText(read.DatabaseText),
+        };
 
     // Whether the read of a column into the property can give null for a JSON null, which a not-null property then
     // refuses: a node of System.Text.Json, whether a generated parse or the driver reads it, and the serializer's read

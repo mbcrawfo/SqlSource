@@ -13,9 +13,10 @@ using Xunit;
 namespace SqlSource.Repository.Tests.Documentation;
 
 // The table of supported versions on site/reference/databases/index.md is the one home of the versions a user can run:
-// its server minimums are the ones the describers refuse below, its tested servers the images the tests run on, and its
-// driver minimums the ones the generator refuses below.  The images are read as text, since this project does not
-// reference the test harness, which brings Testcontainers.  The driver versions tested are not held by a test.
+// its server minimums are the ones the describers refuse below, its tested servers the images of the registry,
+// tests/DatabaseTests/TestHarness/pinned-images.txt, and its driver minimums the ones the generator refuses below.
+// The engines it holds to the table are ListedEngines, the one place it takes them from.  The driver versions tested
+// are not held by a test.
 public sealed partial class SupportedVersionsTests
 {
     private const string Page = "site/reference/databases/index.md";
@@ -28,10 +29,20 @@ public sealed partial class SupportedVersionsTests
     private const string ServerTested = "Server versions tested";
     private const string DriverSupported = "Driver versions supported";
 
-    private const string DefaultImagesFile = "tests/DatabaseTests/TestHarness/DefaultImages.cs";
-    private const string BuildFile = ".github/workflows/build.yml";
-    private static readonly string[] WorkflowFiles = [BuildFile, ".github/workflows/nightly.yml"];
-    private const string SqlServerContainerFile = "tests/DatabaseTests/TestHarness/SqlServerContainer.cs";
+    private const string RegistryFile = "tests/DatabaseTests/TestHarness/pinned-images.txt";
+
+    // The engines of the registry that the table lists.
+    private static IEnumerable<string> ListedEngines => PinnedImages.Repository.Engines;
+
+    // Each listed engine's row of the table, and the number an image of it shows in "Server versions tested": the
+    // major of PostgreSQL's version, and the year of SQL Server's tag.
+    private static readonly Dictionary<string, (string Row, Func<PinnedImage, int> Shown)> EngineRows = new(
+        StringComparer.Ordinal
+    )
+    {
+        ["postgres"] = (Postgres, image => MajorOf(image.Version)),
+        ["sqlserver"] = (SqlServer, image => YearOfImage(image.Image)),
+    };
 
     // The two server minimums of the table, as its "Server versions supported" cells give them.  For the tests that
     // hold a restatement of them on another page.
@@ -71,7 +82,7 @@ public sealed partial class SupportedVersionsTests
     }
 
     // Fails when the SQL Server row's "Server versions supported" is not the year of the image of
-    // SqlServerContainer.ImageBuilds whose build has SqlServerSession.MinimumMajorVersion, the major below which the
+    // the registry whose version has SqlServerSession.MinimumMajorVersion, the major below which the
     // describer refuses a server, and when no image, or images of more than one year, have that major.
     [Fact]
     public void SqlServerServerSupported_InTheTable_IsTheYearOfTheDescribersMinimumMajor()
@@ -79,14 +90,14 @@ public sealed partial class SupportedVersionsTests
         var major = SqlServerSession.MinimumMajorVersion;
         var years = YearsOfMajor(ImageBuilds(), major);
         var year = years.ShouldHaveSingleItem(
-            $"{SqlServerContainerFile} should have, in ImageBuilds, the image of one year whose build starts with "
+            $"{RegistryFile} should have the SQL Server image of one year whose version starts with "
                 + $"'{major}.', SqlServerSession.MinimumMajorVersion; it has {years.Count}: {string.Join(", ", years)}"
         );
 
         FirstNumber(Table(), SqlServer, ServerSupported)
             .ShouldBe(
                 VersionOf(year.ToString(CultureInfo.InvariantCulture)),
-                $"{Page}, {SqlServer}, '{ServerSupported}' should be {year}, the year of the image of ImageBuilds "
+                $"{Page}, {SqlServer}, '{ServerSupported}' should be {year}, the year of the image of the registry "
                     + $"whose build has the major SqlServerSession.MinimumMajorVersion, {major}"
             );
     }
@@ -109,53 +120,26 @@ public sealed partial class SupportedVersionsTests
         YearsOfMajor(builds, 13).ShouldBeEmpty();
     }
 
-    // Fails when the PostgreSQL row's "Server versions tested" is not the set of the majors of the images the tests
-    // run: DefaultImages.PostgresFloor and DefaultImages.Postgres, and each image a workflow names.
+    // Fails when a listed engine's "Server versions tested" is not the set of the numbers its images of the registry
+    // show, the default, the floor and each one between, or when a listed engine has no row of Rows.
     [Fact]
-    public void PostgresServerTested_InTheTable_IsTheMajorsOfTheTestImages() =>
-        AllNumbers(Table(), Postgres, ServerTested)
-            .Select(version => version.Major)
-            .Distinct()
-            .Order()
-            .ShouldBe(
-                PostgresImageMajors(),
-                ignoreOrder: false,
-                customMessage: $"{Page}, {Postgres}, '{ServerTested}' should be the majors of PostgresFloor and "
-                    + $"Postgres in {DefaultImagesFile} and of each `<key>image: postgres:` of the workflows"
-            );
-
-    // Fails when the SQL Server row's "Server versions tested" is not the set of the years of the images the tests
-    // run: DefaultImages.SqlServer and each image a workflow names.
-    [Fact]
-    public void SqlServerServerTested_InTheTable_IsTheYearsOfTheTestImages() =>
-        AllNumbers(Table(), SqlServer, ServerTested)
-            .Select(version => version.Major)
-            .Distinct()
-            .Order()
-            .ShouldBe(
-                [.. SqlServerTestImages().Select(YearOfImage).Distinct().Order()],
-                ignoreOrder: false,
-                customMessage: $"{Page}, {SqlServer}, '{ServerTested}' should be the years of SqlServer in "
-                    + $"{DefaultImagesFile} and of each `<key>image: mcr.microsoft.com/mssql/server:` of the "
-                    + "workflows"
-            );
-
-    // Fails when the keys of SqlServerContainer.ImageBuilds are not the images the tests run, so that a row stays for
-    // an image no test runs, or an image runs that has no build recorded.
-    [Fact]
-    public void SqlServerImageBuilds_OfTheContainer_AreTheTestImages()
+    public void ServerTested_InTheTable_IsTheTestImagesOfEachEngine()
     {
-        var keys = ImageBuilds().Select(build => build.Image).ToList();
-        var images = SqlServerTestImages();
-
-        keys.Except(images, StringComparer.Ordinal)
-            .Select(image => $"ImageBuilds in {SqlServerContainerFile} has a row for {image}, which no test runs")
-            .Concat(
-                images
-                    .Except(keys, StringComparer.Ordinal)
-                    .Select(image => $"{image} is run by the tests and has no row of ImageBuilds")
-            )
-            .ShouldBeEmpty();
+        var table = Table();
+        foreach (var engine in ListedEngines)
+        {
+            var (row, shown) = RowOf(engine);
+            AllNumbers(table, row, ServerTested)
+                .Select(version => version.Major)
+                .Distinct()
+                .Order()
+                .ShouldBe(
+                    [.. PinnedImages.Repository.Of(engine).Select(shown).Distinct().Order()],
+                    ignoreOrder: false,
+                    customMessage: $"{Page}, {row}, '{ServerTested}' should be the numbers of the images of {engine} "
+                        + $"in {RegistryFile}"
+                );
+        }
     }
 
     // Fails when the PostgreSQL row's "Driver versions supported" is not the version that ends the title of
@@ -182,23 +166,24 @@ public sealed partial class SupportedVersionsTests
 
     // Fails when the least server version a row says is tested is not the one it says is the minimum supported: a
     // minimum that is never tested, or a tested version that is not supported.
-    [Theory]
-    [InlineData(Postgres)]
-    [InlineData(SqlServer)]
-    public void LeastServerTested_OfEachDatabase_IsTheMinimumSupported(string database)
+    [Fact]
+    public void LeastServerTested_OfEachDatabase_IsTheMinimumSupported()
     {
         var table = Table();
-        AllNumbers(table, database, ServerTested)
-            .Min()
-            .ShouldBe(
-                FirstNumber(table, database, ServerSupported),
-                $"{Page}, {database}: the least of '{ServerTested}' should be '{ServerSupported}'"
-            );
+        foreach (var database in ListedEngines.Select(engine => RowOf(engine).Row))
+        {
+            AllNumbers(table, database, ServerTested)
+                .Min()
+                .ShouldBe(
+                    FirstNumber(table, database, ServerSupported),
+                    $"{Page}, {database}: the least of '{ServerTested}' should be '{ServerSupported}'"
+                );
+        }
     }
 
-    // Fails when the reading finds no table after the anchor, no row of either database, no header the tests above
-    // name, or no number in a cell they read, and when the sources find no image: a reading that finds nothing would
-    // fail the tests above with less to say, or pass them.
+    // Fails when the reading finds no table after the anchor, no row of a listed engine, no header the tests above
+    // name, or no number in a cell they read, and when the registry lists no engine: a reading that finds nothing
+    // would fail the tests above with less to say, or pass them.
     [Fact]
     public void Reading_OfTheTableAndTheSources_FindsEveryCellAndImage()
     {
@@ -208,7 +193,8 @@ public sealed partial class SupportedVersionsTests
             table.Headers.ShouldContain(header, $"{Page}#supported-versions should have the column '{header}'");
         }
 
-        foreach (var database in new[] { Postgres, SqlServer })
+        ListedEngines.ShouldNotBeEmpty($"{RegistryFile} should list engines");
+        foreach (var database in ListedEngines.Select(engine => RowOf(engine).Row))
         {
             table.Rows.ShouldContain(
                 row => row.Count > 0 && row[0] == database,
@@ -220,61 +206,14 @@ public sealed partial class SupportedVersionsTests
                     .ShouldNotBeEmpty($"{Page}, {database}, '{header}' has no number");
             }
         }
-
-        PostgresDefaultImageMajors().Count.ShouldBe(2, $"{DefaultImagesFile} should name PostgresFloor and Postgres");
-        foreach (var file in WorkflowFiles)
-        {
-            Images(file, WorkflowPostgresPattern()).ShouldNotBeEmpty($"{file} should name PostgreSQL images");
-            Images(file, WorkflowSqlServerPattern()).ShouldNotBeEmpty($"{file} should name SQL Server images");
-        }
-
-        Images(BuildFile, WorkflowPostgresPattern()).Count.ShouldBe(1, $"{BuildFile} should name PostgreSQL's floor");
-        Images(BuildFile, WorkflowSqlServerPattern()).Count.ShouldBe(1, $"{BuildFile} should name SQL Server's floor");
-
-        Images(DefaultImagesFile, SqlServerConstantPattern())
-            .Count.ShouldBe(1, $"{DefaultImagesFile} should name SqlServer");
-
-        var text = File.ReadAllText(RepositoryRoot.Path(SqlServerContainerFile));
-        ImageBuilds()
-            .Count.ShouldBe(
-                text.Split("[\"mcr.microsoft.com/mssql/server:").Length - 1,
-                $"{SqlServerContainerFile}: each key of ImageBuilds should be read with its build"
-            );
-        ImageBuilds().ShouldNotBeEmpty($"{SqlServerContainerFile} should name the images of ImageBuilds");
     }
 
-    // Fails when the reading of a workflow's images changes: a key ending in `image`, in any case, and a literal tag.
+    // Fails when MajorOf does not read the leading digits of a version, whatever follows them.
     [Theory]
-    [InlineData("          floor-image: postgres:14.24", "14")]
-    [InlineData("  POSTGRES_15_IMAGE: postgres:15.19", "15")]
-    [InlineData("    image: postgres:16.15", "16")]
-    [InlineData("          postgres-image: ${{ env.POSTGRES_15_IMAGE }}", null)]
-    [InlineData("  # floor-image: postgres:14.24", null)]
-    [InlineData("  POSTGRES_IMAGE_ID: postgres:14.24", null)]
-    [InlineData("          floor-variable: SQLSOURCE_TESTS_POSTGRES_IMAGE", null)]
-    public void WorkflowPostgresPattern_OfMadeUpLines_ReadsTheMajorOfALiteralTag(string line, string? major) =>
-        MatchOf(WorkflowPostgresPattern(), line).ShouldBe(major);
-
-    [Theory]
-    [InlineData(
-        "          floor-image: mcr.microsoft.com/mssql/server:2017-CU31-GDR19-ubuntu-18.04",
-        "mcr.microsoft.com/mssql/server:2017-CU31-GDR19-ubuntu-18.04"
-    )]
-    [InlineData(
-        "  SQLSERVER_2019_IMAGE: mcr.microsoft.com/mssql/server:2019-CU32-GDR12-ubuntu-20.04",
-        "mcr.microsoft.com/mssql/server:2019-CU32-GDR12-ubuntu-20.04"
-    )]
-    [InlineData("          image: ${{ env.SQLSERVER_2019_IMAGE }}", null)]
-    [InlineData("  # SQLSERVER_2019_IMAGE: mcr.microsoft.com/mssql/server:2019-CU32-GDR12-ubuntu-20.04", null)]
-    [InlineData("  SQLSERVER_IMAGE_BUILD: mcr.microsoft.com/mssql/server:2019-CU32-GDR12-ubuntu-20.04", null)]
-    public void WorkflowSqlServerPattern_OfMadeUpLines_ReadsALiteralTag(string line, string? image) =>
-        MatchOf(WorkflowSqlServerPattern(), line).ShouldBe(image);
-
-    private static string? MatchOf(Regex pattern, string line)
-    {
-        var match = pattern.Match(line);
-        return match.Success ? match.Groups[1].Value : null;
-    }
+    [InlineData("18.6", 18)]
+    [InlineData("14.0.3560.2", 14)]
+    [InlineData("12.3.4-MariaDB-ubu2404", 12)]
+    public void MajorOf_MadeUpVersion_IsItsLeadingDigits(string version, int major) => MajorOf(version).ShouldBe(major);
 
     // Fails when ReadTable reads a table before the anchor or after the first one, keeps the delimiter row, or does not
     // find a row by its first cell and a cell by its header; or when Numbers does not read `6.1` as one number.
@@ -455,35 +394,27 @@ public sealed partial class SupportedVersionsTests
         return VersionOf(match.Groups[1].Value);
     }
 
-    private static List<int> PostgresImageMajors() =>
-        [.. PostgresDefaultImageMajors().Concat(PostgresWorkflowMajors()).Distinct().Order()];
+    private static (string Row, Func<PinnedImage, int> Shown) RowOf(string engine) =>
+        EngineRows.TryGetValue(engine, out var row)
+            ? row
+            : throw new ShouldAssertException(
+                $"{engine}, an engine of {RegistryFile}, has no row of SupportedVersionsTests.EngineRows"
+            );
 
-    // The majors of DefaultImages.PostgresFloor and DefaultImages.Postgres.
-    private static List<int> PostgresDefaultImageMajors() =>
-        [
-            .. PostgresConstantPattern()
-                .Matches(File.ReadAllText(RepositoryRoot.Path(DefaultImagesFile)))
-                .Select(match => int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture)),
-        ];
+    // The leading digits of a version the registry records.
+    private static int MajorOf(string version)
+    {
+        var match = LeadingDigitsPattern().Match(version);
+        match.Success.ShouldBeTrue($"the version '{version}' does not start with a digit");
+        return int.Parse(match.Value, CultureInfo.InvariantCulture);
+    }
 
-    // The majors of the PostgreSQL images the workflows name.
-    private static List<int> PostgresWorkflowMajors() =>
-        [
-            .. WorkflowFiles
-                .SelectMany(file => Images(file, WorkflowPostgresPattern()))
-                .Select(major => int.Parse(major, CultureInfo.InvariantCulture)),
-        ];
-
-    // Each row of SqlServerContainer.ImageBuilds: its image, the image's year and the build its server reports.
+    // Each SQL Server image of the registry: its image, the image's year and the build its server reports.
     private static List<ImageBuild> ImageBuilds() =>
         [
-            .. ImageBuildsRowPattern()
-                .Matches(File.ReadAllText(RepositoryRoot.Path(SqlServerContainerFile)))
-                .Select(match => new ImageBuild(
-                    match.Groups[1].Value,
-                    YearOfImage(match.Groups[1].Value),
-                    match.Groups[2].Value
-                )),
+            .. PinnedImages
+                .Repository.Of("sqlserver")
+                .Select(image => new ImageBuild(image.Image, YearOfImage(image.Image), image.Version)),
         ];
 
     // The years of the images whose build has the major: its first part, read up to its dot.
@@ -494,24 +425,6 @@ public sealed partial class SupportedVersionsTests
                 .Select(build => build.Year)
                 .Distinct()
                 .Order(),
-        ];
-
-    // The SQL Server images the tests run: DefaultImages.SqlServer and the images the workflows name.
-    private static List<string> SqlServerTestImages() =>
-        [
-            .. Images(DefaultImagesFile, SqlServerConstantPattern())
-                .Concat(WorkflowFiles.SelectMany(file => Images(file, WorkflowSqlServerPattern())))
-                .Distinct(StringComparer.Ordinal)
-                .Order(StringComparer.Ordinal),
-        ];
-
-    // The first group of each line of the file that the pattern matches.
-    private static List<string> Images(string file, Regex pattern) =>
-        [
-            .. File.ReadAllLines(RepositoryRoot.Path(file))
-                .Select(line => pattern.Match(line))
-                .Where(match => match.Success)
-                .Select(match => match.Groups[1].Value),
         ];
 
     private static int YearOfImage(string image)
@@ -543,27 +456,8 @@ public sealed partial class SupportedVersionsTests
     [GeneratedRegex(@"(\d+(?:\.\d+)*)$")]
     private static partial Regex TitleVersionPattern();
 
-    // `const string Postgres = "postgres:18.6"` and `const string PostgresFloor = "postgres:14.24"`.
-    [GeneratedRegex(@"const string (?:Postgres|PostgresFloor) = ""postgres:(\d+)\.\d+""")]
-    private static partial Regex PostgresConstantPattern();
-
-    // A workflow names an image as `<key>: <tag>`, where the key ends in `image`, in any case, and the tag is literal:
-    // `floor-image: postgres:14.24` and `POSTGRES_15_IMAGE: postgres:15.19`, and not
-    // `postgres-image: ${{ env.POSTGRES_15_IMAGE }}`.  The group is the major.
-    [GeneratedRegex(@"^\s*(?i:[\w-]*image):\s*postgres:(\d+)\.\d+\s*$")]
-    private static partial Regex WorkflowPostgresPattern();
-
-    // `["mcr.microsoft.com/mssql/server:2025-CU9-GDR1-ubuntu-24.04"] = "17.0.5015.4"`, a row of ImageBuilds.
-    [GeneratedRegex(@"\[""(mcr\.microsoft\.com/mssql/server:[^""]+)""\]\s*=\s*""([^""]+)""")]
-    private static partial Regex ImageBuildsRowPattern();
-
-    // `const string SqlServer = "mcr.microsoft.com/mssql/server:2025-CU9-GDR1-ubuntu-24.04"`.
-    [GeneratedRegex(@"const string SqlServer = ""(mcr\.microsoft\.com/mssql/server:[^""]+)""")]
-    private static partial Regex SqlServerConstantPattern();
-
-    // The same for SQL Server: `SQLSERVER_2019_IMAGE: mcr.microsoft.com/mssql/server:2019-CU32-GDR12-ubuntu-20.04`.
-    [GeneratedRegex(@"^\s*(?i:[\w-]*image):\s*(mcr\.microsoft\.com/mssql/server:\S+)\s*$")]
-    private static partial Regex WorkflowSqlServerPattern();
+    [GeneratedRegex(@"^\d+")]
+    private static partial Regex LeadingDigitsPattern();
 
     // The year of `mcr.microsoft.com/mssql/server:2017-CU31-GDR19-ubuntu-18.04`.
     [GeneratedRegex(@"^mcr\.microsoft\.com/mssql/server:(\d{4})-")]

@@ -2,7 +2,7 @@
 
 ## The container
 
-- **The container runs on `EngineImage.Postgres.Image` of `tests/DatabaseTests/TestHarness`, the one place a test takes the image from**: the image that `DefaultImages.Postgres` names, unless the variable `EngineImage.Postgres.Variable` names another.  Another tag in `tests/` is a sample that no test reads as the default ([the image](README.md#the-image)).
+- **The container runs on `EngineImage.Postgres.Image` of `tests/DatabaseTests/TestHarness`, the one place a test takes the image from**: the registry's default image of `postgres`, unless the variable `EngineImage.Postgres.Variable` names another.  Another tag in `tests/` is a sample that no test reads as the default ([the image](README.md#the-image)).
 - **A container starts through `EngineImage.Postgres.StartAsync`, never through the container's own `StartAsync`**, since it disposes a container whose start threw, which xunit does not.  The harness starts every container so.
 
 ## Versions

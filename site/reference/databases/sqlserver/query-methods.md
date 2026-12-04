@@ -112,7 +112,7 @@ SQL Server has no arrays, so a query method sends a list of values as a [list pa
 
 ### Null values
 
-- **A null in a column whose property cannot be null throws before any converter is called.**  The method throws Microsoft.Data.SqlClient's `SqlNullValueException`, and for a `vector` column its own `InvalidCastException`, "Column 'name' is null.".
+- **A null in a column whose property cannot be null throws before any converter is called.**  The method throws Microsoft.Data.SqlClient's `SqlNullValueException`.  For a column that Microsoft.Data.SqlClient reads with no error when it is null, it throws its own `InvalidCastException`, "Column 'name' is null.": a `sql_variant` or any column read as `object`, and a column read as a type that implements `System.Data.SqlTypes.INullable`, such as a `vector`, `SqlString`, `SqlJson`, `SqlHierarchyId` or a CLR type of your own.
 
 <a id="errors-and-rollbacks"></a>
 

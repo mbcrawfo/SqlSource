@@ -20,9 +20,9 @@ namespace SqlSource.DatabaseTests.TestHarness;
 public abstract class PostgisContainer(DbProviderFactory factory, string postgresImage)
     : PostgresContainer(factory, ImageOf(postgresImage))
 {
-    // The package of PostGIS that the image installs, from the base image's pgdg source or pgdg's archive.
-    // tools/build-postgis-image.sh reads this line by its shape, with sed, to build the same image.
-    public const string Package = "3.6.4+dfsg-2.pgdg13+1";
+    // The package of PostGIS that the image installs, from the base image's pgdg source or pgdg's archive: the
+    // registry's postgis line, which tools/build-postgis-image.sh reads too, to build the same image.
+    public static string Package => PinnedImages.Repository.PostgisPackage;
 
     // The image built on the postgres image: sqlsource-postgis:18.6-<PostGIS version>-<hash> on postgres:18.6, where
     // the hash is the Dockerfile's.  tools/build-postgis-image.sh gives the same name, which PostgisImageScriptTests

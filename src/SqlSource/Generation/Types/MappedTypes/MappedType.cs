@@ -34,6 +34,11 @@ namespace SqlSource.Generation.Types.MappedTypes;
 /// Whether the type is an array of one rank whose element, without the <c>?</c> of a nullable element, is a value
 /// type.  False unless it is found.
 /// </param>
+/// <param name="NullValue">
+/// The nulls of its own that a driver may give for a read as the type, <see cref="NullValues.None" /> unless it is
+/// found.  The keyword <c>object</c> is <see cref="NullValues.None" /> here, as <see cref="KnownNullValues" /> covers
+/// it.
+/// </param>
 internal sealed record MappedType(
     string Name,
     MappedTypeStatus Status,
@@ -43,5 +48,6 @@ internal sealed record MappedType(
     string Text,
     EquatableArray<string> Candidates,
     PackageBinding? Package,
-    bool ElementIsValueType = false
+    bool ElementIsValueType = false,
+    NullValues NullValue = NullValues.None
 );

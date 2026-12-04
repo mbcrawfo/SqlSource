@@ -341,7 +341,7 @@ A number or a boolean is kept, an error's number, class and state among them.  A
 
 ### SQL Server's vocabulary
 
-`SqlServerVocabulary` holds each list in its natural spelling, sorted, and looks a spelling up folded in one ordinal set of them all.  It is the union of what the floor image, `mcr.microsoft.com/mssql/server:2017-CU31-GDR19-ubuntu-18.04`, and the default image, `DefaultImages.SqlServer`, know, and each list's comment says where and when it was taken:
+`SqlServerVocabulary` holds each list in its natural spelling, sorted, and looks a spelling up folded in one ordinal set of them all.  It is the union of what the floor image, `mcr.microsoft.com/mssql/server:2017-CU31-GDR19-ubuntu-18.04`, and the default image of the registry of images, `tests/DatabaseTests/TestHarness/pinned-images.txt`, know, and each list's comment says where and when it was taken:
 
 - the reserved, ODBC and future keywords of Microsoft's list, 185, 235 and 273 with `REGR_R2`, which a fetch of the page lost;
 - the words that are not reserved and that a statement reads, such as `APPLY`, `INSERTED` and `OPENJSON`, and `CONTENT` and `DOCUMENT`, which a typed `xml`'s declaration reads, as in `-- param: @p xml(CONTENT dbo.S)`, so that the renamed declaration still replays, and a user's column named `content` is kept, as one named `source` is;

@@ -31,7 +31,7 @@ public sealed class SessionTests(SqlServerDatabases sqlServer)
         await using var session = await Sessions.OpenSessionAsync(sqlServer.ConnectionString);
 
         var server = session.Server;
-        server.Version.ShouldBe(SqlServerContainer.ImageBuilds[EngineImage.SqlServer.Image]);
+        server.Version.ShouldBe(EngineImage.SqlServer.VersionOf(EngineImage.SqlServer.Image));
         server.Driver.ShouldBe("Microsoft.Data.SqlClient");
         server.DriverVersion.ShouldBe(LoadedSqlClientVersion());
         // A new database takes the compatibility level of its server's major: 140 on 2017, 150 on 2019 and so on.

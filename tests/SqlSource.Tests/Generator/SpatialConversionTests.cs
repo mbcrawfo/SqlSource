@@ -67,6 +67,7 @@ public sealed class SpatialConversionTests
                 + Conversions
                 + "GeometryReader.Read(reader.GetStream(1))));\n"
         );
+        methods.ShouldNotContain("var value");
         methods.ShouldContain(BindingOf("place", "geography", "Place", "GeographyWriter"));
         methods.ShouldContain(BindingOf("shape", "geometry", "Shape", "GeometryWriter"));
     }

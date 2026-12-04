@@ -101,6 +101,35 @@ public sealed class AllTypesQueryTests(PostgresDatabases postgres)
         (rows[0] with { }).ShouldBe(rows[0]);
     }
 
+    [Fact]
+    public async Task GetAsObject_RowWithAValue_ReadsIt()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var source = EndToEndSources.App(postgres);
+        await using var connection = source.CreateConnection();
+
+        var row = await connection.GetAsObject(new GetAsObjectArgs(AllTypesRows.FullRowId), cancellationToken: token);
+
+        row.Id.ShouldBe(AllTypesRows.FullRowId);
+        row.TextValue.ShouldBe("Grüße, 日本語");
+    }
+
+    // Npgsql reads a NULL into an object as DBNull.Value, which is no null, so the method checks a column that the
+    // marker says is not null, and throws as a NULL of any other type does.
+    [Fact]
+    public async Task GetAsObject_NullInANotNullObject_ThrowsInvalidCastException()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var source = EndToEndSources.App(postgres);
+        await using var connection = source.CreateConnection();
+
+        var thrown = await Should.ThrowAsync<InvalidCastException>(() =>
+            connection.GetAsObject(new GetAsObjectArgs(AllTypesRows.NullRowId), cancellationToken: token)
+        );
+
+        thrown.Message.ShouldBe("Column 'text_value' is null.");
+    }
+
     // The method of the query that Dapper's write runs, with the same values: it writes what Dapper can send, and the
     // columns of WriteSideLeftOut are null.
     [Fact]

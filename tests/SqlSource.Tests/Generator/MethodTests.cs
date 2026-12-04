@@ -555,6 +555,161 @@ public sealed class MethodTests
         run.Sources.Keys.ShouldNotContain(MethodRuns.MethodsFile);
     }
 
+    // Npgsql throws on a NULL of every type but object, which it gives DBNull.Value for, so a not-null column read as
+    // object is refused when it is DBNull.
+    [Fact]
+    public void RunPostgres_NotNullColumnReadAsObject_ChecksDbNull()
+    {
+        var file = new SqlFile(
+            GeneratorHarness.UsersPath,
+            "-- name: GetNote\n-- column: note -> object\nSELECT note FROM users;\n"
+        );
+
+        var run = MethodRuns.Run(file, [Entry(file, "GetNote", [], [Column("note", Text)])]);
+
+        run.ShouldBeClean();
+        var methods = run.Sources[MethodRuns.MethodsFile];
+        methods.ShouldContain("var value0 = reader.GetFieldValue<object>(0);\n");
+        methods.ShouldContain("if (value0 is global::System.DBNull)\n");
+    }
+
+    // Npgsql gives no SqlNull, so a column read as an INullable type has no check.
+    [Fact]
+    public void RunPostgres_NotNullColumnReadAsSqlString_HasNoCheck()
+    {
+        var file = new SqlFile(
+            GeneratorHarness.UsersPath,
+            "-- name: GetNote\n-- column: note -> System.Data.SqlTypes.SqlString\nSELECT note FROM users;\n"
+        );
+
+        var run = MethodRuns.Run(file, [Entry(file, "GetNote", [], [Column("note", Text)])]);
+
+        run.ShouldBeClean();
+        var methods = run.Sources[MethodRuns.MethodsFile];
+        methods.ShouldNotContain("var value0");
+        methods.ShouldNotContain(".IsNull");
+    }
+
+    // A type that the type override chooses, by a marker or a settings file, is checked as one a column marker chooses:
+    // SqlClient gives SqlString.Null for a NULL read as SqlString, and DBNull.Value for one read as object or as an
+    // interface that DBNull implements; Npgsql gives DBNull.Value too for a type that DBNull converts to.
+    [Theory]
+    [InlineData(
+        "-- type-override: nvarchar=System.Data.SqlTypes.SqlString\n",
+        null,
+        "nvarchar",
+        "if (value0.IsNull)\n"
+    )]
+    [InlineData(
+        "",
+        /*lang=json,strict*/
+        """{"typeOverrides": {"nvarchar": "System.Data.SqlTypes.SqlString"}}""",
+        "nvarchar",
+        "if (value0.IsNull)\n"
+    )]
+    [InlineData(
+        "-- type-override: sql_variant=System.Object\n",
+        null,
+        "sql_variant",
+        "if (value0 is global::System.DBNull)\n"
+    )]
+    [InlineData(
+        "-- type-override: sql_variant=System.IConvertible\n",
+        null,
+        "sql_variant",
+        "if (value0 is global::System.DBNull)\n"
+    )]
+    public void RunSqlServer_NotNullColumnOfATypeOverride_ChecksTheDriversNull(
+        string header,
+        string? settings,
+        string type,
+        string check
+    )
+    {
+        var file = new SqlFile(GeneratorHarness.UsersPath, header + "-- name: GetLabel\nSELECT label FROM users;\n");
+        var column =
+            type == "nvarchar" ? TestSidecars.SqlServer("nvarchar", 200) : TestSidecars.SqlServer(type, 8016, 0);
+
+        var run = MethodRuns.RunSqlServer(
+            file,
+            [MethodRuns.SqlServerEntry(file, "GetLabel", [], [TestSidecars.Column(0, "label", column)])],
+            settings: settings
+        );
+
+        run.ShouldBeClean();
+        run.Sources[MethodRuns.MethodsFile].ShouldContain(check);
+    }
+
+    // A type that implements INullable.IsNull only explicitly has no IsNull of its own, so the check reads it through
+    // the interface, and the method compiles; SqlString keeps its own IsNull.
+    [Theory]
+    [InlineData("App.ExplicitFlag", "if (((global::System.Data.SqlTypes.INullable)value0).IsNull)\n")]
+    [InlineData("App.ExplicitBox", "if (((global::System.Data.SqlTypes.INullable)value0).IsNull)\n")]
+    [InlineData("App.HidesWithInt", "if (((global::System.Data.SqlTypes.INullable)value0).IsNull)\n")]
+    [InlineData("System.Data.SqlTypes.SqlString", "if (value0.IsNull)\n")]
+    public void RunSqlServer_NotNullColumnOfAnINullableType_ReadsIsNullAsTheTypeAllows(string type, string check)
+    {
+        const string Types = """
+
+            namespace App
+            {
+                public struct ExplicitFlag : System.Data.SqlTypes.INullable
+                {
+                    bool System.Data.SqlTypes.INullable.IsNull => false;
+                }
+
+                public sealed class ExplicitBox : System.Data.SqlTypes.INullable
+                {
+                    bool System.Data.SqlTypes.INullable.IsNull => false;
+                }
+
+                public class PlainFlag : System.Data.SqlTypes.INullable
+                {
+                    public bool IsNull => false;
+                }
+
+                public sealed class HidesWithInt : PlainFlag
+                {
+                    public new int IsNull => 0;
+                }
+            }
+            """;
+        var file = new SqlFile(
+            GeneratorHarness.UsersPath,
+            "-- name: GetLabel\n-- column: label -> " + type + "\nSELECT label FROM users;\n"
+        );
+
+        var run = MethodRuns.RunSqlServer(
+            file,
+            [
+                MethodRuns.SqlServerEntry(
+                    file,
+                    "GetLabel",
+                    [],
+                    [TestSidecars.Column(0, "label", TestSidecars.SqlServer("nvarchar", 200))]
+                ),
+            ],
+            source: MethodRuns.Source + Types
+        );
+
+        run.ShouldBeClean();
+        run.Sources[MethodRuns.MethodsFile].ShouldContain(check);
+    }
+
+    [Fact]
+    public void RunPostgres_NotNullColumnOfATypeOverrideToAnInterfaceOfDbNull_ChecksDbNull()
+    {
+        var file = new SqlFile(
+            GeneratorHarness.UsersPath,
+            "-- type-override: text=System.IConvertible\n-- name: GetNote\nSELECT note FROM users;\n"
+        );
+
+        var run = MethodRuns.Run(file, [Entry(file, "GetNote", [], [Column("note", Text)])]);
+
+        run.ShouldBeClean();
+        run.Sources[MethodRuns.MethodsFile].ShouldContain("if (value0 is global::System.DBNull)\n");
+    }
+
     // Users with these markers in its file header, before a blank line.
     private static SqlFile UsersWith(string header) => Users with { Text = header + "\n" + Users.Text };
 

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Net;
 using System.Net.NetworkInformation;
 using NpgsqlTypes;
+using SqlSource.DatabaseTests.TestHarness.EndToEnd;
 using SqlSource.DatabaseTests.TestHarness.SyncAsync;
 using static SqlSource.DatabaseTests.TestHarness.SyncAsync.ScenarioCalls;
 
@@ -13,7 +14,8 @@ namespace SqlSource.DatabaseTests.Postgres.SyncAsync.Scenarios;
 // Queries/AllTypes.sql: both rows of all_types read, and every type of the map written, by InsertAllTypes with the
 // columns Dapper can send and by InsertEveryType with every column, with values and with nulls, each on a copy of the
 // seed.  The values are those of row 1 of the seed, written out, since a scenario holds its input before any database
-// is read.  The errors are a duplicate id and a varchar longer than its length.
+// is read.  The errors are a duplicate id and a varchar longer than its length.  GetAsObject reads a text column as
+// object, which the method refuses when it holds a null.
 internal static class AllTypesScenarios
 {
     // The id of the row an insert adds, past the seed's two.
@@ -229,6 +231,22 @@ internal static class AllTypesScenarios
                     {
                         Id = 1,
                     }
+                ),
+                Of(
+                    host,
+                    "GetAsObject",
+                    ScenarioTag.Ordinary,
+                    "row 1, open",
+                    Open,
+                    new GetAsObjectArgs(AllTypesRows.FullRowId)
+                ),
+                Of(
+                    host,
+                    "GetAsObject",
+                    ScenarioTag.Other,
+                    "a null in a column that is never null, closed",
+                    Closed,
+                    new GetAsObjectArgs(AllTypesRows.NullRowId)
                 ),
             ];
         }

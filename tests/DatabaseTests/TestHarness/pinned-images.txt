@@ -1,0 +1,24 @@
+# Every image the database tests run, by engine and role, and the PostGIS package their PostGIS image installs: the
+# one registry of them, which the harness's EngineImage, tools/pinned-images.sh and the tests read.  PinnedImagesTests
+# of tests/SqlSource.Repository.Tests fails on a workflow, a readme or an example whose tag this file does not hold.
+# Blank lines and lines that start with `#` are skipped; every other line is one of two, its words separated by spaces:
+#
+# - `image <engine> <role> <image> <version>`.  The engine is the name its scope has in tools/test-scopes.txt.  The
+#   role is default (the image the tests run and record on), floor (the oldest supported, which CI runs too) or between
+#   (each supported line between the two, which the nightly run runs).  The version is one word, exactly what the
+#   engine's EngineImage.VersionSql returns on that image, with no cut.  An image is named once, and each engine has
+#   exactly one default and one floor.
+# - `postgis <package>`: the PostGIS package of tests/DatabaseTests/TestHarness/Postgis/Dockerfile, named once.
+#
+# Moving an image is done by rule 5 of the root AGENTS.md and the image section of the engine's README.
+
+image postgres default postgres:18.6 18.6
+image postgres floor postgres:14.24 14.24
+image postgres between postgres:15.19 15.19
+image postgres between postgres:16.15 16.15
+image postgres between postgres:17.11 17.11
+image sqlserver default mcr.microsoft.com/mssql/server:2025-CU9-GDR1-ubuntu-24.04 17.0.5015.4
+image sqlserver floor mcr.microsoft.com/mssql/server:2017-CU31-GDR19-ubuntu-18.04 14.0.3560.2
+image sqlserver between mcr.microsoft.com/mssql/server:2019-CU32-GDR12-ubuntu-20.04 15.0.4500.2
+image sqlserver between mcr.microsoft.com/mssql/server:2022-CU27-GDR1-ubuntu-22.04 16.0.4305.5
+postgis 3.6.4+dfsg-2.pgdg13+1

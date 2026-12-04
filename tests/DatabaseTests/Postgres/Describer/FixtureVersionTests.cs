@@ -9,9 +9,9 @@ using Xunit;
 namespace SqlSource.DatabaseTests.Postgres.Describer;
 
 // The fixture cases of the PostgreSQL describer were recorded against the default image: the capture.json and the
-// expected.json of each carry its version.  FixtureCasesTests compares a live entry with its expected.json whatever
-// the version, because CI describes the cases on the oldest supported server too; this is what fails when the
-// default image moves and the cases are not recorded again.  It needs no server.
+// expected.json of each carry its version, which the registry records.  FixtureCasesTests compares a live entry with
+// its expected.json whatever the version, because CI describes the cases on the oldest supported server too; this is
+// what fails when the default image moves and the cases are not recorded again.  It needs no server.
 public sealed partial class FixtureVersionTests
 {
     private static readonly IReadOnlyList<FixtureCase> Found = FixtureCases.InFolder(DescriberFixtures.Postgres.Folder);
@@ -23,7 +23,7 @@ public sealed partial class FixtureVersionTests
     public void Recorded_Case_IsOfTheVersionOfTheDefaultImage(string name)
     {
         var fixture = Found.Single(found => found.Name == name);
-        var version = EngineImage.TagOf(DefaultImages.Postgres);
+        var version = EngineImage.Postgres.VersionOf(EngineImage.Postgres.Default).ShouldNotBeNull();
 
         VersionsIn(fixture.Capture).ShouldBe([version], "the capture.json");
         VersionsIn(fixture.Expected).ShouldBe([version], "the expected.json");

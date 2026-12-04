@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Shouldly;
 using SqlSource.Generation;
 using SqlSource.Generation.Converters;
+using SqlSource.Generation.Types;
 using SqlSource.Generation.Types.MappedTypes;
 using SqlSource.Testing.Generator;
 using SqlSource.Testing.Snapshot;
@@ -627,6 +628,184 @@ public sealed class MappedTypeResolverTests
                 )
             );
     }
+
+    // The null a driver may give for a read as the type: a type of System.Data.SqlTypes has its own, and DBNull.Value
+    // is what the driver gives for a type it converts to by reference.
+    [Fact]
+    public void Resolve_SqlTypesStruct_IsSqlNull() =>
+        NullValueOf("global::System.Data.SqlTypes.SqlInt32").ShouldBe(NullValues.SqlNull);
+
+    [Fact]
+    public void Resolve_INullableItself_IsSqlNull() =>
+        NullValueOf("global::System.Data.SqlTypes.INullable").ShouldBe(NullValues.SqlNull);
+
+    [Theory]
+    [InlineData("global::System.IConvertible")]
+    [InlineData("global::System.Runtime.Serialization.ISerializable")]
+    public void Resolve_InterfaceThatDbNullImplements_IsDbNull(string name) =>
+        NullValueOf(name).ShouldBe(NullValues.DbNull);
+
+    // The keyword object is the base map's text, which KnownNullValues covers.
+    [Theory]
+    [InlineData("global::System.Guid")]
+    [InlineData("string")]
+    [InlineData("object")]
+    [InlineData("int[]")]
+    public void Resolve_OrdinaryType_IsNone(string name) => NullValueOf(name).ShouldBe(NullValues.None);
+
+    // A type whose own IsNull the generated code can read keeps it; one with no such IsNull, as an explicit
+    // implementation of INullable.IsNull alone, is read through the interface.
+    [Theory]
+    [InlineData("global::Nulls.PublicFlag")]
+    [InlineData("global::Nulls.DerivedFlag")]
+    [InlineData("global::Nulls.IFlag")]
+    [InlineData("global::Nulls.HidesWithPrivate")]
+    public void Resolve_TypeWithItsOwnIsNull_IsSqlNull(string name) =>
+        NullValueOf(name, NullsProject.Value).ShouldBe(NullValues.SqlNull);
+
+    [Theory]
+    [InlineData("global::Nulls.ExplicitFlag")]
+    [InlineData("global::Nulls.ExplicitBox")]
+    [InlineData("global::Nulls.PrivateFlag")]
+    [InlineData("global::Nulls.StaticFlag")]
+    [InlineData("global::Nulls.MethodFlag")]
+    [InlineData("global::Nulls.IntFlag")]
+    [InlineData("global::Nulls.SetOnlyFlag")]
+    [InlineData("global::Nulls.HidesWithInt")]
+    [InlineData("global::Nulls.HidesWithMethod")]
+    [InlineData("global::Nulls.HidesWithStatic")]
+    [InlineData("global::Nulls.IHidesWithInt")]
+    [InlineData("global::Nulls.IDiamond")]
+    [InlineData("global::Nulls.ProtectedGetFlag")]
+    public void Resolve_TypeWithoutItsOwnIsNull_IsSqlNullThroughTheInterface(string name) =>
+        NullValueOf(name, NullsProject.Value).ShouldBe(NullValues.SqlNull | NullValues.IsNullThroughInterface);
+
+    // An array is never the driver's null, whatever its element: the check of a SqlInt32[] would not compile.
+    [Theory]
+    [InlineData("global::System.Data.SqlTypes.SqlInt32[]")]
+    [InlineData("global::System.IConvertible[]")]
+    public void Resolve_ArrayOfANullableType_IsNone(string name) => NullValueOf(name).ShouldBe(NullValues.None);
+
+    [Fact]
+    public void Resolve_TypeNotFound_IsNone() => NullValueOf("global::MyApp.Gone2").ShouldBe(NullValues.None);
+
+    // The types of INullable that the null value's tests read: with an IsNull of their own, a base type's or an
+    // inherited interface's, and with none that generated code can read.
+    private static readonly Lazy<CSharpCompilation> NullsProject = new(() =>
+        GeneratorHarness.CreateCompilation([
+            new SourceFile(
+                "/app/Nulls.cs",
+                """
+                using System.Data.SqlTypes;
+
+                namespace Nulls
+                {
+                    public struct PublicFlag : INullable { public bool IsNull => false; }
+
+                    public class FlagBase : INullable { public bool IsNull => false; }
+
+                    public sealed class DerivedFlag : FlagBase;
+
+                    public interface IFlag : INullable;
+
+                    public sealed class HidesWithPrivate : FlagBase
+                    {
+                        private new int IsNull => 0;
+                    }
+
+                    public sealed class HidesWithInt : FlagBase
+                    {
+                        public new int IsNull => 0;
+                    }
+
+                    public sealed class HidesWithMethod : FlagBase
+                    {
+                        public new bool IsNull() => false;
+                    }
+
+                    public sealed class HidesWithStatic : FlagBase
+                    {
+                        public static new bool IsNull => false;
+                    }
+
+                    public interface IHidesWithInt : INullable
+                    {
+                        new int IsNull { get; }
+                    }
+
+                    public interface IOther
+                    {
+                        bool IsNull { get; }
+                    }
+
+                    public interface IDiamond : INullable, IOther;
+
+                    public sealed class ProtectedGetFlag : INullable
+                    {
+                        bool INullable.IsNull => false;
+
+                        public bool IsNull { protected get; set; }
+                    }
+
+                    public struct ExplicitFlag : INullable { bool INullable.IsNull => false; }
+
+                    public sealed class ExplicitBox : INullable { bool INullable.IsNull => false; }
+
+                    public struct PrivateFlag : INullable
+                    {
+                        bool INullable.IsNull => false;
+
+                        private bool IsNull => true;
+                    }
+
+                    public struct StaticFlag : INullable
+                    {
+                        bool INullable.IsNull => false;
+
+                        public static bool IsNull => true;
+                    }
+
+                    public struct MethodFlag : INullable
+                    {
+                        bool INullable.IsNull => false;
+
+                        public bool IsNull() => true;
+                    }
+
+                    public struct IntFlag : INullable
+                    {
+                        bool INullable.IsNull => false;
+
+                        public int IsNull => 0;
+                    }
+
+                    public struct SetOnlyFlag : INullable
+                    {
+                        bool INullable.IsNull => false;
+
+                        public bool IsNull
+                        {
+                            set { }
+                        }
+                    }
+                }
+                """
+            ),
+        ])
+    );
+
+    private static NullValues NullValueOf(string name) => NullValueOf(name, Project.Value);
+
+    private static NullValues NullValueOf(string name, CSharpCompilation project) =>
+        MappedTypeResolver
+            .Resolve(
+                project,
+                TestSidecars.Of(name),
+                TransitivePackageAssemblies.None,
+                TestContext.Current.CancellationToken
+            )
+            .Types.ShouldHaveSingleItem()
+            .NullValue;
 
     // A generic type is found exactly when the compiler takes it as a property's type, in a file with nullable
     // annotations on as a model's is, without an error or a warning: for each kind of constraint, a type argument

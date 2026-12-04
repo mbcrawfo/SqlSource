@@ -249,7 +249,7 @@ Phases 0 and 1 are ready to run.  Each of phases 2 to 6 is ready once the owner 
 | [0-4b](2026-12-03-mysql-mariadb-0-4b-no-list-of-two-describers-design.md) | Tool: no list of two describers | 0-4a | | done |
 | [0-5](2026-12-03-mysql-mariadb-0-5-validation-scopes-design.md) | Local validation: scopes that name any set of engines | | | done |
 | [0-6](2026-12-03-mysql-mariadb-0-6-ci-ten-jobs-design.md) | CI: at most ten jobs at once | 0-5 | | done |
-| [0-7a](2026-12-03-mysql-mariadb-0-7a-image-registry-design.md) | One registry of pinned images | 0-5, 0-6 | | |
+| [0-7a](2026-12-03-mysql-mariadb-0-7a-image-registry-design.md) | One registry of pinned images | 0-5, 0-6 | | done; `SupportedVersionsTests` names its map of rows `EngineRows`, since an analyzer refuses `Rows` beside `SupportedTable.Rows` |
 | [0-7b](2026-12-03-mysql-mariadb-0-7b-agents-room-design.md) | Room in the `AGENTS.md` files | 0-2, 0-3, 0-4a, 0-4b, 0-5, 0-6 | | done; `src/SqlSource/AGENTS.md` also gave up the reason of its `System.Memory` rule, since the rules added before it were over 418 bytes |
 | **Phase 1** | **[Dark engines and the thin slice](2026-12-03-mysql-mariadb/phase-1-thin-slice.md)** | | | |
 | [1-1a](2026-12-03-mysql-mariadb-1-1a-dark-switch-design.md) | The dark switch | 0-2, 0-4a | | done |
@@ -341,7 +341,7 @@ Each arm is `MySql` and `MariaDb` together.  *Inert* answers "this engine has no
 | `ExecutionCapabilityWriter.SessionIsolationOf` | throws | 3-3 |
 | `EngineRenamings.For` | throws | 4-2 |
 
-Two data arms are provisional: `ListWriter.LimitOf`'s 65,535 parameters and `ListNames`' longest prefix, 64 less five digits.  0-1b found 65,535 to be a prepared statement's limit only, and 64 safe rather than required for a parameter's name; 3-2 sets both from the end-to-end tests.
+Three data arms are provisional: `ListWriter.LimitOf`'s 65,535 parameters and `ListNames`' longest prefix, 64 less five digits.  0-1b found 65,535 to be a prepared statement's limit only, and 64 safe rather than required for a parameter's name; 3-2 sets both from the end-to-end tests.  `RowReaderWriter.NullValuesOf` gives the family `DbNull`, the check a `DBNull` read as `object` would need; 1-2 measures what MySqlConnector gives and sets it.
 
 ## Open decisions
 
