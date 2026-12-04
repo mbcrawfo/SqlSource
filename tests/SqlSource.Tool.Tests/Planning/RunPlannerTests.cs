@@ -279,6 +279,30 @@ public sealed class RunPlannerTests : IDisposable
         file.Queries.ShouldHaveSingleItem().NeedsEntry.ShouldBeTrue();
     }
 
+    // The first project that claims a file hands its switch for the unreleased engines to the reader, as the
+    // generator of that project does.  No engine is held yet, so the plan cannot show which switch was used: it is
+    // the same whichever project has it on.  1-1b makes the choice visible.
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void Plan_FileThatTwoProjectsClaim_IsPlannedAlikeWhicheverProjectHasTheSwitchOn(bool firstOn, bool secondOn)
+    {
+        var shared = _folder.WriteFile("Shared/One.sql", "-- dialect: postgres\n\n-- name: One\nSELECT 1;\n");
+        var first = Postgres("A");
+        first.Unreleased = firstOn;
+        _ = first.AddSource("Queries.cs", Plans.TypeNamed("Queries", "Source = \"../Shared\""));
+        first.ListSql(shared);
+        var second = Postgres("B");
+        second.Unreleased = secondOn;
+        _ = second.AddSource("Queries.cs", Plans.TypeNamed("Queries", "Source = \"../Shared\""));
+        second.ListSql(shared);
+
+        var plan = Plans.Result(first, second).Plan;
+
+        plan.Files.ShouldHaveSingleItem().ProjectPath.ShouldBe(first.ProjectPath);
+        plan.Files[0].State.ShouldBe(PlannedFileState.Ready);
+    }
+
     // A file that two projects claim is planned once, and each counts it as claimed.
     [Fact]
     public void Plan_FileThatTwoProjectsClaim_CountsUnclaimedForEach()

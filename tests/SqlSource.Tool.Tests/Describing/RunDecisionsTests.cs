@@ -302,6 +302,30 @@ public sealed class RunDecisionsTests : IDisposable
             );
     }
 
+    // A pin for the unit that releases MySQL: an entry named for an engine this version does not know has no
+    // revision to be newer than, so it is neither SQLSRC221 nor current.
+    [Fact]
+    public void Decide_EntryOfAnEngineThisVersionDoesNotKnow_IsNoSqlsrc221AndIsDescribedAgain()
+    {
+        var plan = Plans.Of(_project);
+        var file = plan.Files[0];
+        _ = SidecarFiles.Write(
+            file,
+            [
+                SidecarFiles.EntryFor(file.Queries[0]) with
+                {
+                    Engine = "mysql",
+                    DescriberRevision = 2,
+                },
+                SidecarFiles.EntryFor(file.Queries[1]),
+            ]
+        );
+
+        States(plan).ShouldBe([QueryState.ToDescribe, QueryState.Skipped, QueryState.NotNeeded]);
+
+        _errors.ShouldBeEmpty();
+    }
+
     [Fact]
     public void Decide_SidecarWithNewerEntryUnderOverwriteNewer_DescribesItAgain()
     {

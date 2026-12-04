@@ -75,6 +75,34 @@ public sealed class ManifestTargetTests : IDisposable
         );
     }
 
+    // The line is written only when the property is true, which MSBuild compares ignoring case, and right after the
+    // folders of the build.  Without it the manifest is what it was.
+    [Theory]
+    [InlineData("true")]
+    [InlineData("TRUE")]
+    public async Task WriteManifest_UnreleasedEnginesOn_HasItsLineAfterTheBuildFolders(string value)
+    {
+        var lines = await _fixtures.WriteManifestAsync(_fixtures.Copy("Single"), "SqlSourceUnreleasedEngines=" + value);
+
+        lines[5].ShouldStartWith(BuildFoldersLine);
+        lines[6].ShouldBe("SqlSourceUnreleasedEngines=true");
+        lines.Count(line => line.StartsWith("SqlSourceUnreleasedEngines=", StringComparison.Ordinal)).ShouldBe(1);
+        var read = ManifestReader.Read(string.Join('\n', lines));
+        read.Succeeded.ShouldBeTrue(read.Failure);
+        read.Value.ShouldNotBeNull().Unreleased.On.ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData("false")]
+    [InlineData("")]
+    [InlineData("yes")]
+    public async Task WriteManifest_UnreleasedEnginesNotTrue_HasNoLineForIt(string value)
+    {
+        var lines = await _fixtures.WriteManifestAsync(_fixtures.Copy("Single"), "SqlSourceUnreleasedEngines=" + value);
+
+        lines.ShouldAllBe(line => !line.StartsWith("SqlSourceUnreleasedEngines", StringComparison.Ordinal));
+    }
+
     // The SDK adds the constants of the framework only on the way to a compile, so the manifest target depends on
     // that step, AddImplicitDefineConstants.  Without them the tool would not find an attribute under
     // "#if NET8_0_OR_GREATER".

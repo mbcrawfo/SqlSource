@@ -30,9 +30,6 @@ internal static class SqlDescribableDialects
     public static ImmutableArray<SqlDialect> All(UnreleasedEngines unreleased) =>
         unreleased.On ? WithUnreleased : Released;
 
-    // Removed by a later task of this unit, once its callers pass the switch.
-    public static bool Contains(SqlDialect dialect) => Contains(dialect, UnreleasedEngines.Off);
-
     /// <summary>Whether <see cref="All(UnreleasedEngines)" /> holds the dialect.</summary>
     public static bool Contains(SqlDialect dialect, UnreleasedEngines unreleased) => All(unreleased).Contains(dialect);
 
@@ -88,7 +85,4 @@ internal static class SqlDescribableDialects
     /// </summary>
     public static DatabaseEngine EngineOf(SqlDialect dialect, UnreleasedEngines unreleased) =>
         DescribingEngineOf(dialect, unreleased) ?? DatabaseEngine.PostgreSql;
-
-    // Removed by a later task of this unit, once its callers pass the switch.
-    public static DatabaseEngine EngineOf(SqlDialect dialect) => EngineOf(dialect, UnreleasedEngines.Off);
 }

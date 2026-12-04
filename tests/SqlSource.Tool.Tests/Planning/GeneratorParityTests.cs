@@ -9,6 +9,7 @@ using SqlSource.Diagnostics;
 using SqlSource.Generation;
 using SqlSource.Generation.Chains;
 using SqlSource.Generation.Sidecars;
+using SqlSource.Parsing;
 using SqlSource.Settings;
 using SqlSource.Testing;
 using SqlSource.Testing.Generator;
@@ -543,10 +544,14 @@ public sealed class GeneratorParityTests : IDisposable
 
     // The errors that the files' dialects and outputs make: the dialect and the output of a folder's file are the
     // generator's own, so the two sides give the same SQLSRC209 and SQLSRC210 for the queries of each folder.
-    [Fact]
-    public void Errors_OfDialectAndOutputFromSettingsFiles_AreTheGeneratorsSqlsrc209And210()
+    // Both sides are given the switch for the unreleased engines, or neither: no engine is held yet, so it changes
+    // nothing, and the two agree under either.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Errors_OfDialectAndOutputFromSettingsFiles_AreTheGeneratorsSqlsrc209And210(bool unreleased)
     {
-        var project = new TestProject(_folder, directory: "") { LangVersion = "12.0" };
+        var project = new TestProject(_folder, directory: "") { LangVersion = "12.0", Unreleased = unreleased };
         var source = new SourceFile(project.AddSource("App/Queries.cs", Plans.Type), Plans.Type);
         // A type claims the files of its own folder alone, so the file of the folder below has a type of its own.
         var lite = Plans.TypeNamed("Lite");
@@ -565,7 +570,15 @@ public sealed class GeneratorParityTests : IDisposable
             GeneratorHarness.SettingsFile(project.AddSettings("App/Lite/sqlsource.json", LiteJson), LiteJson),
         ];
 
-        var run = GeneratorHarness.Run(null, [source, liteSource], files);
+        var run = GeneratorHarness.Run(
+            null,
+            [source, liteSource],
+            files,
+            properties: new Dictionary<string, string?>
+            {
+                [UnreleasedEngines.PropertyName] = unreleased ? "true" : null,
+            }
+        );
         var plan = RunPlanner.Plan([project.Manifest()], RunFilters.None, TestContext.Current.CancellationToken);
 
         var expected = ReportedByGenerator(run, IsCompared);

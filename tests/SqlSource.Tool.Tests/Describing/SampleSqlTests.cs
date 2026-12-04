@@ -30,6 +30,16 @@ public sealed class SampleSqlTests : IDisposable
         SampleSql.RequestOf(query, choice).DialectChoice.ShouldBe(choice);
     }
 
+    // A dialect with no engine of its own, which no gate lets through yet, is built as PostgreSQL's: 0-4a's tests ask
+    // for a mysql query, and its text is what it was.
+    [Fact]
+    public void Build_QueryOfADialectWithNoEngine_IsBuiltAsPostgresBuildsIt()
+    {
+        const string Sql = "-- name: A\nSELECT 1 FROM t WHERE (@ids IS NULL OR id IN @ids);\n";
+
+        SampleSql.Build(Plans.Query(_folder, Sql, "mysql").Query, SqlDialect.MySql).ShouldBe(Sample(Sql));
+    }
+
     [Fact]
     public void Build_QueryWithoutTokens_IsItsSql() =>
         Sample("-- name: A\nSELECT 1 FROM t;\n").ShouldBe("SELECT 1 FROM t;");

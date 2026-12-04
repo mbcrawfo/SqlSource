@@ -23,7 +23,7 @@ public sealed class SqlDescribableDialectsTests
     public void All_EnginesOfItsDialects_AreTheEnumInOrder() =>
         SqlDescribableDialects
             .All(UnreleasedEngines.Off)
-            .Select(SqlDescribableDialects.EngineOf)
+            .Select(dialect => SqlDescribableDialects.EngineOf(dialect, UnreleasedEngines.Off))
             .ShouldBe(DatabaseEngines.All);
 
     [Fact]
@@ -32,7 +32,7 @@ public sealed class SqlDescribableDialectsTests
         foreach (var dialect in Enum.GetValues<SqlDialect>())
         {
             SqlDescribableDialects
-                .Contains(dialect)
+                .Contains(dialect, UnreleasedEngines.Off)
                 .ShouldBe(dialect is SqlDialect.PostgreSql or SqlDialect.SqlServer, dialect.ToString());
         }
     }
@@ -42,7 +42,7 @@ public sealed class SqlDescribableDialectsTests
     public void EngineOf_DescribableDialects_EachHasAnEngineOfItsOwn() =>
         SqlDescribableDialects
             .All(UnreleasedEngines.Off)
-            .Select(SqlDescribableDialects.EngineOf)
+            .Select(dialect => SqlDescribableDialects.EngineOf(dialect, UnreleasedEngines.Off))
             .Distinct()
             .Count()
             .ShouldBe(SqlDescribableDialects.All(UnreleasedEngines.Off).Length);
@@ -53,7 +53,7 @@ public sealed class SqlDescribableDialectsTests
         foreach (var dialect in Enum.GetValues<SqlDialect>())
         {
             SqlDescribableDialects
-                .EngineOf(dialect)
+                .EngineOf(dialect, UnreleasedEngines.Off)
                 .ShouldBe(
                     dialect == SqlDialect.SqlServer ? DatabaseEngine.SqlServer : DatabaseEngine.PostgreSql,
                     dialect.ToString()
@@ -68,8 +68,8 @@ public sealed class SqlDescribableDialectsTests
         {
             var dialect = SqlDescribableDialects.DialectOf(engine);
 
-            SqlDescribableDialects.Contains(dialect).ShouldBeTrue(engine.ToString());
-            SqlDescribableDialects.EngineOf(dialect).ShouldBe(engine);
+            SqlDescribableDialects.Contains(dialect, UnreleasedEngines.Off).ShouldBeTrue(engine.ToString());
+            SqlDescribableDialects.OwnEngineOf(dialect).ShouldBe(engine);
         }
     }
 

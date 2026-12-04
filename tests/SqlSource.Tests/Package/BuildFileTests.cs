@@ -590,11 +590,25 @@ public sealed partial class BuildFileTests
                 $"LangVersion=$([MSBuild]::Escape({OnOneLine("LangVersion")}))",
                 $"DefineConstants=$([MSBuild]::Escape({OnOneLine("DefineConstants")}))",
                 $"{BuildFolders}=$([MSBuild]::Escape($({BuildFolders})))",
+                "SqlSourceUnreleasedEngines=true",
                 "@(SqlSourceManifestSqlFile->'File=%(FullPath)')",
                 "@(SqlSourceManifestSettingsFile->'%(FullPath)'->Distinct()->'Settings=%(Identity)')",
                 "@(Compile->'Compile=%(FullPath)')",
                 "@(SqlSourceManifestUsingAlias->'UsingAlias=%(Alias)=%(Identity)')",
             ]);
+
+    // Written only when the property is true, so that a manifest without it is as it always was.
+    [Fact]
+    public void Targets_ManifestTarget_WritesTheUnreleasedEnginesLineOnlyWhenTheyAreOn() =>
+        Manifest()
+            .Descendants("SqlSourceManifestLine")
+            .Single(line => line.Attribute("Include")!.Value == "SqlSourceUnreleasedEngines=true")
+            .Attribute("Condition")
+            .ShouldNotBeNull()
+            .Value.ShouldBe(
+                "$([System.String]::Equals('$(SqlSourceUnreleasedEngines)', 'true', "
+                    + "System.StringComparison.OrdinalIgnoreCase))"
+            );
 
     [Fact]
     public void Targets_ManifestTarget_ListsTheSqlFilesAndTheCompileFiles()

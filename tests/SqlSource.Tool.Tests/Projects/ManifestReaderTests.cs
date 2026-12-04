@@ -53,6 +53,20 @@ public sealed class ManifestReaderTests
         manifest.CompileFiles.ShouldBe(["/work/src/App/UserRepository.cs", "/work/src/App/Program.cs"]);
     }
 
+    // The line the package writes only when its property is true: the reader compares the value as the generator
+    // does, ignoring case, and a manifest without the line has the switch off.
+    [Theory]
+    [InlineData("SqlSourceUnreleasedEngines=true", true)]
+    [InlineData("SqlSourceUnreleasedEngines=TRUE", true)]
+    [InlineData("SqlSourceUnreleasedEngines=false", false)]
+    [InlineData("SqlSourceUnreleasedEngines=", false)]
+    [InlineData("File=/work/a.sql", false)]
+    public void Read_UnreleasedEnginesLine_IsTheSwitch(string line, bool on) =>
+        Read("SqlSourceManifest=2\nProject=p\n" + line).Unreleased.On.ShouldBe(on);
+
+    [Fact]
+    public void Read_Example_HasTheSwitchOff() => Read(Example).Unreleased.On.ShouldBeFalse();
+
     [Fact]
     public void Read_OnlyTheVersionAndTheProject_GivesEmptyMembers()
     {
