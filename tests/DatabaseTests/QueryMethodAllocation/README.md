@@ -1,6 +1,6 @@
 # tests/DatabaseTests/QueryMethodAllocation
 
-This project holds the allocation tests of the generated methods of both engines: each generated method, asynchronous or synchronous, is held to the bytes a hand-written ADO.NET method of the same calls allocates, and each pooled result member to the bytes it saves against a hand-written baseline of its result.  It is a nightly signal and not a gate.  A red `allocation-postgres` or `allocation-sqlserver` job of `.github/workflows/nightly.yml` says that a generated method may allocate more for each call than a hand-written method of the same calls, or that a pooled method saves less than it did.  No pull request waits for it.
+This project holds the allocation tests of the generated methods of both engines: each generated method, asynchronous or synchronous, is held to the bytes a hand-written ADO.NET method of the same calls allocates, and each pooled result member to the bytes it saves against a hand-written baseline of its result.  It is a nightly signal and not a gate.  A red step `Allocation tests` of the `test-postgres` or `test-sqlserver` job of `.github/workflows/nightly.yml` says that a generated method may allocate more for each call than a hand-written method of the same calls, or that a pooled method saves less than it did.  No pull request waits for it.
 
 ## When a test fails
 
@@ -17,7 +17,7 @@ dotnet test --project tests/DatabaseTests/QueryMethodAllocation -p:RunQueryMetho
 dotnet test --project tests/DatabaseTests/QueryMethodAllocation -p:RunQueryMethodAllocation=true --filter-namespace SqlSource.DatabaseTests.QueryMethodAllocation.SqlServer
 ```
 
-Without `-p:RunQueryMethodAllocation=true`, `dotnet test` finds no test project here.  That is how `dotnet test --solution SqlSource.slnx`, `pre-commit-validation.sh` and `.github/workflows/build.yml` leave the project out, so that only the two nightly jobs run it.  It still builds with the solution.
+Without `-p:RunQueryMethodAllocation=true`, `dotnet test` finds no test project here.  That is how `dotnet test --solution SqlSource.slnx`, `pre-commit-validation.sh` and `.github/workflows/build.yml` leave the project out, so that only the two nightly engine jobs run it.  It still builds with the solution.
 
 ## The tests
 
@@ -36,4 +36,4 @@ A margin or a `Least*SavingInBytesPerCall` is set from what the test measured on
 
 ## Coverage
 
-A test skips under coverage or a profiler, since the collector allocates in the process it measures on some calls and not others, which would make the commonest difference its bytes ([why](CallAllocations.cs)).  The nightly jobs run without it.
+A test skips under coverage or a profiler, since the collector allocates in the process it measures on some calls and not others, which would make the commonest difference its bytes ([why](CallAllocations.cs)).  The nightly steps run without it.

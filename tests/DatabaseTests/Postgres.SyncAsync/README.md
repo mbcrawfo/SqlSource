@@ -1,6 +1,6 @@
 # tests/DatabaseTests/Postgres.SyncAsync
 
-This project runs each synchronous query method of PostgreSQL's end-to-end project beside its asynchronous twin, with the same inputs and the same setup, and compares what the two did to the caller and to the database.  It is a nightly signal and not a gate.  A red `sync-async-postgres` job of `.github/workflows/nightly.yml` says that a synchronous method may behave otherwise than its asynchronous twin: return another result, throw another exception, leave the connection or the caller's transaction in another state, or leave other rows behind.  No pull request waits for it.  [`tests/DatabaseTests/SqlServer.SyncAsync`](../SqlServer.SyncAsync/README.md) is SQL Server's.
+This project runs each synchronous query method of PostgreSQL's end-to-end project beside its asynchronous twin, with the same inputs and the same setup, and compares what the two did to the caller and to the database.  It is a nightly signal and not a gate.  A red step `Sync and async methods` of the `test-postgres` job of `.github/workflows/nightly.yml` says that a synchronous method may behave otherwise than its asynchronous twin: return another result, throw another exception, leave the connection or the caller's transaction in another state, or leave other rows behind.  No pull request waits for it.  [`tests/DatabaseTests/SqlServer.SyncAsync`](../SqlServer.SyncAsync/README.md) is SQL Server's.
 
 ## When a test fails
 
@@ -35,7 +35,7 @@ The tests that need no server, without Docker:
 dotnet test --project tests/DatabaseTests/Postgres.SyncAsync -p:RunSyncAsync=true --filter-class '*KnownDifferencesTests' --filter-class '*LibraryRenderingTests' --filter-class '*ScenarioCoverageTests'
 ```
 
-Without `-p:RunSyncAsync=true`, `dotnet test` finds no test project here.  That is how `dotnet test --solution SqlSource.slnx`, `pre-commit-validation.sh` and `.github/workflows/build.yml` leave the project out, so that only the nightly job runs it.  It still builds with the solution.
+Without `-p:RunSyncAsync=true`, `dotnet test` finds no test project here.  That is how `dotnet test --solution SqlSource.slnx`, `pre-commit-validation.sh` and `.github/workflows/build.yml` leave the project out, so that only that nightly step runs it.  It still builds with the solution.
 
 ## The queries
 
