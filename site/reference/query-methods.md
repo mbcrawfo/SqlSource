@@ -155,7 +155,7 @@ Some queries whose output is `repository` or `methods` cannot get a method.  Giv
 **Why.**  The method reads a column that is never null with no check, so the driver must throw on a null.  The drivers do not throw for some types:
 
 - Npgsql and Microsoft.Data.SqlClient give `DBNull.Value` for a null that they read as `object`.  A `sql_variant` column is read as `object`.
-- Microsoft.Data.SqlClient gives the `Null` value of a type of `System.Data.SqlTypes` or `Microsoft.Data.SqlTypes`, such as `SqlInt32` or `SqlJson`.
+- Microsoft.Data.SqlClient gives the `Null` value of a type of `System.Data.SqlTypes` or `Microsoft.Data.SqlTypes`, such as `SqlInt32` or `SqlJson`.  The method checks one of these types itself: `SqlVector<float>`, which a `vector` column is read as.
 
 **What to do.**  Do one of these:
 
