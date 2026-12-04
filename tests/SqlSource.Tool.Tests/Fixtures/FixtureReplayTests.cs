@@ -205,6 +205,8 @@ public sealed class FixtureReplayTests : IDisposable
     {
         public SqlDialect Dialect => inner.Dialect;
 
+        public IReadOnlyList<string> DecisionEvents => inner.DecisionEvents;
+
         public IReadOnlyList<string> SecretsOf(string connection, Func<string, string?> getEnvironmentVariable) =>
             inner.SecretsOf(connection, getEnvironmentVariable);
 

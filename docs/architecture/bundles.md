@@ -60,7 +60,7 @@ flowchart LR
 
 ### What it prints
 
-The describer writes its events to a [`ReplayLines`](../../src/SqlSource.Tool/Bundles/ReplayLines.cs), through a log that puts the engine before each name, as a run's `SessionRunLog` does.  `ReplayLines` passes each event to the run's log, the file of `--log`, and prints `sqlsource: <name>: <member>=<JSON value> ...` on one line for each decision, a `walk.node`, `walk.column` or `table-match` event after its engine's prefix, and under `--verbose` for every event.  Nothing is removed from a line, since a bundle holds no connection.  So the lines are built from the events, and no describer writes a line of its own for `replay`.
+The describer writes its events to a [`ReplayLines`](../../src/SqlSource.Tool/Bundles/ReplayLines.cs), through a log that puts the engine before each name, as a run's `SessionRunLog` does.  `ReplayLines` passes each event to the run's log, the file of `--log`, and prints `sqlsource: <name>: <member>=<JSON value> ...` on one line for each decision, and under `--verbose` for every event.  A decision is an event whose name is the replayed dialect's engine, a dot and one of the describer's `DecisionEvents`, which `ReplayCommand` gives `ReplayLines` with the canonical name of the bundle's dialect: PostgreSQL's are `walk.node`, `walk.column` and `table-match`, and SQL Server's `table-match`.  Each describer builds its list from the constants its writer of events uses, so a name cannot drift from its event.  Nothing is removed from a line, since a bundle holds no connection.  So the lines are built from the events, and no describer writes a line of its own for `replay`.
 
 Then the outcome, compared by `ReplayCommand`:
 

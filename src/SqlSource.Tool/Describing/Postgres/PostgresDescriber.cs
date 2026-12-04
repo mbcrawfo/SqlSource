@@ -29,6 +29,10 @@ internal sealed class PostgresDescriber(IReadOnlyList<string> explainSettings) :
 
     public SqlDialect Dialect => SqlDialect.PostgreSql;
 
+    /// <summary>The walk's decisions, a node's and a column's, and the table match's.</summary>
+    public IReadOnlyList<string> DecisionEvents { get; } =
+    [PostgresEvents.WalkNode, PostgresEvents.WalkColumn, DescriberEvents.TableMatch];
+
     public IReadOnlyList<string> SecretsOf(string connection, Func<string, string?> getEnvironmentVariable) =>
         PostgresConnection.SecretsOf(connection, getEnvironmentVariable);
 

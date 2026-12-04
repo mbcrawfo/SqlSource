@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using Shouldly;
+using SqlSource.Parsing;
 using SqlSource.Snapshot;
 using SqlSource.Tool.Bundles;
 using SqlSource.Tool.Describing.Capture;
@@ -599,20 +600,27 @@ public sealed class ReplayTests : IDisposable
         File.Exists(_run.Folder.PathOf("Q.sql")).ShouldBeFalse();
     }
 
-    [Fact]
-    public async Task Replay_WithoutVerbose_PrintsOnlyTheDecisions()
+    // Each engine's bundle prints its own describer's decisions under its own engine's name, and nothing else.
+    [Theory]
+    [InlineData("postgres", "select-left-join")]
+    [InlineData("mssql", "select-left-join")]
+    public async Task Replay_WithoutVerbose_PrintsOnlyTheDecisions(string engine, string name)
     {
-        _ = CopyCase("postgres", "select-left-join");
+        _ = CopyCase(engine, name);
+        var decisions = ToolHost
+            .CreateDescribers()
+            .All.Single(describer => SqlDialectName.Canonical(describer.Dialect) == engine)
+            .DecisionEvents;
 
         var result = await _run.RunAsync("replay", "case");
 
         var events = result
             .Out.Split('\n')
-            .Where(static line => line.StartsWith("sqlsource: postgres.", StringComparison.Ordinal));
+            .Where(line => line.StartsWith($"sqlsource: {engine}.", StringComparison.Ordinal))
+            .ToList();
         events.ShouldNotBeEmpty();
-        events.ShouldAllBe(static line =>
-            line.StartsWith("sqlsource: postgres.walk.", StringComparison.Ordinal)
-            || line.StartsWith("sqlsource: postgres.table-match:", StringComparison.Ordinal)
+        events.ShouldAllBe(line =>
+            decisions.Any(decision => line.StartsWith($"sqlsource: {engine}.{decision}: ", StringComparison.Ordinal))
         );
     }
 

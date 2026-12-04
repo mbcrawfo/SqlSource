@@ -29,6 +29,31 @@ public sealed class DescriberTests
     }
 
     [Fact]
+    public void All_Describers_AreInTheOrderGiven()
+    {
+        var mssql = new FakeDescriber(SqlDialect.SqlServer);
+        var postgres = new FakeDescriber();
+
+        new DescriberRegistry([mssql, postgres]).All.ShouldBe([mssql, postgres]);
+    }
+
+    // The released tool describes every dialect the generator counts as describable, one describer each, so no query
+    // of the released tool is SQLSRC216.
+    [Fact]
+    public void CreateDescribers_EveryDescribableDialect_HasOneDescriber()
+    {
+        var registry = ToolHost.CreateDescribers();
+
+        registry
+            .All.Select(static describer => describer.Dialect)
+            .ShouldBe(SqlDescribableDialects.All, ignoreOrder: true);
+        foreach (var dialect in SqlDescribableDialects.All)
+        {
+            registry.Find(dialect).ShouldNotBeNull().Dialect.ShouldBe(dialect);
+        }
+    }
+
+    [Fact]
     public void Find_DialectWithoutADescriber_GivesNull() =>
         new DescriberRegistry([new FakeDescriber()]).Find(SqlDialect.SqlServer).ShouldBeNull();
 
@@ -44,7 +69,7 @@ public sealed class DescriberTests
         thrown.Message.ShouldBe("Two describers are given for the dialect PostgreSql. (Parameter 'describers')");
     }
 
-    // The registry of the tests' hosts, which has no describer: the released tool's has PostgreSQL's and SQL Server's.
+    // The registry of the tests' hosts, which has no describer: the released tool's is ToolHost.CreateDescribers.
     [Fact]
     public void Empty_EveryDescribableDialect_HasNoDescriber()
     {

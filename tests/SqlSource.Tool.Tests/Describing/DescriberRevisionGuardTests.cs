@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text.Json;
 using Shouldly;
 using SqlSource.Parsing;
@@ -58,6 +59,21 @@ public sealed class DescriberRevisionGuardTests
             );
         File.Exists(Path.Combine(FixtureCases.Root, engine, "revision.json"))
             .ShouldBeTrue($"{engine} has no revision.json beside its describer fixtures");
+    }
+
+    // The constant the guard's message tells a change to raise is named as the engine's constant of
+    // SidecarValues.Engine is, and is the engine's revision.
+    [Theory]
+    [MemberData(nameof(EngineNames))]
+    public void Guard_ConstantOfTheEngine_IsItsRevision(string engine)
+    {
+        var name = ConstantOf(engine);
+
+        var constant = typeof(DescriberRevisions)
+            .GetField(name, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static)
+            .ShouldNotBeNull($"DescriberRevisions has no constant {name}, named as SidecarValues.Engine.{name} is");
+        constant.IsLiteral.ShouldBeTrue();
+        constant.GetRawConstantValue().ShouldBeOfType<int>().ShouldBe(DescriberRevisions.Of(engine).ShouldNotBeNull());
     }
 
     [Theory]
@@ -121,8 +137,12 @@ public sealed class DescriberRevisionGuardTests
         FixtureFingerprint.Of(changed).ShouldNotBe(FixtureFingerprint.Of(expected));
     }
 
+    // The name of the constant of SidecarValues.Engine whose value is the engine.
     private static string ConstantOf(string engine) =>
-        engine == SidecarValues.Engine.SqlServer ? "SqlServer" : "Postgres";
+        typeof(SidecarValues.Engine)
+            .GetFields(BindingFlags.Public | BindingFlags.Static)
+            .Single(field => field.IsLiteral && (string?)field.GetRawConstantValue() == engine)
+            .Name;
 
     private static JsonElement Revision(string engine) =>
         JsonDocument.Parse(File.ReadAllText(Path.Combine(FixtureCases.Root, engine, "revision.json"))).RootElement;

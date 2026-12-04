@@ -16,6 +16,9 @@ internal sealed class SqlServerDescriber : IQueryDescriber
 {
     public SqlDialect Dialect => SqlDialect.SqlServer;
 
+    /// <summary>The table match's decision: SQL Server describes nullability without a plan, and walks none.</summary>
+    public IReadOnlyList<string> DecisionEvents { get; } = [DescriberEvents.TableMatch];
+
     public IReadOnlyList<string> SecretsOf(string connection, Func<string, string?> getEnvironmentVariable) =>
         SqlServerConnection.SecretsOf(connection);
 
