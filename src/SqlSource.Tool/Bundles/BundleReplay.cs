@@ -101,8 +101,9 @@ internal static class BundleReplay
         );
 
     /// <summary>
-    /// The one query of <c>query.sql</c> as the plan of a run holds it: read in the engine's dialect, with the hash of
-    /// its SQL, for the database its markers name or else the one named as the dialect.
+    /// The one query of <c>query.sql</c> as the plan of a run holds it: read in the engine's dialect, or by the options
+    /// its <c>-- dialect:</c> marker adds, with the hash of its SQL under that choice, for the database its markers
+    /// name or else the one named as the dialect.
     /// </summary>
     /// <remarks>
     /// An engine that is no describable dialect is <c>SQLSRC291</c>.  A file that cannot be parsed, that does not hold
@@ -112,7 +113,7 @@ internal static class BundleReplay
     /// <param name="engine">The bundle's engine, as <see cref="EngineOf" /> gives it.</param>
     /// <param name="path">The bundle's full path, where an error is.</param>
     /// <param name="token">Ends the parse.</param>
-    public static Outcome<(PlannedQuery Query, SqlDialect Dialect), ToolDiagnostic> Plan(
+    public static Outcome<(PlannedQuery Query, SqlDialectChoice DialectChoice), ToolDiagnostic> Plan(
         Bundle bundle,
         string engine,
         string path,
@@ -121,7 +122,9 @@ internal static class BundleReplay
     {
         if (!SqlDialectName.TryParse(engine, out var choice) || !SqlDescribableDialects.Contains(choice.Dialect))
         {
-            return Outcome<(PlannedQuery, SqlDialect), ToolDiagnostic>.Failed(BundleErrors.NoDescriber(path, engine));
+            return Outcome<(PlannedQuery, SqlDialectChoice), ToolDiagnostic>.Failed(
+                BundleErrors.NoDescriber(path, engine)
+            );
         }
 
         var parsed = SqlFileReader.Read(
@@ -134,7 +137,7 @@ internal static class BundleReplay
         if (parsed.Errors.Count > 0)
         {
             var error = parsed.Errors[0].ToDiagnostic();
-            return Failed<(PlannedQuery, SqlDialect)>(
+            return Failed<(PlannedQuery, SqlDialectChoice)>(
                 path,
                 $"{BundleFiles.Query} cannot be parsed: {error.Id}: {error.GetMessage(CultureInfo.InvariantCulture)}"
             );
@@ -142,37 +145,37 @@ internal static class BundleReplay
 
         if (parsed.Queries.Count != 1)
         {
-            return Failed<(PlannedQuery, SqlDialect)>(
+            return Failed<(PlannedQuery, SqlDialectChoice)>(
                 path,
                 $"{BundleFiles.Query} holds {parsed.Queries.Count} queries, and a bundle holds one"
             );
         }
 
-        if (parsed.Dialect != choice.Dialect)
+        if (parsed.DialectChoice.Dialect != choice.Dialect)
         {
-            return Failed<(PlannedQuery, SqlDialect)>(
+            return Failed<(PlannedQuery, SqlDialectChoice)>(
                 path,
-                $"{BundleFiles.Query} is read as '{SqlDialectName.Canonical(parsed.Dialect)}', and the bundle is of "
-                    + $"the engine '{engine}'"
+                $"{BundleFiles.Query} is read as '{SqlDialectName.Canonical(parsed.DialectChoice.Dialect)}', and the "
+                    + $"bundle is of the engine '{engine}'"
             );
         }
 
         var query = parsed.Queries[0];
-        return Outcome<(PlannedQuery, SqlDialect), ToolDiagnostic>.Of(
+        return Outcome<(PlannedQuery, SqlDialectChoice), ToolDiagnostic>.Of(
             (
                 new PlannedQuery(
                     query,
                     NeedsEntry: true,
-                    query.Markers.Database ?? SqlDialectName.Canonical(parsed.Dialect),
+                    query.Markers.Database ?? SqlDialectName.Canonical(parsed.DialectChoice.Dialect),
                     SqlQueryHash.Compute(
-                        parsed.Dialect,
+                        parsed.DialectChoice,
                         query.Segments,
                         query.Tokens,
                         query.Parameters,
                         query.MarkedVariables
                     )
                 ),
-                parsed.Dialect
+                parsed.DialectChoice
             )
         );
     }
@@ -206,8 +209,8 @@ internal static class BundleReplay
             return Outcome<PreparedReplay, ToolDiagnostic>.Failed(planned.Failure);
         }
 
-        var (query, dialect) = planned.Value;
-        var describer = BundleDescribers.For(dialect, describers, bundle.ExplainSettings, engine, path);
+        var (query, dialectChoice) = planned.Value;
+        var describer = BundleDescribers.For(dialectChoice.Dialect, describers, bundle.ExplainSettings, engine, path);
         if (!describer.Succeeded)
         {
             return Outcome<PreparedReplay, ToolDiagnostic>.Failed(describer.Failure);
@@ -216,7 +219,7 @@ internal static class BundleReplay
         var expected = ExpectedOf(bundle, path);
         return expected.Succeeded
             ? Outcome<PreparedReplay, ToolDiagnostic>.Of(
-                new PreparedReplay(query, dialect, capture.Value, describer.Value, expected.Value)
+                new PreparedReplay(query, dialectChoice, capture.Value, describer.Value, expected.Value)
             )
             : Outcome<PreparedReplay, ToolDiagnostic>.Failed(expected.Failure);
     }
@@ -242,7 +245,8 @@ internal static class BundleReplay
         CancellationToken token
     )
     {
-        var (query, dialect, capture, describer, _) = replay;
+        var (query, dialectChoice, capture, describer, _) = replay;
+        var dialect = dialectChoice.Dialect;
         var database = query.Database ?? SqlDialectName.Canonical(dialect);
         try
         {
@@ -257,7 +261,7 @@ internal static class BundleReplay
             }
 
             await using var session = opened.Value;
-            var described = await session.DescribeAsync(SampleSql.RequestOf(query.Query, dialect), token);
+            var described = await session.DescribeAsync(SampleSql.RequestOf(query.Query, dialectChoice), token);
             return described.Succeeded
                 ? new ReplayOutcome.Described(
                     EntryBuilder.Build(query, dialect, database, session.Server, described.Value)

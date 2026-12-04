@@ -10,6 +10,15 @@ namespace SqlSource.Parsing;
 /// </remarks>
 internal readonly record struct SqlDialectChoice(SqlDialect Dialect, SqlDialectOptions Options, int ServerVersion = 0)
 {
+    /// <summary>
+    /// The message of an overload that takes a bare <see cref="SqlDialect" /> where a file's choice is wanted.  Each
+    /// method that hashes, sends or writes a file's choice has one, marked obsolete as an error, so that the implicit
+    /// conversion below cannot drop a file's options with nothing failing: a bare argument picks the overload and does
+    /// not compile.
+    /// </summary>
+    public const string BareDialectRefused =
+        "Pass the file's SqlDialectChoice: a bare SqlDialect would drop the file's options.";
+
     /// <summary>A dialect with no options.</summary>
     public static implicit operator SqlDialectChoice(SqlDialect dialect) => new(dialect, SqlDialectOptions.None);
 }

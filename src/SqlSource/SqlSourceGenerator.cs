@@ -1298,7 +1298,7 @@ public sealed class SqlSourceGenerator : IIncrementalGenerator
         foreach (var needs in fileNeeds)
         {
             var index = SqlPath.IndexOf(files, needs.NormalizedPath, static file => file.NormalizedPath);
-            if (index >= 0 && files[index].Dialect == dialect)
+            if (index >= 0 && files[index].DialectChoice.Dialect == dialect)
             {
                 return true;
             }

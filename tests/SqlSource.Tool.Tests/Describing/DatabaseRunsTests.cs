@@ -2,7 +2,9 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Shouldly;
+using SqlSource.Parsing;
 using SqlSource.Tool.Describing;
+using SqlSource.Tool.Planning;
 using SqlSource.Tool.Testing;
 using Xunit;
 
@@ -60,6 +62,35 @@ public sealed class DatabaseRunsTests : IDisposable
         entry.Engine.ShouldBe("postgres");
         entry.Database.ShouldBe("billing");
         entry.ServerVersion.ShouldBe("16.4");
+    }
+
+    // A database is many files, and each file's options are its own: each request carries its own file's choice, not
+    // one of the database.  No dialect with options is describable yet, so the plan's files are made ready by hand,
+    // and the describer refuses each query, since no entry can be built for the engine.
+    [Fact]
+    public async Task Run_TwoFilesOfOneDatabase_SendEachItsOwnFilesChoice()
+    {
+        var project = Plans.Postgres(_scene.Folder, "Family", "Family");
+        project.Settings["dialect"] = "mysql";
+        _ = project.AddSql("A.sql", "-- dialect: mysql,ansi-quotes\n-- name: A\nSELECT 1;\n");
+        _ = project.AddSql("B.sql", "-- dialect: mysql,version=8.4.3\n-- name: B\nSELECT 2;\n");
+        var planned = Plans.Of(project);
+        var plan = planned with
+        {
+            Files = new([.. planned.Files.Select(static file => file with { State = PlannedFileState.Ready })]),
+        };
+        var describer = new FakeDescriber(SqlDialect.MySql);
+        describer.Failures["A"] = FakeDescriber.Failure("A");
+        describer.Failures["B"] = FakeDescriber.Failure("B");
+
+        _ = await _scene.RunAsync(plan, given: ["mysql=" + Secrets.ConnectionWithWord], describer: describer);
+
+        describer
+            .Described.Select(request => (request.Name, request.DialectChoice))
+            .ShouldBe([
+                ("A", new SqlDialectChoice(SqlDialect.MySql, SqlDialectOptions.AnsiQuotes)),
+                ("B", new SqlDialectChoice(SqlDialect.MySql, SqlDialectOptions.None, 80403)),
+            ]);
     }
 
     [Fact]

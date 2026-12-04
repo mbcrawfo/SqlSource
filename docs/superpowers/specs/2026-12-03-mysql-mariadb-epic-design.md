@@ -240,7 +240,7 @@ Phases 0 and 1 are ready to run.  Each of phases 2 to 6 is ready once the owner 
 | [0-1c](2026-12-03-mysql-mariadb-0-1c-verify-types-origins-nullability-design.md) | Verify the research: types, origins and nullability | 0-1a | | |
 | [0-2](2026-12-03-mysql-mariadb-0-2-sidecar-types-and-typing-design.md) | Generator: sidecar types and typing fail the build for a new engine | | | done |
 | [0-3](2026-12-03-mysql-mariadb-0-3-engine-keyed-rules-design.md) | Generator: methods, converters, parsing and connections ask the engine | 0-2, 0-4a | | |
-| [0-4a](2026-12-03-mysql-mariadb-0-4a-dialect-options-reach-the-describer-design.md) | Tool: dialect options reach the describer | | | |
+| [0-4a](2026-12-03-mysql-mariadb-0-4a-dialect-options-reach-the-describer-design.md) | Tool: dialect options reach the describer | | | done; the renaming's tests read a backslash, not `"x"`, since the renamer and the token check read `"` by its opener (4-1) |
 | [0-4b](2026-12-03-mysql-mariadb-0-4b-no-list-of-two-describers-design.md) | Tool: no list of two describers | 0-4a | | |
 | [0-5](2026-12-03-mysql-mariadb-0-5-validation-scopes-design.md) | Local validation: scopes that name any set of engines | | | |
 | [0-6](2026-12-03-mysql-mariadb-0-6-ci-ten-jobs-design.md) | CI: at most ten jobs at once | 0-5 | | |

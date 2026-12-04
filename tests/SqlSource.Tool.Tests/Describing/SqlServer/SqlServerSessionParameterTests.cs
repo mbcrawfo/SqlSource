@@ -358,7 +358,7 @@ public sealed class SqlServerSessionParameterTests
             )
         );
 
-        var (described, asked) = await script.DescribeAsync(Listed(Sql, Inferred("n")));
+        var (described, asked) = await script.DescribeAsync(Listed(SqlDialect.SqlServer, Sql, Inferred("n")));
 
         asked.ShouldBe([Call(Calls.Parameters, parameters)]);
         var failure = described.Failure.ShouldNotBeNull();
@@ -389,7 +389,11 @@ public sealed class SqlServerSessionParameterTests
         );
 
         var (described, asked) = await script.DescribeAsync(
-            Listed("SELECT id FROM dbo.users WHERE id = @p AND name = @p AND id = @q", Inferred("p"))
+            Listed(
+                SqlDialect.SqlServer,
+                "SELECT id FROM dbo.users WHERE id = @p AND name = @p AND id = @q",
+                Inferred("p")
+            )
         );
 
         asked.ShouldBe([Call(Calls.Parameters, parameters)]);

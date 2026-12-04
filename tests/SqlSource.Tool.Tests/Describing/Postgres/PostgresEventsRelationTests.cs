@@ -191,7 +191,8 @@ public sealed class PostgresEventsRelationTests
     private static readonly DescribeRequest Whole = new(
         "ListIds",
         "SELECT * FROM users",
-        EquatableArray<SqlQueryParameter>.Empty
+        EquatableArray<SqlQueryParameter>.Empty,
+        SqlDialect.PostgreSql
     );
 
     private static PostgresScript WholeScript()

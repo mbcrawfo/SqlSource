@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Text;
 using SqlSource.Parsing;
@@ -14,7 +15,8 @@ namespace SqlSource.Tool.Bundles;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The file is <c>-- dialect:</c>, the dialect the query was read by, <c>-- database:</c>, the query's logical
+/// The file is <c>-- dialect:</c>, the dialect and options the query was read by as <c>SqlDialectName.Format</c>
+/// writes them, <c>-- database:</c>, the query's logical
 /// database, then the query's own <c>-- name:</c> line, or one of its name for a file with no such line, and its
 /// region of the file as the file holds it: its SQL and comments, its <c>-- token:</c>, <c>-- token-ignore:</c> and
 /// <c>-- variable:</c> lines, and its <c>-- param:</c> lines without the C# type after <c>-&gt;</c>, which describes
@@ -23,7 +25,7 @@ namespace SqlSource.Tool.Bundles;
 /// query's name, shape, SQL, tokens, parameters, hash and database, whatever came from a settings file.
 /// </para>
 /// <para>
-/// The dialect carries no options, since a describable dialect has none.
+/// <see cref="DialectOf" /> gives the choice a <c>query.sql</c> is read by, which the renaming lexes it by.
 /// </para>
 /// </remarks>
 internal static class BundleQueryFile
@@ -31,12 +33,14 @@ internal static class BundleQueryFile
     /// <summary>The file of the query.</summary>
     /// <param name="query">The query, as the plan holds it.</param>
     /// <param name="fileText">The text of its file, as the plan read it: the query's spans are offsets into it.</param>
-    /// <param name="dialect">The dialect the file was read by, as the plan holds it.</param>
+    /// <param name="dialectChoice">
+    /// The dialect, options and server version the file was read by, as the plan holds them.
+    /// </param>
     /// <exception cref="ArgumentException">The text is not the one the query was read from.</exception>
-    public static string Of(PlannedQuery query, string fileText, SqlDialect dialect)
+    public static string Of(PlannedQuery query, string fileText, SqlDialectChoice dialectChoice)
     {
         // Lexed as the parser lexes the file, its own -- dialect: marker in effect after the header.
-        var lexer = new SqlLexer(fileText, SqlDialectRules.For(dialect));
+        var lexer = new SqlLexer(fileText, SqlDialectRules.For(dialectChoice));
         _ = SqlDialectMarker.Apply(lexer, fileText);
         var lexed = lexer.ReadToEnd();
         if (
@@ -49,7 +53,7 @@ internal static class BundleQueryFile
 
         var lineEnd = LineEndOf(fileText);
         var file = new StringBuilder();
-        _ = file.Append("-- dialect: ").Append(SqlDialectName.Canonical(dialect)).Append(lineEnd);
+        _ = file.Append("-- dialect: ").Append(SqlDialectName.Format(dialectChoice)).Append(lineEnd);
         if (query.Database is { } database)
         {
             _ = file.Append("-- database: ").Append(database).Append(lineEnd);
@@ -88,6 +92,27 @@ internal static class BundleQueryFile
         }
 
         return file.Append(fileText, copied, end - copied).ToString();
+    }
+
+    /// <summary>Refuses a bare dialect, which would write the file without its options.  No call compiles.</summary>
+#pragma warning disable S1133 // It is kept for good: it is what makes a bare dialect fail to compile.
+    [Obsolete(SqlDialectChoice.BareDialectRefused, error: true)]
+#pragma warning restore S1133
+    [ExcludeFromCodeCoverage]
+    public static string Of(PlannedQuery query, string fileText, SqlDialect dialect) =>
+        throw new NotSupportedException(SqlDialectChoice.BareDialectRefused);
+
+    /// <summary>
+    /// The choice a <c>query.sql</c> is read by: its header's <c>-- dialect:</c> marker's when that names
+    /// <paramref name="engine" />, else <paramref name="engine" /> with no options.
+    /// </summary>
+    /// <param name="query">The text of the <c>query.sql</c>.</param>
+    /// <param name="engine">The dialect of the bundle's engine.</param>
+    public static SqlDialectChoice DialectOf(string query, SqlDialect engine)
+    {
+        var lexer = new SqlLexer(query, SqlDialectRules.For(engine));
+        _ = SqlDialectMarker.Apply(lexer, query);
+        return lexer.Rules.Dialect == engine ? lexer.Rules.Choice : engine;
     }
 
     // The query's name marker, or null for a file with none, and the query's text after it: from the line after the

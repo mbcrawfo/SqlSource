@@ -223,7 +223,7 @@ internal static class DatabaseRuns
         {
             cancellationToken.ThrowIfCancellationRequested();
             var planned = query.Planned;
-            var describe = SampleSql.RequestOf(planned.Query, database.Dialect);
+            var describe = SampleSql.RequestOf(planned.Query, query.DialectChoice);
             var started = run.Time.GetTimestamp();
             var result = await guard.CallAsync(() => run.Session.DescribeAsync(describe, cancellationToken));
             var duration = (long)run.Time.GetElapsedTime(started).TotalMilliseconds;

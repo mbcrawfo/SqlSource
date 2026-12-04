@@ -128,10 +128,16 @@ public sealed class DiagnoseBundlesTests
         DescribeFailure? failure = null;
         await using (session)
         {
-            var described = await session.DescribeAsync(SampleSql.RequestOf(planned.Query, file.Dialect), token);
+            var described = await session.DescribeAsync(SampleSql.RequestOf(planned.Query, file.DialectChoice), token);
             if (described.Succeeded)
             {
-                entry = EntryBuilder.Build(planned, file.Dialect, database, session.Server, described.Value);
+                entry = EntryBuilder.Build(
+                    planned,
+                    file.DialectChoice.Dialect,
+                    database,
+                    session.Server,
+                    described.Value
+                );
             }
             else
             {
@@ -144,7 +150,7 @@ public sealed class DiagnoseBundlesTests
         return DiagnoseBundles.Raw(
             planned,
             await System.IO.File.ReadAllTextAsync(path, token),
-            file.Dialect,
+            file.DialectChoice,
             new DescribedQuery(run, entry, failure),
             host
         );

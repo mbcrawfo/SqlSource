@@ -166,7 +166,8 @@ internal static class TypeModels
                 && marker is null
                 && settings.Parameters.IsOn(GeneratorParameters.TableModels)
                 && query.Table is { } matched
-                && PropertyNames.FromTable(matched, SqlDescribableDialects.EngineOf(file.Dialect)) is { } fromTable
+                && PropertyNames.FromTable(matched, SqlDescribableDialects.EngineOf(file.DialectChoice.Dialect))
+                    is { } fromTable
             )
             {
                 tableName = fromTable;

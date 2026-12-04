@@ -68,6 +68,29 @@ public sealed class SqlDialectRulesTests
         }
     }
 
+    // The choice the rules read by, with nothing the dialect does not take.
+    [Theory]
+    [InlineData("mysql")]
+    [InlineData("mysql,ansi-quotes")]
+    [InlineData("mysql,no-backslash-escapes,version=8.4.3")]
+    [InlineData("mariadb,ansi-quotes,no-backslash-escapes")]
+    [InlineData("mariadb,version=10.11.6")]
+    [InlineData("postgres")]
+    [InlineData("mssql")]
+    [InlineData("ansi")]
+    public void Choice_OfTheRulesOfAChoice_IsThatChoice(string value)
+    {
+        SqlDialectName.TryParse(value, out var choice).ShouldBeTrue();
+
+        SqlDialectRules.For(choice).Choice.ShouldBe(choice);
+    }
+
+    [Fact]
+    public void Choice_OfADialectThatTakesNoOptionOrVersion_HasNone() =>
+        SqlDialectRules
+            .For(new SqlDialectChoice(SqlDialect.PostgreSql, SqlDialectOptions.AnsiQuotes, 80403))
+            .Choice.ShouldBe(new SqlDialectChoice(SqlDialect.PostgreSql, SqlDialectOptions.None));
+
     [Fact]
     public void For_OptionsOfADialectThatHasNone_AreIgnored() =>
         SqlDialectRules

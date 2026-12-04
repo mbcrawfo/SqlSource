@@ -1,4 +1,6 @@
 using System;
+using System.Globalization;
+using System.Text;
 
 namespace SqlSource.Parsing;
 
@@ -70,6 +72,62 @@ internal static class SqlDialectName
         }
 
         return Names[0].Name;
+    }
+
+    /// <summary>
+    /// The one writer of a choice: the canonical name; then <c>,</c> and the first name of each option that is on and
+    /// that the dialect takes, in the order of the options' bits; then <c>,version=M.m.p</c>, without leading zeros,
+    /// when the server's version is given and the dialect takes one.  A choice with neither gives what
+    /// <see cref="Canonical" /> gives, and <see cref="TryParse(string?, out SqlDialectChoice)" /> of the result gives
+    /// the choice back.
+    /// </summary>
+    /// <example><c>mysql,ansi-quotes,no-backslash-escapes,version=8.4.3</c></example>
+    public static string Format(SqlDialectChoice choice)
+    {
+        var name = Canonical(choice.Dialect);
+        var options = choice.Options & OptionsOf(choice.Dialect);
+        var version = TakesVersion(choice.Dialect) ? choice.ServerVersion : 0;
+        if (options == SqlDialectOptions.None && version == 0)
+        {
+            return name;
+        }
+
+        var text = new StringBuilder(name);
+        for (var bit = 1; bit <= (int)options; bit <<= 1)
+        {
+            if (((int)options & bit) != 0)
+            {
+                _ = text.Append(',').Append(FirstNameOf((SqlDialectOptions)bit));
+            }
+        }
+
+        if (version != 0)
+        {
+            _ = text.Append(',')
+                .Append(VersionOption)
+                .Append('=')
+                .Append((version / 10000).ToString(CultureInfo.InvariantCulture))
+                .Append('.')
+                .Append((version / 100 % 100).ToString(CultureInfo.InvariantCulture))
+                .Append('.')
+                .Append((version % 100).ToString(CultureInfo.InvariantCulture));
+        }
+
+        return text.ToString();
+    }
+
+    // The first name of an option in the list: every option has one, and a test holds it.
+    private static string FirstNameOf(SqlDialectOptions option)
+    {
+        foreach (var (name, candidate) in Options)
+        {
+            if (candidate == option)
+            {
+                return name;
+            }
+        }
+
+        throw UnexpectedEnumValueException.Of(option);
     }
 
     /// <summary>

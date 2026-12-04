@@ -61,8 +61,8 @@ internal static class QueryTyper
 
         var queries = ImmutableArray.CreateBuilder<QueryTypes>(check.UsableEntries.Count);
         var diagnostics = ImmutableArray.CreateBuilder<DiagnosticInfo>();
-        var engine = SqlDescribableDialects.EngineOf(file.Dialect);
-        var prefix = SqlDialectRules.For(new SqlDialectChoice(file.Dialect, SqlDialectOptions.None)).ParameterPrefix;
+        var engine = SqlDescribableDialects.EngineOf(file.DialectChoice.Dialect);
+        var prefix = SqlDialectRules.For(file.DialectChoice).ParameterPrefix;
         var levels = new List<(SettingsLevel Markers, LevelTypes Types)>();
         var next = 0;
         foreach (var entry in check.UsableEntries)

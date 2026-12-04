@@ -42,7 +42,7 @@ internal static class SqlFileParser
                 EquatableArray<SqlBlock>.Empty,
                 new EquatableArray<SqlParseError>(ImmutableArray.Create(lexed.Error)),
                 EquatableArray<SqlParseError>.Empty,
-                lexer.Rules.Dialect
+                lexer.Rules.Choice
             );
     }
 
@@ -145,7 +145,7 @@ internal static class SqlFileParser
                         _errors.OrderBy(static error => error.Span.Start).ToImmutableArray()
                     ),
                     EquatableArray<SqlParseError>.Empty,
-                    rules.Dialect
+                    rules.Choice
                 );
             }
 
@@ -162,7 +162,7 @@ internal static class SqlFileParser
                 new EquatableArray<SqlBlock>(_blocks.ToImmutableArray()),
                 EquatableArray<SqlParseError>.Empty,
                 warnings,
-                rules.Dialect
+                rules.Choice
             );
         }
 

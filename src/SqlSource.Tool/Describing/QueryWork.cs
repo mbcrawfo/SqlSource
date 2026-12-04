@@ -1,3 +1,4 @@
+using SqlSource.Parsing;
 using SqlSource.Snapshot;
 using SqlSource.Tool.Describing.Describers;
 using SqlSource.Tool.Planning;
@@ -8,9 +9,20 @@ namespace SqlSource.Tool.Describing;
 /// One query of a run, and what the run has done with it so far.  <see cref="RunDecisions" /> makes it and
 /// <see cref="DatabaseRuns" /> moves it from <see cref="QueryState.ToDescribe" /> to its end.
 /// </summary>
-internal sealed class QueryWork(PlannedQuery planned, QueryState state, SidecarEntry? entry = null)
+internal sealed class QueryWork(
+    PlannedQuery planned,
+    SqlDialectChoice dialectChoice,
+    QueryState state,
+    SidecarEntry? entry = null
+)
 {
     public PlannedQuery Planned { get; } = planned;
+
+    /// <summary>
+    /// The choice its file was read by, options and server version included, which its describe request carries: a
+    /// planned query does not know its file, and a database's dialect is not one file's choice.
+    /// </summary>
+    public SqlDialectChoice DialectChoice { get; } = dialectChoice;
 
     public QueryState State { get; set; } = state;
 
