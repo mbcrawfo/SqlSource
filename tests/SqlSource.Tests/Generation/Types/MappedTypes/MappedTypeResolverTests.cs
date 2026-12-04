@@ -653,6 +653,12 @@ public sealed class MappedTypeResolverTests
     [InlineData("int[]")]
     public void Resolve_OrdinaryType_IsNone(string name) => NullValueOf(name).ShouldBe(NullValues.None);
 
+    // An array is never the driver's null, whatever its element: the check of a SqlInt32[] would not compile.
+    [Theory]
+    [InlineData("global::System.Data.SqlTypes.SqlInt32[]")]
+    [InlineData("global::System.IConvertible[]")]
+    public void Resolve_ArrayOfANullableType_IsNone(string name) => NullValueOf(name).ShouldBe(NullValues.None);
+
     [Fact]
     public void Resolve_TypeNotFound_IsNone() => NullValueOf("global::MyApp.Gone2").ShouldBe(NullValues.None);
 
