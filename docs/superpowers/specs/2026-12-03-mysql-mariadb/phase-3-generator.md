@@ -10,7 +10,7 @@ This phase fills every arm that 1-1b stubbed in `src/SqlSource/`, so that each f
 - A diagnostic added for the family goes into `DarkEngines` (1-1a) and gets its section of `site/diagnostics.md` in phase 6.  Its help text names `MySqlConnector`, never one engine, unless it is one engine's.
 - Each sub-phase updates `docs/architecture/generator.md` where it makes it wrong.
 - Generated code is checked against a real server in the end-to-end `app` of 1-6: a sub-phase adds the query that exercises what it delivers, on both engines, and phase 5 builds the full suites.
-- **What the second review of 2026-12-04 measured** on MySQL 8.4 and 9.7 and MariaDB 10.11 and 12.3, with `MySqlConnector` 2.0.0 to 3.0.0, is quoted below as "measured by the review".  0-1b measures each again on the pins; the findings win where they differ.
+- **What the second review of 2026-12-04 measured** on MySQL 8.4 and 9.7 and MariaDB 10.11 and 12.3, with `MySqlConnector` 2.0.0 to 3.0.0, is quoted below as "measured by the review".  0-1b measured each again on the pins (part 3 of the findings); where they differ, the findings win.
 
 ## 3-1a The type map
 
