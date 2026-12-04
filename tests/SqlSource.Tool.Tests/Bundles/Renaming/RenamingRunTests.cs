@@ -51,4 +51,24 @@ public sealed class RenamingRunTests
 
         mapping.IsMapped("p", quoted: false).ShouldBe(isParameter);
     }
+
+    // The SQL renamer is given the run's rules, so query.sql is renamed by the options it is read by: under
+    // ansi-quotes @p is renamed as a parameter, and under mysql's default it is part of the quoted region.
+    [Theory]
+    [InlineData("mysql,ansi-quotes", true)]
+    [InlineData("mysql", false)]
+    public void RenameQueryFile_QueryFile_IsRenamedByItsDialectsOptions(string dialect, bool isParameter)
+    {
+        var engine = new FakeEngineRenaming(Parsing.SqlDialect.MySql);
+        var mapping = new NameMapping(BundleRenamings.Key(1), engine.Fold, engine.Spelled);
+        var query = "-- dialect: " + dialect + "\n-- name: Q\nSELECT \"\\\", @p -- \"\n";
+        var run = RenamingRun.For(engine, mapping, query, RenamingCopies.None);
+        run.RegisterParameters();
+
+        var renamed = run.RenameQueryFile(query);
+
+        renamed
+            .Contains("@" + mapping.Name("p", quoted: false, NameClass.Parameter), StringComparison.Ordinal)
+            .ShouldBe(isParameter);
+    }
 }

@@ -342,13 +342,15 @@ public sealed class BundleQueryFileTests
         using var folder = new TempFolder();
         var project = Plans.Postgres(folder);
         project.Settings["dialect"] = "mysql,ansi-quotes";
-        var path = project.AddSql("Q.sql", "-- name: Q\nSELECT \"x\" FROM t;\n");
+        // Under ansi-quotes a backslash does not escape in "...": the region is a backslash alone.  Lexed without the
+        // option, the region would not end, and the query would not be found in its file.
+        var path = project.AddSql("Q.sql", "-- name: Q\nSELECT \"\\\" FROM t;\n");
         var file = Plans.Of(project).Files.Single();
         var choice = new SqlDialectChoice(SqlDialect.MySql, SqlDialectOptions.AnsiQuotes);
 
         var written = BundleQueryFile.Of(file.Queries[0], File.ReadAllText(path), file.DialectChoice);
 
-        written.ShouldStartWith("-- dialect: mysql,ansi-quotes\n");
+        written.ShouldBe("-- dialect: mysql,ansi-quotes\n-- database: mysql\n-- name: Q\nSELECT \"\\\" FROM t;\n");
         BundleQueryFile.DialectOf(written, SqlDialect.MySql).ShouldBe(choice);
         var queryPath = folder.PathOf("query.sql");
         File.WriteAllText(queryPath, written);
