@@ -71,7 +71,13 @@ internal static class RowReaderWriter
 
             if ((nulls & NullValues.SqlNull) != NullValues.None)
             {
-                AppendNullCheck(builder, indent, value + ".IsNull", column);
+                // A type that implements INullable.IsNull only explicitly is read through the interface, which boxes
+                // a struct; any other keeps its own IsNull, unboxed.
+                var isNull =
+                    (column.NullValue & NullValues.IsNullThroughInterface) != NullValues.None
+                        ? "((global::System.Data.SqlTypes.INullable)" + value + ").IsNull"
+                        : value + ".IsNull";
+                AppendNullCheck(builder, indent, isNull, column);
             }
 
             _ = builder.Append('\n');

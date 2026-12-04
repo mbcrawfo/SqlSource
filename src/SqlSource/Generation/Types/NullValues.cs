@@ -20,6 +20,13 @@ internal enum NullValues
 
     /// <summary>The type is or implements <c>System.Data.SqlTypes.INullable</c>, which has a null of its own.</summary>
     SqlNull = 2,
+
+    /// <summary>
+    /// Beside <see cref="SqlNull" />: the type has no accessible instance <c>IsNull</c> of its own, as when it
+    /// implements <c>INullable.IsNull</c> explicitly, so the check reads <c>IsNull</c> through <c>INullable</c>.  No
+    /// driver gives it; it says how the check is written.
+    /// </summary>
+    IsNullThroughInterface = 4,
 }
 
 /// <summary>The nulls of the texts of the base map and of a converter's database side.</summary>

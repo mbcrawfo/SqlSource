@@ -640,6 +640,51 @@ public sealed class MethodTests
         run.Sources[MethodRuns.MethodsFile].ShouldContain(check);
     }
 
+    // A type that implements INullable.IsNull only explicitly has no IsNull of its own, so the check reads it through
+    // the interface, and the method compiles; SqlString keeps its own IsNull.
+    [Theory]
+    [InlineData("App.ExplicitFlag", "if (((global::System.Data.SqlTypes.INullable)value0).IsNull)\n")]
+    [InlineData("App.ExplicitBox", "if (((global::System.Data.SqlTypes.INullable)value0).IsNull)\n")]
+    [InlineData("System.Data.SqlTypes.SqlString", "if (value0.IsNull)\n")]
+    public void RunSqlServer_NotNullColumnOfAnINullableType_ReadsIsNullAsTheTypeAllows(string type, string check)
+    {
+        const string Types = """
+
+            namespace App
+            {
+                public struct ExplicitFlag : System.Data.SqlTypes.INullable
+                {
+                    bool System.Data.SqlTypes.INullable.IsNull => false;
+                }
+
+                public sealed class ExplicitBox : System.Data.SqlTypes.INullable
+                {
+                    bool System.Data.SqlTypes.INullable.IsNull => false;
+                }
+            }
+            """;
+        var file = new SqlFile(
+            GeneratorHarness.UsersPath,
+            "-- name: GetLabel\n-- column: label -> " + type + "\nSELECT label FROM users;\n"
+        );
+
+        var run = MethodRuns.RunSqlServer(
+            file,
+            [
+                MethodRuns.SqlServerEntry(
+                    file,
+                    "GetLabel",
+                    [],
+                    [TestSidecars.Column(0, "label", TestSidecars.SqlServer("nvarchar", 200))]
+                ),
+            ],
+            source: MethodRuns.Source + Types
+        );
+
+        run.ShouldBeClean();
+        run.Sources[MethodRuns.MethodsFile].ShouldContain(check);
+    }
+
     [Fact]
     public void RunPostgres_NotNullColumnOfATypeOverrideToAnInterfaceOfDbNull_ChecksDbNull()
     {
