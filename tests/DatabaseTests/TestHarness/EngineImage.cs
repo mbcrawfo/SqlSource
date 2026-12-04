@@ -45,7 +45,13 @@ internal sealed class EngineImage
             ContainerStartPolicy.AgainAfterSqlServerCrash
         );
 
-    public static IReadOnlyList<EngineImage> All { get; } = [Postgres, SqlServer];
+    public static EngineImage MySql { get; } =
+        new("mysql", "MySQL", "SQLSOURCE_TESTS_MYSQL_IMAGE", "SELECT VERSION()", ContainerStartPolicy.Once);
+
+    public static EngineImage MariaDb { get; } =
+        new("mariadb", "MariaDB", "SQLSOURCE_TESTS_MARIADB_IMAGE", "SELECT VERSION()", ContainerStartPolicy.Once);
+
+    public static IReadOnlyList<EngineImage> All { get; } = [Postgres, SqlServer, MySql, MariaDb];
 
     // The engine's name in tools/test-scopes.txt and in the registry.
     public string Engine { get; }
@@ -91,7 +97,7 @@ internal sealed class EngineImage
         Convert.ToString(await TestDatabases.ScalarAsync(server, VersionSql, token), CultureInfo.InvariantCulture)
         ?? throw new InvalidOperationException($"{Product} gave no version for: {VersionSql}");
 
-    // The leading digits of a version: 18 of "18.6", 14 of "14.0.3560.2".
+    // The leading digits of a version: 18 of "18.6", 14 of "14.0.3560.2", 12 of "12.3.4-MariaDB-ubu2404".
     public static int MajorOf(string version)
     {
         var digits = 0;

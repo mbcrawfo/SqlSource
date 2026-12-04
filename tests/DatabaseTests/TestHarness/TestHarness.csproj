@@ -12,8 +12,10 @@
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="Shouldly" />
-        <!-- The containers of both engines: Testcontainers brings no database driver. -->
+        <!-- The containers of every engine: Testcontainers brings no database driver. -->
+        <PackageReference Include="Testcontainers.MariaDb" />
         <PackageReference Include="Testcontainers.MsSql" />
+        <PackageReference Include="Testcontainers.MySql" />
         <PackageReference Include="Testcontainers.PostgreSql" />
         <!--
             Assert.SkipWhen and Assert.SkipUnless, for EngineImage, and Assert.Skip and Assert.Fail, for PairVerdict.

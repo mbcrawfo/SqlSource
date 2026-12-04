@@ -12,7 +12,7 @@ namespace SqlSource.DatabaseTests.TestHarness;
 
 // The files of the end-to-end databases "app" and "billing", SQL Server's "user_clr", and PostgreSQL's "gis", in the
 // repository: a folder for each in the engine's folder, with its schema.sql and its seed.sql, which
-// tools/describe-end-to-end.sh applies in the same order.  Every database of the test projects of both engines is
+// tools/describe-end-to-end.sh applies in the same order.  Every database of the test projects of every engine is
 // built through it, over a DbDataSource of the project's own, so that it needs no driver: "app", "billing" and "gis",
 // and from the files its caller names, "fixtures" and "realistic" of each engine.  "user_clr" runs its files through
 // RunAsync, once its caller has created the assembly that they need.

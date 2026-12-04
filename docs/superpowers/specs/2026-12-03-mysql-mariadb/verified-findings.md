@@ -1,6 +1,6 @@
 # Verified findings
 
-The research of the [MySQL and MariaDB epic](../2026-12-03-mysql-mariadb-epic-design.md), [`docs/research/additional-databases/mysql-and-mariadb.md`](../../../research/additional-databases/mysql-and-mariadb.md), measured again on the versions the epic pins.  Where this page and the research differ, this page wins.  0-1a writes the head and part 1, 0-1c part 2, 0-1b part 3.
+The research of the [MySQL and MariaDB epic](../2026-12-03-mysql-mariadb-epic-design.md), [`docs/research/additional-databases/mysql-and-mariadb.md`](../../../research/additional-databases/mysql-and-mariadb.md), measured again on the versions the epic pins.  Where this page and the research differ, this page wins.  0-1a writes the head and part 1, 0-1c part 2, 0-1b part 3, and 1-3a part 4.
 
 ## Head
 
@@ -2271,3 +2271,41 @@ Each finding that did not hold or held with a difference, and each new finding a
 - **Spatial axis order and edge cases: an empty point is NaN, NaN; MySQL stores an out-of-range latitude bound as bytes** ([Spatial axis order and edge cases](#spatial-axis-order-and-edge-cases)).  Held with a difference.  Changes **3-7**.
 - **A column computed from a parameter: the table** ([A column computed from a parameter](#a-column-computed-from-a-parameter)).  Held.  Changes **2-5**'s brief and the **outline**'s open decision 1 (no choice made).
 - **Not acted on, for the record.**  A prepared batch's failing `RETURNING` item lets the later items run, where unprepared they do not ([`DbBatch`](#dbbatch)): generated code never prepares a batch, so no unit changes.  JSON and `VECTOR` reads, the session after a transaction and the review's other reads held as the briefs already say.
+
+## Part 4: The harness
+
+**Measured on 2026-12-04** by 1-3a, on the machine of the head, through the harness's own containers: a throwaway .NET 10 console program, not kept, that subclassed `MySqlContainer` and `MariaDbContainer` with `MySqlConnector` 3.0.0's factory and one database, `probe`, and started each of the six pinned images in turn through Testcontainers 4.17.0.  For MySQL it then started the same image through `MySqlBuilder` alone, as `root` and without the harness's option.
+
+### Starting a server
+
+Each image started under the module's own wait, as `root`; the time is from the start of `InitializeAsync` to its end, pull excluded (the images were present), the database `probe` created by `CREATE DATABASE`.  Then `ImageProblems`, a `MySqlConnection` on the container's string with no key added, its `ServerVersion`, and `VERSION()`, `DATABASE()`, `CURRENT_USER()`, `@@log_bin`, `@@log_bin_trust_function_creators`, `@@have_ssl` and the session's `Ssl_cipher`.
+
+```text
+          ready    Version (VERSION())          Major Minor  ImageProblems  ServerVersion
+My8.4     13.0 s   8.4.13                        8     4     none           8.4.13
+My9.7     11.5 s   9.7.4                         9     7     none           9.7.4
+Ma10.11   5.6 s    10.11.20-MariaDB-ubu2204     10    11     none           5.5.5-10.11.20-MariaDB-ubu2204
+Ma11.4    6.5 s    11.4.14-MariaDB-ubu2404      11     4     none           11.4.14-MariaDB-ubu2404
+Ma11.8    4.4 s    11.8.10-MariaDB-ubu2404      11     8     none           11.8.10-MariaDB-ubu2404
+Ma12.3    5.4 s    12.3.4-MariaDB-ubu2404       12     3     none           12.3.4-MariaDB-ubu2404
+the container's string: Server, Port, User ID, Password, Database; opens with the driver's defaults on all six
+DATABASE(): probe; CURRENT_USER(): root@% (all six)
+TLS: My8.4, My9.7, Ma11.4, Ma11.8, Ma12.3 negotiate a cipher; Ma10.11 have_ssl=DISABLED, none
+```
+
+A second start of the MariaDB images gave 6.9, 8.5, 4.3 and 5.4 s: a start varies by a few seconds.
+
+**Held.**  Each module takes `root` and an image; the harness's lock file holds the four modules and their core and no driver; each image is ready under the module's wait; `VERSION()` is the registry's text on each, so `ImageProblems` is empty; no connection string needs `AllowPublicKeyRetrieval`, as [Setup](#setup) found through `docker run`.
+
+### `CREATE FUNCTION` with no characteristic
+
+`CREATE FUNCTION f_probe() RETURNS INT RETURN 1` as `root`, on the harness's container and, for MySQL, on the module's container without the option.
+
+```text
+My8.4, My9.7   log_bin=1
+  harness's container, --log-bin-trust-function-creators=1   log_bin_trust_function_creators=1   ok
+  the module's alone                                           1418/HY000 BinLogUnsafeRoutine
+Ma (all four)  log_bin=0, log_bin_trust_function_creators=0   ok
+```
+
+**Held.**  The option, given as a server option, is what lets a script create a function on MySQL; MariaDB needs none.

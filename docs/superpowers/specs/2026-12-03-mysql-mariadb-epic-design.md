@@ -256,7 +256,7 @@ Phases 0 and 1 are ready to run.  Each of phases 2 to 6 is ready once the owner 
 | [1-1b](2026-12-03-mysql-mariadb-1-1b-engine-members-design.md) | The two engine members | 1-1a, 0-3, 0-4b | | |
 | [1-1c](2026-12-03-mysql-mariadb-1-1c-dark-guards-design.md) | The guards of the dark period | 1-1b | | |
 | [1-2](2026-12-03-mysql-mariadb-1-2-generator-slice-design.md) | Generator slice: sidecar type, first map, probe, binder | 1-1b, 0-1b | | |
-| [1-3a](2026-12-03-mysql-mariadb-1-3a-harness-design.md) | The harness for the two engines | 0-1a, 0-7a | | |
+| [1-3a](2026-12-03-mysql-mariadb-1-3a-harness-design.md) | The harness for the two engines | 0-1a, 0-7a | | done |
 | [1-3b](2026-12-03-mysql-mariadb-1-3b-projects-and-ci-design.md) | The two database-test projects and their CI legs | 1-3a, 1-1a, 0-5, 0-6 | | |
 | [1-4](2026-12-03-mysql-mariadb-1-4-describer-connection-and-open-design.md) | Describer: connection and open | 1-1b, 1-1c, 1-3b, 0-4b, 0-1a | | |
 | [1-5a](2026-12-03-mysql-mariadb-1-5a-prepare-and-its-metadata-design.md) | Describer: prepare, and its metadata | 1-4 | | |

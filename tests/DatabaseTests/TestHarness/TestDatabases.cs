@@ -6,12 +6,12 @@ using System.Threading.Tasks;
 
 namespace SqlSource.DatabaseTests.TestHarness;
 
-// What the two driver-free containers share: the connection strings of their databases, the statements of a test's own
+// What the driver-free containers share: the connection strings of their databases, the statements of a test's own
 // and the build of the databases of a project.  Nothing here names a driver; a DbDataSource and a
 // DbConnectionStringBuilder are all it needs.
 internal static class TestDatabases
 {
-    // The template with its Database replaced: DbConnectionStringBuilder, which both drivers read, does not know
+    // The template with its Database replaced: DbConnectionStringBuilder, which every driver reads, does not know
     // SqlClient's Initial Catalog as a synonym of Database, so that entry goes too and the string keeps one for it.
     public static string ConnectionStringOf(string template, string database)
     {

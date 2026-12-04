@@ -31,8 +31,13 @@ public sealed partial class SupportedVersionsTests
 
     private const string RegistryFile = "tests/DatabaseTests/TestHarness/pinned-images.txt";
 
-    // The engines of the registry that the table lists.
-    private static IEnumerable<string> ListedEngines => PinnedImages.Repository.Engines;
+    // The engines of the registry that the table lists: every one but those whose projects are still to come.
+    private static IEnumerable<string> ListedEngines =>
+        PinnedImages.Repository.Engines.Where(engine => !AwaitingProjects.Contains(engine, StringComparer.Ordinal));
+
+    // The engines of the registry whose test projects and row of the table are still to come.  The projects that
+    // follow replace the list with DarkEngines.
+    private static readonly string[] AwaitingProjects = ["mysql", "mariadb"];
 
     // Each listed engine's row of the table, and the number an image of it shows in "Server versions tested": the
     // major of PostgreSQL's version, and the year of SQL Server's tag.
