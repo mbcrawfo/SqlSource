@@ -482,6 +482,431 @@ Every "Did not hold" and "Held with a difference" of part 1, with the unit whose
 - **Setup: a plain user needs `log_bin_trust_function_creators` on MySQL for a trigger or any function** ([Setup](#setup)).  Changes nothing of phase 1: the harness loads schemas as root.  Recorded for **5-1** and the realistic corpora (**5-7a**, **5-8a**).
 - **Server settings** ([Server settings](#server-settings)): the origins' case under `lower_case_table_names=1` is for **2-1**, and Oracle mode for **2-3**, as the outline's limits list already says.
 
+## Part 2: The describer
+
+**Measured on 2026-12-04** by 0-1c, on the same machine, Docker, SDK and driver as part 1, through 0-1a's throwaway program extended and again not kept.  Six fresh containers of the pinned digests, started as part 1's were, with [`probes/schema.md`](probes/schema.md) loaded; 0-1c added to it a table of generated columns, a second database `spike_other`, the views `v_c_tt` (`v_c` with `ALGORITHM = TEMPTABLE`), `v_v_lj` (a view of `v_lj`) and `v_rollup`, MySQL's `gen_nn`, and `vec` on the versions that have `VECTOR`.  Every statement was prepared on a connection of its own, so that no answer came from the driver's cache ([Reflection](#reflection)); the definitions were read by 0-1a's reflection.  Statements that hold a parameter were prepared with `@name` and nothing added ([User variables](#user-variables)).
+
+Each section gives what was run, the condensed output, and a verdict against the research or the review of 2026-12-04.  A difference of count from the research is not a verdict; a class of column answered differently is.
+
+### Column wire metadata
+
+`SELECT * FROM customers`, `maria_types`, `vec`, and the research's expressions.  `type(length,decimals)`, the charset id, then the flags: `NN` not null, `PART_KEY` is 0x4000.
+
+```text
+                       My8.4, My9.7                     Ma (all four)
+customers, the same on all six except as listed:
+  id INT               Long(11,0) cs 63 NN,PRI,AUTO_INC,PART_KEY
+  name VARCHAR(100)    VarString(400,0) NN,NO_DEFAULT; text charset 255 (My), 45 (Ma10.11), 224 (Ma11.4 and later), so on every text column
+  status ENUM, tags SET   String(24) NN,ENUM; String(20) SET
+  TINYINT(1), BOOL     Tiny(1,0);  TINYINT Tiny(4);  TINYINT UNSIGNED Tiny(3) UNSIGNED
+  SMALLINT, MEDIUMINT  Short(6), Int24(9);  INT UNSIGNED Long(10) UNSIGNED;  BIGINT Longlong(20)
+  BIT(8), BIT(1)       Bit(8) UNSIGNED, Bit(1) UNSIGNED
+  DECIMAL(10,2)        NewDecimal(12,2); DECIMAL(65,30) NewDecimal(67,30); FLOAT Float(12,31); DOUBLE Double(22,31)
+  DATE, TIME(3), DATETIME(6)   Date(10), Time(14,3), DateTime(26,6), each BINARY
+  TIMESTAMP(3)         Timestamp(23,3) BINARY           Timestamp(23,3) UNSIGNED,BINARY
+  YEAR                 Year(4) UNSIGNED,ZEROFILL;  CHAR(3) String(12); CHAR(36) String(144); TEXT Blob(262140) BLOB
+  BINARY(16), VARBINARY(64), BLOB   String(16), VarString(64), Blob(65535), charset 63, BINARY
+  JSON                 Json(4294967295) cs 63 BLOB,BINARY   Blob(4294967295) text charset, BLOB,BINARY
+  GEOMETRY, POINT      Geometry(4294967295) BLOB,BINARY
+maria_types            -                                UUID String(144), INET4 String(60), INET6 String(156): text charset, UNSIGNED,BINARY
+vec VECTOR(3)          My9.7: Vector (242) (12,31) BLOB,BINARY   Ma11.8, Ma12.3: VarString(12,0) cs 63 BINARY
+expressions
+  1                    Longlong(2) NN                   Long(1) NN
+  TRUE                 Longlong(1) NN                   Long(5) NN
+  'k'                  VarString(4,31) NN               VarString(4,39) NN
+  NOW(), NOW(3)        DateTime(19), (23,3) NN          Ma10.11, Ma11.4: DateTime;  Ma11.8, Ma12.3: Timestamp
+  LENGTH(name)         My8.4 Longlong(10), My9.7 Longlong(11)   Long(10)
+  UUID()               VarString(144,31), nullable      Ma10.11, Ma11.4: String(144,39), nullable;  Ma11.8, Ma12.3: String(144,0) NN,UNSIGNED
+  NULL                 Null(0,0) BINARY on all six;  X'01' VarString(1) NN,UNSIGNED,BINARY
+  JSON_EXTRACT         Json(4294967292,31)              LongBlob(67108864,39), no JSON mark
+  JSON_UNQUOTE         LongBlob(4294967295,31)          LongBlob(67108864,39)
+  JSON_OBJECT, JSON_ARRAY   Json                        VarString(100,39), VarString(68,39)
+  JSON_ARRAYAGG, JSON_OBJECTAGG   Json                  Blob(16777224), Blob(16777216)
+  doc->'$.a'           Json                             (MySQL syntax)
+  STRING_TO_VECTOR     My9.7: Vector(65532,31)          VEC_FromText (Ma11.8, Ma12.3): VarString(12,0) BINARY
+  CAST(UUID() AS UUID), INET6_ATON('::1')   -           String(144) UNSIGNED (NN from 11.8); VarString(16) BINARY
+```
+
+**Held with a difference.**  The research's map and its raw metadata hold on all six.  The engines differ where it says, and in three places it did not say: a string expression's decimals are 31 on MySQL and 39 on MariaDB, `TRUE` is `Long(5)` on MariaDB, and MariaDB marks a `JSON` column `BINARY` while giving it a text charset.  Versions of one engine differ too: `NOW()` is `DATETIME` on MariaDB 10.11 and 11.4 and `TIMESTAMP` from 11.8, `UUID()` is not null from MariaDB 11.8 only, and `LENGTH()`'s length is 10 on MySQL 8.4 and 11 on 9.7.  MariaDB's JSON functions carry no JSON mark on the wire through `MySqlConnector`, which asks for no extended type information.
+
+### MariaDB's `JSON`
+
+`information_schema.COLUMNS` and `CHECK_CONSTRAINTS` for `customers.doc`, then on MariaDB a table holding `a JSON`, `b LONGTEXT CHECK (json_valid(b))`, `c LONGTEXT` with a named table constraint `CHECK (json_valid(c))`, and `d JSON NOT NULL`.
+
+```text
+My   COLUMNS doc: COLUMN_TYPE json, DATA_TYPE json
+     CHECK_CONSTRAINTS columns: CONSTRAINT_CATALOG, CONSTRAINT_SCHEMA, CONSTRAINT_NAME, CHECK_CLAUSE (no table, no level)
+Ma   COLUMNS doc: COLUMN_TYPE longtext, DATA_TYPE longtext
+     CHECK_CONSTRAINTS columns: CONSTRAINT_CATALOG, CONSTRAINT_SCHEMA, TABLE_NAME, CONSTRAINT_NAME, LEVEL, CHECK_CLAUSE
+       def | spike | customers | doc | Column | json_valid(`doc`)
+     the four columns: COLUMN_TYPE longtext each
+       a JSON                   constraint a, Column, json_valid(`a`); collation utf8mb4_bin; wire BLOB,BINARY
+       b LONGTEXT CHECK(...)    constraint b, Column, json_valid(`b`); the default collation; wire BLOB
+       c, a table constraint    constraint named_check, Table, json_valid(`c`); wire BLOB
+       d JSON NOT NULL          constraint d, Column, json_valid(`d`); wire NN,BLOB,BINARY
+     the same on all four MariaDB images
+JSON columns that carry a check of their own, as the review of this pull request asked (all four MariaDB images)
+       a JSON CHECK (JSON_LENGTH(a) > 0)                         constraint a, Column, json_length(`a`) > 0
+       c JSON CHECK (json_valid(c) AND json_length(c) > 0)       constraint c, Column, json_valid(`c`) and json_length(`c`) > 0
+       d JSON CHECK (json_valid(d))                              constraint d, Column, json_valid(`d`)
+       e JSON with a table check json_length(e) > 0              constraint e, Column, json_valid(`e`); CONSTRAINT_1, Table, json_length(`e`) > 0
+       COLUMN_TYPE longtext, collation utf8mb4_bin for each
+```
+
+**Held with a difference**, measured on all four MariaDB images.  `COLUMN_TYPE` says `longtext`.  The mark is a row of `information_schema.CHECK_CONSTRAINTS` with `LEVEL` `Column`, the column's name as `CONSTRAINT_NAME`, and `CHECK_CLAUSE` exactly `` json_valid(`<column>`) ``, a backtick in the name doubled.  A `LONGTEXT` column declared with the same check by hand has the same row: in the catalog they differ only by the `JSON` column's `utf8mb4_bin` collation, and on the wire by its `BINARY` flag.  A table-level check names its own constraint.  **A `JSON` column declared with a column check of its own has no such mark**: MariaDB keeps the user's check in place of its own, so the clause is the user's (`json_length(`a`) > 0`), or holds `json_valid` inside a longer one; nothing in the catalog then tells it from a `LONGTEXT COLLATE utf8mb4_bin`.  MySQL's `CHECK_CONSTRAINTS` has no table column, and MySQL needs none of this.
+
+### The catalog
+
+`information_schema.COLUMNS` for every table of the schema, `TABLES`, and the tables of `information_schema` that a later unit may read.
+
+```text
+COLUMNS columns       My: ..., GENERATION_EXPRESSION, SRS_ID
+                      Ma10.11: ..., IS_GENERATED, GENERATION_EXPRESSION;  Ma11.4 and later also IS_SYSTEM_TIME_PERIOD_START, _END
+COLUMN_TYPE           My8.4, My9.7                Ma (all four)
+  INT                 int                         int(11)        (MariaDB keeps display widths; MySQL only on tinyint(1))
+  TINYINT, ... BIGINT tinyint, smallint, ...      tinyint(4), smallint(6), mediumint(9), bigint(20)
+  UNSIGNED            int unsigned                int(10) unsigned
+  TINYINT(1), BOOL    tinyint(1)                  tinyint(1)
+  YEAR                year                        year(4)
+  ENUM, SET           enum('new','active','closed'), set('a','b','c') on all six
+  JSON                json                        longtext
+  UUID, INET4, INET6  -                           uuid, inet4, inet6
+  VECTOR(3)           My9.7: vector(3)            Ma11.8, Ma12.3: vector(3)
+  the rest            the same on all six (decimal(10,2), char(36), binary(16), geometry, point, datetime(6), ...)
+EXTRA                 created: DEFAULT_GENERATED  (empty)
+                      generated columns: VIRTUAL GENERATED, STORED GENERATED on all six; auto_increment on all six
+TABLE_TYPE            BASE TABLE, VIEW on all six
+KEYWORDS              My8.4 734 rows, My9.7 760 (WORD, RESERVED)   Ma10.11 696, Ma11.4 699, Ma11.8 700, Ma12.3 696 (WORD)
+SQL_FUNCTIONS         absent on MySQL             Ma10.11 261, Ma11.4 268, Ma11.8 276, Ma12.3 281 (FUNCTION)
+VIEW_TABLE_USAGE, VIEW_ROUTINE_USAGE   MySQL only
+VIEW_COLUMN_USAGE     absent on all six
+mysql.help_topic      My8.4 695 rows, My9.7 700, Ma 1171 (read as root)
+```
+
+**Held with a difference.**  `COLUMN_TYPE` is the source of `ENUM` and `SET` labels and of MariaDB's `uuid`, `inet4` and `inet6`, as the research says, and of `vector(n)` on both engines.  MariaDB spells integers with their display width and MySQL does not.  The research names `information_schema.VIEW_COLUMN_USAGE` on MySQL; it does not exist on 8.4 or 9.7, and `VIEW_TABLE_USAGE` does.  MySQL has no table of function names in `information_schema`; its help tables hold its functions mixed with statements and need a grant on the `mysql` schema.
+
+### Parameter types
+
+Each statement prepared; each `?`'s definition.  MariaDB answered `Null(0,0) BINARY` for every parameter of every statement, on all four images, as the research says; the column below is MySQL's.
+
+```text
+                                                  My8.4                       My9.7 (where different)
+the research's table
+  SELECT @p                                       VarString(65532)
+  id = @id                                        Longlong(21)
+  name = @name, status = @status                  VarString(65532)
+  price > @price                                  NewDecimal(67,30)
+  created < @created                              DateTime(104,6)             DateTime(26,6) BINARY
+  big = @big; LIMIT @lim, OFFSET @off             Longlong UNSIGNED
+  active = @active (TINYINT(1))                   Longlong
+  doc = @doc                                      Json
+  INSERT (score, yr, bits)                        Longlong UNSIGNED; Year UNSIGNED; Bit(64) UNSIGNED
+  id + @a; CONCAT(name, @b); COALESCE(@c, 0)      Longlong; VarString; Longlong
+  CALL p_orders(@cid)                             Longlong
+more columns
+  tiny, small = ?; utiny = ?                      Longlong; Longlong UNSIGNED
+  f (FLOAT), d (DOUBLE)                           Double(23,31)
+  born (DATE); t (TIME(3))                        Date(40,0); Time(68,6)      Date(10,0) BINARY; Time(17,6) BINARY
+  ts (TIMESTAMP(3))                               DateTime(104,6)             DateTime(26,6) BINARY
+  yr; bin (BINARY(16)); g (CHAR(36))              Year; VarString(65535) BINARY; VarString(65532)
+  wide (DECIMAL(65,30)); bits; geo                NewDecimal(67,30); Bit(64); Geometry(16777216)
+where the neighbouring column is not the type
+  total * customer_id > ?                         NewDecimal(67,30)           (customer_id is INT)
+  id LIKE ?                                       VarString(65532)            (id is INT)
+  SELECT status AS id ... HAVING id = ?           VarString(65532)            (the alias, not the column id)
+  (? IS NULL OR id = ?), one name                 VarString(65532); Longlong
+  id = ? OR name = ?, one name                    Longlong; VarString(65532)
+  id IN (?, ?); id BETWEEN ? AND ?                Longlong; Longlong
+  UPDATE ... SET price = ? WHERE id = ?           NewDecimal(67,30); Longlong
+  ON DUPLICATE KEY UPDATE total = ?               NewDecimal(67,30)
+```
+
+**Held with a difference.**  The research's table holds on all six, with its 8.4 against 9.7 difference for `DATETIME`, which `DATE`, `TIME` and `TIMESTAMP` share.  In each case where the neighbouring column is not the parameter's type the server is right, as the review measured: a product is a decimal, `LIKE` a string, and `HAVING` reads the alias.  What the research did not say: **the server types each `?` alone**, so a name used twice has two server types.  A use with no context still gets one, `VARCHAR(65532)`, the same as a use beside a string column, so on MySQL the optional filter `(@p IS NULL OR id = @p)` has the types `VARCHAR` and `BIGINT`.
+
+### Origins
+
+Each column's `schema`, `table`, `org_table`, `name` and `org_name`.
+
+```text
+                                          My8.4, My9.7                          Ma (all four)
+base, outer join                          spike, c/o, customers/orders, org_name  the same
+v_customers                               spike, v_customers, v_customers         the same
+v_customers vc                            org_table v_customers                   org_table vc
+derived x over customers                  org_table customers                     org_table x
+CTE c over customers                      org_table customers                     org_table c
+derived x over customers c (aliased)      org_table c                             org_table x
+CTE y over customers c                    org_table c                             org_table y
+derived x over customers orders           spike, org_table orders                 org_table x
+CTE y over customers orders               spike, org_table orders (also status, which orders lacks)   org_table y
+derived x over v_customers                org_table customers (the view's table)  org_table x
+CTE x over v_customers                    org_table customers (the view's table)  org_table x
+derived x over v_cust_orders (customers c)   org_table c                          org_table x
+derived x over a view of customers orders spike, org_table orders                 org_table x
+derived x, CTE y over zz_rv2, a view over zz_rv1, a view of customers orders
+                                          spike, org_table orders                 org_table x, y
+v_c orders inside a parenthesised group   org_table v_c                           spike, org_table orders (also for lit)
+v_c's computed columns lit, ar, up        schema '', table and org_table v_c, org_name lit, ar, up (all six)
+UNION                                     no origin, no org_name                  org_name kept, no table
+expression, aggregate                     schema '', no table, no org_name (all six)
+spike_other.items i                       schema spike_other, org_table items (all six)
+spike.customers, DATABASE() spike_other   schema spike (all six)
+WITH customers AS (SELECT id, CONCAT(name, '') AS name, UPPER(email) AS email FROM customers)
+  id                                      spike, org_table customers, org_name id (all six)
+  name, email                             schema '', org_table '', org_name kept  schema '', org_table customers, org_name kept
+the same as a derived table named customers                                       the same, per engine
+WITH orders AS (SELECT id, name FROM customers) SELECT id, name FROM orders
+  id, name                                spike, org_table customers              spike, org_table orders (the real table's name)
+```
+
+**Held with a difference.**  The review's case holds: on MariaDB a CTE or a derived table named `customers` reports its computed columns as `customers.email` with an empty schema, and MySQL empties `org_table` too.  `schema` always holds the database's name, also for the current database and whatever `DATABASE()` is; a computed column has an empty one, also a computed column of a view, whose `org_table` is the view.  Two things the research did not say.  **On MySQL a column read through a derived table or a CTE reports the inner query's table reference as `org_table`**: the base table's name when the inner `FROM` names it bare, its alias when it has one, and through a view read inside a derived table or a CTE, the table reference of the view's definition, followed down through the views that definition reads, though the same view read directly reports itself.  So `customers c` loses the origin (`org_table c`), and an alias named like a real table, `FROM customers orders`, gives `spike.orders.id`, which the catalog finds: in the statement's text, or out of sight in a view's definition, or in the definition of a view that view reads.  **On MariaDB an alias that passes through base columns reports the alias with the schema filled in**: `WITH orders AS (SELECT id, name FROM customers)` gives `spike.orders.id`, which the catalog finds, with a column `id` of the same type; only the text's declaration of `orders` shows it is not the table.  So does a view's alias inside a parenthesised group: `JOIN v_c orders` gives `spike.orders.id`.  On both engines, then, the catalog lookup accepts an alias named like a table, of a CTE, a derived table, a table or a view, and only the declarations of the text and of the definitions of every view it reads, followed down, tell them apart.  Nullability is not touched on MySQL: it flags those base columns right.
+
+### Nullability
+
+Both sets, on all six: each statement prepared for the flags and run for the `NULL`s.  [Set 1](probes/nullability-1.md) is written from the research's table "Probe by probe" and its rows that differed; [set 2](probes/nullability-2.md) from its section "Outer joins and computed columns", with the cases the review of 2026-12-04 added, four of 0-1c's, and one the review of 0-1c's pull request found.  No statement was refused; no `NULL` was seen in a column whose truth is `NN`; every column of a nullable side of set 2 held a `NULL`.
+
+Set 1, the rows that differ from the truth (`!` a wrong `NOT_NULL`, `~` over-nullable):
+
+```text
+probe.column                    truth  My8.4 My9.7  Ma10.11 Ma11.4 Ma11.8 Ma12.3
+left-join-where-notnull.total   NN     N~    N~     N~      N~     N~     N~
+t-left-nullreject.total         NN     N~    N~     N~      N~     N~     N~
+agg-group.s .mx .mn .a .gc      NN     N~    N~     N~      N~     N~     N~
+literals.u (UUID())             NN     N~    N~     N~      N~     NN     NN
+division.d (id / 2)             NN     N~    N~     N~      N~     N~     N~
+expr-notnull.b .e .g .l         NN     N~    N~     N~      N~     N~     N~     (CONCAT, UPPER, CAST AS CHAR, LOWER)
+cast-conv.c (CONVERT CHAR(5))   NN     N~    N~     N~      N~     N~     N~
+intersect.name                  NN     NN    NN     N~      N~     N~     N~
+scalar-subquery.n (COUNT)       NN     N~    N~     N~      N~     N~     N~
+cte-recursive.n                 NN     N~    N~     N~      N~     N~     N~
+window.id                       NN     NN    NN     N~      N~     N~     N~
+window-aggregate.s .fv          NN     N~    N~     N~      N~     N~     N~
+generated.g2 (a * 2)            NN     N~    N~     N~      N~     N~     N~
+json.jo .ja                     NN     N~    N~     N~      N~     N~     N~
+t-rollup-2.s                    NN     N~    N~     N~      N~     N~     N~
+rollup.status                   N      N     N      NN!     NN!    NN!    NN!
+t-rollup-2.status .name         N      N     N      NN!     NN!    NN!    NN!
+t-rollup-mysql-grouping.g       NN     N~    N~     -       -      -      -
+seq-nextval.n                   NN     -     -      N~      N~     N~     N~
+```
+
+Set 2, by probe, the columns the server answered `NOT_NULL` though every row held `NULL`:
+
+```text
+probe (the eight columns of v_c)            My8.4, My9.7             Ma (all four)
+view, derived, CTE; LEFT and RIGHT          lit, ar, ce, cs          lit, ce
+two nested derived tables; LEFT, RIGHT      lit, ar, ce, cs          id, name, lit, ar, ce, cs
+a derived table over the view; LEFT, RIGHT  lit, ar, ce, cs          id, name, lit, ar, ce, cs
+the view in a parenthesised group           lit, ar, ce, cs          id, name, lit, ar, ce, cs
+v_lj; its outer join in a CTE, a derived table; v_lj read in a derived table, a CTE; v_v_lj
+                                            lit, ar, ce              lit, ce
+a CTE, a derived table named customers      name, email              name, email
+two nested derived tables named orders      -                        id, name
+the group, a derived table inside it        lit                      did (a base column of the derived table), lit
+the group, v_c aliased orders inside it     lit                      id (origin spike.orders), lit (orders, empty schema)
+the group of base tables; an outer join nested on a nullable side    -   -
+outer SELECT: CONCAT(v.lit, 'z'), v.ar * 2, v.cs   cs                -
+controls (TEMPTABLE view, derived with GROUP BY or UNION ALL)   -     -
+controls, no outer join on the view's side: up, cc over-nullable on all six; the rest exact
+```
+
+**Did not hold**, in one class.  The research: "for a base column, the server propagates outer joins", also through a view, a derived table and a CTE, and MariaDB differed only in the parenthesised group for `ar` and `cs`.  On MariaDB, on all four images, a `NOT NULL` base column read through two nested derived tables, a derived table over a view, or a view or derived table inside a parenthesised group keeps its `NOT_NULL`: the server's flag is wrong for base columns there.  Each such column reports a derived table's alias or a view as its origin, so the gate below widens it; but two cases report `spike.orders.id`, which the catalog finds: a nested derived table whose alias is the name of a real table (`derived-nested-named-like-table`), and a view under that alias inside a group (`group-view-named-like-table`).  The rest held: MySQL keeps `NOT_NULL` on a literal, arithmetic, `COALESCE` with a literal default and a `CASE` of literals, MariaDB on the literal and the `COALESCE`, and a materialised nullable side is right on both.  Base tables inside a group, and a nested outer join, are right on both.
+
+In set 1: **Held.**  The same classes as the research's table, with `ROLLUP` the only wrong flag, on MariaDB.  Three rows the research did not have: `INTERSECT` and a plain column in a windowed query are over-nullable on MariaDB alone, and `UUID()` is over-nullable on 11.4 as on 10.11.  `JSON_OBJECT`, which the research saw refused on MariaDB, prepares on all six.
+
+### `ROLLUP`
+
+```text
+                                                          My8.4, My9.7          Ma (all four)
+GROUP BY status WITH ROLLUP: status                       N, NULL seen          NN, NULL seen
+GROUP BY status, name WITH ROLLUP: status, name           N, NULL seen          NN, NULL seen
+SELECT status FROM v_rollup (WITH ROLLUP in the view)     N, NULL seen          N, NULL seen
+the ROLLUP in a derived table, in a CTE                   N, NULL seen          N, NULL seen
+GROUP BY ROLLUP (status)                                  N, NULL seen          refused (1630)
+```
+
+**Held with a difference.**  MariaDB flags the grouped columns of a statement's own `WITH ROLLUP` not null, on all four images.  Inside a view, a derived table or a CTE it is right.  `GROUP BY ROLLUP (...)` is MySQL's alone.
+
+### Other spellings of an outer join
+
+`v.id, v.lit, v.ce` of `v_c` on the nullable side, with a condition that never matches.
+
+```text
+LEFT OUTER JOIN, RIGHT OUTER JOIN                          all six: prepared; id N, lit NN, ce NN; NULL seen in each
+NATURAL LEFT JOIN, NATURAL LEFT OUTER JOIN                 the same
+NATURAL RIGHT JOIN, NATURAL RIGHT OUTER JOIN               the same
+{ OJ orders o LEFT OUTER JOIN v_c v ON ... }, {oj ... LEFT JOIN ...}   the same
+FULL JOIN, FULL OUTER JOIN                                 1064 on all six
+v.id(+) = o.id + 1000                                      1064 on all six; under sql_mode = 'ORACLE': 1064 on Ma10.11, 11.4, 11.8;
+                                                           prepared on Ma12.3, with id, lit and ce all NN and a NULL in each
+LEFT JOIN under sql_mode = 'ORACLE'                        Ma: as without it
+```
+
+**Held.**  Every spelling 2-7 lists is accepted on all six and behaves as `LEFT JOIN`; `{ OJ` is read in either case.  MariaDB's `(+)` exists from 12.3, under Oracle mode only, and there the server's flag is wrong for the base column too; 2-3 refuses Oracle mode.
+
+### Functions thought never null
+
+A table of `NOT NULL` columns: `vb VARBINARY(10)` and `b BLOB` holding `0xFF` and `0xC3`, `s LONGTEXT` of 600,000 bytes, `w LONGTEXT` of 400,000 two-byte characters, `dt DATETIME` and `d DATE` holding zero dates (written with an empty `sql_mode`), and `nm VARCHAR(100)`; the global `max_allowed_packet` set to 1 MiB for the run.  Every function's flag was nullable on all six.
+
+```text
+                                  My8.4               My9.7               Ma (all four)
+CONCAT(s, s)                      NULL (1301)         NULL (1301)         NULL (1301)
+CONCAT of nm, 'x', vb, b, dt      never NULL
+UPPER, LOWER of nm, s, w, vb, b   never NULL
+CAST(id, nm, s, dt AS CHAR)       never NULL
+CAST(vb AS CHAR), CAST(b AS CHAR) NULL (1300, invalid utf8mb4)            never NULL (1300 as a warning; the bytes kept)
+CONVERT(vb USING utf8mb4)         NULL (1300)         NULL (1300)         never NULL
+CONVERT(nm, CHAR(5))              never NULL
+CAST(dt AS DATE) (zero DATETIME)  never NULL          NULL                never NULL
+CAST(d AS DATE) (zero month)      never NULL          NULL                never NULL
+CAST(nm AS DATE), CAST(s AS DATE) NULL (1292)         NULL (1292)         NULL (1292)
+```
+
+Then, as the review of this pull request asked: a `LONGTEXT` of 2,000,000 bytes, past the 1 MiB packet, and zero dates written under `ALLOW_INVALID_DATES`, read under each `sql_mode`.
+
+```text
+                                  My8.4               My9.7               Ma (all four)
+CAST(s AS CHAR), CONVERT(s, CHAR) never NULL          never NULL          NULL (1301) under the default mode and TRADITIONAL,
+                                                                          which are strict; not NULL under NO_ZERO_DATE or NO_ZERO_IN_DATE alone
+CONVERT(s USING utf8mb4), UPPER(s) never NULL
+zero DATETIME, zero DATE, AS DATE
+  default mode                    never NULL          NULL                never NULL
+  NO_ZERO_DATE alone              never NULL          NULL                NULL
+  NO_ZERO_IN_DATE alone           never NULL          NULL (DATETIME), not NULL (DATE)   never NULL
+  TRADITIONAL                     never NULL          NULL                NULL
+zero month or day (2026-00-00 00:00:00, 2026-04-00), AS DATE
+  default mode                    never NULL          NULL                never NULL
+  NO_ZERO_DATE alone              never NULL          never NULL          never NULL
+  NO_ZERO_IN_DATE, TRADITIONAL    never NULL          NULL                NULL
+v VARCHAR(600) CHARACTER SET latin1, 600 e-acute (600 bytes); u VARCHAR(10) utf8mb4; packet 1 KiB; a utf8mb4 session
+  CONCAT(v, u)                    NULL (1301)         NULL (1301)         NULL (1301)
+  CONCAT(v, 'x')                  never NULL                               (the literal takes latin1: 601 bytes)
+  CAST(v AS CHAR), CONVERT(v, CHAR)   never NULL      never NULL          NULL (1301)
+```
+
+**Held with a difference.**  The review's three hold, with their engines: `CONCAT` past `max_allowed_packet` is `NULL` on all six, `CAST` of bytes invalid in the character set is `NULL` on MySQL only, and a zero date cast `AS DATE` is `NULL` on MySQL 9.7 and not on 8.4.  MariaDB's `CAST(... AS CHAR)` is `NULL` past `max_allowed_packet` too, under a strict mode, and its `CAST(... AS DATE)` of a zero date under `NO_ZERO_DATE` or `NO_ZERO_IN_DATE`: the session's mode at run time decides, and the describer does not see it.  What 0-1c could not make `NULL`, and so may be on 2-12's list with these conditions:
+
+- `UPPER`, `LOWER`: any argument tried, on both engines.
+- `CONCAT`: when its result's greatest length in bytes is below the server's `max_allowed_packet`, which a server may set as low as 1 KiB; never otherwise.  The result's length is each argument's greatest length in characters times the longest character of the result's character set: an argument's own bytes undercount it when it is converted, so a `latin1` argument of 600 bytes passes a 1 KiB packet as 1,200 bytes of `utf8mb4`.
+- `CAST(... AS CHAR)`, `CONVERT(..., CHAR)`: on MySQL, a numeric, temporal or non-binary string argument; on MariaDB, an argument whose result is bounded as for `CONCAT`, in the connection's character set.  `CONVERT(..., CHAR(n))` has its length bounded by `n`.
+- `CAST(... AS DATE)`: none, on either engine.  A zero date, which a session without strict mode can store, is `NULL` on MySQL 9.7 and on MariaDB under `NO_ZERO_DATE` or `NO_ZERO_IN_DATE`, and a string argument is `NULL` on both.
+
+### Rejecting predicates and aggregates
+
+```text
+all six the same, except where shown                                     total (or the aggregate): NULL seen?
+LEFT JOIN orders o ON o.customer_id = c.id AND o.total > 0                yes
+... WHERE o.total > 0;  WHERE NOT (o.total < 0)                           no
+... WHERE o.total <=> o.total;  WHERE NOT (o.total <=> 5.00)              yes
+... WHERE (o.total > 100) IS NOT TRUE;  WHERE COALESCE(o.total, 1) > 0    yes
+... WHERE o.total > 0 OR c.id > 0;  WHERE NOT (o.total IS NOT NULL)       yes
+(c LEFT JOIN o ...) JOIN customers c3 ON c3.id = c.id AND o.total > 0     no
+SUM(total) with no GROUP BY in a derived table, grouped outside           yes
+SUM, MAX OVER (ROWS BETWEEN 2 FOLLOWING AND 3 FOLLOWING)                  yes   (MariaDB also flags the plain id nullable)
+SUM(total) ... GROUP BY customer_id                                       no, flagged nullable
+```
+
+**Held.**  Every near miss of 2-11 lets a `NULL` through, and its rules reject: a comparison in `WHERE`, under `NOT` too, and one in the `ON` of an inner join that encloses the outer join.
+
+### Statements without rows
+
+```text
+                                                       My8.4, My9.7                   Ma (all four)
+INSERT, UPDATE, DELETE, INSERT ... SELECT              0 columns, 0 warnings          the same
+ON DUPLICATE KEY UPDATE name = VALUES(name)            0 columns, warning count 1     0 columns, 0 warnings
+VALUES (...) AS n ON DUPLICATE KEY UPDATE name = n.name   0 columns                   1064
+CALL p_orders(@cid)                                    0 columns, 1 parameter         the same
+SHOW TABLES                                            1 column                       the same
+TABLE orders; VALUES ROW(1, 'a'), ROW(2, 'b')          5 columns; 2 columns           1064; 1064
+INSERT, DELETE, REPLACE ... RETURNING id, total, note  -                              0 columns at prepare
+  executed in a transaction rolled back                                               id INT not null, total DECIMAL not null, note VARCHAR(200) nullable,
+                                                                                      each with orders as its base
+  SELECT id, total, note FROM orders, prepared                                        id Long NN, total NewDecimal(12,2) NN, note VarString(800) N, origins orders
+RETURNING *                                            -                              five columns, executed and rewritten alike
+RETURNING id + 1 AS nid, CONCAT(note, 'x') AS nn, total * 2 AS t2
+                                                       -                              executed: BIGINT not null, VARCHAR(201) nullable, DECIMAL not null
+                                                                                      rewritten: Longlong NN, VarString(804) N, NewDecimal(13,2) NN
+```
+
+**Held.**  The research's shapes hold on all six.  The rewrite 2-8 proposes gives, column by column, the type, nullability and origin of the real execution, for each of the three statements, `*` and expressions.  MySQL's alias form of `ON DUPLICATE KEY UPDATE` is its alone and raises no warning.
+
+### View definitions
+
+Users made for the run: `vdef` (`SELECT`, `CREATE VIEW`), who created `v_by_def` (a `LEFT JOIN`); `vsel` (`SELECT`); `vshow` (`SELECT`, `SHOW VIEW`).
+
+```text
+the same on every image of an engine                    root, vshow     vdef                  vsel
+VIEWS.VIEW_DEFINITION of v_by_def                       the text        the text              '' (the row is listed)
+VIEWS.VIEW_DEFINITION of v_lj, v_v_lj (root's)          the text        ''                    ''
+SHOW CREATE VIEW v_by_def                               the text        1142 (no SHOW VIEW)   1142
+VIEW_TABLE_USAGE (MySQL; absent on MariaDB)             every view      v_by_def's rows       no rows
+prepare of SELECT id, total FROM v_by_def               id NN, total N for every user
+v_v_lj's definition   My: select `spike`.`v_lj`.`id` AS `id`, ... from `spike`.`v_lj`
+                      Ma: select `v_lj`.`id` AS `id`, ... from `spike`.`v_lj`
+```
+
+**Held with a difference.**  The research: a definition shows only to a user with `SHOW VIEW` or the view's definer.  So it is, and a view the user cannot read is still listed, with an empty `VIEW_DEFINITION`: that empty string is how 2-7 knows a definition cannot be read.  A view's reads of other views are found in its definition, where the server writes each name qualified by its database; MySQL's `VIEW_TABLE_USAGE` lists them too, but only to a user who can read the definition.
+
+### Declared types
+
+`SELECT CAST(@p AS <type>) AS c` prepared for each type name a `-- param:` declaration could give.
+
+```text
+accepted on all six    SIGNED, UNSIGNED, SIGNED INTEGER, UNSIGNED INTEGER, DECIMAL, DECIMAL(p,s), DEC(p,s), FLOAT, DOUBLE,
+                       DATE, TIME, TIME(n), DATETIME, DATETIME(n), CHAR, CHAR(n), NCHAR(n), CHAR(n) CHARACTER SET ..., BINARY, BINARY(n)
+MySQL only             FLOAT(n), DOUBLE PRECISION, REAL, YEAR, NATIONAL CHAR(n), JSON, POINT
+MariaDB only           INT, INTEGER, INT4, VARCHAR(n), UUID, INET4, INET6
+refused on all six     TINYINT, SMALLINT, MEDIUMINT, BIGINT, INT8, their UNSIGNED forms, INT UNSIGNED (MySQL also INT), BOOL, BOOLEAN,
+                       BIT, BIT(n), NUMERIC(p,s), FIXED(p,s), TIMESTAMP, TIMESTAMP(n), TEXT and its sizes, VARBINARY(n), BLOB and its sizes,
+                       ENUM, SET, GEOMETRY (MariaDB: 4162), POINT on MariaDB (4162), VECTOR(n), INTERVAL
+```
+
+**New** (the research did not test it).  `CAST` takes a small set of names, different on each engine, and refuses most column type names, `TINYINT` to `BIGINT`, `TIMESTAMP`, `TEXT`, `VARBINARY`, `ENUM` and `SET` among them.  A declaration can be checked by the server only through a map from its type to a name `CAST` takes.
+
+### The counts
+
+The two sets' sizes and results per server, in the layout of the research's summary table.  They replace the research's counts wherever a later unit cites one.
+
+| Server | Set 1: columns, exact / over-nullable / wrong | Set 2: columns, exact / over-nullable / wrong |
+|----|----|----|
+| MySQL 8.4 | 160: 137 / 23 / 0 | 195: 116 / 6 / 73 |
+| MySQL 9.7 | 160: 137 / 23 / 0 | 195: 116 / 6 / 73 |
+| MariaDB 10.11, 11.4 | 153: 125 / 25 / 3 (`ROLLUP`) | 195: 119 / 6 / 70 |
+| MariaDB 11.8, 12.3 | 153: 126 / 24 / 3 (`ROLLUP`) | 195: 119 / 6 / 70 |
+
+MariaDB 11.4 counts as 10.11, by `UUID()`.  Set 1 has 160 columns on MySQL against 153 on MariaDB because of each engine's own probes (`LATERAL`, `GROUPING`, a `NOT NULL` generated column; `NEXT VALUE FOR`).
+
+### The gate
+
+The research's outer-join gate evaluated on set 2, on each server: a column reported not null by the server is widened to nullable when the gate fires and it has no base origin.  "Base origin", as the research has it: `org_name` is set and `org_table` is a base table in `information_schema.TABLES` (of `schema`, or of the current database when `schema` is empty).  "By 2-1": also a non-empty `schema`, the column in `information_schema.COLUMNS` with a type of the wire type's kind, and no alias of that name (of a CTE, a derived table, a table or a view) declared in the text or in the definition of any view it reads, followed down, on either engine.  The review of this pull request found a case that only this rule catches, and set 2 holds it as `group-view-named-like-table`: on MariaDB `SELECT orders.id, orders.lit FROM customers c LEFT JOIN (customers c2 JOIN v_c orders ON orders.id = c2.id) ON orders.id = c.id + 1000` reports `spike.orders.id`, flagged not null, while every row is `NULL`.  A rule that counted only CTEs and derived tables declared in the text leaves that `id` wrong; its `lit`, reported as `orders` with an empty schema, has no base origin by the empty-schema rule already.
+
+```text
+wrong NOT_NULL left / exact answers widened, of 195     My8.4, My9.7    Ma (all four)
+the server's flag alone                                  73 / 0          70 / 0
+the gate on the statement's text only                    12 / 17         16 / 17
+the gate on the text and the definitions of the views    0 / 21          8 / 21
+widening only the columns whose alias is on the outer query's nullable side   22 / 0   16 / 0
+the text and the views, with origins by 2-1              0 / 21          0 / 23
+the same on set 1: 0 / 2 on MySQL; 3 / 2 on MariaDB, the 3 being ROLLUP's
+```
+
+**The form the findings support** is the research's recommended gate, text and view definitions, with a base origin judged by 2-1's rules.  It leaves no wrong flag in set 2 on any image.  Its cost is 21 columns on MySQL and 23 on MariaDB of 195 that the server had right and that become nullable: the `id` of the six probes of `v_lj`'s join (on MySQL `v_lj`'s own join aliases `customers c`, so through a CTE or derived table `org_table` is `c`; on MariaDB the outer alias; and a view reports itself), the CTE's and derived table's `id` named like `customers` (2), the three expressions of the outer `SELECT` that absorb a `NULL`, and the view (6) and the derived table (4 on MySQL, 6 on MariaDB) on the preserved side.  The research's base origin alone leaves 8 on MariaDB: the computed columns of a CTE or derived table named `customers` (empty `schema`), two nested derived tables named `orders`, whose base columns report the real `orders` table and pass the lookup, and the view aliased `orders` in a group, whose `id` reports the real table and whose `lit`, with an empty schema, is looked up in the current database; the empty-schema rule catches the computed columns, and only a declaration of that name in the text catches the others.
+
+### What changes
+
+Each finding of part 2 that did not hold, held with a difference or is new, with the unit whose text it changes.  The same pull request edits those briefs in `phase-2-describer.md`.
+
+- **The counts** ([The counts](#the-counts)).  Set 2 has 195 columns, not 153, and the gate's cost is 21 and 23 of them.  Changes the rule of phase 2 that quotes the research's counts, and **2-7**'s database test.
+- **MariaDB loses the `NULL` of base columns** through two nested derived tables, a derived table over a view and a parenthesised group ([Nullability](#nullability)), and **an alias named like a real table passes the catalog lookup**, of two nested derived tables or of a view inside a group ([The gate](#the-gate)).  The gate stays safe only with 2-1's rule that no alias of that name is declared in the text or in the definitions of the views it reads.  Changes **2-1** (the case is one its rule must catch, with a fixture) and **2-7** (its fixtures).  The proofs of 2-10a narrow only a preserved side, so the class does not reach them.
+- **On MySQL a column through a derived table or a CTE reports the inner query's table reference**, an alias when the inner `FROM` has one, also inside a view's definition; **on MariaDB a passing-through alias keeps the schema** ([Origins](#origins)).  On both engines an alias named like a real table passes the catalog lookup.  Changes **2-1** (its rule holds on both engines, over an alias of any kind, in the text and in the definitions of every view it reads, followed down), **2-7** (a view aliased like a real table inside a parenthesised group among its fixtures), **2-2** and the outline's limits (the lost origins, and with them `ENUM` labels and MariaDB's types, reach MySQL's aliased derived tables and CTEs).
+- **MariaDB's `JSON`** ([MariaDB's `JSON`](#mariadbs-json)): the mark is a column-level check named after the column whose clause is `` json_valid(`<column>`) ``, which a `LONGTEXT` declared with that check also has, and which a `JSON` column declared with a column check of its own lacks.  Changes **2-2**.
+- **The server types each `?` alone** ([Parameter types](#parameter-types)): a use with no context gets `VARCHAR(65532)` on MySQL, as a string context does.  Changes **2-5** and **2-6**: their specs say how the server's types of one name's uses combine, the use without context included.
+- **`CAST` takes few type names** ([Declared types](#declared-types)).  Changes **2-5**: a declaration is checked by the server only through a map to `CAST`'s names, which differ by engine.
+- **Total functions, with their conditions** ([Functions thought never null](#functions-thought-never-null)).  Changes **2-12**: `UPPER` and `LOWER`; `CONCAT`, and MariaDB's `CAST AS CHAR`, under a bound on the result's length in bytes in its own character set; MySQL's `CAST AS CHAR` over arguments that are not binary; `CAST AS DATE` on neither engine.
+- **`ROLLUP` inside a view, a derived table or a CTE is flagged right on MariaDB** ([`ROLLUP`](#rollup)).  Changes **2-7**: its gate is for the statement's own tokens, and a fixture of a `ROLLUP` inside a view shows the server right.
+- **A view that cannot be read is listed with an empty definition** ([View definitions](#view-definitions)).  Changes **2-7**.
+- **`(+)` exists on MariaDB 12.3 under Oracle mode, and there the server's flag is wrong for base columns too** ([Other spellings of an outer join](#other-spellings-of-an-outer-join)).  Recorded for **2-3**, which refuses Oracle mode.
+- **`VIEW_COLUMN_USAGE` does not exist on MySQL 8.4 or 9.7** ([The catalog](#the-catalog)); `VIEW_TABLE_USAGE` does.  No brief names it; recorded for **2-10b**.
+
 ## Part 3: Generated code
 
 **Measured on 2026-12-04** by 0-1b, on the same machine and Docker as the head (macOS 27.2.1, Apple M3 Max arm64, Docker 29.8.2, .NET SDK 10.0.401), through a throwaway console program targeting `net8.0` and run on .NET 8.0.16, which was not kept.  It was built once per driver version from one source: over `MySqlConnector` 2.5.0, the proposed floor, and 3.0.0, the tool's pin, for every section, over 2.2.7, 2.3.0 and 2.4.0 as well for [the floor](#the-floor), and with NetTopologySuite 2.6.0.  It ran on the four default and floor images, and on Ma11.4 and Ma11.8 where a section's answer differed between Ma10.11 and Ma12.3 or the spec asked for them.  Its schema is [`probes/schema.md`](probes/schema.md); a table a section made for itself is given in that section.  Every parameter came from `CreateParameter()`, on a command or on a batch command, with `ParameterName` and `Value` set and nothing else, and every command ran unprepared under the driver's default connection string, as generated code runs, unless a section says otherwise.
