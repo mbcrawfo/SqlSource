@@ -7,4 +7,7 @@ namespace SqlSource.Snapshot;
 /// <param name="Scale">The scale.</param>
 /// <param name="UserType">The alias or CLR type, or null.</param>
 internal sealed record SqlServerType(string Name, int MaxLength, int Precision, int Scale, SqlServerUserType? UserType)
-    : SidecarType(Name);
+    : SidecarType(Name)
+{
+    internal override SidecarTypeShape Shape => SidecarTypeShape.SqlServer;
+}
