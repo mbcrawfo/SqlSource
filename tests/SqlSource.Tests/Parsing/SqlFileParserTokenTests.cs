@@ -528,5 +528,7 @@ public sealed class SqlFileParserTokenTests
         ];
 
     private static SqlBlock Block(string text, bool commentsWanted) =>
-        SqlFileParser.Parse(text, "Query.sql", default, commentsWanted).Blocks.ShouldHaveSingleItem();
+        SqlFileParser
+            .Parse(text, "Query.sql", UnreleasedEngines.Off, default, commentsWanted)
+            .Blocks.ShouldHaveSingleItem();
 }

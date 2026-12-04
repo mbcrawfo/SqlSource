@@ -132,6 +132,7 @@ internal static class BundleReplay
             normalizedPath: null,
             choice,
             commentsWanted: false,
+            SqlDescribableDialects.GateOf(choice.Dialect),
             token
         );
         if (parsed.Errors.Count > 0)

@@ -5,7 +5,6 @@ using System.Text;
 using SqlSource.Diagnostics;
 using SqlSource.Generation.Emitting;
 using SqlSource.Generation.Paths;
-using SqlSource.Parsing;
 using SqlSource.Settings;
 using SqlSource.Snapshot;
 
@@ -166,8 +165,8 @@ internal static class TypeModels
                 && marker is null
                 && settings.Parameters.IsOn(GeneratorParameters.TableModels)
                 && query.Table is { } matched
-                && PropertyNames.FromTable(matched, SqlDescribableDialects.EngineOf(file.DialectChoice.Dialect))
-                    is { } fromTable
+                && file.Engine is { } engine
+                && PropertyNames.FromTable(matched, engine) is { } fromTable
             )
             {
                 tableName = fromTable;

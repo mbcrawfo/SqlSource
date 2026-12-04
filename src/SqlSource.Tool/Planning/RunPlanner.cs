@@ -280,12 +280,14 @@ internal static class RunPlanner
     // wanted: the hash comes from the SQL without them.
     private static ParsedSqlFile Parse(ClaimedFile owner, CancellationToken cancellationToken)
     {
-        var input = FileParseInput.Resolve(owner.Text, owner.NormalizedPath, owner.Chain);
+        // Off until the next task of this unit, which passes the switch of the owner's manifest.
+        var input = FileParseInput.Resolve(owner.Text, owner.NormalizedPath, owner.Chain, UnreleasedEngines.Off);
         return SqlFileReader.Read(
             owner.Text,
             owner.NormalizedPath,
             input.Dialect,
             commentsWanted: false,
+            input.Unreleased,
             cancellationToken
         );
     }

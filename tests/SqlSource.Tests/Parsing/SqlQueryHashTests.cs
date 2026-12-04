@@ -136,7 +136,12 @@ public sealed class SqlQueryHashTests
     public void Hash_QueryWithAList_IsTheHashOfItsText()
     {
         const string Sql = "SELECT id FROM t WHERE (@ids IS NULL OR id IN @ids) AND a = @a;";
-        var result = SqlFileParser.Parse("-- name: Q\n" + Sql + "\n", "Query.sql", SqlDialect.PostgreSql);
+        var result = SqlFileParser.Parse(
+            "-- name: Q\n" + Sql + "\n",
+            "Query.sql",
+            UnreleasedEngines.Off,
+            SqlDialect.PostgreSql
+        );
         result.Errors.ShouldBeEmpty();
         var block = result.Blocks.ShouldHaveSingleItem();
         block.Segments.Count.ShouldBeGreaterThan(1);
@@ -173,7 +178,12 @@ public sealed class SqlQueryHashTests
 
     private static string Hash(string text, SqlDialect dialect = SqlDialect.PostgreSql)
     {
-        var result = SqlFileParser.Parse(text, "Query.sql", new SqlDialectChoice(dialect, SqlDialectOptions.None));
+        var result = SqlFileParser.Parse(
+            text,
+            "Query.sql",
+            UnreleasedEngines.Off,
+            new SqlDialectChoice(dialect, SqlDialectOptions.None)
+        );
         result.Errors.ShouldBeEmpty();
         var block = result.Blocks.ShouldHaveSingleItem();
         return SqlQueryHash.Compute(

@@ -18,7 +18,12 @@ public sealed class SqlFileParserDialectTests
     [InlineData("-- dialect: nope\nSELECT 'open\n", "Oracle", "Oracle")]
     public void Parse_Result_NamesTheDialectTheFileWasReadBy(string text, string given, string expected) =>
         SqlFileParser
-            .Parse(text, "Query.sql", new SqlDialectChoice(Enum.Parse<SqlDialect>(given), SqlDialectOptions.None))
+            .Parse(
+                text,
+                "Query.sql",
+                UnreleasedEngines.Off,
+                new SqlDialectChoice(Enum.Parse<SqlDialect>(given), SqlDialectOptions.None)
+            )
             .DialectChoice.ShouldBe(new SqlDialectChoice(Enum.Parse<SqlDialect>(expected), SqlDialectOptions.None));
 
     // The options and the server's version travel with the dialect: those a marker names replace the given ones whole,
@@ -38,7 +43,7 @@ public sealed class SqlFileParserDialectTests
         SqlDialectName.TryParse(given, out var choice).ShouldBeTrue();
         SqlDialectName.TryParse(expected, out var read).ShouldBeTrue();
 
-        SqlFileParser.Parse(text, "Query.sql", choice).DialectChoice.ShouldBe(read);
+        SqlFileParser.Parse(text, "Query.sql", UnreleasedEngines.Off, choice).DialectChoice.ShouldBe(read);
     }
 
     // ANSI ends the string at the second quote, takes the rest of the line for a comment, and would keep the #.
@@ -325,7 +330,7 @@ public sealed class SqlFileParserDialectTests
         SqlDialect dialect
     )
     {
-        var result = SqlFileParser.Parse(text, "Query.sql", dialect);
+        var result = SqlFileParser.Parse(text, "Query.sql", UnreleasedEngines.Off, dialect);
         return (result.Blocks, result.Errors);
     }
 }

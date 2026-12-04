@@ -10,21 +10,21 @@ internal static class ParseOf
 {
     public static SqlBlock[] Blocks(string text, string fileName = "Query.sql", SqlDialectChoice dialect = default)
     {
-        var result = SqlFileParser.Parse(text, fileName, dialect);
+        var result = SqlFileParser.Parse(text, fileName, UnreleasedEngines.Off, dialect);
         result.Errors.ShouldBeEmpty();
         return [.. result.Blocks];
     }
 
     public static SqlParseError[] Errors(string text, string fileName = "Query.sql", SqlDialectChoice dialect = default)
     {
-        var result = SqlFileParser.Parse(text, fileName, dialect);
+        var result = SqlFileParser.Parse(text, fileName, UnreleasedEngines.Off, dialect);
         result.Blocks.ShouldBeEmpty();
         return [.. result.Errors];
     }
 
     public static SqlParseError[] Warnings(string text, SqlDialectChoice dialect = default)
     {
-        var result = SqlFileParser.Parse(text, "Query.sql", dialect);
+        var result = SqlFileParser.Parse(text, "Query.sql", UnreleasedEngines.Off, dialect);
         result.Errors.ShouldBeEmpty();
         return [.. result.Warnings];
     }

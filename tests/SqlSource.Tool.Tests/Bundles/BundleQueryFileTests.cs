@@ -123,10 +123,12 @@ public sealed class BundleQueryFileTests
 
         refusals.ShouldBeEmpty();
         TokenCheck.Check(engine, mapping, [], renamed, expected: null).ShouldBeNull();
-        var parsed = SqlFileParser.Parse(renamed, "Q.sql", SqlDialect.PostgreSql);
+        var parsed = SqlFileParser.Parse(renamed, "Q.sql", UnreleasedEngines.Off, SqlDialect.PostgreSql);
         parsed.Errors.ShouldBeEmpty();
         parsed.Warnings.ShouldBeEmpty();
-        var original = SqlFileParser.Parse(text, "Q.sql", SqlDialect.PostgreSql).Blocks.ShouldHaveSingleItem();
+        var original = SqlFileParser
+            .Parse(text, "Q.sql", UnreleasedEngines.Off, SqlDialect.PostgreSql)
+            .Blocks.ShouldHaveSingleItem();
         var block = parsed.Blocks.ShouldHaveSingleItem();
         block.Parameters.Count.ShouldBe(original.Parameters.Count);
         block.DeclaredVariables.Count.ShouldBe(original.DeclaredVariables.Count);
@@ -359,6 +361,7 @@ public sealed class BundleQueryFileTests
             normalizedPath: null,
             SqlDialect.MySql,
             commentsWanted: false,
+            UnreleasedEngines.Off,
             TestContext.Current.CancellationToken
         );
         read.DialectChoice.ShouldBe(choice);

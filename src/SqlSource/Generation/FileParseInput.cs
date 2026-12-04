@@ -22,17 +22,26 @@ namespace SqlSource.Generation;
 /// keeps its comments when it does, unless the query's markers or its file header turn it off, and when they turn it
 /// on, whatever the chain says.
 /// </param>
+/// <param name="Unreleased">
+/// The switch for the engines not yet released, the project's: whether the dialect of such an engine is described.
+/// </param>
 internal sealed record FileParseInput(
     AdditionalText File,
     string? NormalizedPath,
     SqlDialectChoice Dialect,
-    bool CommentsWanted
+    bool CommentsWanted,
+    UnreleasedEngines Unreleased
 )
 {
     /// <summary>
     /// The input of <paramref name="file" />, whose path <see cref="SqlPath.Normalize" /> gives as
-    /// <paramref name="normalizedPath" />, under <paramref name="chain" />, the chain of its folder.
+    /// <paramref name="normalizedPath" />, under <paramref name="chain" />, the chain of its folder, in a project whose
+    /// switch for the engines not yet released is <paramref name="unreleased" />.
     /// </summary>
-    public static FileParseInput Resolve(AdditionalText file, string? normalizedPath, SettingsChain chain) =>
-        new(file, normalizedPath, chain.Dialect ?? default, chain.Level.KeepsComments);
+    public static FileParseInput Resolve(
+        AdditionalText file,
+        string? normalizedPath,
+        SettingsChain chain,
+        UnreleasedEngines unreleased
+    ) => new(file, normalizedPath, chain.Dialect ?? default, chain.Level.KeepsComments, unreleased);
 }

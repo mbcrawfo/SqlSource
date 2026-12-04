@@ -510,7 +510,7 @@ public sealed class ParameterTests(SqlServerDatabases sqlServer)
     {
         const string Sql =
             "DECLARE @x int = @n next_message: RECEIVE TOP (1) message_body, @p + 1 AS q FROM dbo.sqlsource_messages";
-        var parsed = SqlFileParser.Parse("-- dialect: mssql\n-- name: Q\n" + Sql, "Q.sql");
+        var parsed = SqlFileParser.Parse("-- dialect: mssql\n-- name: Q\n" + Sql, "Q.sql", UnreleasedEngines.Off);
         parsed.Errors.ShouldBeEmpty();
         var parameters = parsed.Blocks.ShouldHaveSingleItem().Parameters;
         parameters.Select(parameter => parameter.Name).ShouldBe(["n"]);

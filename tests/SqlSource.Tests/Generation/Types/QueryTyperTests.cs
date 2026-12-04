@@ -631,6 +631,7 @@ public sealed class QueryTyperTests
             GeneratorHarness.UsersNormalizedPath,
             dialect,
             false,
+            UnreleasedEngines.Off,
             TestContext.Current.CancellationToken
         );
 
