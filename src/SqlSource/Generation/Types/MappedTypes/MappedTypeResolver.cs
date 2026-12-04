@@ -104,7 +104,8 @@ internal static class MappedTypeResolver
                         ? new EquatableArray<string>(found.Candidates)
                         : EquatableArray<string>.Empty,
                     found.Package,
-                    found.ElementIsValueType
+                    found.ElementIsValueType,
+                    found.NullValue
                 )
             );
 
@@ -254,13 +255,82 @@ internal static class MappedTypeResolver
                 constructed,
                 full,
                 Package: package,
-                ElementIsValueType: IsOneRank(name) && type.IsValueType
+                ElementIsValueType: IsOneRank(name) && type.IsValueType,
+                NullValue: name.Ranks.Count == 0 ? NullValueOf(compilation, type) : NullValues.None
             );
         }
 
         var symbol = AsWritten(compilation, constructed, name, use);
         return new Resolution(status, isValueType, isPublic, symbol, null, full, Package: package);
     }
+
+    // The nulls of its own that a driver may give for a read as the type: SqlNull for INullable and each type that
+    // implements it, with IsNullThroughInterface when the type has no IsNull that generated code can call on it, else
+    // DbNull when DBNull.Value converts to the type by reference.
+    private static NullValues NullValueOf(Compilation compilation, INamedTypeSymbol type)
+    {
+        if (
+            compilation.GetTypeByMetadataName("System.Data.SqlTypes.INullable") is { } nullable
+            && (
+                SymbolEqualityComparer.Default.Equals(type, nullable)
+                || type.AllInterfaces.Contains(nullable, SymbolEqualityComparer.Default)
+            )
+        )
+        {
+            return HasIsNull(compilation, type)
+                ? NullValues.SqlNull
+                : NullValues.SqlNull | NullValues.IsNullThroughInterface;
+        }
+
+        return
+            compilation.GetTypeByMetadataName("System.DBNull") is { } dbNull
+            && compilation.ClassifyCommonConversion(dbNull, type) is { IsImplicit: true, IsReference: true }
+            ? NullValues.DbNull
+            : NullValues.None;
+    }
+
+    // Whether `value.IsNull` on a value of the type reads a bool property, as C#'s member lookup finds it from
+    // generated code: the accessible IsNull members of the nearest type that declares any, walking the base types, or
+    // for an interface those of the interface or else of the interfaces it inherits, must be one instance bool
+    // property with an accessible getter.  A hiding member of another kind, or two that an interface inherits, makes
+    // the plain read fail to compile, and an explicit implementation of INullable.IsNull, named for the interface, is
+    // never found; the check then reads IsNull through INullable, which compiles for every implementer.
+    private static bool HasIsNull(Compilation compilation, INamedTypeSymbol type)
+    {
+        if (type.TypeKind == TypeKind.Interface)
+        {
+            var own = AccessibleIsNull(compilation, type);
+            return IsReadableBool(
+                compilation,
+                own.Count > 0
+                    ? own
+                    : [.. type.AllInterfaces.SelectMany(inherited => AccessibleIsNull(compilation, inherited))]
+            );
+        }
+
+        for (ITypeSymbol? current = type; current is not null; current = current.BaseType)
+        {
+            var declared = AccessibleIsNull(compilation, current);
+            if (declared.Count > 0)
+            {
+                return IsReadableBool(compilation, declared);
+            }
+        }
+
+        return false;
+    }
+
+    private static List<ISymbol> AccessibleIsNull(Compilation compilation, ITypeSymbol type) =>
+        [
+            .. type.GetMembers("IsNull")
+                .Where(member => compilation.IsSymbolAccessibleWithin(member, compilation.Assembly)),
+        ];
+
+    private static bool IsReadableBool(Compilation compilation, List<ISymbol> members) =>
+        members.Count == 1
+        && members[0]
+            is IPropertySymbol { IsStatic: false, GetMethod: { } getter, Type.SpecialType: SpecialType.System_Boolean }
+        && compilation.IsSymbolAccessibleWithin(getter, compilation.Assembly);
 
     // Whether the name is an array of one rank of one dimension, [] or ?[], whose element is the type the name names.
     private static bool IsOneRank(ClrTypeName name) => name.Ranks.Count == 1 && name.Ranks[0].Dimensions == 1;
@@ -744,7 +814,8 @@ internal static class MappedTypeResolver
         ClrTypeName? Written = null,
         ImmutableArray<string> Candidates = default,
         PackageBinding? Package = null,
-        bool ElementIsValueType = false
+        bool ElementIsValueType = false,
+        NullValues NullValue = NullValues.None
     )
     {
         public static Resolution Failed(MappedTypeStatus status, ImmutableArray<string> candidates = default) =>

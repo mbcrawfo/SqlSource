@@ -63,11 +63,17 @@ public sealed class MethodCompileTests
         GeneratorHarness.UsersPath,
         """
         -- name: ListDocuments
-        SELECT id, title, score, note, embedding, draft FROM documents WHERE id = @id OR title = @title;
+        -- column: label -> System.Data.SqlTypes.SqlString
+        SELECT id, title, score, note, embedding, draft, kind, tag, label FROM documents
+        WHERE id = @id OR title = @title;
         -- name: GetDocument -> one
-        SELECT id, title, score, note, embedding, draft FROM documents WHERE id = @id OR title = @title;
+        -- column: label -> System.Data.SqlTypes.SqlString
+        SELECT id, title, score, note, embedding, draft, kind, tag, label FROM documents
+        WHERE id = @id OR title = @title;
         -- name: FindDocument -> one-optional
-        SELECT id, title, score, note, embedding, draft FROM documents WHERE id = @id OR title = @title;
+        -- column: label -> System.Data.SqlTypes.SqlString
+        SELECT id, title, score, note, embedding, draft, kind, tag, label FROM documents
+        WHERE id = @id OR title = @title;
         -- name: TouchDocuments -> none
         UPDATE documents SET note = NULL;
         -- name: RenameDocument
@@ -250,6 +256,9 @@ public sealed class MethodCompileTests
             TestSidecars.Column(3, "note", TestSidecars.SqlServer("nvarchar", 200), nullable: true),
             TestSidecars.Column(4, "embedding", TestSidecars.SqlServer("vector(3)", 20, 0)),
             TestSidecars.Column(5, "draft", TestSidecars.SqlServer("vector(3)", 20, 0), nullable: true),
+            TestSidecars.Column(6, "kind", TestSidecars.SqlServer("sql_variant", 8016, 0)),
+            TestSidecars.Column(7, "tag", TestSidecars.SqlServer("sql_variant", 8016, 0), nullable: true),
+            TestSidecars.Column(8, "label", TestSidecars.SqlServer("nvarchar", 200)),
         ];
 
         var run = MethodRuns.RunSqlServer(
@@ -296,6 +305,14 @@ public sealed class MethodCompileTests
         );
         methods.ShouldContain("if (value4.IsNull)\n");
         methods.ShouldNotContain("value5");
+
+        // A not-null sql_variant is read as object, which SqlClient gives DBNull.Value for, and a not-null column read
+        // as SqlString gives its Null; a nullable column has no local.
+        methods.ShouldContain("var value6 = reader.GetFieldValue<object>(6);\n");
+        methods.ShouldContain("if (value6 is global::System.DBNull)\n");
+        methods.ShouldNotContain("value7");
+        methods.ShouldContain("var value8 = reader.GetFieldValue<global::System.Data.SqlTypes.SqlString>(8);\n");
+        methods.ShouldContain("if (value8.IsNull)\n");
         methods.ShouldContain(" TouchDocuments(\n");
         methods.ShouldContain(" RenameDocument(\n");
         methods.ShouldContain("Task<int> RenameDocument(\n");

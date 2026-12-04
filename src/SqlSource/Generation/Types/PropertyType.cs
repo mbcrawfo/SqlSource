@@ -55,6 +55,12 @@ namespace SqlSource.Generation.Types;
 /// through System.Text.Json's serializer on a type read as <c>string</c>, and <paramref name="Place" /> is set.  It
 /// changes no model's C#, so <c>ModelCollector.FindDifference</c> does not compare it.
 /// </param>
+/// <param name="NullValue">
+/// The nulls of its own that a driver may give for a read as a type that the type override, the column types or a
+/// marker chose, which a column that cannot be null checks for.  <see cref="NullValues.None" /> for a type of the base
+/// map, whose text <see cref="KnownNullValues" /> covers.  It changes no model's C#, so
+/// <c>ModelCollector.FindDifference</c> does not compare it.
+/// </param>
 internal sealed record PropertyType(
     string Text,
     bool IsValueType,
@@ -67,5 +73,6 @@ internal sealed record PropertyType(
     SqlLibrary? Library = null,
     PropertyType? WithoutLibrary = null,
     bool ElementIsValueType = false,
-    bool IsJson = false
+    bool IsJson = false,
+    NullValues NullValue = NullValues.None
 );

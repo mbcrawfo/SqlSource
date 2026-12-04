@@ -6,6 +6,7 @@ using SqlSource.Generation.Emitting.QueryMethods.CollectionMethods;
 using SqlSource.Generation.Emitting.QueryMethods.Lists;
 using SqlSource.Generation.Methods;
 using SqlSource.Generation.Repositories;
+using SqlSource.Generation.Types;
 
 namespace SqlSource.Generation.Emitting.QueryMethods;
 
@@ -36,9 +37,9 @@ internal sealed class QueryMethodLocals
     /// <param name="streams">Whether the method streams its rows.</param>
     /// <param name="capabilities">What the engine needs of the method beyond its command and its rows.</param>
     /// <param name="source">The member that gives a repository's method its connection, or null.</param>
-    /// <param name="nullValueType">
-    /// The type the engine's driver reads as a value with a null of its own, from
-    /// <see cref="RowReaderWriter.NullValueTypeOf" />, or null.  A not-null column read as it takes a value local.
+    /// <param name="givenNulls">
+    /// The nulls the engine's driver gives for a <c>NULL</c> instead of throwing, which a not-null column that reads
+    /// one of them is read into a local to refuse.
     /// </param>
     /// <param name="takesItems">
     /// Whether the method is a collection method, which reads its parameters from each item.  A flag, as
@@ -51,7 +52,7 @@ internal sealed class QueryMethodLocals
         bool streams,
         ExecutionCapabilities capabilities,
         ConnectionSource? source,
-        string? nullValueType,
+        NullValues givenNulls,
         bool takesItems = false
     )
     {
@@ -84,6 +85,7 @@ internal sealed class QueryMethodLocals
             byElement ? names.Take("element") : string.Empty,
             byElement ? names.Take("item") : string.Empty
         );
+        GivenNulls = givenNulls;
         if (output is null)
         {
             Reader = ReaderScope = Rows = Row = string.Empty;
@@ -99,7 +101,7 @@ internal sealed class QueryMethodLocals
             for (var index = 0; index < output.Columns.Count; index++)
             {
                 var column = output.Columns[index];
-                if (!column.IsNullable && nullValueType is not null && column.ReadText == nullValueType)
+                if (!column.IsNullable && (column.NullValue & givenNulls) != NullValues.None)
                 {
                     Values[index] = names.Take("value" + index.ToString(CultureInfo.InvariantCulture));
                 }
@@ -191,6 +193,10 @@ internal sealed class QueryMethodLocals
 
     // For each column, the local its value is read into before the row, or null when the row reads it.
     public string?[] Values { get; }
+
+    // The nulls of its own that the engine's driver gives for a NULL in place of a throw, which a column's local is
+    // checked for.
+    public NullValues GivenNulls { get; }
 
     public string Span { get; }
 

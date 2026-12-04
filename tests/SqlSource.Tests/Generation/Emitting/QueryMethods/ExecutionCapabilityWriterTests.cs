@@ -6,6 +6,7 @@ using Shouldly;
 using SqlSource.Generation.Emitting;
 using SqlSource.Generation.Emitting.QueryMethods;
 using SqlSource.Generation.Methods;
+using SqlSource.Generation.Types;
 using SqlSource.Settings;
 using SqlSource.Testing.Generator;
 using SqlSource.Testing.Snapshot;
@@ -776,7 +777,7 @@ public sealed class ExecutionCapabilityWriterTests
             streams: false,
             capabilities,
             source: null,
-            nullValueType: null,
+            givenNulls: NullValues.None,
             takesItems: method.Batch is not null
         );
         return new QueryMethodContext(

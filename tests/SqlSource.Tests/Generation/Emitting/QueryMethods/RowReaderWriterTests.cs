@@ -1,5 +1,6 @@
 using Shouldly;
 using SqlSource.Generation.Emitting.QueryMethods;
+using SqlSource.Generation.Types;
 using SqlSource.Settings;
 using Xunit;
 
@@ -7,12 +8,13 @@ namespace SqlSource.Tests.Generation.Emitting.QueryMethods;
 
 public sealed class RowReaderWriterTests
 {
-    // SqlClient gives SqlVector<float>.Null for a NULL, the one type the method checks; PostgreSQL has none checked.
+    // SqlClient gives DBNull.Value for object and an INullable's Null; Npgsql throws on a NULL of every type but
+    // object.
     [Fact]
-    public void NullValueTypeOf_SqlServer_IsTheVector() =>
-        RowReaderWriter.NullValueTypeOf(DatabaseEngine.SqlServer).ShouldBe(RowReaderWriter.VectorType);
+    public void NullValuesOf_SqlServer_IsDbNullAndSqlNull() =>
+        RowReaderWriter.NullValuesOf(DatabaseEngine.SqlServer).ShouldBe(NullValues.DbNull | NullValues.SqlNull);
 
     [Fact]
-    public void NullValueTypeOf_PostgreSql_IsNull() =>
-        RowReaderWriter.NullValueTypeOf(DatabaseEngine.PostgreSql).ShouldBeNull();
+    public void NullValuesOf_PostgreSql_IsDbNull() =>
+        RowReaderWriter.NullValuesOf(DatabaseEngine.PostgreSql).ShouldBe(NullValues.DbNull);
 }
