@@ -3,6 +3,7 @@ using System.Linq;
 using Microsoft.CodeAnalysis.Text;
 using Shouldly;
 using SqlSource.Parsing;
+using SqlSource.Parsing.Tokens;
 using Xunit;
 using static SqlSource.Tests.Parsing.ParseOf;
 
@@ -1152,4 +1153,21 @@ public sealed class SqlFileParserParameterTests
             )
             .ShouldHaveSingleItem()
             .MethodErrors.ShouldBeEmpty();
+
+    // MySQL reads where each list stands for neither rule: a list under a NOT inside COUNT has no error, and no list is
+    // sent empty as one NULL.
+    [Fact]
+    public void Parse_MySqlNegatedListInAnAggregate_HasNoErrorAndKeepsTheSubquery()
+    {
+        var block = Blocks(
+                "-- name: Q\nSELECT COUNT(CASE WHEN id NOT IN @ids THEN 1 END) AS c FROM t WHERE a IN @ids\n",
+                dialect: new SqlDialectChoice(SqlDialect.MySql, SqlDialectOptions.None)
+            )
+            .ShouldHaveSingleItem();
+
+        block.MethodErrors.ShouldBeEmpty();
+        block
+            .Segments.Where(static segment => segment.Kind == SqlSegmentKind.List)
+            .ShouldAllBe(static segment => !segment.EmptyIsNull);
+    }
 }

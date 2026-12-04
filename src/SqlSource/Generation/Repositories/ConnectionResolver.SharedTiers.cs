@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using SqlSource.Diagnostics;
+using SqlSource.Generation.Methods;
 
 namespace SqlSource.Generation.Repositories;
 
@@ -81,10 +82,16 @@ internal static partial class ConnectionResolver
 
     // Whether a shared mark is one for the database: one that names it, or one without a Database that is not of a
     // driver of another engine than the database's.
-    private static bool IsForDatabase(ConnectionCandidate candidate, NeededDatabase database) =>
-        candidate.Database is { } name
-            ? DatabaseName.Comparer.Equals(name, database.Name)
-            : DriverEngineOf(candidate.DeclaredTypeName) is not { } engine || engine == database.Engine;
+    private static bool IsForDatabase(ConnectionCandidate candidate, NeededDatabase database)
+    {
+        if (candidate.Database is { } name)
+        {
+            return DatabaseName.Comparer.Equals(name, database.Name);
+        }
+
+        var engines = DriverEngineOf(candidate.DeclaredTypeName);
+        return engines == MethodEngines.None || (engines & database.Engine.ToMethodEngines()) != 0;
+    }
 
     // An unsupported member is reported once, at its holder, when it would be a candidate for a database still to
     // decide, and fails each such database: its Database, or every one when it names none, but those of another

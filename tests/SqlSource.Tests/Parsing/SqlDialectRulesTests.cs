@@ -340,6 +340,49 @@ public sealed class SqlDialectRulesTests
         }
     }
 
+    // The rules of a dialect's engine for lists and for parameters' spellings: SQL Server has the three, and no other
+    // dialect, MySQL and MariaDB under each set of options included, has any.
+    [Theory]
+    [InlineData("Ansi", "None", false)]
+    [InlineData("SqlServer", "None", true)]
+    [InlineData("PostgreSql", "None", false)]
+    [InlineData("Sqlite", "None", false)]
+    [InlineData("Oracle", "None", false)]
+    [InlineData("CockroachDb", "None", false)]
+    [InlineData("MySql", "None", false)]
+    [InlineData("MySql", "AnsiQuotes", false)]
+    [InlineData("MySql", "NoBackslashEscapes", false)]
+    [InlineData("MySql", "AnsiQuotes, NoBackslashEscapes", false)]
+    [InlineData("MariaDb", "None", false)]
+    [InlineData("MariaDb", "AnsiQuotes", false)]
+    [InlineData("MariaDb", "NoBackslashEscapes", false)]
+    [InlineData("MariaDb", "AnsiQuotes, NoBackslashEscapes", false)]
+    public void ParameterRules_OfEachDialectAndOptionSet_AreSqlServersAlone(
+        string dialect,
+        string options,
+        bool expected
+    )
+    {
+        var rules = SqlDialectRules.For(
+            new SqlDialectChoice(Enum.Parse<SqlDialect>(dialect), Enum.Parse<SqlDialectOptions>(options))
+        );
+
+        rules.EmptyListIsNull.ShouldBe(expected);
+        rules.RestrictsNegatedLists.ShouldBe(expected);
+        rules.WarnsOfParameterSpellings.ShouldBe(expected);
+    }
+
+    [Fact]
+    public void ParameterRules_OfARulesWithAServersVersion_AreThoseOfTheRulesItCopies()
+    {
+        var rules = SqlDialectRules.For(new SqlDialectChoice(SqlDialect.MySql, SqlDialectOptions.None, 80400));
+
+        rules.ServerVersion.ShouldBe(80400);
+        rules.EmptyListIsNull.ShouldBeFalse();
+        rules.RestrictsNegatedLists.ShouldBeFalse();
+        rules.WarnsOfParameterSpellings.ShouldBeFalse();
+    }
+
     private static SqlDialectChoice[] MySqlFamilyChoices()
     {
         SqlDialect[] dialects = [SqlDialect.MySql, SqlDialect.MariaDb];

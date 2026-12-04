@@ -18,9 +18,9 @@ internal static class ExecutionCapabilityRules
         | ExecutionCapabilities.ChecksRollbackAfterDatabaseError;
 
     /// <summary>
-    /// The method's capabilities, from one switch over its engine.  A new engine adds its row here, and a new flag only
-    /// for a new behaviour, named for the behaviour; see <c>docs/architecture/generator.md</c>, "Adding a database
-    /// engine".
+    /// The method's capabilities, from one switch over its engine.  A new engine adds its row here, and a new flag is
+    /// for a new behaviour, named for the behaviour: a body that differs by engine is an arm of the writer's switch,
+    /// not a flag of its own; see <c>docs/architecture/generator.md</c>, "Adding a database engine".
     /// </summary>
     /// <remarks>
     /// <para>

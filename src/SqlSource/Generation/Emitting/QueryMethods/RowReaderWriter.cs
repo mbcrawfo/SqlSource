@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.CodeAnalysis.CSharp;
 using SqlSource.Generation.Converters;
 using SqlSource.Generation.Methods;
+using SqlSource.Settings;
 using Conversion = SqlSource.Generation.Methods.Conversion;
 
 namespace SqlSource.Generation.Emitting.QueryMethods;
@@ -18,6 +19,24 @@ internal static class RowReaderWriter
     /// text is read into a local and refused when it <c>IsNull</c>, before a converter sees it.
     /// </summary>
     internal const string VectorType = "global::Microsoft.Data.SqlTypes.SqlVector<float>";
+
+    /// <summary>
+    /// The type that the engine's driver reads as a value with a null of its own, in place of throwing on a
+    /// <c>NULL</c>, or null when it throws for every type it reads.  A not-null column read as exactly this type is
+    /// read into a local first and refused when it <c>IsNull</c>: it is found by its read type, which is the fact the
+    /// check is about.
+    /// </summary>
+    /// <param name="engine">The method's engine.</param>
+    internal static string? NullValueTypeOf(DatabaseEngine engine) =>
+        engine switch
+        {
+            // Microsoft.Data.SqlClient gives SqlVector<float>.Null for a NULL.
+            DatabaseEngine.SqlServer => VectorType,
+            // Npgsql throws on a NULL for every type it reads.
+            DatabaseEngine.PostgreSql => null,
+            // IDE0072 reports a DatabaseEngine that this switch does not name.
+            _ => throw UnexpectedEnumValueException.Of(engine),
+        };
 
     /// <summary>
     /// A not-null column read as <c>SqlVector&lt;float&gt;</c> is read into a local first, and its <c>Null</c> is
