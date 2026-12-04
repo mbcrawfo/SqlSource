@@ -4,7 +4,7 @@ The schema and seed that 0-1a, 0-1b and 0-1c of the [MySQL and MariaDB epic](../
 
 It is Markdown and not a `.sql` file because `tools/sqlfluff.sh` lints every `.sql` file of the repository and the templater's corpus holds a case at each one's path, and these are not SqlSource query files.  A unit that makes a test of a probe copies its statements into its own test project.
 
-**How it is read.**  Each fenced `sql` block is one statement, sent as it stands, so a routine's body may hold `;`.  The blocks run in the order of this page, in a database named `spike`, as `root`.  The blocks under "Both engines" run on every server; those under "MariaDB only" or "MySQL only" run only on that engine.
+**How it is read.**  Each fenced `sql` block is one statement, sent as it stands, so a routine's body may hold `;`.  The blocks run in the order of this page, in a database named `spike`, as `root`.  The blocks under "Both engines" run on every server; those under "MariaDB only" or "MySQL only" run only on that engine, and those under the last heading only on the versions it names.
 
 ## Both engines
 
@@ -111,6 +111,52 @@ LEFT JOIN (SELECT id, 'k' AS lit, id + 1 AS ar, COALESCE(email, 'none') AS ce FR
     ON d.id = c.id + 1000
 ```
 
+`v_c_tt` is `v_c` materialised, for set 2's controls; `v_v_lj` is a view of a view; `v_rollup` holds a `ROLLUP`.  Added by 0-1c.
+
+```sql
+CREATE ALGORITHM = TEMPTABLE VIEW v_c_tt AS
+SELECT id, name, 'k' AS lit, id + 1 AS ar, UPPER(name) AS up, CONCAT(name, 'x') AS cc,
+       COALESCE(email, 'none') AS ce, CASE WHEN id > 0 THEN 'a' ELSE 'b' END AS cs
+FROM customers
+```
+
+```sql
+CREATE VIEW v_v_lj AS SELECT id, lit, ar, ce FROM v_lj
+```
+
+```sql
+CREATE VIEW v_rollup AS SELECT status, COUNT(*) AS n FROM customers GROUP BY status WITH ROLLUP
+```
+
+### Generated columns and a second database
+
+Added by 0-1c: generated columns for set 1, and a table of another database for the origins.
+
+```sql
+CREATE TABLE gen (
+    id INT NOT NULL PRIMARY KEY,
+    a INT NOT NULL,
+    g1 INT AS (NULLIF(a, 0)) VIRTUAL,
+    g2 INT AS (a * 2) STORED
+)
+```
+
+```sql
+INSERT INTO gen (id, a) VALUES (1, 0), (2, 5)
+```
+
+```sql
+CREATE DATABASE spike_other
+```
+
+```sql
+CREATE TABLE spike_other.items (id INT NOT NULL PRIMARY KEY, label VARCHAR(50) NULL)
+```
+
+```sql
+INSERT INTO spike_other.items (id, label) VALUES (1, 'one'), (2, NULL)
+```
+
 ### Routines and the trigger
 
 `f_side()` writes a row of `side_log`, declared `MODIFIES SQL DATA`.  `f_det_side(n)` does too, declared `DETERMINISTIC`, so that a server could fold a call with constant arguments while preparing.
@@ -186,4 +232,16 @@ CREATE TABLE maria_types (id INT NOT NULL PRIMARY KEY, u UUID NULL, i4 INET4 NUL
 
 ## MySQL only
 
-Nothing yet: every probe of 0-1a runs on the tables above.  `VECTOR` exists from MySQL 9.0 and MariaDB 11.7, so neither floor has it; a unit that probes it adds its table under a heading that names the versions.
+A generated column declared `NOT NULL`, which MariaDB does not accept.  Added by 0-1c.
+
+```sql
+CREATE TABLE gen_nn (id INT NOT NULL PRIMARY KEY, a INT NOT NULL, g3 INT AS (a + 1) STORED NOT NULL)
+```
+
+## MySQL 9.0 and later, MariaDB 11.7 and later
+
+`VECTOR` exists from these versions, so neither floor has it.  Added by 0-1c.
+
+```sql
+CREATE TABLE vec (id INT NOT NULL PRIMARY KEY, v VECTOR(3) NULL)
+```
