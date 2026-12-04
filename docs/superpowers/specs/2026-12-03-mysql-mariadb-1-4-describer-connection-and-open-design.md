@@ -45,7 +45,7 @@ It is data with two instances, not an interface with two classes, so a later mem
 ### The connection
 
 - `Read(connection)` makes a `MySqlConnectionStringBuilder` of the value and sets `IgnorePrepare = false` on it, and nothing else; any exception but `OutOfMemoryException` gives null.  Under `IgnorePrepare=true` the driver's `Prepare()` does nothing, and 1-5a rests on it.
-- `SecretsOf` gives the builder's `Password` and `CertificatePassword` that are not empty.  It ignores the environment: `MySqlConnector` reads no password from a variable or a file (the research; to be confirmed by the findings, 0-1a).
+- `SecretsOf` gives the builder's `Password` and `CertificatePassword` that are not empty.  It ignores the environment: `MySqlConnector` reads no password from a variable or a file ([the findings](2026-12-03-mysql-mariadb/verified-findings.md), "Connection string").
 - `RewriteOf` gives that builder's `ConnectionString`, the forced setting included: it is the only text the driver is handed, so the only one it can quote.
 - A value that cannot be read gives no secret and a null rewrite, and at the first `live` call, which opens the one connection, an `UnusableException` of `ConnectionErrors.UnreadableConnectionString`, "MySqlConnector cannot read the connection string".
 - `ToString` leaves the value out, and `.editorconfig` gains the `CA2100` section that `SqlServerConnection.cs` has.  In `ServerInfo` the driver is `MySqlConnector`, at its informational version cut at `+`.
@@ -54,7 +54,7 @@ It is data with two instances, not an interface with two classes, so a later mem
 
 The describer's own SQL is executed, and from 2-1 on it looks up names that came out of the user's text, so it must not be a second way for that text to run.  `OwnCommandAsync(string text, IReadOnlyList<MySqlParameter> values, CancellationToken)` gives a `MySqlFamilyOwnCommand`, which shows `ExecuteReaderAsync` and nothing of the `MySqlCommand` inside it.
 
-- **A command that carries a value is prepared** before it is handed out, so the value travels in the binary protocol.  Unprepared, the driver writes each value into the text of a `COM_QUERY` itself, which may hold several statements, and under the one pairing of step 3 below a value can end its own string (to be confirmed by the findings, 0-1a).
+- **A command that carries a value is prepared** before it is handed out, so the value travels in the binary protocol.  Unprepared, the driver writes each value into the text of a `COM_QUERY` itself, which may hold several statements, and under the one pairing of step 3 below a value can end its own string ([the findings](2026-12-03-mysql-mariadb/verified-findings.md), "The describer's own SQL and backslash escapes").
 - **Executing one that holds a value and is not prepared throws**, a bug, before anything is sent.
 - **A command's text is a constant.**  No describer command builds SQL from a name: a name is a value.
 
@@ -62,13 +62,13 @@ The describer's own SQL is executed, and from 2-1 on it looks up names that came
 
 ### The `open` call
 
-`MySqlFamilyCallNames.Open` is `open`.  Its `live` function runs the describer's own `SELECT VERSION(), @@SESSION.sql_mode, @@SESSION.collation_connection, DATABASE()`.  `MySqlFamilyOpenRequest` has no member and a static `Instance`, written `{}`.
+`MySqlFamilyCallNames.Open` is `open`.  Its `live` function first sets `SET SESSION lock_wait_timeout = 30`, then runs the describer's own `SELECT VERSION(), @@SESSION.sql_mode, @@GLOBAL.sql_mode, @@SESSION.collation_connection, DATABASE()`.  Nothing of the driver bounds a statement that waits on a metadata lock, neither a command timeout nor a cancelled token, and the server's own bound is a year on MySQL and a day on MariaDB (the findings, "Timeouts"); 30 seconds is the other drivers' default command timeout, and the owner chose it (decision 15 of the outline).  The setting carries no value and is not a prepared command.  `MySqlFamilyOpenRequest` has no member and a static `Instance`, written `{}`.
 
 | Member of `MySqlFamilyOpenAnswer` | Type | Holds |
 |----|----|----|
 | `Version` | `string?` | `VERSION()` as given: `8.4.13`, `10.11.20-MariaDB-ubu2204` |
 | `DriverVersion` | `string?` | The driver's version |
-| `Settings` | `IReadOnlyList<MySqlFamilySetting>?` | `sql_mode` then `collation_connection`, each a `Name` and a `Value`: a list, as the other describers' are |
+| `Settings` | `IReadOnlyList<MySqlFamilySetting>?` | `sql_mode`, `GLOBAL.sql_mode`, then `collation_connection`, each a `Name` and a `Value`: a list, as the other describers' are.  The global mode is read for step 3 below |
 | `Database` | `string?` | `DATABASE()`; null when the session has none.  Read now, for 2-1, so that `open` does not change when origins arrive |
 | `NoBackslashEscapes` | `bool?` | The builder's option of that name, false by default and no secret, so that a replay refuses what the run refused |
 | `Error` | `MySqlFamilyServerError?` | `Number` (`int`), `SqlState` (`string?`), `Message` (`string`): one error, as a `MySqlException` holds one; 0 for the describer's own |
@@ -81,7 +81,7 @@ In the order `DescriberSession.OpenAsync` gives:
 
 1. **An error** is `SQLSRC224` through `DescribeFailures.Open`, with the help of `SqlServerErrors.OpenHelp`, "a user" in place of "a login".
 2. **The wrong server**, when `MySqlFlavour.OfServer(answer.Version)` is not the describer's flavour.  The opening's `ErrorOf` returns it, so `SessionOpening` gains no member.  It comes before the floor: MariaDB 10.11 is above MySQL's 8.4, so a floor check first would pass a MariaDB server for a `mysql` file.
-3. **The one unsafe pairing of escapes**: the answer's `NoBackslashEscapes` is true and its `sql_mode` lacks `NO_BACKSLASH_ESCAPES`, also from `ErrorOf`.  With the option the driver writes a backslash raw and doubles a quote, whatever the session's mode, so on a session without the mode a value ends its own string: measured for this epic on MySQL 8.4 and 9.7 and MariaDB 10.11 and 12.3, an unprepared bound string dropped a table (to be confirmed by the findings, 0-1a).  Nothing else is refused.  Without the option the driver follows the session's mode, even one set mid-session, so a default string opens on a server with the mode or without it; and the option on a server with the mode is consistent.  The describer's own commands do not rest on this check, since theirs are prepared; it is the second lock, and it stops a sidecar being described through a string that makes generated code injectable.
+3. **The one unsafe pairing of escapes**: the answer's `NoBackslashEscapes` is true and either its session `sql_mode` or its global one lacks `NO_BACKSLASH_ESCAPES`, also from `ErrorOf`.  The driver's escaping is the option's alone, for the connection's whole life: it never follows the session's mode, at open, after `SET SESSION` or after a reset (the findings, "The describer's own SQL and backslash escapes").  With the option it writes a backslash raw and doubles a quote, so on a session without the mode a value ends its own string: measured for this epic on MySQL 8.4 and 9.7 and MariaDB 10.11 and 12.3, an unprepared bound string dropped a table, and the findings measured the same on all six pinned images, also when the mode was dropped by `SET SESSION` after open.  Both modes are read because a connection of generated code can have either: a new one has the session's, which `init_connect` may have changed, and one the pool hands out again has been reset, which restores the global mode and does not run `init_connect` again.  Nothing else is refused.  Without the option no value can end its string, whatever the session's mode, so a default string opens on a server with the mode or without it; and the option on a server whose session and global modes have it is consistent.  Without the option, on a session that has the mode, every backslash of an unprepared value arrives doubled.  That corrupts a value and cannot end a string, the describer's own commands are prepared, and the owner decided that it is a limit the manual states, of which the describer warns nothing (decision 16 of the outline).  The describer's own commands do not rest on this check, since theirs are prepared; it is the second lock, and it stops a sidecar being described through a string that makes generated code injectable.
 4. **Below the floor**, when `flavour.Floor.Excludes(server.Version)`, is `SQLSRC235` with the database, `flavour.EngineName`, the version and the floor's text, and the help "upgrade the server, or describe against a database of {`EngineName`} {the floor} or later".
 
 The new diagnostic is `ToolDiagnostics.ServerIsAnotherEngine`, an error that is not configurable:
@@ -91,22 +91,22 @@ The new diagnostic is `ToolDiagnostics.ServerIsAnotherEngine`, an error that is 
 - arguments: the database, the `EngineName` of the server's flavour, the version, the canonical name of the describer's dialect;
 - no step, no server line, and the help "describe against a {the dialect's `EngineName`} server, or set the dialect of the database's files to '{the server's dialect}'".
 
-The refusal of step 3 is a second new diagnostic, `ToolDiagnostics.NoBackslashEscapesWithoutTheMode`, since a user mends it otherwise than a failure to open: title "Connection string sets NoBackslashEscapes on a server without the mode"; message "The connection of the database '{0}' sets NoBackslashEscapes, and the server's sql_mode lacks NO_BACKSLASH_ESCAPES", with the database; no step, no server line, and the help "remove NoBackslashEscapes from the connection string: without it the driver follows the session's mode".  The help never says to add the option, on any path: a string with it, used at run time on a session without the mode, makes every string parameter injectable.
+The refusal of step 3 is a second new diagnostic, `ToolDiagnostics.NoBackslashEscapesWithoutTheMode`, since a user mends it otherwise than a failure to open: title "Connection string sets NoBackslashEscapes on a server without the mode"; message "The connection of the database '{0}' sets NoBackslashEscapes, and the server's sql_mode lacks NO_BACKSLASH_ESCAPES", with the database; no step, no server line, and the help "remove NoBackslashEscapes from the connection string: without it no string parameter can end its literal".  The help never says to add the option, on any path: a string with it, used at run time on a session without the mode, makes every string parameter injectable.
 
 Both ids go in `DarkEngines` (1-1a), which the documentation tests read as 1-1c has them, so `site/` does not change.
 
 ### Errors at open
 
-`MySqlFamilyLive.AnswerAsync` runs a call and answers its error: a `MySqlException` through the function it is given, here `ConnectionErrors.AtOpen`, and an `UnusableException` through `ConnectionErrors.Own`.  A `MySqlException` thrown once the token is cancelled leaves as `OperationCanceledException`; anything else is a bug.  `AtOpen` keeps `Number` and `SqlState` and replaces the message, by the number and never by text, in `TextAtOpen(int number, SocketException? socket)`:
+`MySqlFamilyLive.AnswerAsync` runs a call and answers its error: a `MySqlException` through the function it is given, here `ConnectionErrors.AtOpen`, and an `UnusableException` through `ConnectionErrors.Own`.  A `MySqlException` thrown once the token is cancelled leaves as `OperationCanceledException`; anything else is a bug.  `AtOpen` keeps `Number` and `SqlState` and replaces the message, by the number and never by text, in `TextAtOpen(int number)`:
 
 | Number | Text |
 |----|----|
 | 1045, access denied | `LoginRefused`, "the server refused the login" |
 | 1049, unknown database | `UnknownDatabase`, "the server has no such database" |
-| 1042, unable to connect | `ConnectionTexts.Unreachable(UnreachablePrefix, socket)` when `ExceptionChain.Find` gives a `SocketException`, else `UnreachablePrefix`, "MySqlConnector could not reach the server" |
+| 1042, unable to connect | `UnreachablePrefix`, "MySqlConnector could not reach the server".  The driver's 1042 has no inner exception, for a refused port or an unknown host alike (the findings, "Errors"), so there is no `SocketException` to add |
 | any other | `ConnectionTexts.SessionRefused` |
 
-A server line is `Error 1045 (28000): the server refused the login`, without the parentheses when there is no SQLSTATE, and the text alone for the describer's own.  The numbers are the research's, to be confirmed by 0-1a.
+A server line is `Error 1045 (28000): the server refused the login`, without the parentheses when there is no SQLSTATE, and the text alone for the describer's own.  The numbers and SQLSTATEs are the findings', the same on all six pinned images; 1042 has no SQLSTATE.
 
 ### Registration and the package
 
@@ -129,12 +129,12 @@ Unit tests, in `tests/SqlSource.Tool.Tests/Describing/MySql/`, over a `MySqlFami
 - **The describer**: its dialect; a third dialect refused; `SecretsOf` for `Password`, `pwd`, `CertificatePassword`, neither, and a value the builder cannot read; `RewriteOf` holds the forced setting for a value that says `IgnorePrepare=true`.
 - **The flavour**: `OfServer` for each version string of the research's table, the `5.5.5-` form included.
 - **Open by replay**: each engine opens with its version, driver and settings; each wrong pairing gives the new diagnostic, with its arguments, message and help, and so does MariaDB 10.6 under a `mysql` file; `8.0.36` and `10.6.18-MariaDB` are `SQLSRC235`; `8.4.0` and `10.11.2-MariaDB` open; an error is `SQLSRC224` with its line.
-- **Escapes**: the option on and the mode absent is the second diagnostic, with its message and a help that says to remove the option; the three other pairings open, the default string on a server with the mode among them.
+- **Escapes**: the option on with the session's mode absent, and the option on with the global mode absent, are each the second diagnostic, with its message and a help that says to remove the option; the option on with both modes present opens, and so does the default string with the modes present or absent.
 - **`MySqlFamilyOwnCommand`**: one that holds a value and is not prepared throws on execute, with no server.
 - **`TextAtOpen`** for each row, and **`CallRecordTests`** with the two records of `open`.
 - **Registration**: the registry finds the describer of each dialect; with the switch off, a run over a `mysql` file under `Models` reports what it does today and opens no session.
 
-Database tests, one file in `tests/DatabaseTests/MySqlFamily/Describer/` linked into both projects, which makes its describer from the fixture's dialect member of 1-3b, on default and floor: a session opens with the version the image's server reports and both settings; the other dialect's describer is refused; a connection string that says `NoBackslashEscapes=true`, which the images' default mode lacks, is refused; a wrong password, a missing database and a port where nothing listens are `SQLSRC224` with the lines of the table and no part of the value.
+Database tests, one file in `tests/DatabaseTests/MySqlFamily/Describer/` linked into both projects, which makes its describer from the fixture's dialect member of 1-3b, on default and floor: a session opens with the version the image's server reports and its three settings; the other dialect's describer is refused; a connection string that says `NoBackslashEscapes=true`, which the images' default mode lacks, is refused; a wrong password, a missing database and a port where nothing listens are `SQLSRC224` with the lines of the table and no part of the value.
 
 **Before it asks to push**, the unit runs its database tests on MariaDB's two in-between images, 11.4 and 11.8, locally, by the commands of `tests/DatabaseTests/README.md`, and says so in its pull request: CI runs the default and the floor, and the nightly run comes after the merge.  That is part of "done when".
 
