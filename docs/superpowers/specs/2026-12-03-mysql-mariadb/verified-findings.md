@@ -121,12 +121,14 @@ the same text prepared after the reset +0: Prepare() sends nothing; the driver a
                                        the old column count is read (2, not 1)
 a prepare the server refused           +0, and the driver holds nothing
 after Close (Pooling=false)            +0
-Pooling=true: Close, then open from the pool: the driver holds nothing (the pool's reset clears it)
+Pooling=true: Close, then open from the pool: the driver holds nothing (the pool's reset clears it),
+  under the default ConnectionReset=true; with ConnectionReset=false the session comes back unreset,
+  the driver still holds the statement and MySQL's Prepared_stmt_count is +1 (all six for the cache)
 ```
 
 `ResetConnectionAsync` sends `COM_RESET_CONNECTION` and does not touch the driver's cache; the pool's own reset calls `ClearPreparedStatements` first (read in `ServerSession.cs` and `MySqlConnection.cs` at tag `3.0.0`).
 
-What a reset does to the session, on all six: user variables are cleared, a `sql_mode` set by `SET SESSION` goes back to the global value, `DATABASE()` is kept, and `init_connect` is **not** run again (a user whose `init_connect` set `@from_init = 42` had `NULL` after the reset).
+What a reset does to the session, on all six: user variables are cleared, a `sql_mode` set by `SET SESSION` goes back to the global value, `DATABASE()` is kept, and `init_connect` is **not** run again (a user whose `init_connect` set `@from_init = 42` had `NULL` after the reset).  With an `init_connect` that adds `ANSI_QUOTES` for a plain user, the first prepare of `SELECT "x" AS c1` on a new connection is 1054 (unknown column `x`), and after a reset the same text prepares, on all six: a reset puts the session on the global mode.
 
 **Held with a difference.**  The research: the route "`MySqlConnection.Session`, then `ServerSession.TryGetPreparedStatement(text)`, then `PreparedStatement.Columns` and `.Parameters`, each a `ColumnDefinitionPayload`" is "verified working on 3.0.0", and "every statement is closed (`COM_STMT_CLOSE`, or a reset or close of the connection)".  Every member is there, by those names, as properties; `ColumnDefinitionPayload` has the ten fields 1-5a's table names.  A statement cannot be closed alone through a public member.  A reset closes every statement on the server, but the driver keeps its cache, so after a reset a prepare of a text the session has prepared before reaches no server and returns the old metadata, and executing that text, prepared or not, fails with 1243.  While a text is in the cache, an unprepared command of it runs as the prepared statement ([escapes](#the-describers-own-sql-and-backslash-escapes)).
 
@@ -283,6 +285,12 @@ comment                         My8.4, My9.7        Ma (all four)
 /*!999999 + 1 */                1                   1
 /*!400001 + 1 */                1                   1
 /*!4000012 + 1 */ (7 digits)    1064                1
+/*!50699, /*!50700 + 1 */       2, 2                2, 1
+/*!80000, /*!050700, /*!080000  2                   1
+/*!050000+1 */ (no space)       1064                2
+/*!050000\n+ 1 */, \t + 1 */     2                   2
+/*!050000*/, /*!080413*/        1064                1
+/*!50000*/                      1                   1
 /*!4000 + 1 */, /*!400, /*!40, /*!4   1064          1064
 /*M! + 1 */                     1                   2
 /*M!050000, /*M!N, /*M!50000    1                   2
@@ -294,11 +302,13 @@ comment                         My8.4, My9.7        Ma (all four)
 What this shows, on both engines unless stated:
 
 - `/*!` with no number runs on every server.
-- A version is five or six digits, and the body runs when the server's version number is at least it.  Fewer than five digits are no version: they are the body's first token (`/*!4000 + 1 */` is `SELECT 1 4000 + 1`, a syntax error).
-- Seven or more digits: MySQL takes the first five as the version and starts the body at the sixth (1064 here); MariaDB takes six (`/*!4000012` skipped as version 400001).
-- `/*M!` is MariaDB's, with the same rules for its number; MySQL reads it as a plain comment, number or not.
+- A version is five or six digits, and the body runs when the server's version number is at least it, with two exceptions below.  Fewer than five digits are no version: they are the body's first token (`/*!4000 + 1 */` is `SELECT 1 4000 + 1`, a syntax error).
+- MySQL reads six digits as a version only when white space (a space, a tab or a line break) follows them.  Otherwise, a seventh digit, a `+`, or the comment's `*/` itself, it reads the first five as the version and starts the body at the sixth: `/*!050000+1 */` and `/*!050000*/` are 1064.  MariaDB reads up to six digits whatever follows them (`/*!4000012` skipped as version 400001).
+- MariaDB never runs a `/*!` body whose version is from 50700 to 99999, in five digits or six (`/*!50700`, `/*!80000`, `/*!050700`, `/*!080000`), though its own version number is above them; `/*!50699` runs.  MySQL runs them.
+- `/*M!` is MariaDB's, with MariaDB's rules for its number but no gap at 50700 (`/*M!50700` and `/*M!080000` run); MySQL reads it as a plain comment, number or not.
+- The repository's lexer, `SqlDialectRules.RunsVersionedComment`, encodes these rules, except that its remark counts the comment's end as ending a MySQL six-digit version, which the servers do not.
 
-**Held with a difference.**  The research: the server runs `/*!50000` and MariaDB's `/*M!`, and the lexer's rules differ by engine in "`/*M!`, MariaDB's six-digit `/*!` versions".  MySQL 8.4 and 9.7 read six-digit versions too; the engines differ only past six digits.
+**Held with a difference.**  The research: the server runs `/*!50000` and MariaDB's `/*M!`, and the lexer's rules differ by engine in "`/*M!`, MariaDB's six-digit `/*!` versions".  MySQL 8.4 and 9.7 read six-digit versions too, but only before white space; MariaDB never runs a `/*!` version from 50700 to 99999.  The engines differ in those two places and in `/*M!`.
 
 ### Lexing
 
@@ -460,11 +470,11 @@ sql_mode = 'ORACLE'
 Every "Did not hold" and "Held with a difference" of part 1, with the unit whose text it changes.  The same pull request edits those units' specs; a unit of phase 2 has a brief only, and the owner writes its spec from this list.
 
 - **Reflection: a reset leaves the driver's cache** ([Reflection](#reflection)).  1-5a closes every statement with `ResetConnectionAsync`; the server's statements go, but a later prepare of the same text in the session reaches no server and returns the old metadata, and executing it fails with 1243.  Changes **1-5a**: the map is emptied at every reset, for the user's prepare and the describer's own commands, by one of the two ways its spec now lists.
-- **Reflection: a reset does not run `init_connect` again, and restores the global `sql_mode`** ([Reflection](#reflection)).  Changes **1-5a**: `open` reads its answer before any reset, as the session was set up at connect, and sets 1-4's `lock_wait_timeout` again after every reset; the global mode, which every prepare after a reset runs under, is in 1-4's answer.
+- **Reflection: a reset does not run `init_connect` again, and restores the global `sql_mode`** ([Reflection](#reflection)).  Changes **1-5a**: `open` reads its answer first, as the session was set up at connect, then resets and sets 1-4's `lock_wait_timeout` again, so that every prepare, the first included, runs under the global state that the answer holds; the bound is set again after every reset.  2-3's checks of the SQL mode read that global mode.
 - **User variables are parameters at prepare** ([User variables](#user-variables)).  The driver prepares every `@name` as `?`, whatever `AllowUserVariables` says.  Changes **1-5a** (adding the names is not what makes a prepare work) and **2-3** (a `-- variable:` marker's variable cannot be prepared as a variable; the check of the driver's names against the lexer's sees it as a parameter).
 - **Errors: 1042 carries no inner exception** ([Errors](#errors)).  Changes **1-4**: its row for 1042 has no `SocketException` to find, so the text is the prefix alone.  2-4 reads the rest of the map from here.
 - **Errors: 1048 is an execution error** ([Errors](#errors)).  Nothing in phase 1 rests on it; recorded for **2-4** and **5-1**.
-- **Versioned comments: MySQL reads six digits too** ([Versioned comments](#versioned-comments)).  The engines differ past six digits and in `/*M!`.  Changes **2-3**, whose rule compares the server's runs with the lexer's.
+- **Versioned comments: the rule differs by engine in three places** ([Versioned comments](#versioned-comments)).  MySQL reads six digits only before white space, MariaDB never runs a `/*!` version from 50700 to 99999, and only MariaDB runs `/*M!`.  Changes **2-3**, whose rule compares the server's runs with the lexer's; the lexer's remark on the comment's end does not hold on MySQL.
 - **Driver logging: `MySqlConnectorLoggingConfiguration` is internal** ([Driver logging](#driver-logging)).  Changes **2-4**: the logger factory goes in through `MySqlDataSourceBuilder.UseLoggerFactory` or `MySqlConnectorLogManager.Provider`, and the allowlist keeps out events 2204, 2205, 2006, 2122 and 3001.
 - **Escapes: the driver never follows the session's mode** ([The describer's own SQL and backslash escapes](#the-describers-own-sql-and-backslash-escapes)).  Its escaping is the option's alone, for the connection's life.  With the option, a session that lacks the mode, or loses it later by `SET SESSION`, `init_connect` or a reset to the global mode, makes unprepared string values injectable; without it, a session with the mode doubles every backslash.  Changes **1-4** (its step 3 reads the session's and the global mode, and its help no longer says the driver follows the mode), **1-5a** (`open` reads before any reset) and the **outline** (its sentence in "How a query is described" and two limits the manual states, until the owner decides whether the describer warns of the doubled backslashes), and is for **0-1b** to measure in generated code.
 - **Privileges: 1044 does not arrive at prepare; MariaDB prepares a `CALL` without `EXECUTE`; 1370 and 1044 name the host pattern** ([Privileges at prepare](#privileges-at-prepare)).  Changes **1-5a**'s row of privilege numbers, which keeps 1044 for an open-time case only through 1-4's "any other" row.

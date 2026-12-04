@@ -34,7 +34,7 @@ At the end of this phase one plain `SELECT` of base columns is described on MySQ
 ## What the review of 2026-12-04 changed
 
 - **The describer's own SQL (1-4, 1-5a).**  A name the describer looks up can come from the user's SQL.  Every command of its own that carries a value is prepared, and none builds SQL from a name.
-- **One connection-string setting is refused at open (1-4), after the second review.**  The driver quotes a value wrongly only when `NoBackslashEscapes=true` is set and the session lacks that mode; that pairing is refused and the help says to remove the option.  The first fix refused any difference and advised setting the option, which would have steered users into the unsafe pairing.
+- **One connection-string setting is refused at open (1-4), after the second review.**  A value can end its string only when `NoBackslashEscapes=true` is set and the session lacks that mode, at connect or after a reset to the global mode; the option with a session or a global mode that lacks it is refused, and the help says to remove the option.  Without the option a value cannot end its string, but on a session with the mode its backslashes are doubled (0-1a).  The first fix refused any difference and advised setting the option, which would have steered users into the unsafe pairing.
 - **A column computed from a parameter is refused (1-5b)**, until 2-5 settles how to describe it: the prepare's type and the run's differ.
 - **No switch parameter has a default (1-1a, 1-1b, 1-2).**  With one, test support would read the family's entries by name alone and nothing would fail.
 - **The optional filter (1-5b).**  A use of a parameter that gives the server no context does not vote on its type.
