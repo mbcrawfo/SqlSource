@@ -1,9 +1,17 @@
-# Checks, builds, tests and packs every pull request to main or an integration/* branch, and every push to one.
+# Checks, builds, tests and packs every pull request to main or an integration/* branch, every merge queue's group
+# for one, and every push to one.
 # coverage-comment.yml runs after this workflow and finds it by its name.
 name: CI
 
 on:
   pull_request:
+    branches:
+      - main
+      - integration/**
+  # A merge queue waits for the required `ci` check on the commit of its group, so the queue needs this trigger.
+  merge_group:
+    types:
+      - checks_requested
     branches:
       - main
       - integration/**
@@ -15,7 +23,8 @@ on:
 permissions:
   contents: read
 
-# A newer run for the same pull request cancels the older one.  Pushes are never cancelled.
+# A newer run for the same pull request cancels the older one.  Runs for a merge queue's group and pushes are never
+# cancelled.
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true

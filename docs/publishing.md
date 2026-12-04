@@ -11,7 +11,7 @@ A release is three packages: `SqlSource`, the generator, and `SqlSource.Tool`, t
 | Build | Package version | Assembly and file version | Templater version |
 |----|----|----|----|
 | Pull request | `0.1.0-pr-42.123` | `0.1.0.123` | `0.1.0.dev123` |
-| `main` or an `integration/*` branch | `0.1.0-beta.123` | `0.1.0.123` | `0.1.0b123` |
+| `main` or an `integration/*` branch, or a merge queue's group for one | `0.1.0-beta.123` | `0.1.0.123` | `0.1.0b123` |
 | Tag `v0.1.0` | `0.1.0` | `0.1.0.<run>` | `0.1.0` |
 | Local | `0.1.0-dev` | `0.1.0.0` | `0.0.0.dev0` |
 

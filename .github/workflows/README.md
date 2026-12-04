@@ -6,7 +6,7 @@ The GitHub Actions workflows of the repository.  [`CONTRIBUTING.md`](../../CONTR
 
 | Workflow | Runs on | Does |
 |----|----|----|
-| `ci.yml` | Pull requests to `main` or an `integration/*` branch, pushes to them | Calls `build.yml` and ends with the `ci` job |
+| `ci.yml` | Pull requests to `main` or an `integration/*` branch, a merge queue's groups for them, pushes to them | Calls `build.yml` and ends with the `ci` job |
 | `build.yml` | Called by `ci.yml` and `publish.yml` | Jobs that start at once and need none of the others: `Lint`, the Docker-only checks; `Templater`, the lint, format check and tests of the sqlfluff templater with uv, then its tests on the lowest sqlfluff it allows, which `pre-commit-validation.sh` does not run, and the build of its wheel and sdist; `Site`, the docfx build of the manual by `tools/build-site.sh`; two halves of `format.sh --check`, `style` with `csharpier` and `analyzers`; the `test` matrix, whose four legs each build in `Release` and test with coverage one group of projects on a runner of its own: `tests/SqlSource.Tests`; `tests/SqlSource.Tool.Tests`; the two PostgreSQL projects on the default image; and the two SQL Server projects on the default image with `tests/SqlSource.Repository.Tests`; the tests of `tests/DatabaseTests/Postgres` alone again on PostgreSQL 14, and of `tests/DatabaseTests/SqlServer` alone again on SQL Server 2017, one job each; and `dotnet pack` of the two packages with the three package checks and a `Release` build of the whole solution.  Then `coverage`, the one job that waits for others, merges the legs' coverage into one report.  `tests/SqlSource.Tests.RoslynFloor` is built but its tests run only in `nightly.yml` |
 | `publish.yml` | `v*` tags, manual runs on `main` | Calls `build.yml`, pushes the two packages to nuget.org and the templater's wheel and sdist to PyPI, and for a tag creates a GitHub release with all four attached and calls `docs.yml` |
 | `docs.yml` | Manual runs, called by `publish.yml` for a tag | Builds the manual, `site/`, with `tools/build-site.sh` and deploys it to GitHub Pages, at `https://mbcrawfo.github.io/SqlSource/` |
@@ -27,7 +27,7 @@ This leaves a limitation of the reporter, which has no option to shorten or cap 
 
 ## Continuous integration
 
-The `ci` job succeeds only when every other job in `ci.yml` succeeded or was skipped.  It is the one status check that the `PR Required` ruleset requires.
+The `ci` job succeeds only when every other job in `ci.yml` succeeded or was skipped.  It is the one status check that the `PR Required` ruleset requires, and a merge queue waits for it on the commit of each group, so `ci.yml` runs on `merge_group` too; a check that runs only on `pull_request` would hold the queue until it times out.  A group's run builds the beta version, like a push, and gets no coverage comment, since `coverage-comment.yml` answers only runs for a pull request.
 
 `coverage-comment.yml` always runs the version on `main`, never the one a pull request changes.  A change to it takes effect, and can first be tried, after it is merged.  A manual run of `publish.yml` on a branch runs the file but skips every job, because its `build` job runs only for a tag or `main`.  A manual run of `docs.yml` builds the branch it is started on, but the `github-pages` environment deploys from `main` and `v*` tags alone, so from any other branch it fails at the deploy.
 
