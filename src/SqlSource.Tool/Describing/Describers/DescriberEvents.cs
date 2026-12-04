@@ -4,14 +4,17 @@ using SqlSource.Tool.Logging;
 namespace SqlSource.Tool.Describing.Describers;
 
 /// <summary>
-/// The members both describers' events share, each built in one place, so that an engine's event names a table, an
-/// origin or a verdict as the other engine's does and a log is read by one name for both.
+/// The names and members every describer's events share, each built in one place, so that an engine's event names a
+/// table, an origin or a verdict as another engine's does and a log is read by one name for all.
 /// </summary>
 /// <remarks>
 /// A member is added and never renamed: what an engine's event writes beside these is its own.
 /// </remarks>
 internal static class DescriberEvents
 {
+    /// <summary>The name of the event of the table match, after the engine: <c>table-match</c>.</summary>
+    public const string TableMatch = "table-match";
+
     /// <summary>
     /// The members that name a relation in every log: its <c>schema</c> and its <c>table</c> apart, as a name may hold
     /// a dot.  A map or an event that has more members of its own writes these in this order, after its <c>query</c>

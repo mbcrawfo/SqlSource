@@ -329,7 +329,10 @@ internal static class DiagnoseRun
         var (host, reporter, cancellationToken) = context;
         var renamed = await BundleRenamer.RenameAsync(
             raw,
-            EngineRenamings.For(SqlDescribableDialects.EngineOf(dialect)),
+            // A bundle's dialect passed the bundle gate, so it has an engine.
+            EngineRenamings.For(
+                SqlDescribableDialects.OwnEngineOf(dialect) ?? throw UnexpectedEnumValueException.Of(dialect)
+            ),
             describer,
             RenamingKey.Random,
             cancellationToken

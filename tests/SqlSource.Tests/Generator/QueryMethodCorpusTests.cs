@@ -16,9 +16,13 @@ public sealed class QueryMethodCorpusTests
 {
     // Each case, with the trait engine, so that `--filter-trait "engine=postgres"` runs one engine's cases.
     public static IEnumerable<TheoryDataRow<string>> CaseNames =>
-        QueryMethodCorpus.Cases.Select(@case =>
-            new TheoryDataRow<string>(@case.Name).WithTrait("engine", @case.Engine.Name)
-        );
+        QueryMethodCorpus
+            .Cases.Select(@case => new TheoryDataRow<string>(@case.Name).WithTrait("engine", @case.Engine.Name))
+            .Concat(
+                QueryMethodCorpus.UnreleasedOff.Select(@case =>
+                    new TheoryDataRow<string>(@case.Name).WithTrait("engine", "unreleased-off")
+                )
+            );
 
     [Theory]
     [MemberData(nameof(CaseNames))]
@@ -29,7 +33,10 @@ public sealed class QueryMethodCorpusTests
     [Fact]
     public void GoldenFolder_EveryFile_IsACase()
     {
-        var names = QueryMethodCorpus.Cases.Select(@case => @case.Name).ToArray();
+        var names = QueryMethodCorpus
+            .Cases.Select(@case => @case.Name)
+            .Concat(QueryMethodCorpus.UnreleasedOff.Select(@case => @case.Name))
+            .ToArray();
         if (GoldenFiles.IsUpdating)
         {
             foreach (var leftover in GoldenFiles.Leftovers(names))

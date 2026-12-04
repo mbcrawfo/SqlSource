@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
+using SqlSource.Parsing;
 using SqlSource.Snapshot;
 using SqlSource.Tool.Bundles;
 using SqlSource.Tool.Describing.Capture;
@@ -175,7 +176,13 @@ internal static class ReplayCommand
 
         var replayed = await BundleReplay.RunAsync(
             prepared.Value,
-            new ReplayLines(reporter.Trace.Log, host.Out, verbose),
+            new ReplayLines(
+                reporter.Trace.Log,
+                host.Out,
+                verbose,
+                SqlDialectName.Canonical(prepared.Value.DialectChoice.Dialect),
+                prepared.Value.Describer.DecisionEvents
+            ),
             host.Time,
             cancellationToken
         );

@@ -32,11 +32,11 @@ internal sealed class CliRun : IDisposable
     // does not use it: it starts the real "dotnet".
     public FakeProcessRunner Processes { get; } = new();
 
-    // The describers of the run.  None unless a test adds one, where the released tool has PostgreSQL's and SQL
-    // Server's.
+    // The describers of the run.  None unless a test adds one, where the released tool has those of
+    // ToolHost.CreateDescribers.
     public List<IQueryDescriber> Describers { get; } = [];
 
-    // Set for a run with the describers of the released tool, those of ToolHost.Create, in place of Describers.
+    // Set for a run with the describers of the released tool, ToolHost.CreateDescribers, in place of Describers.
     public bool ReleasedDescribers { get; set; }
 
     public CliRun()
@@ -156,7 +156,7 @@ internal sealed class CliRun : IDisposable
         {
             Out = Out ?? output,
             Error = error,
-            Describers = ReleasedDescribers ? ToolHost.Create().Describers : new DescriberRegistry(Describers),
+            Describers = ReleasedDescribers ? ToolHost.CreateDescribers() : new DescriberRegistry(Describers),
             Exchange = Exchanges ?? (_ => Exchange),
             Time = Time,
             CreateFile = CreateFile ?? ToolHost.NewFile,

@@ -9,7 +9,7 @@
 - **A relation, an attribute or a type that another session dropped between two calls is `SQLSRC225` through `PostgresErrors.SchemaChanged`, never a throw**; the throws that remain guard a bug.
 - **An OID the describer names is a constant of `BuiltInTypes`.**
 - **`explain` asks for a generic plan through the prepared statement**, under `SET LOCAL`s that it ends by rolling back to the describe's savepoint, and never with `ANALYZE` or `GENERIC_PLAN` ([the plan](../../../../docs/architecture/postgres-nullability.md#the-plan)).
-- **`PlannerSettings` are for the tests and for `replay`, and its list is closed**: `ToolHost.Create` registers the describer with none, and `Bundles/BundleDescribers.cs` alone makes one with a folder's settings.
+- **`PlannerSettings` are for the tests and for `replay`, and its list is closed**: `ToolHost.CreateDescribers` registers the describer with none, and `Bundles/BundleDescribers.cs` alone makes one with a folder's settings.
 - **`Columns/ColumnNullability.Of` is the one place of the rule of a `NOT NULL` for a column with an origin**: the walk and the table match call it for a query that is not gated, so the rule is written once.
 
 ## The connection, the calls and the errors

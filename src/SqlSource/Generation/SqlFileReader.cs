@@ -18,26 +18,29 @@ internal static class SqlFileReader
     /// <c>-- dialect:</c> marker in the file replaces the dialect.
     /// </summary>
     public static ParsedSqlFile Read(FileParseInput file, CancellationToken cancellationToken) =>
-        Read(file.File, file.NormalizedPath, file.Dialect, file.CommentsWanted, cancellationToken);
+        Read(file.File, file.NormalizedPath, file.Dialect, file.CommentsWanted, file.Unreleased, cancellationToken);
 
     /// <summary>
     /// Parses <paramref name="file" />, whose path <see cref="SqlPath.Normalize" /> gives as
     /// <paramref name="normalizedPath" />; a claimed file always has one.  <paramref name="commentsWanted" /> says
     /// that a level the parser cannot see may ask for <c>keep-comments</c>; <see cref="SqlFileParser.Parse" /> says
-    /// what the parser then builds.
+    /// what the parser then builds.  <paramref name="unreleased" /> is the switch for the engines not yet released,
+    /// which decides the file's <see cref="ParsedSqlFile.Engine" /> and the engine whose rules read its markers' type
+    /// overrides.
     /// </summary>
     public static ParsedSqlFile Read(
         AdditionalText file,
         string? normalizedPath,
         SqlDialectChoice dialect,
         bool commentsWanted,
+        UnreleasedEngines unreleased,
         CancellationToken cancellationToken
     )
     {
         // A file that cannot be read is parsed as empty, which reports that the query has no SQL.
         var text = file.GetText(cancellationToken) ?? SourceText.From(string.Empty);
         var fileName = SqlPath.GetFileName(file.Path);
-        var result = SqlFileParser.Parse(text.ToString(), fileName, dialect, commentsWanted);
+        var result = SqlFileParser.Parse(text.ToString(), fileName, unreleased, dialect, commentsWanted);
 
         var queries = ImmutableArray.CreateBuilder<SqlQuery>(result.Blocks.Count);
         foreach (var block in result.Blocks)
@@ -74,7 +77,8 @@ internal static class SqlFileReader
             new EquatableArray<SqlQuery>(queries.ToImmutable()),
             DiagnosticsOf(file.Path, text, result.Errors),
             DiagnosticsOf(file.Path, text, result.Warnings),
-            result.DialectChoice
+            result.DialectChoice,
+            SqlDescribableDialects.DescribingEngineOf(result.DialectChoice.Dialect, unreleased)
         );
     }
 

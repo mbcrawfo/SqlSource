@@ -207,7 +207,8 @@ internal static class RunPlanner
             chain,
             FileLevel.Resolve(path, chain)?.Level ?? SettingsLevel.None,
             types,
-            isInRun
+            isInRun,
+            manifest.Unreleased
         );
     }
 
@@ -270,7 +271,7 @@ internal static class RunPlanner
         var queries = ImmutableArray.CreateBuilder<PlannedQuery>(parsed.Queries.Count);
         foreach (var query in parsed.Queries)
         {
-            queries.Add(PlanQuery(query, work, parsed.DialectChoice, ref state, errors));
+            queries.Add(PlanQuery(query, work, parsed, ref state, errors));
         }
 
         return FileOf(work, parsed.DialectChoice, state, new EquatableArray<PlannedQuery>(queries.MoveToImmutable()));
@@ -280,12 +281,14 @@ internal static class RunPlanner
     // wanted: the hash comes from the SQL without them.
     private static ParsedSqlFile Parse(ClaimedFile owner, CancellationToken cancellationToken)
     {
-        var input = FileParseInput.Resolve(owner.Text, owner.NormalizedPath, owner.Chain);
+        // The switch of the project the file is planned under, as the generator of that project reads it.
+        var input = FileParseInput.Resolve(owner.Text, owner.NormalizedPath, owner.Chain, owner.Unreleased);
         return SqlFileReader.Read(
             owner.Text,
             owner.NormalizedPath,
             input.Dialect,
             commentsWanted: false,
+            input.Unreleased,
             cancellationToken
         );
     }
@@ -295,11 +298,12 @@ internal static class RunPlanner
     private static PlannedQuery PlanQuery(
         SqlQuery query,
         FileWork work,
-        SqlDialectChoice dialectChoice,
+        ParsedSqlFile parsed,
         ref PlannedFileState state,
         ImmutableArray<ToolDiagnostic>.Builder errors
     )
     {
+        var dialectChoice = parsed.DialectChoice;
         var output = GreatestOutput(query, work, inRunOnly: false);
         if (output == OutputKind.Sql)
         {
@@ -315,7 +319,7 @@ internal static class RunPlanner
             state = PlannedFileState.NotUtf8;
             errors.Add(FileNotUtf8(work));
         }
-        else if (state == PlannedFileState.Ready && !SqlDescribableDialects.Contains(dialectChoice.Dialect))
+        else if (state == PlannedFileState.Ready && parsed.Engine is null)
         {
             state = PlannedFileState.NotDescribable;
             errors.Add(
@@ -570,7 +574,7 @@ internal static class RunPlanner
 
     // One claimed file as one project sees it.  Chain is that of the file's folder in the project's settings files, and
     // Level is the chain's, as the generator's FileLevel gives it.  IsInRun is false for a project that --project
-    // leaves out.
+    // leaves out.  Unreleased is the project manifest's switch, which the first project that claims the file decides.
     private sealed record ClaimedFile(
         string ProjectPath,
         string NormalizedPath,
@@ -578,7 +582,8 @@ internal static class RunPlanner
         SettingsChain Chain,
         SettingsLevel Level,
         List<TypeClaim> Types,
-        bool IsInRun
+        bool IsInRun,
+        UnreleasedEngines Unreleased
     );
 
     // One claimed file of the run, with every project that claims it.  The first is the one it is planned under.

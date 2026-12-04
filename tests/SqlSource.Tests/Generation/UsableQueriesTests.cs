@@ -98,6 +98,7 @@ public sealed class UsableQueriesTests
             TestSidecars.Of(queries),
             TestSidecars.Of<DiagnosticInfo>(),
             TestSidecars.Of<DiagnosticInfo>(),
-            SqlDialect.Ansi
+            SqlDialect.Ansi,
+            Engine: null
         );
 }

@@ -102,6 +102,9 @@ internal sealed class FakeDescriber(SqlDialect dialect = SqlDialect.PostgreSql) 
 
     public SqlDialect Dialect => dialect;
 
+    // It writes no event of its own, so it has no decision for replay to print.
+    public IReadOnlyList<string> DecisionEvents => [];
+
     public ServerInfo Server { get; set; } = ServerWith(driverVersion: "1.2.3");
 
     public Dictionary<string, QueryDescription> Descriptions { get; } = [with(StringComparer.Ordinal)];

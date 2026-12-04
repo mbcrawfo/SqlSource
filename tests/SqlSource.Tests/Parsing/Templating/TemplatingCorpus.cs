@@ -287,7 +287,9 @@ internal static class TemplatingCorpus
         var path = FolderAt(Math.Max(count - 1, 0)) + @case.FileName;
         var normalized = SqlPath.Normalize(path)!;
         var chain = SettingsFileSet.Of(listed).ChainOf(normalized);
-        return FileParseInput.Resolve(new InMemoryAdditionalText(path, @case.Input), normalized, chain).Dialect;
+        return FileParseInput
+            .Resolve(new InMemoryAdditionalText(path, @case.Input), normalized, chain, UnreleasedEngines.Off)
+            .Dialect;
 
         static string FolderAt(int depth) => "/corpus/" + string.Concat(Enumerable.Repeat("d/", depth));
     }

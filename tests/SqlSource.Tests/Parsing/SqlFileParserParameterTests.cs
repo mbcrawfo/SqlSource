@@ -848,7 +848,7 @@ public sealed class SqlFileParserParameterTests
     [InlineData("-- name: Q\nSELECT @Id, @id\n-- name: Q\nSELECT 1\n")]
     public void Parse_FileWithAnErrorAndASecondSpelling_HasNoWarnings(string text)
     {
-        var result = SqlFileParser.Parse(text, "Query.sql", SqlDialect.SqlServer);
+        var result = SqlFileParser.Parse(text, "Query.sql", UnreleasedEngines.Off, SqlDialect.SqlServer);
 
         result.Errors.ShouldNotBeEmpty();
         result.Warnings.ShouldBeEmpty();
@@ -1042,7 +1042,7 @@ public sealed class SqlFileParserParameterTests
     {
         const string Text = "-- name: Q\nSELECT id FROM t WHERE (@ids IS NULL OR id IN @IDS)\n";
 
-        var result = SqlFileParser.Parse(Text, "Query.sql", SqlDialect.PostgreSql);
+        var result = SqlFileParser.Parse(Text, "Query.sql", UnreleasedEngines.Off, SqlDialect.PostgreSql);
 
         result.Errors.ShouldBeEmpty();
         result.Warnings.ShouldBeEmpty();
@@ -1057,7 +1057,7 @@ public sealed class SqlFileParserParameterTests
     {
         const string Text = "-- name: Q\nSELECT id FROM t WHERE (@ids IS NULL OR id IN @IDS)\n";
 
-        var result = SqlFileParser.Parse(Text, "Query.sql", SqlDialect.SqlServer);
+        var result = SqlFileParser.Parse(Text, "Query.sql", UnreleasedEngines.Off, SqlDialect.SqlServer);
 
         result.Warnings.ShouldBe([
             SqlParseError.Create(SqlParseErrorKind.ParameterInTwoSpellings, TextSpans.Of(Text, "@IDS"), "@IDS", "@ids"),

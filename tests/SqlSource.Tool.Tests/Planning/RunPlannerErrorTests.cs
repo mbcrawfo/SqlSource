@@ -150,6 +150,20 @@ public sealed class RunPlannerErrorTests : IDisposable
         file.Queries.Select(query => query.NeedsEntry).ShouldBe([false, true, true]);
     }
 
+    // A pin for the unit that releases MySQL: it must not change before that unit's switch is on.  The dialect is
+    // read, and the file is not describable.
+    [Fact]
+    public void Plan_QueryThatNeedsAnEntryUnderMysql_IsSqlsrc209WhileMysqlIsUnreleased()
+    {
+        var project = Project(dialect: "mysql");
+        _ = project.AddSql("Q/One.sql", "-- name: One\nSELECT 1;\n");
+
+        var result = Plans.Result(project);
+
+        result.Errors.Select(error => error.Descriptor.Id).ShouldBe(["SQLSRC209"]);
+        result.Plan.Files.ShouldHaveSingleItem().State.ShouldBe(PlannedFileState.NotDescribable);
+    }
+
     [Fact]
     public void Plan_FileUnderADialectThatCannotBeDescribedWhoseQueriesAreAllSql_IsReady()
     {

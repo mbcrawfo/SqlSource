@@ -9,11 +9,11 @@ using Xunit;
 namespace SqlSource.Tool.Tests.Describing.Describers;
 
 // The base of the describers' sessions: how a session is opened from the answer of its "open", what becomes of the
-// connection when none is, and the rules of a server that both engines share.  Each connection is disposed by its
+// connection when none is, and the rule of a server that every engine shares.  Each connection is disposed by its
 // test too, after the test has counted what the base did with it.
 public sealed class DescriberSessionTests
 {
-    private const int Floor = 14;
+    private static readonly ServerFloor Floor = new(14);
 
     [Fact]
     public async Task OpenAsync_AnswerWithAnError_IsTheFailureAndDisposesTheConnection()
@@ -77,13 +77,6 @@ public sealed class DescriberSessionTests
         connection.Disposed.ShouldBe(1);
     }
 
-    [Theory]
-    [InlineData("13.12", 14, true)]
-    [InlineData("14.0", 14, false)]
-    [InlineData("devel", 14, false)]
-    public void IsBelow_Version_ComparesItsLeadingMajor(string version, int minimum, bool expected) =>
-        TestSession.IsBelowOf(version, minimum).ShouldBe(expected);
-
     private static DescribeFailure FailureOf(string reason) => FakeDescriber.Failure(reason, step: null, help: null);
 
     // The request and the answer of the session's "open": a version, or an error.
@@ -107,7 +100,7 @@ public sealed class DescriberSessionTests
     }
 
     // A session of the base, opened through the exchange of a real run, whose "live" function answers from a
-    // lambda, with a floor of 14.
+    // lambda, with a ServerFloor of 14.
     private sealed class TestSession(IDescribeExchange exchange, TimeProvider time, ServerInfo server)
         : DescriberSession(exchange, time, server)
     {
@@ -128,7 +121,7 @@ public sealed class DescriberSessionTests
                     (_, _) => Task.FromResult(answer()),
                     static answered => answered.Error is { } error ? FailureOf(error) : null,
                     static answered => ServerOfVersion(answered.Version),
-                    static (_, server) => IsBelow(server.Version, Floor),
+                    static (_, server) => Floor.Excludes(server.Version),
                     static server => FailureOf("version " + server.Version),
                     (_, server) => new TestSession(request.Exchange, request.Time, server) { Connection = connection }
                 ),
@@ -137,8 +130,6 @@ public sealed class DescriberSessionTests
         }
 
         public static ServerInfo ServerOfVersion(string? version) => ServerOf(version, "FakeDriver", null, []);
-
-        public static bool IsBelowOf(string version, int minimum) => IsBelow(version, minimum);
 
         public override Task<Outcome<QueryDescription, DescribeFailure>> DescribeAsync(
             DescribeRequest request,

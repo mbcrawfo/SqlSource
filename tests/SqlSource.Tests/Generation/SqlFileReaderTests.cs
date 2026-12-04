@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Microsoft.CodeAnalysis.Text;
 using Shouldly;
@@ -230,13 +231,33 @@ public sealed class SqlFileReaderTests
             .DialectChoice.ShouldBe(new SqlDialectChoice(SqlDialect.MySql, SqlDialectOptions.AnsiQuotes));
     }
 
+    // The engine that describes the file is that of the dialect it is read by, a header's marker's when it has one,
+    // and none for a dialect no engine describes.
+    [Theory]
+    [InlineData("SELECT 1;\n", nameof(SqlDialect.PostgreSql), nameof(DatabaseEngine.PostgreSql))]
+    [InlineData("SELECT 1;\n", nameof(SqlDialect.SqlServer), nameof(DatabaseEngine.SqlServer))]
+    [InlineData("SELECT 1;\n", nameof(SqlDialect.MySql), null)]
+    [InlineData("SELECT 1;\n", nameof(SqlDialect.MariaDb), null)]
+    [InlineData("SELECT 1;\n", nameof(SqlDialect.Ansi), null)]
+    [InlineData("-- dialect: postgres\nSELECT 1;\n", nameof(SqlDialect.MySql), nameof(DatabaseEngine.PostgreSql))]
+    [InlineData("-- dialect: mysql\nSELECT 1;\n", nameof(SqlDialect.PostgreSql), null)]
+    public void Read_Engine_IsThatOfTheDialectTheFileIsReadBy(string text, string dialect, string? engine) =>
+        Read(text, dialect: Enum.Parse<SqlDialect>(dialect))
+            .Engine.ShouldBe(engine is null ? null : Enum.Parse<DatabaseEngine>(engine));
+
     [Fact]
     public void Read_FileParseInput_ReadsTheFileWithItsDialect()
     {
         var text = new InMemoryAdditionalText(GeneratorHarness.UsersPath, "SELECT 1 # c\n");
 
         var file = SqlFileReader.Read(
-            new FileParseInput(text, GeneratorHarness.UsersNormalizedPath, SqlDialect.MySql, false),
+            new FileParseInput(
+                text,
+                GeneratorHarness.UsersNormalizedPath,
+                SqlDialect.MySql,
+                false,
+                UnreleasedEngines.Off
+            ),
             TestContext.Current.CancellationToken
         );
 
@@ -250,7 +271,13 @@ public sealed class SqlFileReaderTests
         var text = new InMemoryAdditionalText(GeneratorHarness.UsersPath, "SELECT 1; -- c\n");
 
         var file = SqlFileReader.Read(
-            new FileParseInput(text, GeneratorHarness.UsersNormalizedPath, SqlDialect.Ansi, true),
+            new FileParseInput(
+                text,
+                GeneratorHarness.UsersNormalizedPath,
+                SqlDialect.Ansi,
+                true,
+                UnreleasedEngines.Off
+            ),
             TestContext.Current.CancellationToken
         );
 
@@ -269,6 +296,7 @@ public sealed class SqlFileReaderTests
             SqlPath.Normalize(path),
             dialect,
             commentsWanted,
+            UnreleasedEngines.Off,
             TestContext.Current.CancellationToken
         );
 

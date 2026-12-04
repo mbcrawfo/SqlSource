@@ -177,7 +177,8 @@ internal static class GeneratorHarness
         }
 
         // The properties are what MSBuild tells the generator, for the tests of SqlSourceBuildFolders,
-        // SqlSourceTransitivePackageAssemblies, SqlSourcePublicExceptions and SqlSourceRepositoryInterfaces.
+        // SqlSourceTransitivePackageAssemblies, SqlSourcePublicExceptions, SqlSourceRepositoryInterfaces and
+        // SqlSourceUnreleasedEngines.
         var options = new TestOptionsProvider(properties);
         var projectSettings = ProjectSettings(output, dialect, generatorParameters, settings);
         var files = WithProjectSettings(sqlFiles, projectSettings);
