@@ -1,15 +1,27 @@
 # Which database test projects a change to a path can affect.  pre-commit-validation.sh reads this file to skip the
 # container projects that an uncommitted change cannot reach, and tests/SqlSource.Repository.Tests/Validation/ checks
-# it.
+# it.  Blank lines and lines that start with `#` are skipped; every other line is one of three, its words separated by
+# spaces:
 #
-# A line is `<scope> <pattern>`, where the scope is none (neither engine's projects), postgres, sqlserver or both, and
-# the pattern is a path from the repository root with `/` as the separator.  `*` matches any run of characters, `/`
-# included; every other character is literal, and `?`, the brackets, `\`, the parentheses, `!`, `+` and `@` are
-# refused, since bash would read them as glob characters, escapes or extended glob operators.  The first line that
-# matches a path decides its scope, so an exception goes before the broad line it carves out of.  A path that no line
-# matches is both.
+# - `engine <name>` declares an engine.  The name is a lower-case letter, then lower-case letters and digits, and is
+#   none of none, all, both, engine and project.  A name is declared above its first use.
+# - `project <engine> <path>` names a container project and the one engine that runs it.
+# - `<scope> <pattern>`: the scope is none (no engine's projects), all (every engine's, those declared later
+#   included), or declared engines joined by commas with no space, such as `postgres,sqlserver`.  The pattern is a path
+#   from the repository root with `/` as the separator.  `*` matches any run of characters, `/` included; every other
+#   character is literal, and `?`, the brackets, `\`, the parentheses, `!`, `+` and `@` are refused, since bash would
+#   read them as glob characters, escapes or extended glob operators.
 #
-# A `project <postgres|sqlserver> <path>` line names a container project and the engine that runs it.
+# The first scope line that matches a path decides its scope, so an exception goes before the broad line it carves out
+# of.  A path that no line matches is all.
+#
+# A line whose scope is a list of engines names a folder, as `<folder>/*` with no other `*`, when everything under it
+# is the code of those engines alone, or one file, with no `*`, of a folder that other engines' code shares, after its
+# callers are read.  It never names files of a shared folder by a part of their name, so a new file there falls to all
+# until it gets its line.  An `all` line records a file whose name says one engine and whose code does not.
+
+engine postgres
+engine sqlserver
 
 project postgres tests/DatabaseTests/Postgres/Postgres.csproj
 project postgres tests/DatabaseTests/Postgres.Npgsql8/Postgres.Npgsql8.csproj
@@ -21,11 +33,24 @@ none .sqlfluff
 none .sqlfluffignore
 none */.sqlfluff
 
+all tests/DatabaseTests/TestHarness/SqlServerStart.cs
+all tests/SqlSource.Testing/Generator/NpgsqlReferences.cs
+all tests/SqlSource.Testing/Generator/SqlClientReferences.cs
+
 postgres src/SqlSource.Tool/Bundles/Renaming/Postgres/*
 postgres src/SqlSource.Tool/Describing/Postgres/*
+postgres src/SqlSource/Generation/Emitting/PostgresParameterBinder.cs
+postgres src/SqlSource/Generation/Types/Drivers/NpgsqlColumn.cs
+postgres src/SqlSource/Generation/Types/Drivers/NpgsqlProbe.cs
+postgres src/SqlSource/Generation/Types/Maps/PostgresTypeMap.cs
+postgres src/SqlSource/Snapshot/PostgresType.cs
+postgres src/SqlSource/Snapshot/PostgresTypeKind.cs
 postgres tests/DatabaseTests/Postgres/*
 postgres tests/DatabaseTests/Postgres.Npgsql8/*
 postgres tests/DatabaseTests/TestHarness/Postgis/*
+postgres tests/DatabaseTests/TestHarness/PostgisContainer.cs
+postgres tests/DatabaseTests/TestHarness/PostgresContainer.cs
+postgres tests/SqlSource.Tool.Testing/Bundles/PostgresBundleLeaks.cs
 postgres tests/SqlSource.Tool.Tests/Bundles/Renaming/Postgres/*
 postgres tests/SqlSource.Tool.Tests/Fixtures/Describers/postgres/*
 postgres tests/SqlSource.Tool.Tests/Fixtures/Projects/Single/*
@@ -34,9 +59,19 @@ postgres tools/platform.sh
 
 sqlserver src/SqlSource.Tool/Bundles/Renaming/SqlServer/*
 sqlserver src/SqlSource.Tool/Describing/SqlServer/*
+sqlserver src/SqlSource/Generation/Emitting/SqlServerParameterBinder.cs
+sqlserver src/SqlSource/Generation/Types/Drivers/SqlClientColumn.cs
+sqlserver src/SqlSource/Generation/Types/Drivers/SqlClientProbe.cs
+sqlserver src/SqlSource/Generation/Types/Maps/SqlServerTypeMap.cs
+sqlserver src/SqlSource/Snapshot/SqlServerType.cs
+sqlserver src/SqlSource/Snapshot/SqlServerUserType.cs
+sqlserver src/SqlSource/SqlServerNames.cs
 sqlserver tests/DatabaseTests/SqlServer/*
 sqlserver tests/DatabaseTests/SqlServer.ClrType/*
 sqlserver tests/DatabaseTests/SqlServer.SqlClient61/*
+sqlserver tests/DatabaseTests/TestHarness/EndToEnd/SqlServerAllTypesRows.cs
+sqlserver tests/DatabaseTests/TestHarness/SqlServerContainer.cs
+sqlserver tests/SqlSource.Tool.Testing/Bundles/SqlServerBundleLeaks.cs
 sqlserver tests/SqlSource.Tool.Tests/Bundles/Renaming/SqlServer/*
 sqlserver tests/SqlSource.Tool.Tests/Fixtures/Describers/mssql/*
 sqlserver tests/SqlSource.Tool.Tests/Fixtures/Projects/SqlServer/*

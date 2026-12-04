@@ -14,6 +14,10 @@ The generator runs inside its consumers' C# compiler, which limits what the proj
 - **Do not reference `System.Memory`, `System.Buffers` or `System.Collections.Immutable` directly.**  They come with Roslyn at the versions the compiler host loads; a newer one can fail to load.
 - **Keep package references private**, with `PrivateAssets="all"`, so nothing flows to the projects that reference the generator.
 
+## Engines
+
+- **A file that `tools/test-scopes.txt` scopes to one engine holds that engine's code alone**, as the tool's engine folders do: a change to it runs no other engine's container tests.
+
 ## The pipeline
 
 A new step goes in the method of its stage in `SqlSourceGenerator`, and a new source output where its order among the others falls.  See [the pipeline](../../docs/architecture/generator.md#the-pipeline).

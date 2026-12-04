@@ -31,33 +31,56 @@ public sealed class TestScopesFileTests
     }
 
     // The first match wins, so the order of the lines is part of the meaning: an engine's fixtures and the folders of
-    // its projects come before the broad `none` lines.
+    // its projects come before the broad `none` lines.  Each file that a line names alone has a row, and so does a file
+    // of a shared folder that stays all.
     [Theory]
-    [InlineData("tests/SqlSource.Tool.Tests/Fixtures/Describers/postgres/schema.sql", nameof(TestScope.Postgres))]
-    [InlineData("tests/SqlSource.Tool.Tests/Fixtures/Describers/mssql/schema.sql", nameof(TestScope.SqlServer))]
-    [InlineData("tests/SqlSource.Tool.Tests/Fixtures/Projects/Single/App.csproj", nameof(TestScope.Postgres))]
-    [InlineData("tests/SqlSource.Tool.Tests/Fixtures/Projects/SqlServer/App.csproj", nameof(TestScope.SqlServer))]
-    [InlineData("src/SqlSource.Tool/Bundles/Renaming/Postgres/PostgresRenaming.cs", nameof(TestScope.Postgres))]
-    [InlineData("src/SqlSource.Tool/Bundles/Renaming/BundleRenamer.cs", nameof(TestScope.Both))]
-    [InlineData(
-        "tests/SqlSource.Tool.Tests/Bundles/Renaming/Postgres/PostgresRenamingTests.cs",
-        nameof(TestScope.Postgres)
-    )]
-    [InlineData("tests/SqlSource.Tool.Tests/Bundles/Renaming/BundleRenamerTests.cs", nameof(TestScope.None))]
-    [InlineData("tests/SqlSource.Tool.Tests/SqlSource.Tool.Tests.csproj", nameof(TestScope.None))]
-    [InlineData("tests/DatabaseTests/Postgres/Postgres.csproj", nameof(TestScope.Postgres))]
-    [InlineData("tests/DatabaseTests/Postgres.Npgsql8/AppContainer.cs", nameof(TestScope.Postgres))]
-    [InlineData("tests/DatabaseTests/Postgres.SyncAsync/Postgres.SyncAsync.csproj", nameof(TestScope.None))]
-    [InlineData("tests/DatabaseTests/QueryMethodAllocation/QueryMethodAllocation.csproj", nameof(TestScope.None))]
-    [InlineData("tests/DatabaseTests/SqlServer.SyncAsync/SqlServer.SyncAsync.csproj", nameof(TestScope.None))]
-    [InlineData("tests/DatabaseTests/Directory.Build.props", nameof(TestScope.Both))]
-    [InlineData("tests/DatabaseTests/README.md", nameof(TestScope.None))]
-    [InlineData("tests/DatabaseTests/TestHarness/EngineImage.cs", nameof(TestScope.Both))]
-    [InlineData("tests/DatabaseTests/TestHarness/Postgis/Dockerfile", nameof(TestScope.Postgres))]
-    [InlineData(".sqlfluff", nameof(TestScope.None))]
-    [InlineData(".sqlfluffignore", nameof(TestScope.None))]
-    [InlineData("tests/DatabaseTests/Postgres/.sqlfluff", nameof(TestScope.None))]
-    [InlineData("tests/DatabaseTests/SqlServer/.sqlfluff", nameof(TestScope.None))]
+    [InlineData("tests/SqlSource.Tool.Tests/Fixtures/Describers/postgres/schema.sql", "postgres")]
+    [InlineData("tests/SqlSource.Tool.Tests/Fixtures/Describers/mssql/schema.sql", "sqlserver")]
+    [InlineData("tests/SqlSource.Tool.Tests/Fixtures/Projects/Single/App.csproj", "postgres")]
+    [InlineData("tests/SqlSource.Tool.Tests/Fixtures/Projects/SqlServer/App.csproj", "sqlserver")]
+    [InlineData("src/SqlSource.Tool/Bundles/Renaming/Postgres/PostgresRenaming.cs", "postgres")]
+    [InlineData("src/SqlSource.Tool/Bundles/Renaming/BundleRenamer.cs", "all")]
+    [InlineData("tests/SqlSource.Tool.Tests/Bundles/Renaming/Postgres/PostgresRenamingTests.cs", "postgres")]
+    [InlineData("tests/SqlSource.Tool.Tests/Bundles/Renaming/BundleRenamerTests.cs", "none")]
+    [InlineData("tests/SqlSource.Tool.Tests/SqlSource.Tool.Tests.csproj", "none")]
+    [InlineData("tests/DatabaseTests/Postgres/Postgres.csproj", "postgres")]
+    [InlineData("tests/DatabaseTests/Postgres.Npgsql8/AppContainer.cs", "postgres")]
+    [InlineData("tests/DatabaseTests/Postgres.SyncAsync/Postgres.SyncAsync.csproj", "none")]
+    [InlineData("tests/DatabaseTests/QueryMethodAllocation/QueryMethodAllocation.csproj", "none")]
+    [InlineData("tests/DatabaseTests/SqlServer.SyncAsync/SqlServer.SyncAsync.csproj", "none")]
+    [InlineData("tests/DatabaseTests/Directory.Build.props", "all")]
+    [InlineData("tests/DatabaseTests/README.md", "none")]
+    [InlineData("tests/DatabaseTests/TestHarness/EngineImage.cs", "all")]
+    [InlineData("tests/DatabaseTests/TestHarness/DefaultImages.cs", "all")]
+    [InlineData("tests/DatabaseTests/TestHarness/SqlServerStart.cs", "all")]
+    [InlineData("tests/DatabaseTests/TestHarness/Postgis/Dockerfile", "postgres")]
+    [InlineData("tests/DatabaseTests/TestHarness/PostgisContainer.cs", "postgres")]
+    [InlineData("tests/DatabaseTests/TestHarness/PostgresContainer.cs", "postgres")]
+    [InlineData("tests/DatabaseTests/TestHarness/SqlServerContainer.cs", "sqlserver")]
+    [InlineData("tests/DatabaseTests/TestHarness/EndToEnd/SqlServerAllTypesRows.cs", "sqlserver")]
+    [InlineData("tests/SqlSource.Testing/Generator/NpgsqlReferences.cs", "all")]
+    [InlineData("tests/SqlSource.Testing/Generator/SqlClientReferences.cs", "all")]
+    [InlineData("tests/SqlSource.Tool.Testing/Bundles/PostgresBundleLeaks.cs", "postgres")]
+    [InlineData("tests/SqlSource.Tool.Testing/Bundles/SqlServerBundleLeaks.cs", "sqlserver")]
+    [InlineData("src/SqlSource/Generation/Emitting/ParameterBinder.cs", "all")]
+    [InlineData("src/SqlSource/Generation/Emitting/PostgresParameterBinder.cs", "postgres")]
+    [InlineData("src/SqlSource/Generation/Emitting/SqlServerParameterBinder.cs", "sqlserver")]
+    [InlineData("src/SqlSource/Generation/Types/Drivers/NpgsqlColumn.cs", "postgres")]
+    [InlineData("src/SqlSource/Generation/Types/Drivers/NpgsqlProbe.cs", "postgres")]
+    [InlineData("src/SqlSource/Generation/Types/Drivers/SqlClientColumn.cs", "sqlserver")]
+    [InlineData("src/SqlSource/Generation/Types/Drivers/SqlClientProbe.cs", "sqlserver")]
+    [InlineData("src/SqlSource/Generation/Types/Maps/LibraryRows.cs", "all")]
+    [InlineData("src/SqlSource/Generation/Types/Maps/PostgresTypeMap.cs", "postgres")]
+    [InlineData("src/SqlSource/Generation/Types/Maps/SqlServerTypeMap.cs", "sqlserver")]
+    [InlineData("src/SqlSource/Snapshot/PostgresType.cs", "postgres")]
+    [InlineData("src/SqlSource/Snapshot/PostgresTypeKind.cs", "postgres")]
+    [InlineData("src/SqlSource/Snapshot/SqlServerType.cs", "sqlserver")]
+    [InlineData("src/SqlSource/Snapshot/SqlServerUserType.cs", "sqlserver")]
+    [InlineData("src/SqlSource/SqlServerNames.cs", "sqlserver")]
+    [InlineData(".sqlfluff", "none")]
+    [InlineData(".sqlfluffignore", "none")]
+    [InlineData("tests/DatabaseTests/Postgres/.sqlfluff", "none")]
+    [InlineData("tests/DatabaseTests/SqlServer/.sqlfluff", "none")]
     public void Of_RealPath_IsDecidedAsIntended(string path, string scope) =>
         TestScopes.Repository.Of(path).ToString().ShouldBe(scope);
 
@@ -79,17 +102,58 @@ public sealed class TestScopesFileTests
             file.StartsWith("tests/DatabaseTests/", StringComparison.Ordinal)
         );
 
+    // The script runs the projects that the project lines name, so a test project of tests/DatabaseTests/ that the
+    // nightly does not run alone, as the `none` lines of its folder say, has a line, and no line names anything else.
     [Fact]
-    public void RepositoryFile_Projects_AreTheFourContainerProjects() =>
-        TestScopes.Repository.Projects.Keys.ShouldBe(
-            [
-                "SqlSource.DatabaseTests.Postgres",
-                "SqlSource.DatabaseTests.Postgres.Npgsql8",
-                "SqlSource.DatabaseTests.SqlServer",
-                "SqlSource.DatabaseTests.SqlServer.SqlClient61",
-            ],
+    public void RepositoryFile_ProjectFiles_AreTheContainerTestProjectsOfTheSolution() =>
+        TestScopes.Repository.ProjectFiles.ShouldBe(
+            SolutionProjects
+                .TestProjectFiles()
+                .Where(file => file.StartsWith("tests/DatabaseTests/", StringComparison.Ordinal))
+                .Where(file => TestScopes.Repository.Of(file) != TestScope.None),
             ignoreOrder: true
         );
+
+    [Fact]
+    public void RepositoryFile_EveryEngine_HasAProject() =>
+        TestScopes.Repository.Engines.ShouldAllBe(engine => TestScopes.Repository.Projects.Values.Contains(engine));
+
+    // A project whose own file's scope skips it would not run for a change to that file.
+    [Fact]
+    public void RepositoryFile_EveryProjectFile_HasAScopeThatRunsIt() =>
+        TestScopes.Repository.ProjectFiles.ShouldAllBe(file =>
+            TestScopes.Repository.Runs(TestScopes.ProjectOf(file), TestScopes.Repository.Of(file))
+        );
+
+    // A line of a list of engines names a folder that is wholly theirs, as `<folder>/*`, or one file, and never files
+    // of a shared folder by a part of their name, which would scope a file nobody has read.  That the folder is wholly
+    // theirs, and that the file's callers were read, stays with the reviewer.
+    [Fact]
+    public void RepositoryFile_EveryEngineLine_NamesAFolderOrOneFile()
+    {
+        var partial = TestScopes
+            .Repository.Lines.Where(line => line.Scope != TestScope.None && !line.Scope.IsAll)
+            .Select(line => line.Pattern)
+            .Where(pattern => !IsFolderOrOneFile(pattern))
+            .ToList();
+
+        partial.ShouldBeEmpty("These lines name files by a part of their name: " + string.Join(", ", partial));
+    }
+
+    [Theory]
+    [InlineData("src/SqlSource.Tool/Describing/Postgres/*", true)]
+    [InlineData("src/SqlSource/Snapshot/PostgresType.cs", true)]
+    [InlineData("src/SqlSource/Snapshot/Postgres*", false)]
+    [InlineData("src/*/Postgres/*", false)]
+    [InlineData("*", false)]
+    public void IsFolderOrOneFile_Pattern_IsDecided(string pattern, bool allowed) =>
+        IsFolderOrOneFile(pattern).ShouldBe(allowed);
+
+    private static bool IsFolderOrOneFile(string pattern)
+    {
+        var star = pattern.IndexOf('*', StringComparison.Ordinal);
+        return star < 0 || (star == pattern.Length - 1 && pattern.Length > 2 && pattern[^2] == '/');
+    }
 
     // Every file under the root, as a path from it with `/` as the separator.
     private static IEnumerable<string> FilesOfTheRepository()
