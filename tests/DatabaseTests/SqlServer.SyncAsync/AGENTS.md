@@ -27,6 +27,6 @@
 
 ## Project
 
-- **The project is a test project only under `RunSyncAsync=true`**, through `IsTestingPlatformApplication` in the `.csproj`, and only the `sync-async-sqlserver` job of `.github/workflows/nightly.yml` passes it; run it by the command in the [readme](README.md#running).
+- **The project is a test project only under `RunSyncAsync=true`**, through `IsTestingPlatformApplication` in the `.csproj`, and only the `Sync and async methods` step of `test-sqlserver` in `.github/workflows/nightly.yml` passes it; run it by the command in the [readme](README.md#running).
 
 > Maintenance: this file names specific files and folders.  If you rename, move, or remove them, update this file in the same commit.

@@ -8,9 +8,9 @@
 # It builds the image of the postgres image given, or of the default image, which it reads from
 # tests/DatabaseTests/TestHarness/DefaultImages.cs by the line that declares it.  The PostGIS package is read from the
 # line of PostgisContainer.cs that declares Package.  It always builds, through Docker's cache.
-# --name prints the image's name and builds nothing.  --id prints the ID of the image, which a CI job keeps after its
-# build step, and --unchanged <id> fails when the image's ID is no longer that one, as it is not when the tests built
-# the image again, which would hide a failed build in their errors once more; each job runs it after its tests.
+# --name prints the image's name and builds nothing.  --id prints the ID of the image, which the action gives as its
+# output image-id, and --unchanged <id> fails when the image's ID is no longer that one, as it is not when the tests
+# built the image again, which would hide a failed build in their errors once more; each job runs it after its tests.
 # It needs Docker, but for --name.
 # Usage: build-postgis-image.sh [--name | --id | --unchanged <id>] [postgres-image]
 set -euo pipefail

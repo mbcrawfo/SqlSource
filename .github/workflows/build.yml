@@ -1,16 +1,21 @@
 # Runs every check, builds, tests, packs and reports coverage.  Called by ci.yml and publish.yml.
 # The check steps mirror pre-commit-validation.sh: a check added to one is added to the other in the same commit.
-# Every job but coverage starts at once and needs no other, so that the run takes as long as its slowest job and a
-# failure in one job hides nothing in the others.  A job pays for its own build, which is cheaper than waiting for a
-# shared one.  The coverage job waits for the test legs alone, whose Cobertura files it merges.
+# Seven jobs start at once and need no other, so that the run takes as long as its slowest job and a failure in one job
+# hides nothing in the others; the coverage job waits for the two test matrices alone, whose Cobertura files it merges.
+# A workflow starts at most ten jobs together, since the account runs twenty at once and a pull request's run and the
+# nightly run may run together: CiTestProjectsTests of tests/SqlSource.Repository.Tests counts them.  So the checks
+# that are quick share a job, and a database job runs its engine's default image and then its floor.
+# In a job that holds several checks or runs, every step after the checkout runs whatever happened before it, unless it
+# needs what an earlier step made, and a loop over projects runs each one: one run reports every problem.
+# A job pays for its own build, which is cheaper than waiting for a shared one.
 # The NuGet cache of each job is keyed on the lock files of what it restores, with dotnet-tools.json when it restores
 # the tools.  The first job to finish saves the cache under its key, so two jobs that restore different packages must
 # never share a key, or the cache could hold only the packages of the smaller job.
 # Every test run's summary lists its failed and skipped tests and leaves out the passed ones.  A step's summary holds
 # 1 MiB, the reporter cuts its output there, and GitHub then shows little or none of it.  The passed tests of the
 # solution alone are past that, and so are some hundreds of failed tests: see .github/workflows/README.md.
-# The templater job checks and builds the sqlfluff templater.  Its run on the lowest sqlfluff, like the floor images, is
-# CI's alone: pre-commit-validation.sh has no counterpart for it.
+# The templater's run on the lowest sqlfluff, like the floor images, is CI's alone: pre-commit-validation.sh has no
+# counterpart for it.
 name: Build
 
 on:
@@ -34,23 +39,19 @@ env:
   # and pack jobs cannot disagree.
   BuildNumber: ${{ github.run_number }}
   VersionSuffix: ${{ inputs.version-suffix }}
-  # Where SqlServerStart saves a SQL Server container that crashed at its start, its console log and the archive of
-  # its /var/opt/mssql/log with the dump, for the job to upload (TD-0072).
-  SQLSOURCE_TESTS_SQLSERVER_CRASHES: ${{ github.workspace }}/artifacts/sqlserver-crashes
 
 jobs:
-  # The checks that need only Docker.
-  lint:
-    name: Lint
+  # The checks that take a minute or less: those that need only Docker, the sqlfluff templater, and the manual's site.
+  checks:
+    name: Lint, templater and site
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      # Every check runs even when an earlier one failed, so that one run reports every problem.
       - name: Check .editorconfig
         if: ${{ !cancelled() }}
         run: tools/editorconfig-checker.sh
@@ -72,23 +73,12 @@ jobs:
         if: ${{ !cancelled() }}
         run: tools/sqlfluff.sh --check
 
-  # The sqlfluff templater, a Python project, checked as pre-commit-validation.sh checks it, then tested again on the
-  # lowest sqlfluff it allows, which that script does not, as the floor images are CI's alone, and built with the
-  # run's version into the wheel and sdist that publish.yml will publish.
-  templater:
-    name: Templater
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: src/sqlfluff-templater-sqlsource
-    steps:
-      - name: Check out
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
+      # The sqlfluff templater, a Python project, checked as pre-commit-validation.sh checks it, then tested again on
+      # the lowest sqlfluff it allows, which that script does not, and built with the run's version into the wheel and
+      # sdist that publish.yml will publish.
       - name: Set up uv
+        id: uv
+        if: ${{ !cancelled() }}
         uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
           version: 0.12.19
@@ -96,24 +86,31 @@ jobs:
           cache-dependency-glob: src/sqlfluff-templater-sqlsource/uv.lock
 
       - name: Install Python
+        id: python
+        if: ${{ !cancelled() && steps.uv.outcome == 'success' }}
+        working-directory: src/sqlfluff-templater-sqlsource
         run: uv python install
 
-      - name: Lint
-        if: ${{ !cancelled() }}
+      - name: Lint the templater
+        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
+        working-directory: src/sqlfluff-templater-sqlsource
         run: uv run --locked ruff check
 
-      - name: Check formatting
-        if: ${{ !cancelled() }}
+      - name: Check the templater's formatting
+        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
+        working-directory: src/sqlfluff-templater-sqlsource
         run: uv run --locked ruff format --check
 
-      - name: Test
-        if: ${{ !cancelled() }}
+      - name: Test the templater
+        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
+        working-directory: src/sqlfluff-templater-sqlsource
         run: uv run --locked pytest
 
       # The floor of pyproject.toml, in a fresh environment.  When the lock moves past the floor, this step is what
       # keeps the floor tested.  The first command shows which sqlfluff it is, and fails when it is not the floor.
       - name: Test on the oldest sqlfluff
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
+        working-directory: src/sqlfluff-templater-sqlsource
         run: |
           floor=(uv run --isolated --no-project --with-editable . --with 'sqlfluff==4.5.0' --with pytest==9.2.0)
           version="$("${floor[@]}" sqlfluff --version)"
@@ -122,12 +119,16 @@ jobs:
           "${floor[@]}" pytest
 
       # The version is set in the checkout only: --frozen leaves uv.lock alone, and nothing commits the file.
-      - name: Build
+      - name: Build the templater
+        id: templater
+        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
+        working-directory: src/sqlfluff-templater-sqlsource
         run: |
           uv version "$(../../tools/templater-version.sh)" --frozen
           uv build
 
       - name: Upload the wheel and sdist
+        if: ${{ !cancelled() && steps.templater.outcome == 'success' }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: templater
@@ -136,19 +137,11 @@ jobs:
             src/sqlfluff-templater-sqlsource/dist/*.tar.gz
           if-no-files-found: error
 
-  # The manual's site, built by docfx with warnings as errors, so that a link docfx cannot follow fails here and not
-  # when the site is published.  It restores the tools alone, so its cache is keyed on dotnet-tools.json alone.
-  site:
-    name: Site
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Check out
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
+      # The manual's site, built by docfx with warnings as errors, so that a link docfx cannot follow fails here and not
+      # when the site is published.  This job restores the tools alone, so its cache is keyed on dotnet-tools.json.
       - name: Set up .NET
+        id: dotnet
+        if: ${{ !cancelled() }}
         uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
           global-json-file: global.json
@@ -156,17 +149,21 @@ jobs:
           cache-dependency-path: dotnet-tools.json
 
       - name: Restore tools
+        id: tools
+        if: ${{ !cancelled() && steps.dotnet.outcome == 'success' }}
         run: dotnet tool restore
 
       - name: Build the site
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: tools/build-site.sh
 
-  # format.sh --check is split in two, because dotnet format style and dotnet format analyzers each compile the
-  # solution and together are the slowest check.  CSharpier, which takes seconds, goes with the faster of the two.
-  format-style:
-    name: 'Format check: style and CSharpier'
+  # format.sh --check, in two steps, so that each half's time shows: dotnet format style and dotnet format analyzers
+  # each compile the solution and together are the slowest check.  CSharpier, which takes seconds, goes with the
+  # faster of the two.
+  format:
+    name: Format check
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -174,6 +171,8 @@ jobs:
           persist-credentials: false
 
       - name: Set up .NET
+        id: dotnet
+        if: ${{ !cancelled() }}
         uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
           global-json-file: global.json
@@ -183,41 +182,28 @@ jobs:
             dotnet-tools.json
 
       - name: Restore tools
+        id: tools
+        if: ${{ !cancelled() && steps.dotnet.outcome == 'success' }}
         run: dotnet tool restore
 
-      - name: Check formatting
+      - name: 'Check formatting: style and CSharpier'
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: ./format.sh --check style csharpier
 
-  format-analyzers:
-    name: 'Format check: analyzers'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - name: Check out
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up .NET
-        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
-        with:
-          global-json-file: global.json
-          cache: true
-          cache-dependency-path: '**/packages.lock.json'
-
-      - name: Check formatting
+      - name: 'Check formatting: analyzers'
+        if: ${{ !cancelled() && steps.dotnet.outcome == 'success' }}
         run: ./format.sh --check analyzers
 
-  # The tests, one leg per test project or group of projects, each on a runner of its own: run together on one runner,
-  # the projects starved each other of its four CPUs.  Each leg builds only its projects, runs them with coverage and
-  # uploads its Cobertura files for the coverage job.  A project of the solution that no leg names runs nowhere in CI,
-  # so CiTestProjectsTests of tests/SqlSource.Repository.Tests fails until a leg names it or it is named there as one
-  # that only nightly.yml runs, as tests/SqlSource.Tests.RoslynFloor is.  Every project still compiles in the package
-  # job's build of the solution.
+  # The tests that need no container, one leg per test project or group of projects, each on a runner of its own: run
+  # together on one runner, the projects starved each other of its four CPUs.  Each leg builds only its projects, runs
+  # them with coverage and uploads its Cobertura files for the coverage job.  A project of the solution that no leg of
+  # this matrix or of test-database names runs nowhere in CI, so CiTestProjectsTests of tests/SqlSource.Repository.Tests
+  # fails until a leg names it or it is named there as one that only nightly.yml runs, as
+  # tests/SqlSource.Tests.RoslynFloor is.  Every project still compiles in the package job's build of the solution.
   test:
     name: Test ${{ matrix.name }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     strategy:
       # One leg's failure says nothing of another.
       fail-fast: false
@@ -227,29 +213,14 @@ jobs:
             key: generator
             projects: tests/SqlSource.Tests
             lock-files: tests/SqlSource.Tests/packages.lock.json
+          # tests/SqlSource.Repository.Tests, which takes seconds and needs no container, rides with the tool, so that
+          # a leg of test-database holds an engine's projects alone.
           - name: the tool
             key: tool
-            projects: tests/SqlSource.Tool.Tests
-            lock-files: tests/SqlSource.Tool.Tests/packages.lock.json
-          # The default image of each engine, which tools/pull-test-images.sh reads, so that no workflow names it.
-          - name: on PostgreSQL
-            key: postgres
-            projects: tests/DatabaseTests/Postgres tests/DatabaseTests/Postgres.Npgsql8
+            projects: tests/SqlSource.Tool.Tests tests/SqlSource.Repository.Tests
             lock-files: |
-              tests/DatabaseTests/Postgres/packages.lock.json
-              tests/DatabaseTests/Postgres.Npgsql8/packages.lock.json
-            docker: true
-            postgis: true
-          # tests/SqlSource.Repository.Tests, which takes seconds and needs no Docker, rides with the shortest leg.
-          - name: on SQL Server
-            key: sqlserver
-            projects: >-
-              tests/DatabaseTests/SqlServer tests/DatabaseTests/SqlServer.SqlClient61 tests/SqlSource.Repository.Tests
-            lock-files: |
-              tests/DatabaseTests/SqlServer/packages.lock.json
-              tests/DatabaseTests/SqlServer.SqlClient61/packages.lock.json
+              tests/SqlSource.Tool.Tests/packages.lock.json
               tests/SqlSource.Repository.Tests/packages.lock.json
-            docker: true
     env:
       PROJECTS: ${{ matrix.projects }}
     steps:
@@ -273,16 +244,108 @@ jobs:
               dotnet build "$project" --configuration "$CONFIGURATION"
           done
 
+      # Every project runs even when an earlier one failed, so that one run reports every problem.
+      - name: Test
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          read -ra projects <<<"$PROJECTS"
+          status=0
+          for project in "${projects[@]}"; do
+              dotnet test --project "$project" --configuration "$CONFIGURATION" --no-build \
+                  --results-directory artifacts/test-results \
+                  --coverage --coverage-output-format cobertura \
+                  --report-github --report-github-summary-include-passed false || status=1
+          done
+          exit "$status"
+
+      # Whatever the tests wrote, even when some failed, as the coverage report of a failed run shows what did pass.
+      - name: Upload Cobertura files
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: cobertura-${{ matrix.key }}
+          path: artifacts/test-results/*.cobertura.xml
+          if-no-files-found: warn
+
+  # The container tests, one leg per engine, each on a runner of its own.  A leg builds its engine's projects once and
+  # runs them on the engine's default image with coverage, then runs the first of them, the describer's and the
+  # end-to-end project, again on the oldest image that is supported, without coverage: see the README of each
+  # project.  Its key is the engine's name in tools/test-scopes.txt.  The default image is the one
+  # tools/pull-test-images.sh reads, so that no workflow names it; the floor is pinned as every image of the tests is,
+  # by rule 5 of AGENTS.md.  A leg for another engine is a row of its own.
+  test-database:
+    name: Test ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      # One leg's failure says nothing of another.
+      fail-fast: false
+      matrix:
+        include:
+          - key: postgres
+            name: on PostgreSQL
+            projects: tests/DatabaseTests/Postgres tests/DatabaseTests/Postgres.Npgsql8
+            lock-files: |
+              tests/DatabaseTests/Postgres/packages.lock.json
+              tests/DatabaseTests/Postgres.Npgsql8/packages.lock.json
+            floor-project: tests/DatabaseTests/Postgres
+            floor-image: postgres:14.24
+            floor-variable: SQLSOURCE_TESTS_POSTGRES_IMAGE
+            postgis: true
+          - key: sqlserver
+            name: on SQL Server
+            projects: tests/DatabaseTests/SqlServer tests/DatabaseTests/SqlServer.SqlClient61
+            lock-files: |
+              tests/DatabaseTests/SqlServer/packages.lock.json
+              tests/DatabaseTests/SqlServer.SqlClient61/packages.lock.json
+            floor-project: tests/DatabaseTests/SqlServer
+            floor-image: mcr.microsoft.com/mssql/server:2017-CU31-GDR19-ubuntu-18.04
+            floor-variable: SQLSOURCE_TESTS_SQLSERVER_IMAGE
+            crashes: true
+    env:
+      ENGINE: ${{ matrix.key }}
+      PROJECTS: ${{ matrix.projects }}
+      FLOOR_PROJECT: ${{ matrix.floor-project }}
+      FLOOR_IMAGE: ${{ matrix.floor-image }}
+      FLOOR_VARIABLE: ${{ matrix.floor-variable }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET
+        id: dotnet
+        if: ${{ !cancelled() }}
+        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: ${{ matrix.lock-files }}
+
+      # One build for both images.
+      - name: Build
+        id: build
+        if: ${{ !cancelled() && steps.dotnet.outcome == 'success' }}
+        run: |
+          read -ra projects <<<"$PROJECTS"
+          for project in "${projects[@]}"; do
+              dotnet build "$project" --configuration "$CONFIGURATION"
+          done
+
       # A pull is a step of its own, so that the time it takes shows apart from the time the tests take.  It pulls the
-      # default image of each engine.  It runs after the build, not beside it: in the background during the build it
-      # saved no time, because it slowed the build by about as long as it took.
+      # engine's default image and its floor.  It runs after the build, not beside it: in the background during the
+      # build it saved no time, because it slowed the build by about as long as it took.  It is no check, and a stalled
+      # pull is cut at its limit and fails the step alone: the tests pull what they lack when a container starts.
       - name: Pull test images
-        if: ${{ !cancelled() && matrix.docker && steps.build.outcome == 'success' }}
-        run: tools/pull-test-images.sh
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 2
+        continue-on-error: true
+        run: tools/pull-test-images.sh "$ENGINE" "$FLOOR_IMAGE"
 
       # The PostGIS image is loaded from the cache or built in a step of its own, so that a failed build fails the job
       # here, with Docker's whole output, and not as errors of the tests, which then find the image and build nothing.
-      # It keeps the image's ID for the check after the tests.
+      # It gives the image's ID for the check after the tests.
       - name: Build PostGIS image
         id: postgis
         if: ${{ !cancelled() && matrix.postgis && steps.build.outcome == 'success' }}
@@ -290,8 +353,13 @@ jobs:
 
       # Every project runs even when an earlier one failed, so that one run reports every problem.  A failed pull does
       # not stop it, since the tests pull what they lack; a failed PostGIS step does, since they would build it again.
-      - name: Test
+      # SqlServerStart saves a SQL Server container that crashed at its start, its console log and the archive of its
+      # /var/opt/mssql/log with the dump, in the folder of SQLSOURCE_TESTS_SQLSERVER_CRASHES, one for each step that
+      # starts containers, for the upload after it (TD-0072).
+      - name: Test on the default image
         if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.postgis.outcome != 'failure' }}
+        env:
+          SQLSOURCE_TESTS_SQLSERVER_CRASHES: ${{ github.workspace }}/artifacts/sqlserver-crashes/${{ matrix.key }}
         run: |
           read -ra projects <<<"$PROJECTS"
           status=0
@@ -306,20 +374,23 @@ jobs:
       # Fails the job when the tests built the PostGIS image again, which would hide a failed build in their errors.
       - name: Check the tests built no PostGIS image
         if: ${{ !cancelled() && steps.postgis.outcome == 'success' }}
+        env:
+          POSTGIS_IMAGE_ID: ${{ steps.postgis.outputs.image-id }}
         run: tools/build-postgis-image.sh --unchanged "$POSTGIS_IMAGE_ID"
 
       # The SQL Server containers that crashed at their start, which SqlServerStart saved before it removed them: see
       # TD-0072.  Most runs have none, and upload nothing.
       - name: Upload SQL Server crashes
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.crashes }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: sqlserver-crash-${{ matrix.key }}
-          path: ${{ env.SQLSOURCE_TESTS_SQLSERVER_CRASHES }}
+          path: ${{ github.workspace }}/artifacts/sqlserver-crashes/${{ matrix.key }}
           if-no-files-found: ignore
           retention-days: 30
 
       # Whatever the tests wrote, even when some failed, as the coverage report of a failed run shows what did pass.
+      # Before the floor's steps, so that a floor step that hangs loses no coverage.
       - name: Upload Cobertura files
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -328,13 +399,47 @@ jobs:
           path: artifacts/test-results/*.cobertura.xml
           if-no-files-found: warn
 
-  # Merges the Cobertura files of the test legs into the coverage report.  It is the one job of this workflow that
-  # needs another: it consumes the cobertura-* artifacts alone, and no job needs it.  It runs when a leg failed, as the
-  # report did when it was a step of the one test job.  It checks out the sources, which the HTML report shows.  It
-  # restores the tools alone, so its cache is keyed on dotnet-tools.json alone, as the site job's is.
+      - name: Build PostGIS image on the floor image
+        id: postgis-floor
+        if: ${{ !cancelled() && matrix.postgis && steps.build.outcome == 'success' }}
+        uses: ./.github/actions/postgis-image
+        with:
+          postgres-image: ${{ matrix.floor-image }}
+
+      # The first project again, on the floor image and without coverage.  It runs whether or not the default image's
+      # tests passed.
+      - name: Test on the floor image
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.postgis-floor.outcome != 'failure' }}
+        env:
+          SQLSOURCE_TESTS_SQLSERVER_CRASHES: ${{ github.workspace }}/artifacts/sqlserver-crashes/floor
+        run: |
+          export "$FLOOR_VARIABLE=$FLOOR_IMAGE"
+          dotnet test --project "$FLOOR_PROJECT" --configuration "$CONFIGURATION" --no-build \
+              --report-github --report-github-summary-include-passed false
+
+      - name: Check the tests built no PostGIS image on the floor image
+        if: ${{ !cancelled() && steps.postgis-floor.outcome == 'success' }}
+        env:
+          POSTGIS_IMAGE_ID: ${{ steps.postgis-floor.outputs.image-id }}
+        run: tools/build-postgis-image.sh --unchanged "$POSTGIS_IMAGE_ID" "$FLOOR_IMAGE"
+
+      - name: Upload SQL Server crashes of the floor image
+        if: ${{ !cancelled() && matrix.crashes }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: sqlserver-crash-floor
+          path: ${{ github.workspace }}/artifacts/sqlserver-crashes/floor
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # Merges the Cobertura files of the legs of test and test-database into the coverage report.  It is the one job of
+  # this workflow that needs another: it consumes the cobertura-* artifacts alone, and no job needs it.  It runs when a
+  # leg failed, as the report did when it was a step of the one test job.  It checks out the sources, which the HTML
+  # report shows.  It restores the tools alone, so its cache is keyed on dotnet-tools.json alone, as the checks job's
+  # is.
   coverage:
     name: Report coverage
-    needs: test
+    needs: [test, test-database]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -380,112 +485,12 @@ jobs:
           path: artifacts/coverage
           if-no-files-found: error
 
-  # The test leg on PostgreSQL runs every test of tests/DatabaseTests/Postgres, the describer's and the end-to-end
-  # project's, on the default image.  This runs them again on the oldest PostgreSQL that is supported: see
-  # tests/DatabaseTests/Postgres/README.md.
-  test-postgres-floor:
-    name: Test on PostgreSQL 14
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      PROJECT: tests/DatabaseTests/Postgres
-      # The oldest image that is supported, pinned as every image of the tests is: see rule 5 of AGENTS.md.
-      POSTGRES_FLOOR_IMAGE: postgres:14.24
-    steps:
-      - name: Check out
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up .NET
-        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
-        with:
-          global-json-file: global.json
-          cache: true
-          cache-dependency-path: tests/DatabaseTests/Postgres/packages.lock.json
-
-      - name: Build
-        run: dotnet build "$PROJECT" --configuration "$CONFIGURATION"
-
-      # A pull is a step of its own, so that the time it takes shows apart from the time the tests take.
-      - name: Pull test image
-        run: docker pull --quiet "$POSTGRES_FLOOR_IMAGE"
-
-      # The PostGIS image is loaded from the cache or built in a step of its own, so that a failed build fails the job
-      # here, with Docker's whole output, and not as errors of the tests, which then find the image and build nothing.
-      # It keeps the image's ID for the check after the tests.
-      - name: Build PostGIS image
-        id: postgis
-        uses: ./.github/actions/postgis-image
-        with:
-          postgres-image: ${{ env.POSTGRES_FLOOR_IMAGE }}
-
-      - name: Test
-        env:
-          SQLSOURCE_TESTS_POSTGRES_IMAGE: ${{ env.POSTGRES_FLOOR_IMAGE }}
-        run: >-
-          dotnet test --project "$PROJECT" --configuration "$CONFIGURATION" --no-build
-          --report-github --report-github-summary-include-passed false
-
-      # Fails the job when the tests built the PostGIS image again, which would hide a failed build in their errors.
-      - name: Check the tests built no PostGIS image
-        if: ${{ !cancelled() && steps.postgis.outcome == 'success' }}
-        run: tools/build-postgis-image.sh --unchanged "$POSTGIS_IMAGE_ID" "$POSTGRES_FLOOR_IMAGE"
-
-  # The same for tests/DatabaseTests/SqlServer, which the test leg on SQL Server runs on the default image, on the
-  # oldest SQL Server that is supported: see tests/DatabaseTests/SqlServer/README.md.
-  test-sqlserver-floor:
-    name: Test on SQL Server 2017
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      PROJECT: tests/DatabaseTests/SqlServer
-      # The oldest image that is supported, pinned as every image of the tests is: see rule 5 of AGENTS.md.
-      SQLSERVER_FLOOR_IMAGE: mcr.microsoft.com/mssql/server:2017-CU31-GDR19-ubuntu-18.04
-    steps:
-      - name: Check out
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up .NET
-        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
-        with:
-          global-json-file: global.json
-          cache: true
-          cache-dependency-path: tests/DatabaseTests/SqlServer/packages.lock.json
-
-      - name: Build
-        run: dotnet build "$PROJECT" --configuration "$CONFIGURATION"
-
-      # A pull is a step of its own, so that the time it takes shows apart from the time the tests take.
-      - name: Pull test image
-        run: docker pull --quiet "$SQLSERVER_FLOOR_IMAGE"
-
-      - name: Test
-        env:
-          SQLSOURCE_TESTS_SQLSERVER_IMAGE: ${{ env.SQLSERVER_FLOOR_IMAGE }}
-        run: >-
-          dotnet test --project "$PROJECT" --configuration "$CONFIGURATION" --no-build
-          --report-github --report-github-summary-include-passed false
-
-      # The SQL Server containers that crashed at their start, which SqlServerStart saved before it removed them: see
-      # TD-0072.  Most runs have none, and upload nothing.
-      - name: Upload SQL Server crashes
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: sqlserver-crash-floor
-          path: ${{ env.SQLSOURCE_TESTS_SQLSERVER_CRASHES }}
-          if-no-files-found: ignore
-          retention-days: 30
-
   # Packs the generator and the tool, checks both packages, and uploads them for publish.yml.  The package checks do
   # not wait for the tests: publish.yml needs the whole of this workflow, so a package is never pushed from a run whose
-  # tests failed.  It also builds the whole solution, as pre-commit-validation.sh does, since each test leg builds only
-  # its projects: the examples, whose build checks their sidecars, and the projects whose tests only nightly.yml runs
-  # compile nowhere else in CI.  Its cache is keyed on every lock file, as format-analyzers' is, since it restores the
-  # same packages.
+  # tests failed.  It also builds the whole solution, as pre-commit-validation.sh does, since each leg of the tests
+  # builds only its projects: the examples, whose build checks their sidecars, and the projects whose tests only
+  # nightly.yml runs compile nowhere else in CI.  Its cache is keyed on every lock file, since it restores the packages
+  # of every project.
   package:
     name: Pack, check packages and build the solution
     runs-on: ubuntu-latest
