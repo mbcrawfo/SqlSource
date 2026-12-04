@@ -662,7 +662,7 @@ WITH orders AS (SELECT id, name FROM customers) SELECT id, name FROM orders
 
 ### Nullability
 
-Both sets, on all six: each statement prepared for the flags and run for the `NULL`s.  [Set 1](probes/nullability-1.md) is written from the research's table "Probe by probe" and its rows that differed; [set 2](probes/nullability-2.md) from its section "Outer joins and computed columns", with the cases the review added and four of 0-1c's.  No statement was refused; no `NULL` was seen in a column whose truth is `NN`; every column of a nullable side of set 2 held a `NULL`.
+Both sets, on all six: each statement prepared for the flags and run for the `NULL`s.  [Set 1](probes/nullability-1.md) is written from the research's table "Probe by probe" and its rows that differed; [set 2](probes/nullability-2.md) from its section "Outer joins and computed columns", with the cases the review of 2026-12-04 added, four of 0-1c's, and one the review of 0-1c's pull request found.  No statement was refused; no `NULL` was seen in a column whose truth is `NN`; every column of a nullable side of set 2 held a `NULL`.
 
 Set 1, the rows that differ from the truth (`!` a wrong `NOT_NULL`, `~` over-nullable):
 
@@ -702,6 +702,7 @@ v_lj; its outer join in a CTE, a derived table; v_lj read in a derived table, a 
 a CTE, a derived table named customers      name, email              name, email
 two nested derived tables named orders      -                        id, name
 the group, a derived table inside it        lit                      did (a base column of the derived table), lit
+the group, v_c aliased orders inside it     lit                      id, lit (origin spike.orders)
 the group of base tables; an outer join nested on a nullable side    -   -
 outer SELECT: CONCAT(v.lit, 'z'), v.ar * 2, v.cs   cs                -
 controls (TEMPTABLE view, derived with GROUP BY or UNION ALL)   -     -
@@ -867,34 +868,34 @@ The two sets' sizes and results per server, in the layout of the research's summ
 
 | Server | Set 1: columns, exact / over-nullable / wrong | Set 2: columns, exact / over-nullable / wrong |
 |----|----|----|
-| MySQL 8.4 | 160: 137 / 23 / 0 | 193: 115 / 6 / 72 |
-| MySQL 9.7 | 160: 137 / 23 / 0 | 193: 115 / 6 / 72 |
-| MariaDB 10.11, 11.4 | 153: 125 / 25 / 3 (`ROLLUP`) | 193: 119 / 6 / 68 |
-| MariaDB 11.8, 12.3 | 153: 126 / 24 / 3 (`ROLLUP`) | 193: 119 / 6 / 68 |
+| MySQL 8.4 | 160: 137 / 23 / 0 | 195: 116 / 6 / 73 |
+| MySQL 9.7 | 160: 137 / 23 / 0 | 195: 116 / 6 / 73 |
+| MariaDB 10.11, 11.4 | 153: 125 / 25 / 3 (`ROLLUP`) | 195: 119 / 6 / 70 |
+| MariaDB 11.8, 12.3 | 153: 126 / 24 / 3 (`ROLLUP`) | 195: 119 / 6 / 70 |
 
 MariaDB 11.4 counts as 10.11, by `UUID()`.  Set 1 has 160 columns on MySQL against 153 on MariaDB because of each engine's own probes (`LATERAL`, `GROUPING`, a `NOT NULL` generated column; `NEXT VALUE FOR`).
 
 ### The gate
 
-The research's outer-join gate evaluated on set 2, on each server: a column reported not null by the server is widened to nullable when the gate fires and it has no base origin.  "Base origin", as the research has it: `org_name` is set and `org_table` is a base table in `information_schema.TABLES` (of `schema`, or of the current database when `schema` is empty).  "By 2-1": also a non-empty `schema`, the column in `information_schema.COLUMNS` with a type of the wire type's kind, and no alias of that name (of a CTE, a derived table, a table or a view) declared in the text or in the definition of any view it reads, followed down, on either engine.  The rule first written here, MariaDB's CTEs and derived tables in the text alone, gives the same counts on set 2; the review of this pull request found a case outside set 2 that only the wider rule catches: on MariaDB `SELECT orders.id FROM customers c LEFT JOIN (customers c2 JOIN v_c orders ON orders.id = c2.id) ON orders.id = c.id + 1000` reports `spike.orders.id`, flagged not null, while every row is `NULL`.
+The research's outer-join gate evaluated on set 2, on each server: a column reported not null by the server is widened to nullable when the gate fires and it has no base origin.  "Base origin", as the research has it: `org_name` is set and `org_table` is a base table in `information_schema.TABLES` (of `schema`, or of the current database when `schema` is empty).  "By 2-1": also a non-empty `schema`, the column in `information_schema.COLUMNS` with a type of the wire type's kind, and no alias of that name (of a CTE, a derived table, a table or a view) declared in the text or in the definition of any view it reads, followed down, on either engine.  The review of this pull request found a case that only this rule catches, and set 2 holds it as `group-view-named-like-table`: on MariaDB `SELECT orders.id, orders.lit FROM customers c LEFT JOIN (customers c2 JOIN v_c orders ON orders.id = c2.id) ON orders.id = c.id + 1000` reports `spike.orders.id`, flagged not null, while every row is `NULL`.  A rule that counted only CTEs and derived tables declared in the text leaves its two columns wrong.
 
 ```text
-wrong NOT_NULL left / exact answers widened, of 193     My8.4, My9.7    Ma (all four)
-the server's flag alone                                  72 / 0          68 / 0
-the gate on the statement's text only                    12 / 17         14 / 17
-the gate on the text and the definitions of the views    0 / 21          6 / 21
+wrong NOT_NULL left / exact answers widened, of 195     My8.4, My9.7    Ma (all four)
+the server's flag alone                                  73 / 0          70 / 0
+the gate on the statement's text only                    12 / 17         16 / 17
+the gate on the text and the definitions of the views    0 / 21          8 / 21
 widening only the columns whose alias is on the outer query's nullable side   22 / 0   16 / 0
 the text and the views, with origins by 2-1              0 / 21          0 / 23
 the same on set 1: 0 / 2 on MySQL; 3 / 2 on MariaDB, the 3 being ROLLUP's
 ```
 
-**The form the findings support** is the research's recommended gate, text and view definitions, with a base origin judged by 2-1's rules.  It leaves no wrong flag in set 2 on any image.  Its cost is 21 columns on MySQL and 23 on MariaDB of 193 that the server had right and that become nullable: the `id` of the six probes of `v_lj`'s join (on MySQL `v_lj`'s own join aliases `customers c`, so through a CTE or derived table `org_table` is `c`; on MariaDB the outer alias; and a view reports itself), the CTE's and derived table's `id` named like `customers` (2), the three expressions of the outer `SELECT` that absorb a `NULL`, and the view (6) and the derived table (4 on MySQL, 6 on MariaDB) on the preserved side.  The research's base origin alone leaves 6 on MariaDB: the computed columns of a CTE or derived table named `customers` (empty `schema`), and two nested derived tables named `orders`, whose base columns report the real `orders` table and pass the lookup; only the text's declaration of that name catches them.
+**The form the findings support** is the research's recommended gate, text and view definitions, with a base origin judged by 2-1's rules.  It leaves no wrong flag in set 2 on any image.  Its cost is 21 columns on MySQL and 23 on MariaDB of 195 that the server had right and that become nullable: the `id` of the six probes of `v_lj`'s join (on MySQL `v_lj`'s own join aliases `customers c`, so through a CTE or derived table `org_table` is `c`; on MariaDB the outer alias; and a view reports itself), the CTE's and derived table's `id` named like `customers` (2), the three expressions of the outer `SELECT` that absorb a `NULL`, and the view (6) and the derived table (4 on MySQL, 6 on MariaDB) on the preserved side.  The research's base origin alone leaves 8 on MariaDB: the computed columns of a CTE or derived table named `customers` (empty `schema`), two nested derived tables named `orders`, whose base columns report the real `orders` table and pass the lookup, and the view aliased `orders` in a group, which does the same; only a declaration of that name in the text catches them.
 
 ### What changes
 
 Each finding of part 2 that did not hold, held with a difference or is new, with the unit whose text it changes.  The same pull request edits those briefs in `phase-2-describer.md`.
 
-- **The counts** ([The counts](#the-counts)).  Set 2 has 193 columns, not 153, and the gate's cost is 21 and 23 of them.  Changes the rule of phase 2 that quotes the research's counts, and **2-7**'s database test.
+- **The counts** ([The counts](#the-counts)).  Set 2 has 195 columns, not 153, and the gate's cost is 21 and 23 of them.  Changes the rule of phase 2 that quotes the research's counts, and **2-7**'s database test.
 - **MariaDB loses the `NULL` of base columns** through two nested derived tables, a derived table over a view and a parenthesised group ([Nullability](#nullability)), and **an alias of nested derived tables named like a real table passes the catalog lookup** ([The gate](#the-gate)).  The gate stays safe only with 2-1's rule that the text declares no CTE or alias of that name.  Changes **2-1** (the case is one its rule must catch, with a fixture) and **2-7** (its fixtures).  The proofs of 2-10a narrow only a preserved side, so the class does not reach them.
 - **On MySQL a column through a derived table or a CTE reports the inner query's table reference**, an alias when the inner `FROM` has one, also inside a view's definition; **on MariaDB a passing-through alias keeps the schema** ([Origins](#origins)).  On both engines an alias named like a real table passes the catalog lookup.  Changes **2-1** (its rule holds on both engines, over an alias of any kind, in the text and in the definitions of every view it reads, followed down), **2-7** (a view aliased like a real table inside a parenthesised group among its fixtures), **2-2** and the outline's limits (the lost origins, and with them `ENUM` labels and MariaDB's types, reach MySQL's aliased derived tables and CTEs).
 - **MariaDB's `JSON`** ([MariaDB's `JSON`](#mariadbs-json)): the mark is a column-level check named after the column whose clause is `` json_valid(`<column>`) ``, which a `LONGTEXT` declared with that check also has, and which a `JSON` column declared with a column check of its own lacks.  Changes **2-2**.

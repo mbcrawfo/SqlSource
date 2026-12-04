@@ -210,6 +210,16 @@ SELECT c2.id, c2.name, o2.total FROM orders o LEFT JOIN (customers c2 JOIN order
 SELECT c2.id, c2.name, o2.total FROM (customers c2 JOIN orders o2 ON o2.customer_id = c2.id) RIGHT JOIN orders o ON c2.id = o.id + 1000
 ```
 
+### group-view-named-like-table
+
+The view `v_c` under the alias `orders`, the name of a real table with a column `id` of the same type, inside a parenthesised group (the review of 0-1c's pull request).
+
+```sql
+-- truth: id N, lit N
+-- nullable: c2, orders
+SELECT orders.id, orders.lit FROM customers c LEFT JOIN (customers c2 JOIN v_c orders ON orders.id = c2.id) ON orders.id = c.id + 1000
+```
+
 ### group-derived-left
 
 ```sql
