@@ -77,6 +77,8 @@ public sealed class TestScopesFileTests
     [InlineData("src/SqlSource/Snapshot/SqlServerType.cs", "sqlserver")]
     [InlineData("src/SqlSource/Snapshot/SqlServerUserType.cs", "sqlserver")]
     [InlineData("src/SqlSource/SqlServerNames.cs", "sqlserver")]
+    [InlineData("tools/build-postgis-image.sh", "postgres")]
+    [InlineData("tools/platform.sh", "postgres")]
     [InlineData(".sqlfluff", "none")]
     [InlineData(".sqlfluffignore", "none")]
     [InlineData("tests/DatabaseTests/Postgres/.sqlfluff", "none")]

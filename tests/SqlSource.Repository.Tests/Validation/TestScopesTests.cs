@@ -67,6 +67,15 @@ public sealed class TestScopesTests
     }
 
     [Fact]
+    public void Equals_NoneAllAndAList_AreThreeScopes()
+    {
+        TestScope.All.ShouldNotBe(TestScope.None);
+        TestScope.For("alpha").ShouldNotBe(TestScope.All);
+        TestScope.For("alpha").ShouldNotBe(TestScope.None);
+        TestScope.For("alpha").ShouldNotBe(TestScope.For("alpha", "beta"));
+    }
+
+    [Fact]
     public void Includes_All_IsTrueForAnEngineDeclaredNowhere() => TestScope.All.Includes("delta").ShouldBeTrue();
 
     [Fact]

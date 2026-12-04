@@ -121,7 +121,7 @@ The first scope line whose pattern matches a path decides that path's scope, so 
 A line whose scope is a list of engines names one of two things:
 
 - A folder, as `<folder>/*` with no other `*`, when everything under it is the code of those engines alone, as `postgres src/SqlSource.Tool/Describing/Postgres/*`.
-- One file, with no `*`, of a folder that other engines' code shares, such as `src/SqlSource/Generation/Types/Maps/` or `tests/DatabaseTests/TestHarness/`, and only after its callers are read: a use from another engine's path leaves the line out.
+- One file, with no `*`, of a folder that other engines' code shares, such as `src/SqlSource/Generation/Types/Maps/` or `tests/DatabaseTests/TestHarness/`, and only after its callers are read: a use from another engine's path whose behaviour depends on the file leaves the line out.  A use that needs only that the file compiles does not, since the build always builds every project: SQL Server's `RealisticSamplesTests` builds a `PostgresType` only as a type of another engine, and `PostgresType.cs` keeps its `postgres` line.
 
 It never names files of a shared folder by a part of their name, such as `Snapshot/Postgres*`, which would scope a file nobody has read, so a new file in a shared folder falls to `all` until it gets its line.  An `all` line records a file whose name says one engine and whose code does not, so that nobody narrows it by its name, as `all tests/DatabaseTests/TestHarness/SqlServerStart.cs`.  A wrong narrow line costs a failure found in CI, which runs every engine, never a test that did not run.
 

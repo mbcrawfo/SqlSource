@@ -17,8 +17,9 @@
 #
 # A line whose scope is a list of engines names a folder, as `<folder>/*` with no other `*`, when everything under it
 # is the code of those engines alone, or one file, with no `*`, of a folder that other engines' code shares, after its
-# callers are read.  It never names files of a shared folder by a part of their name, so a new file there falls to all
-# until it gets its line.  An `all` line records a file whose name says one engine and whose code does not.
+# callers are read: none from another engine's path may depend on its behaviour, though one may need it to compile.
+# It never names files of a shared folder by a part of their name, so a new file there falls to all until it gets its
+# line.  An `all` line records a file whose name says one engine and whose code does not.
 
 engine postgres
 engine sqlserver
