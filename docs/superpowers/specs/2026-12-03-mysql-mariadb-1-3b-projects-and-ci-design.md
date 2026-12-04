@@ -117,7 +117,7 @@ MySQL has no in-between image, so no job until 5-10a gives it a nightly project.
 - `tests/README.md`: thirteen projects, nine with a server; the graph and its globs.  `CONTRIBUTING.md`: Docker's row, a sentence per project, the floor commands.
 - `.claude/skills/reviewing-test-quality/projects.txt`: the two lines.
 - `.github/workflows/README.md`, both workflows' head comments, and the comment of the nightly's Windows and macOS `Test` step.  `tools/README.md`: the engines of "Test scopes".
-- The outline: the row of 1-3b, and eight nightly jobs until 5-10a.
+- The outline: the row of 1-3b.  Its "CI" section already says the nightly run starts eight jobs until 5-10a.
 
 ## Out of scope
 

@@ -106,7 +106,7 @@ The outline's step 10 asks every pull request of the epic for the label, but the
 
 > 3. **Label every pull request of the MySQL and MariaDB epic `unreleased-engines`.**  `.github/release.yml` leaves a pull request with that label out of a release's generated notes, so that no release names an engine a user cannot use.
 
-6-5 removes the rule and the file's entry.
+The rule and the file's entry stay until the launch release is published, so that its generated notes leave the epic's pull requests out; the owner removes both after that release, as 6-5's brief says.
 
 ## Tests
 

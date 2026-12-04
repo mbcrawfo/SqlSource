@@ -158,10 +158,10 @@ A database leg is about half build: PostgreSQL's default leg builds for 76-87 s 
 | `Fixtures/Bundles/<engine>` | 2 cases | 1 case |
 | Golden files, `tests/SqlSource.Tests/Generator/Golden/<engine>` | 39 files, 51,822 lines | 38 files, 68,204 lines |
 | Database project (`.cs` files / lines / tests) | 136 / 20,111 / 748 | 126 / 19,260 / 684 |
-| of it `Describer/` | 36 / 9,587 / 335 | 15 / 4,692 / 136 |
-| of it `EndToEnd/` | 118 / 8,766 / 363 | 148 / 11,978 / 490 |
+| of it `Describer/` | 35 / 9,587 / 335 | 15 / 4,692 / 136 |
+| of it `EndToEnd/` | 66 / 8,766 / 363 | 77 / 11,978 / 490 |
 | of it `Realistic/` | 60 cases with `case.json` truth | 57 cases |
-| of it `Renaming/` | 5 files, 6 tests | 7 files, 10 tests |
+| of it `Renaming/` | 4 `.cs` files, 6 tests | 7 `.cs` files, 10 tests |
 | Driver-floor project | `Postgres.Npgsql8`, 67 tests | `SqlServer.SqlClient61`, 84 tests |
 | Nightly only | `Postgres.SyncAsync`, a namespace of `QueryMethodAllocation` | `SqlServer.SyncAsync`, a namespace of `QueryMethodAllocation` |
 | `examples/` | `PostgresExamples`, 12 `.sql`, 10 sidecars | `SqlServerExamples`, 12 `.sql`, 10 sidecars |

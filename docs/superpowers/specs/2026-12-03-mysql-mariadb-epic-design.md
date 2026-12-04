@@ -124,7 +124,7 @@ What a mid-epic release carries, which the owner accepted with approach A: dark 
 **Two channels are not tied to a release**, and the plan covers each:
 
 - **The JSON schemas are served from `main`**, so a change to `schemas/` reaches every user's editor when it merges, whatever version they have installed.  A dark unit that adds a value there (a `typeSource`, a `nullableSource`, the `mysqlType` definition) describes it without naming a release or a plan, and the owner knows the schema is live at merge.
-- **A release's notes are generated from pull request titles.**  1-1a adds `.github/release.yml`, which leaves out pull requests labelled `unreleased-engines`; every pull request of the epic from 1-1a on carries the label, and the pull requests of phase 0 have titles that name no engine.  6-5 removes the exclusion and writes the launch note.
+- **A release's notes are generated from pull request titles.**  1-1a adds `.github/release.yml`, which leaves out pull requests labelled `unreleased-engines`; every pull request of the epic from 1-1a on carries the label, and the pull requests of phase 0 have titles that name no engine.  The exclusion stays until the launch release is published, since that release's notes are generated when it is cut and would otherwise list every labelled pull request: 6-5 writes the launch note and hands it to the owner, who removes the exclusion and the label's rule after that release ([phase 6](2026-12-03-mysql-mariadb/phase-6-launch.md)).
 
 ### Local validation
 
@@ -142,7 +142,7 @@ Jobs that start together, after 1-3b:
 | `test (generator)`, `test (tool)` | as today |
 | `test (postgres)`, `test (sqlserver)`, `test (mysql)`, `test (mariadb)` | the engine's default image with coverage, its driver-floor project, then its floor image |
 
-Nine jobs, then `coverage` and the `ci` gate.  `nightly.yml`: Windows and macOS tests and packages (four), one Linux job for the Roslyn floor and the newest sqlfluff, and one job per engine for its in-between images, allocation tests and sync-and-async project: nine, of which MySQL's has nothing to run until 5-10a.
+Nine jobs, then `coverage` and the `ci` gate.  `nightly.yml`: Windows and macOS tests and packages (four), one Linux job for the Roslyn floor and the newest sqlfluff, and one job per engine for its in-between images, allocation tests and sync-and-async project.  That is eight from 1-3b, which adds MariaDB's, and nine from 5-10a, which creates MySQL's: MySQL has no in-between image, so it has nothing to run at night before then.
 
 - Today's longest jobs are the generator leg and, once it holds its floor, SQL Server's.  The ceiling is 20 minutes.  0-6's spec gives the expected time of each job, as a mean and a worst, from thirty real runs.
 - **Times are means, not single runs, and they are read on `main`.**  The generator leg takes 6.7 to 12.9 minutes on unchanged code, so one run before and one after shows nothing under about three minutes.  The implementation manager merges at a pull request's first green run, so a unit reports that one run's times, and the comparison is made afterwards: the mean and the worst of the last ten green runs of `main` before the merge against those after it, read with `gh` as 0-6's spec writes it, by the manager when it reads the nightly.  Three units hold for a five-run comparison before they merge, because CI's shape is their subject: 0-6, 1-3b and 3-9.

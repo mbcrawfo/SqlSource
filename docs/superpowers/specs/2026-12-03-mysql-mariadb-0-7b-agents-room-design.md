@@ -60,7 +60,7 @@ Alone that is 7,377 to 6,774.  0-5 adds one rule first, that a file scoped to on
 
 ### `.github/AGENTS.md`: no trim
 
-It will have the room.  0-6, merged before this starts, rewrites several rules, most to the same length, and adds a few, among them that a workflow starts at most ten jobs: 0-6's design bounds the file at 6,650, against 6,049 today.  1-3b names two more legs and two more nightly jobs in rules that list them, about 150 bytes.  That is at most about 6,800, with 1,390 or more free.  The planner measures the file as 0-6 left it: at or under 6,900 it is not touched.
+It will have the room.  0-6, merged before this starts, rewrites several rules, most to the same length, and adds a few, among them that a workflow starts at most ten jobs: 0-6's design bounds the file at 6,650, against 6,049 today.  1-3b names two more legs and one more nightly job in rules that list them, about 150 bytes.  That is at most about 6,800, with 1,390 or more free.  The planner measures the file as 0-6 left it: at or under 6,900 it is not touched.
 
 ### `tests/AGENTS.md`: 6,692 to 6,390
 

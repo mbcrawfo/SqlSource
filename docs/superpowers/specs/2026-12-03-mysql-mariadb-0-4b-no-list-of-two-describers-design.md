@@ -66,7 +66,7 @@ internal sealed class ServerFloor
 - **`CallRecordTests`**: a theory over the registered describers holds that records are found under each one's namespace.  `Records_OfSqlServer_AreFound` is not edited.
 - **`DescriberRevisionGuardTests`**: the new theory above.
 - **`ReplayLinesTests`** construct with an engine and a list: a listed name of that engine prints, the same name of another engine does not, and `--verbose` prints all.  One test per describer holds its `DecisionEvents`.  `ReplayTests` pass unchanged.
-- **Byte-identical**: everything under `tests/SqlSource.Tool.Tests/Fixtures/`, every `*.sqlsource.json` of `tests/DatabaseTests/` and `examples/`.
+- **Byte-identical**: everything under `tests/SqlSource.Tool.Tests/Fixtures/`, every `.sql.json` under `tests/DatabaseTests/` and `examples/`.
 
 ## Documents
 

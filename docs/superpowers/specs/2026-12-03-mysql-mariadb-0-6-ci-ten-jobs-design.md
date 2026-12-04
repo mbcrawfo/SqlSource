@@ -4,7 +4,7 @@ Part of the [MySQL and MariaDB epic](2026-12-03-mysql-mariadb-epic-design.md), p
 
 ## Goal
 
-`build.yml` and `nightly.yml` each start seven jobs together, with room for the two that 1-3b adds to each and one to spare.  Every test and check that runs today still runs, in a step that runs whatever happened before it, and the mean run stays well under the target of 20 minutes.  Four engines in today's layout would start 16 jobs in `build.yml` and 21 in `nightly.yml`, and the account runs 20 at once.
+`build.yml` and `nightly.yml` each start seven jobs together, with room for the two that the family adds to each and one to spare: 1-3b adds both legs of `build.yml` and MariaDB's job of `nightly.yml`, and 5-10a MySQL's job of `nightly.yml`.  Every test and check that runs today still runs, in a step that runs whatever happened before it, and the mean run stays well under the target of 20 minutes.  Four engines in today's layout would start 16 jobs in `build.yml` and 21 in `nightly.yml`, and the account runs 20 at once.
 
 ## Today
 

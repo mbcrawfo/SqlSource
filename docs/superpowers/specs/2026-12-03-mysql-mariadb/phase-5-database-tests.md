@@ -94,7 +94,7 @@ Phases 2 to 4 tested each capability as they built it.  This phase builds the su
 **Goal.**  `tests/DatabaseTests/MySql.SyncAsync` and `MariaDb.SyncAsync`, on the shared `SyncAsync/` core of the harness, in the engines' nightly jobs.
 
 - The existing projects are 2,750 lines (PostgreSQL) and 4,042 (SQL Server).
-- This unit creates MySQL's nightly job, which has had nothing to run until now.  Nightly jobs take the timeouts 0-6 gives nightly jobs, which are longer than those of `build.yml`: SQL Server's sync-and-async job has 60.
+- This unit creates MySQL's nightly job, the ninth: MySQL has no in-between image, so the nightly run has had no job for it until now.  Nightly jobs take the timeouts 0-6 gives nightly jobs, which are longer than those of `build.yml`: SQL Server's sync-and-async job has 60.
 - `CiTestProjectsTests`' list of nightly-only projects gains them, and `SkillDataTests`' marked lines in `projects.txt`.
 
 **Needs.**  5-4.
