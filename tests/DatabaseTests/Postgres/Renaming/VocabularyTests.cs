@@ -31,7 +31,7 @@ public sealed class VocabularyTests(PostgresDatabases databases)
         "functions, operators and types, information_schema's types and the system columns of pg_class, each folded,",
         "one a line, sorted by ordinal.  Made by the explicit test of",
         "tests/DatabaseTests/Postgres/Renaming/VocabularyTests.cs on "
-            + DefaultImages.PostgresFloor
+            + EngineImage.Postgres.Floor
             + " and on the default image,",
         "merged as a union, never by hand; see \"The renaming's vocabulary\" in",
         "tests/DatabaseTests/Postgres/README.md.",
@@ -90,8 +90,9 @@ public sealed class VocabularyTests(PostgresDatabases databases)
     // The list holds the words of these two images alone, so the check means nothing on another.
     private static void SkipUnlessListed() =>
         Assert.SkipUnless(
-            EngineImage.Postgres.Image is DefaultImages.PostgresFloor or DefaultImages.Postgres,
-            $"The vocabulary is made from {DefaultImages.PostgresFloor} and {DefaultImages.Postgres} alone."
+            EngineImage.Postgres.Image == EngineImage.Postgres.Floor
+                || EngineImage.Postgres.Image == EngineImage.Postgres.Default,
+            $"The vocabulary is made from {EngineImage.Postgres.Floor} and {EngineImage.Postgres.Default} alone."
         );
 
     private async Task<SortedSet<string>> ImageWordsAsync()

@@ -3,7 +3,7 @@
 ## The container
 
 - **A test that needs no server is not in the collection `UsesSqlServer`** ([such as](README.md#running)).
-- **The container runs on `EngineImage.SqlServer.Image` of `tests/DatabaseTests/TestHarness`, the one place a test takes the image from**: the image that `DefaultImages.SqlServer` names, unless the variable `EngineImage.SqlServer.Variable` names another.  Another tag in `tests/` is a sample that no test reads as the default ([the images](README.md#the-images)).
+- **The container runs on `EngineImage.SqlServer.Image` of `tests/DatabaseTests/TestHarness`, the one place a test takes the image from**: the registry's default image of `sqlserver`, unless the variable `EngineImage.SqlServer.Variable` names another.  Another tag in `tests/` is a sample that no test reads as the default ([the images](README.md#the-images)).
 - **A container starts through `EngineImage.SqlServer.StartAsync` of the harness, never through the container's own `StartAsync`.**  It goes through `SqlServerStart`, which starts a new one, once, after the crash of TD-0072, and the harness starts every container so.
 
 ## Versions

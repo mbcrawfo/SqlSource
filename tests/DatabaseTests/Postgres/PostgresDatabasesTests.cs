@@ -35,7 +35,18 @@ public sealed class PostgresDatabasesTests(PostgresDatabases postgres)
         reader.GetString(1).Split(' ')[0].ShouldBe(EngineImage.TagOf(EngineImage.Postgres.Image));
     }
 
-    // server_version_num is 180006 on 18.6: the major is the tag's first number.
+    // The version the server reports is the one the registry records for the image, which the fixtures and sidecars
+    // were recorded with.  An image the variable names that the registry lacks has no version to compare.
+    [Fact]
+    public void Version_OfTheServer_IsTheRegistrysVersionOfTheImage()
+    {
+        var pinned = EngineImage.Postgres.VersionOf(EngineImage.Postgres.Image);
+        Assert.SkipWhen(pinned is null, $"{EngineImage.Postgres.Image} is not an image of the registry.");
+
+        postgres.Version.ShouldBe(pinned);
+    }
+
+    // The major is the tag's first number on 18.6.
     [Fact]
     public void Major_OfTheRun_IsTheMajorOfTheImagesTag() =>
         postgres.Major.ShouldBe(
@@ -66,7 +77,7 @@ public sealed class PostgresDatabasesTests(PostgresDatabases postgres)
     {
         var named = Environment.GetEnvironmentVariable(EngineImage.Postgres.Variable);
 
-        EngineImage.Postgres.Image.ShouldBe(string.IsNullOrEmpty(named) ? DefaultImages.Postgres : named);
+        EngineImage.Postgres.Image.ShouldBe(string.IsNullOrEmpty(named) ? EngineImage.Postgres.Default : named);
     }
 
     [Fact]

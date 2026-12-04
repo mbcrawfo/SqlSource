@@ -58,7 +58,7 @@ public sealed class PostgisContainerTests : IDisposable
     public void ExampleDockerfile_ImageAndPackage_AreTheTests() =>
         File.ReadAllLines(RepositoryRoot.Path("examples", "PostgresExamples", "Postgis", "Dockerfile"))
             .ShouldSatisfyAllConditions(
-                lines => lines.ShouldContain($"FROM {DefaultImages.Postgres}"),
+                lines => lines.ShouldContain($"FROM {EngineImage.Postgres.Default}"),
                 lines => lines.ShouldContain($"ARG POSTGIS={PostgisContainer.Package}")
             );
 

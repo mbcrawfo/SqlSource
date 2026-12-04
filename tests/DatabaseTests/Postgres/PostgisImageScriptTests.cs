@@ -23,52 +23,54 @@ public sealed class PostgisImageScriptTests
 
     [Fact]
     public async Task Name_NoImage_IsTheHarnesssOnTheDefaultImage() =>
-        (await NameAsync()).ShouldBe(PostgisContainer.ImageOf(DefaultImages.Postgres));
+        (await NameAsync()).ShouldBe(PostgisContainer.ImageOf(EngineImage.Postgres.Default));
 
-    // A checkout with CRLF line endings, which git may give on Windows, names the image that the harness names.  The
-    // script takes the repository's root from its own place, so a copy of it runs on copies of the files it reads and
-    // of tools/platform.sh, which it sources.
-    [Fact]
-    public async Task Name_DockerfileWithCrlf_IsTheHarnesss()
+    // A checkout with CRLF line endings, which git may give on Windows, names the image that the harness names, whether
+    // the Dockerfile or the registry of images has them.  The script takes the repository's root from its own place, so
+    // a copy of it runs on copies of the files it reads and of the two scripts it sources.
+    [Theory]
+    [InlineData("Postgis/Dockerfile")]
+    [InlineData("pinned-images.txt")]
+    public async Task Name_HarnessFileWithCrlf_IsTheHarnesss(string crlfFile)
     {
         using var copy = new TempFolder();
-        string[] harness = ["tests", "DatabaseTests", "TestHarness"];
-        var script = copy.WriteFile(
+        string[] files =
+        [
             "tools/build-postgis-image.sh",
-            await File.ReadAllTextAsync(
-                RepositoryRoot.Path("tools", "build-postgis-image.sh"),
-                TestContext.Current.CancellationToken
-            )
-        );
-        _ = copy.WriteFile(
             "tools/platform.sh",
-            await File.ReadAllTextAsync(
-                RepositoryRoot.Path("tools", "platform.sh"),
-                TestContext.Current.CancellationToken
-            )
-        );
-        foreach (var file in new[] { "DefaultImages.cs", "PostgisContainer.cs" })
+            "tools/pinned-images.sh",
+            "tests/DatabaseTests/TestHarness/pinned-images.txt",
+            "tests/DatabaseTests/TestHarness/Postgis/Dockerfile",
+        ];
+        foreach (var file in files)
         {
-            _ = copy.WriteFile(
-                $"tests/DatabaseTests/TestHarness/{file}",
-                await File.ReadAllTextAsync(
-                    RepositoryRoot.Path([.. harness, file]),
-                    TestContext.Current.CancellationToken
-                )
+            var text = await File.ReadAllTextAsync(
+                RepositoryRoot.Path(file.Split('/')),
+                TestContext.Current.CancellationToken
             );
+            if (file == $"tests/DatabaseTests/TestHarness/{crlfFile}")
+            {
+                text = text.Replace("\r\n", "\n", StringComparison.Ordinal)
+                    .Replace("\n", "\r\n", StringComparison.Ordinal);
+                text.ShouldContain("\r\n");
+            }
+
+            _ = copy.WriteFile(file, text);
         }
 
-        var dockerfile = await File.ReadAllTextAsync(
-            RepositoryRoot.Path([.. harness, "Postgis", "Dockerfile"]),
-            TestContext.Current.CancellationToken
+        (await NameAsync(copy.PathOf("tools/build-postgis-image.sh"), copy.Path)).ShouldBe(
+            PostgisContainer.ImageOf(EngineImage.Postgres.Default)
         );
-        var crlf = dockerfile
-            .Replace("\r\n", "\n", StringComparison.Ordinal)
-            .Replace("\n", "\r\n", StringComparison.Ordinal);
-        crlf.ShouldContain("\r\n");
-        _ = copy.WriteFile("tests/DatabaseTests/TestHarness/Postgis/Dockerfile", crlf);
 
-        (await NameAsync(script, copy.Path)).ShouldBe(PostgisContainer.ImageOf(DefaultImages.Postgres));
+        // The name drops what follows the package's first `+`, so it would not show a carriage return kept on the
+        // postgis line: the two readers' own output is compared too, whole.
+        var reader = copy.WriteFile(
+            "tools/read-registry.sh",
+            "source tools/pinned-images.sh\npinned_images postgres default\npostgis_package\n"
+        );
+        var read = await PostgisImageScript.RunCopyAsync(reader, copy.Path);
+        read.ExitCode.ShouldBe(0, read.Error);
+        read.Output.ShouldBe($"{EngineImage.Postgres.Default}\n{PostgisContainer.Package}\n");
     }
 
     // The name that the script prints for --name and the arguments given, which builds nothing.
