@@ -590,6 +590,70 @@ public sealed class MethodTests
         methods.ShouldNotContain(".IsNull");
     }
 
+    // A type that the type override chooses, by a marker or a settings file, is checked as one a column marker chooses:
+    // SqlClient gives SqlString.Null for a NULL read as SqlString, and DBNull.Value for one read as object or as an
+    // interface that DBNull implements; Npgsql gives DBNull.Value too for a type that DBNull converts to.
+    [Theory]
+    [InlineData(
+        "-- type-override: nvarchar=System.Data.SqlTypes.SqlString\n",
+        null,
+        "nvarchar",
+        "if (value0.IsNull)\n"
+    )]
+    [InlineData(
+        "",
+        /*lang=json,strict*/
+        """{"typeOverrides": {"nvarchar": "System.Data.SqlTypes.SqlString"}}""",
+        "nvarchar",
+        "if (value0.IsNull)\n"
+    )]
+    [InlineData(
+        "-- type-override: sql_variant=System.Object\n",
+        null,
+        "sql_variant",
+        "if (value0 is global::System.DBNull)\n"
+    )]
+    [InlineData(
+        "-- type-override: sql_variant=System.IConvertible\n",
+        null,
+        "sql_variant",
+        "if (value0 is global::System.DBNull)\n"
+    )]
+    public void RunSqlServer_NotNullColumnOfATypeOverride_ChecksTheDriversNull(
+        string header,
+        string? settings,
+        string type,
+        string check
+    )
+    {
+        var file = new SqlFile(GeneratorHarness.UsersPath, header + "-- name: GetLabel\nSELECT label FROM users;\n");
+        var column =
+            type == "nvarchar" ? TestSidecars.SqlServer("nvarchar", 200) : TestSidecars.SqlServer(type, 8016, 0);
+
+        var run = MethodRuns.RunSqlServer(
+            file,
+            [MethodRuns.SqlServerEntry(file, "GetLabel", [], [TestSidecars.Column(0, "label", column)])],
+            settings: settings
+        );
+
+        run.ShouldBeClean();
+        run.Sources[MethodRuns.MethodsFile].ShouldContain(check);
+    }
+
+    [Fact]
+    public void RunPostgres_NotNullColumnOfATypeOverrideToAnInterfaceOfDbNull_ChecksDbNull()
+    {
+        var file = new SqlFile(
+            GeneratorHarness.UsersPath,
+            "-- type-override: text=System.IConvertible\n-- name: GetNote\nSELECT note FROM users;\n"
+        );
+
+        var run = MethodRuns.Run(file, [Entry(file, "GetNote", [], [Column("note", Text)])]);
+
+        run.ShouldBeClean();
+        run.Sources[MethodRuns.MethodsFile].ShouldContain("if (value0 is global::System.DBNull)\n");
+    }
+
     // Users with these markers in its file header, before a blank line.
     private static SqlFile UsersWith(string header) => Users with { Text = header + "\n" + Users.Text };
 

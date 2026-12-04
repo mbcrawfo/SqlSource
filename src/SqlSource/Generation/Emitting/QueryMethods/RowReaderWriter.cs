@@ -63,7 +63,7 @@ internal static class RowReaderWriter
                 .Append(">(")
                 .Append(index.ToString(CultureInfo.InvariantCulture))
                 .Append(");\n");
-            var nulls = column.NullValue & NullValuesOf(context.Method.Engine);
+            var nulls = column.NullValue & locals.GivenNulls;
             if ((nulls & NullValues.DbNull) != NullValues.None)
             {
                 AppendNullCheck(builder, indent, value + " is global::System.DBNull", column);

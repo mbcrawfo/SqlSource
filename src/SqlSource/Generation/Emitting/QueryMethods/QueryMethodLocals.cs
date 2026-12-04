@@ -85,6 +85,7 @@ internal sealed class QueryMethodLocals
             byElement ? names.Take("element") : string.Empty,
             byElement ? names.Take("item") : string.Empty
         );
+        GivenNulls = givenNulls;
         if (output is null)
         {
             Reader = ReaderScope = Rows = Row = string.Empty;
@@ -192,6 +193,10 @@ internal sealed class QueryMethodLocals
 
     // For each column, the local its value is read into before the row, or null when the row reads it.
     public string?[] Values { get; }
+
+    // The nulls of its own that the engine's driver gives for a NULL in place of a throw, which a column's local is
+    // checked for.
+    public NullValues GivenNulls { get; }
 
     public string Span { get; }
 
