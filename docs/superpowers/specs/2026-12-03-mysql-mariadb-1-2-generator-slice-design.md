@@ -85,7 +85,7 @@ Rows, keyed by `KeyOf` ignoring case.  The C# types are the research's; where th
 | `char` of length 36 | `global::System.Guid` | `char` of any other length, `varchar`, `text` | `string` |
 
 - `Map` asks the override by the key, then the row.  No row is `Unreadable`; an empty `dataType` is `NotWrittenByTheTool`.  The engine is taken and not read.  3-6 and 3-1a add the libraries and the driver's column.
-- **A `char` whose `length` is 36 is a `Guid`** (the owner's ruling of 2026-12-04).  Under the default connection string every string read of a `CHAR(36)` column throws `InvalidCastException`, and `GetFieldValue<Guid>` reads under every `GuidFormat`: to be confirmed by the findings (0-1b).  The distinction is made in `Map`, after the override and before the rows: the key stays `char` for both, so an override of `char` covers both, and `Map` reads the record's `Length` to choose between the two rows of that key.  A `char` with no `length` is a `string`.  `Gives` holds `Guid`.
+- **A `char` whose `length` is 36 is a `Guid`** (the owner's ruling of 2026-12-04).  Under the default connection string every string read of a `CHAR(36)` column throws `InvalidCastException`, and `GetFieldValue<Guid>` reads under every `GuidFormat`, as the findings (0-1b) confirmed on the pins.  The distinction is made in `Map`, after the override and before the rows: the key stays `char` for both, so an override of `char` covers both, and `Map` reads the record's `Length` to choose between the two rows of that key.  A `char` with no `length` is a `string`.  `Gives` holds `Guid`.
 - A `tinyint(1)` is a `tinyint` here; 3-8 makes it `bool`.  The key is the form 3-1b gives a type-override key; until then no entry exists.
 
 ### The probe, and one record for the drivers
@@ -99,7 +99,7 @@ internal sealed record MySqlConnectorProbe(bool Referenced) : IDriverProbe
 }
 ```
 
-`IsBelowTheFloor` is false and `Findings` empty.  Not built: for 3-1a, a flag and a column for each version the map tells apart (the research names `MySqlDecimal`, 2.1, and `VECTOR`, 2.5); for 3-5, the version, the floor and the findings.
+`IsBelowTheFloor` is false and `Findings` empty.  Not built: for 3-5, the version, the floor and the findings.  On the floor the findings propose, 2.5.0, the map reads as on 3.0.0 under the default connection string, so 3-1a adds no column unless the owner accepts a lower floor.
 
 The pair becomes **`ReferencedDrivers`**, in the same folder:
 
