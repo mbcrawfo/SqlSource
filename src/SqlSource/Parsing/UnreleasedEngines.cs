@@ -15,6 +15,13 @@ internal readonly record struct UnreleasedEngines(bool On)
     /// <summary>The name of the build property.</summary>
     public const string PropertyName = "SqlSourceUnreleasedEngines";
 
+    /// <summary>
+    /// The environment variable that gives the switch to a run of the tool with no project, <c>replay</c> and
+    /// <c>diagnose --scrub</c>; a run with a project takes it from the project's manifest.  It is here, beside the
+    /// type, and not in the tool, whose variables the manual lists: no user sets it.
+    /// </summary>
+    public const string EnvironmentVariable = "SQLSOURCE_UNRELEASED_ENGINES";
+
     /// <summary>The switch off, as every build without the property has it.  Written out at a call.</summary>
     public static UnreleasedEngines Off { get; } = new(false);
 

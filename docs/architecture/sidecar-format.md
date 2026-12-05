@@ -126,6 +126,8 @@ To record a decision after a fixture changes:
 
 A new `fingerprint` never keeps the old `reason`: pasting the fingerprint under "recorded at revision 1" answers the guard and records no decision.  Write a reason for this change, or raise the revision.
 
+**An engine that is not released** (`DarkEngines` of `tests/SqlSource.Repository`, MySQL and MariaDB until they launch) needs no decision, since no user has an entry of it to go stale.  The guard takes the engines with the switch on, and holds the revision of each such engine at 1, asked of `DescriberRevisions.Of` with the switch on, from the start.  It asks nothing else of one until its folder of fixtures exists; then its `revision.json` and its cases are held as any engine's.  A changed case gets its new `fingerprint` and nothing is raised; every case keeps the reason `recorded while dark`, and the rule above does not apply to it.  Phase 6 of the MySQL and MariaDB epic ends the exemption, and the engines launch at revision 1.
+
 The guard sees only the fixtures, so a change that no case shows passes it.
 
 ## What `--check` compares

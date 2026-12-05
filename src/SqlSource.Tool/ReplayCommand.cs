@@ -167,7 +167,13 @@ internal static class ReplayCommand
         }
 
         // Before the replay, so that a bundle whose answer cannot be read is not replayed for nothing.
-        var prepared = BundleReplay.Prepare(bundle, path, host.Describers, cancellationToken);
+        var prepared = BundleReplay.Prepare(
+            bundle,
+            path,
+            host.Describers,
+            UnreleasedEngines.Of(host.GetEnvironmentVariable(UnreleasedEngines.EnvironmentVariable)),
+            cancellationToken
+        );
         if (!prepared.Succeeded)
         {
             Report(prepared.Failure);

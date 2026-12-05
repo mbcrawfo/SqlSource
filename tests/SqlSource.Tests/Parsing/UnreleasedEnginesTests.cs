@@ -23,6 +23,12 @@ public sealed class UnreleasedEnginesTests
     [InlineData("false")]
     public void Of_AnythingElse_IsOff(string? value) => UnreleasedEngines.Of(value).On.ShouldBeFalse();
 
+    // The variable that turns the switch on for a run of the tool with no project, which scripts and CI jobs set by
+    // this name.
+    [Fact]
+    public void EnvironmentVariable_OfARunWithNoProject_IsSqlsourceUnreleasedEngines() =>
+        UnreleasedEngines.EnvironmentVariable.ShouldBe("SQLSOURCE_UNRELEASED_ENGINES");
+
     [Fact]
     public void Off_AsWrittenAtACall_IsNotOn() => UnreleasedEngines.Off.On.ShouldBeFalse();
 

@@ -143,7 +143,13 @@ internal static class DiagnoseRun
         }
 
         var bundle = read.Value;
-        var prepared = BundleReplay.Prepare(bundle, path, host.Describers, cancellationToken);
+        var prepared = BundleReplay.Prepare(
+            bundle,
+            path,
+            host.Describers,
+            UnreleasedEngines.Of(host.GetEnvironmentVariable(UnreleasedEngines.EnvironmentVariable)),
+            cancellationToken
+        );
         if (!prepared.Succeeded)
         {
             Report(prepared.Failure);

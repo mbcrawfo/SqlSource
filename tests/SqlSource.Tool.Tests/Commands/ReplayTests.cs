@@ -456,6 +456,53 @@ public sealed class ReplayTests : IDisposable
         );
     }
 
+    // A bundle of MySQL replays only when the environment turns the unreleased engines on, which a run with no project
+    // reads from its variable: unset or any text but "true" is the SQLSRC291 a released tool gives.  On, the bundle
+    // passes the gate and gets MySQL's describer, and the expected.json made unreadable here is what stops it, before
+    // the describer is asked.
+    [Theory]
+    [InlineData(null, "SQLSRC291")]
+    [InlineData("true", "SQLSRC288")]
+    [InlineData("TRUE", "SQLSRC288")]
+    [InlineData("yes", "SQLSRC291")]
+    [InlineData("1", "SQLSRC291")]
+    public async Task Replay_BundleOfAHeldEngine_PassesTheGateOnlyWhenTheVariableIsTrue(string? value, string id)
+    {
+        using var run = new CliRun { Describers = { new UnaskedDescriber(SqlDialect.MySql) } };
+        if (value is not null)
+        {
+            run.Environment[UnreleasedEngines.EnvironmentVariable] = value;
+        }
+
+        var source = FixtureCases.Named("postgres", "select-plain").Folder;
+        var folder = run.Folder.CreateFolder("case");
+        foreach (var file in Directory.GetFiles(source))
+        {
+            File.Copy(file, Path.Combine(folder, Path.GetFileName(file)));
+        }
+
+        var capture = JsonNode.Parse(ReadText(Path.Combine(folder, BundleFiles.Capture))).ShouldNotBeNull();
+        capture["engine"] = "mysql";
+        WriteText(Path.Combine(folder, BundleFiles.Capture), capture.ToJsonString());
+        WriteText(Path.Combine(folder, BundleFiles.Expected), "[]");
+
+        var result = await run.RunAsync("replay", "case");
+
+        result.ShouldBe(
+            new CliResult(
+                1,
+                "",
+                id == "SQLSRC291"
+                    ? $"{folder} : error SQLSRC291: The bundle is of the engine 'mysql', which this version of "
+                        + "sqlsource does not describe\n"
+                        + Expected.See("SQLSRC291")
+                    : $"{folder} : error SQLSRC288: The bundle cannot be read: expected.json is not a sidecar: it is "
+                        + "not one JSON object\n"
+                        + Expected.See("SQLSRC288")
+            )
+        );
+    }
+
     [Fact]
     public async Task Replay_NoExpectedAnswer_PrintsWhatItGives()
     {

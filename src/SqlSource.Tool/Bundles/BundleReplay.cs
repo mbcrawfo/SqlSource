@@ -26,11 +26,11 @@ namespace SqlSource.Tool.Bundles;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <see cref="Prepare" /> runs the steps up to the replay, <see cref="CaptureOf" />, <see cref="EngineOf" />,
-/// <see cref="Plan" />, <c>BundleDescribers.For</c> and <see cref="ExpectedOf" />, and gives a
-/// <see cref="PreparedReplay" /> for <see cref="RunAsync" />, whose outcome is compared with the expected one.  A
-/// caller that must use another describer calls the steps itself.  Every error is at the bundle's path, through
-/// <see cref="BundleErrors" />.
+/// <see cref="Prepare" /> runs the steps up to the replay, <see cref="CaptureOf" />, <see cref="EngineOf" />, the gate
+/// of the unreleased engines, <see cref="Plan" />, <c>BundleDescribers.For</c> and <see cref="ExpectedOf" />, and
+/// gives a <see cref="PreparedReplay" /> for <see cref="RunAsync" />, whose outcome is compared with the expected
+/// one.  A caller that must use another describer calls the steps itself.  Every error is at the bundle's path,
+/// through <see cref="BundleErrors" />.
 /// </para>
 /// <para>
 /// A question that the capture does not answer is a <see cref="ReplayOutcome.Missed" />, never an exception: it is
@@ -185,18 +185,27 @@ internal static class BundleReplay
     }
 
     /// <summary>
-    /// The steps up to the replay, in order: <see cref="CaptureOf" />, <see cref="EngineOf" />, <see cref="Plan" />,
-    /// <c>BundleDescribers.For</c> and <see cref="ExpectedOf" />.  The first to fail gives its error, so that a bundle
-    /// whose answer cannot be read is not replayed for nothing.
+    /// The steps up to the replay, in order: <see cref="CaptureOf" />, <see cref="EngineOf" />, the gate of the
+    /// unreleased engines, <see cref="Plan" />, <c>BundleDescribers.For</c> and <see cref="ExpectedOf" />.  The first
+    /// to fail gives its error, so that a bundle whose answer cannot be read is not replayed for nothing.
     /// </summary>
+    /// <remarks>
+    /// A bundle has no project to give the switch, so its caller reads it from the environment.  A bundle of an engine
+    /// that the switch covers is <c>SQLSRC291</c> while the switch is off, the error a released tool gives it, before
+    /// its <c>query.sql</c> is read.  <see cref="Plan" /> is not gated: its other callers reach it only for a bundle
+    /// that has passed a gate, a project's plan under <c>diagnose --query</c>, or this one under
+    /// <c>diagnose --scrub</c>.
+    /// </remarks>
     /// <param name="bundle">The bundle.</param>
     /// <param name="path">The bundle's full path, where an error is.</param>
     /// <param name="describers">The describers to choose the bundle's engine's from.</param>
+    /// <param name="unreleased">The switch of the unreleased engines, as the environment gives it.</param>
     /// <param name="token">Ends the parse.</param>
     public static Outcome<PreparedReplay, ToolDiagnostic> Prepare(
         Bundle bundle,
         string path,
         DescriberRegistry describers,
+        UnreleasedEngines unreleased,
         CancellationToken token
     )
     {
@@ -207,6 +216,15 @@ internal static class BundleReplay
         }
 
         var engine = EngineOf(bundle);
+        if (
+            !unreleased.On
+            && SqlDialectName.TryParse(engine, out var choice)
+            && SqlDescribableDialects.GateOf(choice.Dialect).On
+        )
+        {
+            return Outcome<PreparedReplay, ToolDiagnostic>.Failed(BundleErrors.NoDescriber(path, engine));
+        }
+
         var planned = Plan(bundle, engine, path, token);
         if (!planned.Succeeded)
         {
