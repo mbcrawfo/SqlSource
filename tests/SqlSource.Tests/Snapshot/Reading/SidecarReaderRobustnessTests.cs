@@ -27,7 +27,7 @@ public sealed partial class SidecarReaderRobustnessTests
                 StringComparison.Ordinal
             );
 
-        var result = SidecarReader.Read(text);
+        var result = SidecarReader.Read(text, unreleased: false);
 
         result.Error.ShouldBe(
             new SidecarError(
@@ -47,7 +47,7 @@ public sealed partial class SidecarReaderRobustnessTests
 
         for (var length = 0; length < text.Length; length++)
         {
-            var result = SidecarReader.Read(text[..length]);
+            var result = SidecarReader.Read(text[..length], unreleased: false);
 
             result.Error.ShouldNotBeNull().Kind.ShouldBe(SidecarErrorKind.InvalidJson, $"at length {length}");
         }
@@ -63,12 +63,12 @@ public sealed partial class SidecarReaderRobustnessTests
 
         for (var offset = 0; offset < text.Length; offset += 13)
         {
-            ShouldBeOneState(SidecarReader.Read(text.Remove(offset, 1)));
+            ShouldBeOneState(SidecarReader.Read(text.Remove(offset, 1), unreleased: false));
             foreach (var replacement in Replacements)
             {
                 var damaged = text[..offset] + replacement + text[(offset + 1)..];
 
-                ShouldBeOneState(SidecarReader.Read(damaged));
+                ShouldBeOneState(SidecarReader.Read(damaged, unreleased: false));
             }
         }
     }
@@ -80,20 +80,20 @@ public sealed partial class SidecarReaderRobustnessTests
     {
         const string Replacements = "\"{}[]:,\\0x \n-.eu";
         var text = SidecarReaderTests.Reordered;
-        _ = SidecarReader.Read(text).Sidecar.ShouldNotBeNull();
+        _ = SidecarReader.Read(text, unreleased: false).Sidecar.ShouldNotBeNull();
 
         for (var offset = 0; offset < text.Length; offset++)
         {
             SidecarReader
-                .Read(text[..offset])
+                .Read(text[..offset], unreleased: false)
                 .Error.ShouldNotBeNull()
                 .Kind.ShouldBe(SidecarErrorKind.InvalidJson, $"at length {offset}");
-            ShouldBeOneState(SidecarReader.Read(text.Remove(offset, 1)));
+            ShouldBeOneState(SidecarReader.Read(text.Remove(offset, 1), unreleased: false));
             foreach (var replacement in Replacements)
             {
                 var damaged = text[..offset] + replacement + text[(offset + 1)..];
 
-                ShouldBeOneState(SidecarReader.Read(damaged));
+                ShouldBeOneState(SidecarReader.Read(damaged, unreleased: false));
             }
         }
     }
@@ -104,7 +104,7 @@ public sealed partial class SidecarReaderRobustnessTests
     public void Read_FileAnEditorRewrote_ReadsTheSameModel(string name)
     {
         var text = SidecarExamples.Read(name);
-        var expected = WithoutSpans(SidecarReader.Read(text).Sidecar.ShouldNotBeNull());
+        var expected = WithoutSpans(SidecarReader.Read(text, unreleased: false).Sidecar.ShouldNotBeNull());
 
         Reread(text.Replace("\n", "\r\n", StringComparison.Ordinal)).ShouldBe(expected);
         Reread(Indentation().Replace(text, match => new string('\t', match.Length / 2))).ShouldBe(expected);
@@ -112,7 +112,8 @@ public sealed partial class SidecarReaderRobustnessTests
         Reread("\n\n" + text + "\n\n").ShouldBe(expected);
     }
 
-    private static Sidecar Reread(string text) => WithoutSpans(SidecarReader.Read(text).Sidecar.ShouldNotBeNull());
+    private static Sidecar Reread(string text) =>
+        WithoutSpans(SidecarReader.Read(text, unreleased: false).Sidecar.ShouldNotBeNull());
 
     private static void ShouldBeOneState(SidecarReadResult result)
     {

@@ -69,7 +69,7 @@ internal sealed class RealisticModels(Assembly assembly, string @namespace, Data
     // The one entry of the case's sidecar, which holds the case's one query.
     public static SidecarEntry EntryOf(RealisticCase found)
     {
-        var read = SidecarReader.Read(File.ReadAllText(found.SidecarPath));
+        var read = SidecarReader.Read(File.ReadAllText(found.SidecarPath), unreleased: true);
         if (read.Sidecar is not { } sidecar)
         {
             throw new InvalidOperationException(

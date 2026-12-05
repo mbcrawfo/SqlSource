@@ -51,6 +51,34 @@ internal static class TestSidecars
         string? bindName = null
     ) => new(name, maxLength, precision, scale, userType) { BindName = bindName };
 
+    // The data type is the name up to its first parenthesis or space, as the catalog gives it, unless it is given.
+    public static MySqlType MySql(
+        string name = "int",
+        string? dataType = null,
+        bool unsigned = false,
+        int? length = null,
+        int? precision = null,
+        int? scale = null,
+        int? fractionalSeconds = null,
+        string[]? labels = null
+    ) =>
+        new(
+            name,
+            dataType ?? DataTypeOf(name),
+            unsigned,
+            length,
+            precision,
+            scale,
+            fractionalSeconds,
+            labels is null ? null : Of(labels)
+        );
+
+    private static string DataTypeOf(string name)
+    {
+        var end = name.IndexOfAny(['(', ' ']);
+        return end < 0 ? name : name[..end];
+    }
+
     public static SidecarParameter Parameter(
         int ordinal,
         string name,
@@ -70,8 +98,9 @@ internal static class TestSidecars
         bool? computed = null
     ) => new(ordinal, name, type, nullable, nullableSource, origin, identity, computed);
 
-    // An entry with rows has one column unless it is given some; an entry without rows has no columns, no table
-    // and no provenance.  Its tool version is this build's and its revision its engine's, unless it is given one.
+    // An entry with rows has one column, of its engine's type, unless it is given some; an entry without rows has no
+    // columns, no table and no provenance.  Its tool version is this build's and its revision its engine's, unless it
+    // is given one.
     public static SidecarEntry Entry(
         string name = "Q",
         string hash = "h",
@@ -89,7 +118,12 @@ internal static class TestSidecars
     )
     {
         var rows = resultKind == SidecarResultKind.Rows;
-        SidecarType type = engine == SidecarValues.Engine.SqlServer ? SqlServer() : Postgres();
+        SidecarType type = engine switch
+        {
+            SidecarValues.Engine.SqlServer => SqlServer(),
+            SidecarValues.Engine.MySql or SidecarValues.Engine.MariaDb => MySql(),
+            _ => Postgres(),
+        };
         return new SidecarEntry(
             name,
             default,

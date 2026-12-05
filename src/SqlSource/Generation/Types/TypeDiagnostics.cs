@@ -39,8 +39,7 @@ internal static class TypeDiagnostics
         string typeName,
         DatabaseEngine engine,
         LocationInfo at,
-        NpgsqlColumn column,
-        string sqlClientVersion,
+        ReferencedDrivers drivers,
         EquatableArray<MappedType> mappedTypes,
         bool isPostgis = false
     )
@@ -85,7 +84,7 @@ internal static class TypeDiagnostics
                 at,
                 subject,
                 typeName,
-                (column == NpgsqlColumn.None ? "Reference Npgsql, then map" : "Map")
+                (drivers.Npgsql.Column == NpgsqlColumn.None ? "Reference Npgsql, then map" : "Map")
                     + " it with the type override, as "
                     + AsAKey(key, engine)
                     + (
@@ -120,7 +119,7 @@ internal static class TypeDiagnostics
                 subject,
                 typeName,
                 failure.Detail ?? "",
-                sqlClientVersion
+                drivers.SqlClient.VersionText
             ),
             // A spatial type, which NetTopologySuite's row reads in a query with a method, or the package's type.
             TypeMappingKind.NeedsSqlServerTypes when SqlServerNames.IsSpatial(key) => DiagnosticInfo.Create(

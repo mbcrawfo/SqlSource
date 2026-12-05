@@ -54,7 +54,7 @@ public sealed partial class BundleRenamerTests
         var entry = replayed.ShouldBeOfType<ReplayOutcome.Described>().Entry;
         entry.Name.ShouldBe(ReplacementOf(renamed, RenamingBundles.Name));
         SidecarReader
-            .Read(bundle.Expected.ShouldNotBeNull())
+            .Read(bundle.Expected.ShouldNotBeNull(), unreleased: true)
             .Sidecar.ShouldNotBeNull()
             .ToolVersion.ShouldBe(RenamingBundles.ToolVersion);
     }
@@ -181,7 +181,7 @@ public sealed partial class BundleRenamerTests
     public async Task RenameAsync_EntryOfAnotherToolVersion_IsProvedAndKeepsItsVersion()
     {
         var raw = await RenamingBundles.RawAsync();
-        var sidecar = SidecarReader.Read(raw.Expected.ShouldNotBeNull()).Sidecar.ShouldNotBeNull();
+        var sidecar = SidecarReader.Read(raw.Expected.ShouldNotBeNull(), unreleased: true).Sidecar.ShouldNotBeNull();
         var entry = sidecar.Queries.ShouldHaveSingleItem() with { ToolVersion = RenamingBundles.ToolVersion };
         var older = raw with
         {
@@ -191,7 +191,7 @@ public sealed partial class BundleRenamerTests
         var renamed = Renamed(await RenamingBundles.RenameAsync(older));
 
         SidecarReader
-            .Read(renamed.Bundle.Expected.ShouldNotBeNull())
+            .Read(renamed.Bundle.Expected.ShouldNotBeNull(), unreleased: true)
             .Sidecar.ShouldNotBeNull()
             .Queries.ShouldHaveSingleItem()
             .ToolVersion.ShouldBe(RenamingBundles.ToolVersion);

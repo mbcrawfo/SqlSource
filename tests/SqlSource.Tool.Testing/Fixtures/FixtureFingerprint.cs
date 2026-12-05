@@ -19,7 +19,7 @@ internal static class FixtureFingerprint
     // is what a change to the entry decides.
     public static string Of(string expectedJson)
     {
-        var read = SidecarReader.Read(expectedJson).Sidecar.ShouldNotBeNull();
+        var read = SidecarReader.Read(expectedJson, unreleased: true).Sidecar.ShouldNotBeNull();
         var entry = read.Queries.ShouldHaveSingleItem();
         var cleared = entry with
         {

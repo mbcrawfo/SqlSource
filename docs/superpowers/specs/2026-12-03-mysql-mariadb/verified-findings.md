@@ -1260,6 +1260,19 @@ NULL          every read InvalidCastException
 
 **New.**  `GetFieldValue<TEnum>` reads only an integer column whose CLR type is the enum's underlying type: `INT` into an `int` enum, `TINYINT` into an `sbyte` enum.  An `ENUM` column never reads as a C# enum directly, nor as its index; a converter from `string` reads it, and needs `ignoreCase` when the labels are lower case and the members are not.  An integer column read through a converter from `int` (or the column's own type) and a cast works whatever the enum's underlying type.  `e + 0`, the usual way to get an `ENUM`'s index, is `DOUBLE` on MySQL and `INT` on MariaDB.  For 3-8's recipe: a converter from `string` for `ENUM` labels, and a converter from the column's integer type for an integer column, not `GetFieldValue<TEnum>`.
 
+### Reading a NULL as object
+
+`SELECT CAST(NULL AS SIGNED) AS i, CAST(NULL AS CHAR) AS s` read by a throwaway console program (`net8.0`, not kept) built once over `MySqlConnector` 3.0.0 and once over 2.5.0, on My9.7, My8.4, Ma12.3 and Ma10.11, each unprepared and then prepared (`IgnorePrepare=false`, `cmd.Prepare()`), on a fresh connection.  For each column: `IsDBNull`, `GetValue` and `GetFieldValue<object>`, the value and its type or the exception.
+
+```text
+all four, both drivers, unprepared and prepared the same, columns i and s the same
+IsDBNull                  True
+GetValue                  <DBNull> DBNull.Value
+GetFieldValue<object>     <DBNull> DBNull.Value
+```
+
+**New.**  `GetFieldValue<object>` of a `NULL` gives `DBNull.Value`, as `GetValue` does, on every image and both drivers, unprepared and prepared; it is the one `T` that does not throw `InvalidCastException` ([Reads](#reads) measured the others).  This concerns `RowReaderWriter.NullValuesOf` of 1-2: its family arm can read a column of an unknown type as `object` without testing `IsDBNull` first.
+
 ### User variables at run time
 
 Each statement on a fresh connection, unprepared and prepared, under the default connection string and `AllowUserVariables=true`: `SELECT @v := 5 AS a, @v AS b`; `SET @v = 1; SELECT @v AS v` as one command; `SELECT @v AS v`; `SELECT 1 INTO @v`; `SELECT @v := @p AS a, @v AS b` with `@p` bound to 7; `SELECT @v AS v` with a parameter `@v` bound to 9; `` @`v` `` and `@'v'` quoted; and on one connection `SET @w = 3` then `SELECT @w` as two commands.

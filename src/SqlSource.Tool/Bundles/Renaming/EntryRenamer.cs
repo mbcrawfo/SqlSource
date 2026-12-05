@@ -94,7 +94,9 @@ internal static class EntryRenamer
         CancellationToken token
     )
     {
-        if (SidecarReader.Read(expected).Sidecar is not { Queries.Count: 1 } raw)
+        // Read as BundleReplay.ExpectedOf reads it, by the gate of the bundle's dialect.
+        var unreleased = SqlDescribableDialects.GateOf(engine.Dialect).On;
+        if (SidecarReader.Read(expected, unreleased).Sidecar is not { Queries.Count: 1 } raw)
         {
             throw new ArgumentException("The raw expected.json is no sidecar of one entry.", nameof(expected));
         }
@@ -114,7 +116,7 @@ internal static class EntryRenamer
         }
 
         var renamed =
-            SidecarReader.Read(root.ToJsonString()).Sidecar?.Queries.Single()
+            SidecarReader.Read(root.ToJsonString(), unreleased).Sidecar?.Queries.Single()
             ?? throw new InvalidOperationException("The renamed entry is no longer a sidecar's.");
         var written = ExpectedFile.Of(
             query,

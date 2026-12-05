@@ -58,6 +58,9 @@ public sealed class SidecarReaderTests
     private const string OtherType = /*lang=json*/
         "{'name': 'INTEGER'}";
 
+    // The members of a type of the family that leaves no key out.
+    private static readonly string[] MySqlMembers = ["'name': 'int'", "'dataType': 'int'", "'unsigned': false"];
+
     // Valid with every object's keys in the opposite order: the version comes last, and each entry's engine and hash
     // after its arrays.
     // SidecarReaderRobustnessTests damages it too.
@@ -905,7 +908,7 @@ public sealed class SidecarReaderTests
     [InlineData("{\"formatVersion\": 2, \"queries\": [}", 33, 1)]
     public void Read_TextThatIsNotOneJsonObject_IsInvalidJson(string text, int start, int length)
     {
-        var result = SidecarReader.Read(text);
+        var result = SidecarReader.Read(text, unreleased: false);
 
         result.Sidecar.ShouldBeNull();
         result.FormatVersion.ShouldBeNull();
@@ -922,7 +925,7 @@ public sealed class SidecarReaderTests
         var at = comment ? text.IndexOf('{', StringComparison.Ordinal) + 1 : text.LastIndexOf('}');
         var changed = text.Insert(at, comment ? "// c\n" : ",");
 
-        var result = SidecarReader.Read(changed);
+        var result = SidecarReader.Read(changed, unreleased: false);
 
         result.Sidecar.ShouldBeNull();
         result.Error.ShouldNotBeNull().Kind.ShouldBe(SidecarErrorKind.InvalidJson);
@@ -937,7 +940,7 @@ public sealed class SidecarReaderTests
         const string Start = "{\"formatVersion\": 2, \"x\": ";
         var text = Start + new string('[', arrays) + new string(']', arrays) + "}";
 
-        var result = SidecarReader.Read(text);
+        var result = SidecarReader.Read(text, unreleased: false);
 
         result.FormatVersion.ShouldBe(read ? 2 : null);
         result.Error.ShouldBe(
@@ -983,7 +986,7 @@ public sealed class SidecarReaderTests
         2
     )]
     public void Read_AnotherFormatVersion_IsItsVersionAlone(string text, int version) =>
-        SidecarReader.Read(Q(text)).ShouldBe(new SidecarReadResult(null, version, null));
+        SidecarReader.Read(Q(text), unreleased: false).ShouldBe(new SidecarReadResult(null, version, null));
 
     // A second formatVersion is a mistake in any version, wherever the first one stopped the search for it.
     [Theory]
@@ -1013,22 +1016,119 @@ public sealed class SidecarReaderTests
         entry.Columns.ShouldNotBeNull()[0].Type.ShouldBe(new OtherEngineType("INTEGER"));
     }
 
-    // Until unit 1-2 gives MySQL and MariaDB a type of their own, an entry of either reads each type as its name, as an
-    // entry of an engine the reader does not know does.
     [Theory]
     [InlineData("mysql")]
     [InlineData("mariadb")]
-    public void Read_EngineOfTheMySqlFamily_ReadsEachTypeAsItsName(string engine)
+    public void Read_MySqlType_ReadsEveryKey(string engine)
     {
-        var text = FileOf(
-            engine, /*lang=json*/
-            "{'name': 'int', 'dataType': 'int', 'columnType': 'int(11)'}"
-        );
+        ShouldReadMySql(
+                engine, /*lang=json*/
+                "{'name': 'varchar(100)', 'dataType': 'varchar', 'unsigned': false, 'length': 100}"
+            )
+            .ShouldBe(new MySqlType("varchar(100)", "varchar", false, 100, null, null, null, null));
+        ShouldReadMySql(
+                engine,
+                // A quote of the name is escaped, since every other one becomes a double quote.
+                "{'name': 'enum(\\u0027a\\u0027,\\u0027b\\u0027)', 'dataType': 'enum', 'unsigned': false, "
+                    + "'labels': ['a', 'b']}"
+            )
+            .ShouldBe(new MySqlType("enum('a','b')", "enum", false, null, null, null, null, Of("a", "b")));
+        ShouldReadMySql(
+                engine, /*lang=json*/
+                "{'name': 'decimal(10,2)', 'dataType': 'decimal', 'unsigned': false, 'precision': 10, 'scale': 2}"
+            )
+            .ShouldBe(new MySqlType("decimal(10,2)", "decimal", false, null, 10, 2, null, null));
+        ShouldReadMySql(
+                engine, /*lang=json*/
+                "{'name': 'datetime(3)', 'dataType': 'datetime', 'unsigned': false, 'fractionalSeconds': 3}"
+            )
+            .ShouldBe(new MySqlType("datetime(3)", "datetime", false, null, null, null, 3, null));
+        ShouldReadMySql(
+                engine, /*lang=json*/
+                "{'name': 'int unsigned', 'dataType': 'int', 'unsigned': true}"
+            )
+            .ShouldBe(MySql("int unsigned", unsigned: true));
+    }
 
-        var entry = ShouldBeRead(text).Queries[0];
+    // A required key given as null is missing, as one left out is: the family's reader takes a null as no value.
+    [Theory]
+    [InlineData("mysql", "name", false)]
+    [InlineData("mysql", "dataType", false)]
+    [InlineData("mysql", "unsigned", false)]
+    [InlineData("mariadb", "name", false)]
+    [InlineData("mariadb", "dataType", false)]
+    [InlineData("mariadb", "unsigned", false)]
+    [InlineData("mysql", "name", true)]
+    [InlineData("mysql", "dataType", true)]
+    [InlineData("mysql", "unsigned", true)]
+    [InlineData("mariadb", "name", true)]
+    [InlineData("mariadb", "dataType", true)]
+    [InlineData("mariadb", "unsigned", true)]
+    public void Read_MySqlTypeMissingRequiredKey_IsMissingKey(string engine, string key, bool asNull)
+    {
+        var members = MySqlMembers.Where(member => !member.StartsWith("'" + key + "'", StringComparison.Ordinal));
+        if (asNull)
+        {
+            members = members.Append("'" + key + "': null");
+        }
+
+        var type = "{" + string.Join(", ", members) + "}";
+
+        ShouldBeMalformed(FileOf(engine, type), SidecarErrorKind.MissingKey, type, 1, key, unreleased: true);
+    }
+
+    [Theory]
+    [InlineData("mysql")]
+    [InlineData("mariadb")]
+    public void Read_MySqlTypeUnknownKey_IsSkipped(string engine) =>
+        ShouldReadMySql(
+                engine, /*lang=json*/
+                "{'name': 'int', 'columnType': 'int(11)', 'dataType': 'int', 'unsigned': false, 'future': {'a': [1]}}"
+            )
+            .ShouldBe(MySql());
+
+    // The bind name is a key of a parameter's own type alone, under the family as under every engine.
+    [Theory]
+    [InlineData("mysql")]
+    [InlineData("mariadb")]
+    public void Read_MySqlBindName_OnParameterAlone(string engine)
+    {
+        const string Type = /*lang=json*/
+            "{'name': 'int', 'bindName': 'Int32', 'dataType': 'int', 'unsigned': false}";
+
+        var parameter = ShouldBeRead(ParameterFileOf(engine, Type), unreleased: true).Queries[0].Parameters[0].Type;
+        var column = ShouldBeRead(FileOf(engine, Type), unreleased: true).Queries[0].Columns.ShouldNotBeNull()[0].Type;
+
+        parameter.ShouldBe(MySql() with { BindName = "Int32" });
+        column.ShouldBe(MySql());
+    }
+
+    // Off, the family's entry reads as it did before its record: each type as its name, whatever else it holds.
+    [Theory]
+    [InlineData("mysql")]
+    [InlineData("mariadb")]
+    public void Read_MySqlEntryUnreleasedOff_ReadsTypeAsNameAlone(string engine)
+    {
+        var entry = ShouldBeRead(
+            FileOf(
+                engine, /*lang=json*/
+                "{'name': 'int'}"
+            )
+        ).Queries[0];
 
         entry.Engine.ShouldBe(engine);
         entry.Columns.ShouldNotBeNull()[0].Type.ShouldBe(new OtherEngineType("int"));
+    }
+
+    // The switch chooses only the family's reader: an entry of either engine before it reads the same under both.
+    [Theory]
+    [InlineData(SidecarExamples.Users)]
+    [InlineData(SidecarExamples.Orders)]
+    public void Read_PostgresAndSqlServerEntries_SameUnderEitherSwitch(string name)
+    {
+        var text = SidecarExamples.Read(name);
+
+        SidecarReader.Read(text, unreleased: true).ShouldBe(SidecarReader.Read(text, unreleased: false));
     }
 
     [Fact]
@@ -1365,9 +1465,13 @@ public sealed class SidecarReaderTests
         return Q(Valid.Replace(old, replacement, StringComparison.Ordinal));
     }
 
-    private static Sidecar ShouldBeRead(string text)
+    // The type of the one column of a file of the family's engine, read with the switch on.
+    private static SidecarType? ShouldReadMySql(string engine, string type) =>
+        ShouldBeRead(FileOf(engine, type), unreleased: true).Queries[0].Columns.ShouldNotBeNull()[0].Type;
+
+    private static Sidecar ShouldBeRead(string text, bool unreleased = false)
     {
-        var result = SidecarReader.Read(text);
+        var result = SidecarReader.Read(text, unreleased);
 
         result.Error.ShouldBeNull();
         result.FormatVersion.ShouldBe(SidecarFormat.Version);
@@ -1375,12 +1479,19 @@ public sealed class SidecarReaderTests
     }
 
     // The span starts where `at` is first found in the text.
-    private static void ShouldBeMalformed(string text, SidecarErrorKind kind, string at, int length, string? argument)
+    private static void ShouldBeMalformed(
+        string text,
+        SidecarErrorKind kind,
+        string at,
+        int length,
+        string? argument,
+        bool unreleased = false
+    )
     {
         var start = text.IndexOf(Q(at), StringComparison.Ordinal);
         start.ShouldBeGreaterThanOrEqualTo(0, at);
 
-        var result = SidecarReader.Read(text);
+        var result = SidecarReader.Read(text, unreleased);
 
         result.Sidecar.ShouldBeNull();
         result.FormatVersion.ShouldBeNull();

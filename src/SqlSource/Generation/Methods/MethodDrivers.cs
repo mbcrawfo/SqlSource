@@ -4,8 +4,8 @@ using SqlSource.Settings;
 namespace SqlSource.Generation.Methods;
 
 /// <summary>
-/// Whether the project references a driver that a query's method can be generated for, of each engine: one that
-/// <see cref="NpgsqlProbe" /> or <see cref="SqlClientProbe" /> finds and that is not below the floor.
+/// Whether the project references a driver that a query's method can be generated for, of each engine: one that the
+/// engine's probe of <see cref="ReferencedDrivers" /> finds and that is not below the floor.
 /// </summary>
 /// <param name="Allowed">Whether the methods of each engine's queries can be generated.</param>
 /// <param name="PostgresAtLeast10">
@@ -24,15 +24,13 @@ internal readonly record struct MethodDrivers(
 )
 {
     /// <summary>
-    /// What the two probes say of the drivers, and the probe of the libraries, read without its versions, of
+    /// What the probes say of the drivers, and the probe of the libraries, read without its versions, of
     /// NetTopologySuite's packages.
     /// </summary>
-    public static MethodDrivers Of(NpgsqlProbe npgsql, SqlClientProbe sqlClient, LibraryProbe libraries) =>
+    public static MethodDrivers Of(ReferencedDrivers drivers, LibraryProbe libraries) =>
         new(
-            PerEngine.Of(engine =>
-                DriverProbes.Of(engine, npgsql, sqlClient) is { Referenced: true, IsBelowTheFloor: false }
-            ),
-            npgsql.AtLeast10,
+            PerEngine.Of(engine => drivers.Of(engine) is { Referenced: true, IsBelowTheFloor: false }),
+            drivers.Npgsql.AtLeast10,
             libraries.NetTopologySuite && libraries.SqlServerBytes
         );
 

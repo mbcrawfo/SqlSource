@@ -782,7 +782,11 @@ public sealed partial class SqlServerErrorRenamingTests
         Regex.Replace(sql, $@"\b{column}\b", spelling);
 
     private static string? TableMatchOf(Bundle bundle) =>
-        SidecarReader.Read(bundle.Expected.ShouldNotBeNull()).Sidecar.ShouldNotBeNull().Queries.Single().TableMatch;
+        SidecarReader
+            .Read(bundle.Expected.ShouldNotBeNull(), unreleased: true)
+            .Sidecar.ShouldNotBeNull()
+            .Queries.Single()
+            .TableMatch;
 
     [GeneratedRegex("@before(?=_|[^A-Za-z0-9]|$)")]
     private static partial Regex MyRegex();

@@ -24,16 +24,16 @@ internal static class RowReaderWriter
 
     /// <summary>
     /// The nulls the engine's driver gives for a <c>NULL</c> where it does not throw: SqlClient gives
-    /// <c>DBNull.Value</c> for <c>object</c> and the type's <c>Null</c> for an <c>INullable</c>, and Npgsql throws on a
-    /// <c>NULL</c> for every type but <c>object</c>.
+    /// <c>DBNull.Value</c> for <c>object</c> and the type's <c>Null</c> for an <c>INullable</c>, and Npgsql and
+    /// MySqlConnector throw on a <c>NULL</c> for every type but <c>object</c>.
     /// </summary>
     internal static NullValues NullValuesOf(DatabaseEngine engine) =>
         engine switch
         {
             DatabaseEngine.SqlServer => NullValues.DbNull | NullValues.SqlNull,
             DatabaseEngine.PostgreSql => NullValues.DbNull,
-            // Until unit 1-2 measures what MySqlConnector gives for a NULL read as object, the check a DBNull would
-            // need, which costs nothing if the driver throws instead.
+            // MySqlConnector gives DBNull.Value for a NULL read as object, as GetValue does, and throws for every other
+            // type: "Reading a NULL as object" of docs/superpowers/specs/2026-12-03-mysql-mariadb/verified-findings.md.
             DatabaseEngine.MySql or DatabaseEngine.MariaDb => NullValues.DbNull,
             // IDE0072 fails the build here for a member of DatabaseEngine that this switch does not name.
             _ => throw UnexpectedEnumValueException.Of(engine),

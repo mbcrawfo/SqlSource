@@ -71,8 +71,11 @@ internal static class SidecarReader
 
     /// <summary>
     /// Reads <paramref name="text" />, the text of a <c>.sql.json</c> file without a byte order mark.
+    /// <paramref name="unreleased" /> says that the engines behind the switch of unreleased engines are on, and so
+    /// whether a MySQL or MariaDB entry's types are read as <see cref="MySqlType" /> or as a name alone.  It has no
+    /// default: a caller that said nothing would read the family's entries as names alone.
     /// </summary>
-    public static SidecarReadResult Read(string text)
+    public static SidecarReadResult Read(string text, bool unreleased)
     {
         if (CheckGrammar(text) is { } invalid)
         {
@@ -92,7 +95,7 @@ internal static class SidecarReader
         }
 
         cursor.Position = 0;
-        return ReadSidecar(cursor);
+        return ReadSidecar(cursor, unreleased);
     }
 
     private static SidecarError? CheckGrammar(string text)
@@ -137,7 +140,7 @@ internal static class SidecarReader
         return version;
     }
 
-    private static SidecarReadResult ReadSidecar(SidecarCursor cursor)
+    private static SidecarReadResult ReadSidecar(SidecarCursor cursor, bool unreleased)
     {
         var brace = cursor.Next().Span;
         var seen = 0;
@@ -155,7 +158,7 @@ internal static class SidecarReader
                     toolVersion = cursor.ReadString(key, orNull: false);
                     break;
                 case SidecarKeys.Queries:
-                    queries = ReadQueries(cursor);
+                    queries = ReadQueries(cursor, unreleased);
                     break;
                 default:
                     cursor.SkipValue();
@@ -170,7 +173,7 @@ internal static class SidecarReader
             : SidecarReadResult.Of(new Sidecar(SidecarFormat.Version, toolVersion ?? string.Empty, queries));
     }
 
-    private static EquatableArray<SidecarEntry> ReadQueries(SidecarCursor cursor)
+    private static EquatableArray<SidecarEntry> ReadQueries(SidecarCursor cursor, bool unreleased)
     {
         if (!cursor.BeginObject(SidecarKeys.Queries, orNull: false, out _))
         {
@@ -186,7 +189,7 @@ internal static class SidecarReader
             {
                 cursor.Fail(SidecarErrorKind.DuplicateKey, key.Span, name);
             }
-            else if (ReadEntry(cursor, name, key.Span) is { } entry)
+            else if (ReadEntry(cursor, name, key.Span, unreleased) is { } entry)
             {
                 entries.Add(entry);
             }
@@ -198,7 +201,7 @@ internal static class SidecarReader
     // The types of an entry's parameters and columns have the shape its engine picks.  The tool writes the engine
     // before them, and then they are read where they stand.  Key order is not significant to a reader, though: an
     // array that comes before the engine is passed over, and read once the object has ended.
-    private static SidecarEntry? ReadEntry(SidecarCursor cursor, string name, TextSpan nameSpan)
+    private static SidecarEntry? ReadEntry(SidecarCursor cursor, string name, TextSpan nameSpan, bool unreleased)
     {
         if (!cursor.BeginObject(name, orNull: false, out var brace))
         {
@@ -207,6 +210,7 @@ internal static class SidecarReader
 
         var members = new EntryMembers
         {
+            Unreleased = unreleased,
             Parameters = EquatableArray<SidecarParameter>.Empty,
             ParametersAt = -1,
             ColumnsAt = -1,
@@ -308,7 +312,7 @@ internal static class SidecarReader
     {
         if (members.Engine is { } engine)
         {
-            members.Parameters = ReadParameters(cursor, engine);
+            members.Parameters = ReadParameters(cursor, engine, members.Unreleased);
         }
         else
         {
@@ -320,7 +324,7 @@ internal static class SidecarReader
     {
         if (members.Engine is { } engine)
         {
-            members.Columns = ReadColumns(cursor, engine);
+            members.Columns = ReadColumns(cursor, engine, members.Unreleased);
         }
         else
         {
@@ -356,13 +360,13 @@ internal static class SidecarReader
         if (members.ParametersAt >= 0)
         {
             cursor.Position = members.ParametersAt;
-            members.Parameters = ReadParameters(cursor, engine);
+            members.Parameters = ReadParameters(cursor, engine, members.Unreleased);
         }
 
         if (members.ColumnsAt >= 0)
         {
             cursor.Position = members.ColumnsAt;
-            members.Columns = ReadColumns(cursor, engine);
+            members.Columns = ReadColumns(cursor, engine, members.Unreleased);
         }
 
         cursor.Position = end;
@@ -373,6 +377,11 @@ internal static class SidecarReader
     {
         /// <summary>The keys that were found, by the bits <see cref="SidecarCursor.NextKey" /> keeps.</summary>
         public int Seen { get; set; }
+
+        /// <summary>
+        /// Whether the unreleased engines are on, which the types of the family's entries are read by.
+        /// </summary>
+        public bool Unreleased { get; set; }
 
         public string? Hash { get; set; }
 
@@ -460,7 +469,7 @@ internal static class SidecarReader
         return new SidecarTable(schema, table);
     }
 
-    private static EquatableArray<SidecarParameter> ReadParameters(SidecarCursor cursor, string engine)
+    private static EquatableArray<SidecarParameter> ReadParameters(SidecarCursor cursor, string engine, bool unreleased)
     {
         if (!cursor.BeginArray(SidecarKeys.Parameters, orNull: false))
         {
@@ -470,7 +479,7 @@ internal static class SidecarReader
         var parameters = ImmutableArray.CreateBuilder<SidecarParameter>();
         while (cursor.NextElement(out var first))
         {
-            if (ReadParameter(cursor, first, engine, parameters.Count) is { } parameter)
+            if (ReadParameter(cursor, first, engine, unreleased, parameters.Count) is { } parameter)
             {
                 parameters.Add(parameter);
             }
@@ -479,7 +488,13 @@ internal static class SidecarReader
         return new EquatableArray<SidecarParameter>(parameters.ToImmutable());
     }
 
-    private static SidecarParameter? ReadParameter(SidecarCursor cursor, SidecarToken first, string engine, int index)
+    private static SidecarParameter? ReadParameter(
+        SidecarCursor cursor,
+        SidecarToken first,
+        string engine,
+        bool unreleased,
+        int index
+    )
     {
         if (first.Kind != SidecarTokenKind.ObjectStart)
         {
@@ -507,7 +522,7 @@ internal static class SidecarReader
                     ReadOrdinal(cursor, index);
                     break;
                 case SidecarKeys.Type:
-                    type = SidecarTypeReader.Read(cursor, engine, orNull: true, isParameter: true);
+                    type = SidecarTypeReader.Read(cursor, engine, orNull: true, isParameter: true, unreleased);
                     break;
                 case SidecarKeys.Nullable:
                     nullable = cursor.ReadBoolean(key);
@@ -529,7 +544,7 @@ internal static class SidecarReader
             : null;
     }
 
-    private static EquatableArray<SidecarColumn> ReadColumns(SidecarCursor cursor, string engine)
+    private static EquatableArray<SidecarColumn> ReadColumns(SidecarCursor cursor, string engine, bool unreleased)
     {
         if (!cursor.BeginArray(SidecarKeys.Columns, orNull: false))
         {
@@ -539,7 +554,7 @@ internal static class SidecarReader
         var columns = ImmutableArray.CreateBuilder<SidecarColumn>();
         while (cursor.NextElement(out var first))
         {
-            if (ReadColumn(cursor, first, engine, columns.Count) is { } column)
+            if (ReadColumn(cursor, first, engine, unreleased, columns.Count) is { } column)
             {
                 columns.Add(column);
             }
@@ -548,7 +563,13 @@ internal static class SidecarReader
         return new EquatableArray<SidecarColumn>(columns.ToImmutable());
     }
 
-    private static SidecarColumn? ReadColumn(SidecarCursor cursor, SidecarToken first, string engine, int index)
+    private static SidecarColumn? ReadColumn(
+        SidecarCursor cursor,
+        SidecarToken first,
+        string engine,
+        bool unreleased,
+        int index
+    )
     {
         if (first.Kind != SidecarTokenKind.ObjectStart)
         {
@@ -579,7 +600,7 @@ internal static class SidecarReader
                     name = cursor.ReadString(key, orNull: false);
                     break;
                 case SidecarKeys.Type:
-                    type = SidecarTypeReader.Read(cursor, engine, orNull: false, isParameter: false);
+                    type = SidecarTypeReader.Read(cursor, engine, orNull: false, isParameter: false, unreleased);
                     break;
                 case SidecarKeys.Nullable:
                     nullable = cursor.ReadBoolean(key);

@@ -49,4 +49,8 @@ internal static class SidecarKeys
     public const string MaxLength = "maxLength";
     public const string UserType = "userType";
     public const string AssemblyQualifiedName = "assemblyQualifiedName";
+
+    public const string DataType = "dataType";
+    public const string Unsigned = "unsigned";
+    public const string FractionalSeconds = "fractionalSeconds";
 }

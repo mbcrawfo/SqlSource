@@ -42,6 +42,9 @@ public sealed class ConversionPlannerTests
         new LinePositionSpan(new LinePosition(0, 9), new LinePosition(0, 16))
     );
 
+    // Drivers that allow every engine's methods, with Npgsql 10 or later.
+    private static readonly MethodDrivers Npgsql10 = new(PerEngine.Of(_ => true), true);
+
     // public.email=MyApp.Email over a domain of text.
     private static readonly PropertyType EmailType = Overridden(Email, false, "public.email", "string", false);
 
@@ -929,7 +932,7 @@ public sealed class ConversionPlannerTests
         var problems = new List<DiagnosticInfo>();
         var context = new ConversionContext(
             DatabaseEngine.PostgreSql,
-            ConverterTargetsExtensions.Of(DatabaseEngine.PostgreSql, true),
+            ConverterTargetsExtensions.Of(DatabaseEngine.PostgreSql, Npgsql10),
             Of<Converter>(),
             At,
             problems,
@@ -969,21 +972,50 @@ public sealed class ConversionPlannerTests
         blocked.ShouldBeFalse();
     }
 
-    // Unit 1-2 decides which types the base maps of MySQL and MariaDB give, which tells whether a type is foreign.
+    // The family's map gives uint, so it is no foreign type there, and a converter of it to another type does not
+    // touch a column that the override reads as one.
     [Theory]
     [InlineData((int)DatabaseEngine.MySql)]
     [InlineData((int)DatabaseEngine.MariaDb)]
-    public void Plan_TypeWithoutABaseTypeOnTheMySqlFamily_ThrowsNamingUnit1To2(int engine) =>
-        Should
-            .Throw<System.NotSupportedException>(() =>
-                Plan(
-                    Overridden(Email, false, "email", null, false),
-                    true,
-                    Of<Converter>(),
-                    engine: (DatabaseEngine)engine
-                )
-            )
-            .Message.ShouldContain("unit 1-2 ");
+    public void Plan_TypeOfTheMySqlMapWithConvertersOfAnotherType_GivesNull(int engine)
+    {
+        var type = Overridden("uint", true, "int", "int", true);
+        var converters = Of(
+            Project("global::MyApp.Counts.ToUint", "string", false, "uint", true),
+            Project("global::MyApp.Counts.FromUint", "uint", true, "string", false)
+        );
+
+        var (conversion, problems, blocked) = Plan(type, isRead: true, converters, engine: (DatabaseEngine)engine);
+
+        conversion.ShouldBeNull();
+        problems.ShouldBeEmpty();
+        blocked.ShouldBeFalse();
+    }
+
+    // A class that the family's map never gives is foreign there, so its converters of another type are SQLSRC279.
+    [Theory]
+    [InlineData((int)DatabaseEngine.MySql)]
+    [InlineData((int)DatabaseEngine.MariaDb)]
+    public void Plan_ForeignTypeOnTheMySqlFamilyWithConvertersOfAnotherType_ReportsSqlsrc279(int engine)
+    {
+        var type = Overridden(Email, false, "varchar", "string", false);
+        var converters = Of(
+            Project("global::MyApp.Email.FromInt", "int", true, Email, false),
+            Project("global::MyApp.Email.ToInt", Email, false, "int", true)
+        );
+
+        var (conversion, problems, blocked) = Plan(
+            type,
+            isRead: true,
+            converters,
+            "column 'email'",
+            (DatabaseEngine)engine
+        );
+
+        conversion.ShouldBeNull();
+        blocked.ShouldBeTrue();
+        problems.ShouldHaveSingleItem().ShouldStartWith("SQLSRC279: The column 'email' has type 'MyApp.Email', whose ");
+    }
 
     // Planned under mssql, with the converters, none by default, and NetTopologySuite.IO.SqlServerBytes referenced
     // unless it says otherwise.
@@ -1036,7 +1068,7 @@ public sealed class ConversionPlannerTests
             subject,
             new ConversionContext(
                 engine,
-                ConverterTargetsExtensions.Of(engine, true),
+                ConverterTargetsExtensions.Of(engine, Npgsql10),
                 converters,
                 At,
                 problems,

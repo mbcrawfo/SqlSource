@@ -160,6 +160,7 @@ internal static class SidecarComparer
         {
             SidecarTypeShape.Postgres => Postgres((PostgresType)committed, (PostgresType)described),
             SidecarTypeShape.SqlServer => SqlServer((SqlServerType)committed, (SqlServerType)described),
+            SidecarTypeShape.MySql => MySql((MySqlType)committed, (MySqlType)described),
             SidecarTypeShape.OtherEngine => null,
             _ => throw UnexpectedEnumValueException.Of(committed.Shape),
         };
@@ -206,6 +207,16 @@ internal static class SidecarComparer
 
         return null;
     }
+
+    private static SidecarDifference? MySql(MySqlType committed, MySqlType described) =>
+        Text(SidecarKeys.Name, committed.Name, described.Name)
+        ?? Text(SidecarKeys.DataType, committed.DataType, described.DataType)
+        ?? Flag(SidecarKeys.Unsigned, committed.Unsigned, described.Unsigned)
+        ?? Number(SidecarKeys.Length, committed.Length, described.Length)
+        ?? Number(SidecarKeys.Precision, committed.Precision, described.Precision)
+        ?? Number(SidecarKeys.Scale, committed.Scale, described.Scale)
+        ?? Number(SidecarKeys.FractionalSeconds, committed.FractionalSeconds, described.FractionalSeconds)
+        ?? Labels(committed.Labels, described.Labels);
 
     private static SidecarDifference? SqlServer(SqlServerType committed, SqlServerType described) =>
         Text(SidecarKeys.Name, committed.Name, described.Name)

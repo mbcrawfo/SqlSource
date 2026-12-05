@@ -121,6 +121,28 @@ internal static class MethodRuns
             columns: columns?.Select((column, ordinal) => column with { Ordinal = ordinal }).ToArray()
         );
 
+    // An entry of a mysql or mariadb query, by the engine's name and the dialect the file is read by, for its current
+    // hash: with rows when it has columns, and without when they are null.  The parameters and columns are numbered by
+    // their place.
+    public static SidecarEntry FamilyEntry(
+        string engine,
+        SqlDialect dialect,
+        SqlFile file,
+        string name,
+        SidecarParameter[] parameters,
+        SidecarColumn[]? columns
+    ) =>
+        TestSidecars.Entry(
+            name,
+            Sidecars.HashOf(file, name, dialect),
+            engine,
+            "main",
+            engine == SidecarValues.Engine.MySql ? "8.4.3" : "11.4.2",
+            columns is null ? SidecarResultKind.None : SidecarResultKind.Rows,
+            parameters: [.. parameters.Select((parameter, ordinal) => parameter with { Ordinal = ordinal })],
+            columns: columns?.Select((column, ordinal) => column with { Ordinal = ordinal }).ToArray()
+        );
+
     // The source of RunTokenNamed: App.Sample, and App.UserId with its converters, which int4 is read and bound as.
     private const string TokenSource = """
         using SqlSource;

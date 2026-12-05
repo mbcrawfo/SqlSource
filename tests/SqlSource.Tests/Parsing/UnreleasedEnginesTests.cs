@@ -46,7 +46,7 @@ public sealed class UnreleasedEnginesTests
     // A stubbed arm's exception names the unit that fills it.
     [Fact]
     public void FilledBy_Unit_IsNotSupportedNamingTheUnit() =>
-        UnreleasedEngines.FilledBy("1-2").Message.ShouldContain("unit 1-2 ");
+        UnreleasedEngines.FilledBy("3-4").Message.ShouldContain("unit 3-4 ");
 
     // The repository's list of the engines it keeps hidden is the switch's: the canonical names of the engines that
     // Holds holds, in the enum's order.

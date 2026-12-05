@@ -85,6 +85,10 @@ internal static class TrackingNames
 
     public const string SqlClientProbe = nameof(SqlClientProbe);
 
+    public const string MySqlConnectorProbe = nameof(MySqlConnectorProbe);
+
+    public const string ReferencedDrivers = nameof(ReferencedDrivers);
+
     public const string LibraryProbe = nameof(LibraryProbe);
 
     public const string LibrariesBelowTheFloor = nameof(LibrariesBelowTheFloor);

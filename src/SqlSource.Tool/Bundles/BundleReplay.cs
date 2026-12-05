@@ -315,7 +315,9 @@ internal static class BundleReplay
             return Outcome<ReplayOutcome?, ToolDiagnostic>.Of(bundle.Info is { } info ? OutcomeOf(info.Outcome) : null);
         }
 
-        var read = SidecarReader.Read(text);
+        // Read as the bundle's dialect is gated: a MySQL or MariaDB entry has the family's types, which only a tool
+        // whose switch of the unreleased engines is on writes.
+        var read = SidecarReader.Read(text, UnreleasedOf(bundle));
         if (read.Error is { } error)
         {
             return Failed<ReplayOutcome?>(
@@ -349,6 +351,11 @@ internal static class BundleReplay
                 $"{BundleFiles.Expected} holds {sidecar.Queries.Count} entries, and a bundle's holds one"
             );
     }
+
+    // The gate of the bundle's dialect, its engine's, which is on for an engine behind the switch.  An engine that is
+    // no dialect has no gate: Plan says what is wrong with it.
+    private static bool UnreleasedOf(Bundle bundle) =>
+        SqlDialectName.TryParse(EngineOf(bundle), out var choice) && SqlDescribableDialects.GateOf(choice.Dialect).On;
 
     // What bundle.json says was given when there is no expected.json: a failure, or nothing to compare with.
     private static ReplayOutcome.Refused? OutcomeOf(BundleOutcome outcome) =>

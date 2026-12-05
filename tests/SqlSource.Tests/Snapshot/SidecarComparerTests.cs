@@ -324,6 +324,44 @@ public sealed class SidecarComparerTests
         );
     }
 
+    // Each key of the family's type, in the format's order; the bind name on a parameter's own type.
+    [Fact]
+    public void FindDifference_MySqlType_IsComparedKeyByKey()
+    {
+        ShouldDifferInMySqlType(type => type with { Name = "int(11)" }, "name", "\"int\"", "\"int(11)\"");
+        ShouldDifferInMySqlType(type => type with { DataType = "bigint" }, "dataType", "\"int\"", "\"bigint\"");
+        ShouldDifferInMySqlType(type => type with { Unsigned = true }, "unsigned", "false", "true");
+        ShouldDifferInMySqlType(type => type with { Length = 36 }, "length", "null", "36");
+        ShouldDifferInMySqlType(type => type with { Precision = 10 }, "precision", "null", "10");
+        ShouldDifferInMySqlType(type => type with { Scale = 2 }, "scale", "null", "2");
+        ShouldDifferInMySqlType(type => type with { FractionalSeconds = 6 }, "fractionalSeconds", "null", "6");
+        ShouldDifferInMySqlType(type => type with { Labels = Of("a") }, "labels", "null", "an array");
+        ShouldDifferInMySqlType(
+            type => type with { Labels = Of("b") },
+            "labels[0]",
+            "\"a\"",
+            "\"b\"",
+            committedType: MySql(labels: ["a"])
+        );
+        var parameter = Entry(
+            engine: SidecarValues.Engine.MariaDb,
+            parameters: [Parameter(0, "id", MySql() with { BindName = "Int32" })]
+        );
+        SidecarComparer
+            .FindDifference(parameter, WithParameter(parameter, 0, WithBindName("Int64")))
+            .ShouldBe(new SidecarDifference("parameters[0].type.bindName", "\"Int32\"", "\"Int64\""));
+    }
+
+    // The first key that differs is the difference, in the order of the format: the name agrees here.
+    [Fact]
+    public void FindDifference_MySqlTypeDiffersInEveryFacet_IsTheDataType() =>
+        ShouldDifferInMySqlType(
+            _ => MySql("int", "bigint", unsigned: true, length: 1, precision: 2, scale: 3, fractionalSeconds: 4),
+            "dataType",
+            "\"int\"",
+            "\"bigint\""
+        );
+
     [Fact]
     public void FindDifference_TypeOfAnotherEngine_IsComparedByItsName()
     {
@@ -549,6 +587,25 @@ public sealed class SidecarComparerTests
             committed,
             described
         );
+
+    // The type of the one column of an entry of MySQL, an int unless it is given another, changed.
+    private static void ShouldDifferInMySqlType(
+        Func<MySqlType, MySqlType> change,
+        string key,
+        string committed,
+        string described,
+        MySqlType? committedType = null
+    )
+    {
+        var entry = Entry(engine: SidecarValues.Engine.MySql, columns: [Column(0, "id", committedType ?? MySql())]);
+
+        SidecarComparer
+            .FindDifference(
+                entry,
+                WithColumn(entry, 0, column => column with { Type = change((MySqlType)column.Type) })
+            )
+            .ShouldBe(new SidecarDifference("columns[0].type." + key, committed, described));
+    }
 
     private static void ShouldDifferInSqlServerType(
         Func<SqlServerType, SqlServerType> change,

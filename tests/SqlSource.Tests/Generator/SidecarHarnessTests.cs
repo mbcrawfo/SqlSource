@@ -45,7 +45,7 @@ public sealed class SidecarHarnessTests
         var sidecar = Sidecars.Current(file, SqlDialect.PostgreSql, "Q", "R");
 
         sidecar.Path.ShouldBe(GeneratorHarness.UsersPath + ".json");
-        var read = SidecarReader.Read(sidecar.Text!).Sidecar!;
+        var read = SidecarReader.Read(sidecar.Text!, unreleased: false).Sidecar!;
         read.FormatVersion.ShouldBe(SidecarFormat.Version);
         read.ToolVersion.ShouldBe(PackageVersion.Prefix);
         read.Queries.Select(entry => entry.Name).ShouldBe(["Q", "R"]);
@@ -74,7 +74,7 @@ public sealed class SidecarHarnessTests
             block.Parameters,
             block.MarkedVariables
         );
-        var entry = SidecarReader.Read(sidecar.Text!).Sidecar!.Queries.Single();
+        var entry = SidecarReader.Read(sidecar.Text!, unreleased: false).Sidecar!.Queries.Single();
         entry.Hash.ShouldBe(expected);
         entry.Engine.ShouldBe("mssql");
         Sidecars.HashOf(file, "Q", SqlDialect.PostgreSql).ShouldBe(expected);
@@ -182,7 +182,7 @@ public sealed class SidecarHarnessTests
 
         var sidecar = Sidecars.Of(file, Sidecars.Entry("Q", "h"));
 
-        SidecarReader.Read(sidecar.Text!).Sidecar!.Queries.Single().Name.ShouldBe("Q");
+        SidecarReader.Read(sidecar.Text!, unreleased: false).Sidecar!.Queries.Single().Name.ShouldBe("Q");
     }
 
     [Fact]
@@ -202,7 +202,7 @@ public sealed class SidecarHarnessTests
         var sidecar = Sidecars.Of(file, EntryOf(file, "Q", Parameter(0, "b"), Parameter(1, "a")));
 
         SidecarReader
-            .Read(sidecar.Text!)
+            .Read(sidecar.Text!, unreleased: false)
             .Sidecar!.Queries.Single()
             .Parameters.Select(parameter => parameter.Name)
             .ShouldBe(["b", "a"]);
@@ -216,7 +216,7 @@ public sealed class SidecarHarnessTests
         var sidecar = Sidecars.HandEdited(file, EntryOf(file, "Q", Parameter(0, "Author")));
 
         SidecarReader
-            .Read(sidecar.Text!)
+            .Read(sidecar.Text!, unreleased: false)
             .Sidecar!.Queries.Single()
             .Parameters.Select(parameter => parameter.Name)
             .ShouldBe(["Author"]);
@@ -229,7 +229,7 @@ public sealed class SidecarHarnessTests
 
         var sidecar = Sidecars.Current(file, SqlDialect.PostgreSql, "Q");
 
-        var parameters = SidecarReader.Read(sidecar.Text!).Sidecar!.Queries.Single().Parameters;
+        var parameters = SidecarReader.Read(sidecar.Text!, unreleased: false).Sidecar!.Queries.Single().Parameters;
         parameters.Select(parameter => parameter.Name).ShouldBe(["b", "a"]);
         parameters.Select(parameter => parameter.Ordinal).ShouldBe([0, 1]);
         parameters.ShouldAllBe(parameter => parameter.Type == null);
@@ -242,7 +242,7 @@ public sealed class SidecarHarnessTests
 
         var sidecar = Sidecars.Current(file, SqlDialect.PostgreSql, "Q");
 
-        var parameters = SidecarReader.Read(sidecar.Text!).Sidecar!.Queries.Single().Parameters;
+        var parameters = SidecarReader.Read(sidecar.Text!, unreleased: false).Sidecar!.Queries.Single().Parameters;
         parameters.Select(parameter => parameter.Name).ShouldBe(["a", "z"]);
         parameters.Select(parameter => parameter.Nullable).ShouldBe([null, true]);
     }

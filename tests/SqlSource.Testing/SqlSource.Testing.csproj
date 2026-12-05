@@ -32,6 +32,12 @@
         -->
         <PackageDownload Include="Microsoft.Data.SqlClient" Version="[6.0.5];[6.1.7];[7.1.1]" />
         <!--
+            The same for the probe of MySqlConnector and the code of a query of MySQL or MariaDB, which
+            Generator/MySqlConnectorReferences.cs reads: 3.0.0, the version that the research into MySQL and MariaDB
+            measured.
+        -->
+        <PackageDownload Include="MySqlConnector" Version="[3.0.0]" />
+        <!--
             The same for the probe of the libraries: NodaTime at the oldest version that it supports and the newest, and
             the plugin of Npgsql for the Npgsql 8 and 10 above, which Generator/LibraryReferences.cs reads.
         -->

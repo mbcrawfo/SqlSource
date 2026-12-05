@@ -1,5 +1,6 @@
 using Shouldly;
 using SqlSource.Generation.Sidecars;
+using SqlSource.Parsing;
 using SqlSource.Testing.Generator;
 using SqlSource.Testing.Snapshot;
 using Xunit;
@@ -18,7 +19,7 @@ public sealed class SidecarInputTests
     {
         var file = new InMemoryAdditionalText(path, "{}");
 
-        var input = SidecarInput.Create(file, Claimed).ShouldNotBeNull();
+        var input = SidecarInput.Create(file, Claimed, UnreleasedEngines.Off).ShouldNotBeNull();
 
         input.File.ShouldBeSameAs(file);
         input.SqlPath.ShouldBe(sqlPath);
@@ -28,5 +29,5 @@ public sealed class SidecarInputTests
     [InlineData("/app/Migrations/001_init.sql.json")]
     [InlineData("/../app/Users.sql.json")]
     public void Create_SidecarOfAFileNoTypeClaims_IsNull(string path) =>
-        SidecarInput.Create(new InMemoryAdditionalText(path, "{}"), Claimed).ShouldBeNull();
+        SidecarInput.Create(new InMemoryAdditionalText(path, "{}"), Claimed, UnreleasedEngines.Off).ShouldBeNull();
 }

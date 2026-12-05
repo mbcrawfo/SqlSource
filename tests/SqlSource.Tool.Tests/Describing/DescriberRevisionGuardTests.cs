@@ -10,6 +10,7 @@ using SqlSource.Repository;
 using SqlSource.Snapshot;
 using SqlSource.Tool.Testing.Fixtures;
 using Xunit;
+using static SqlSource.Testing.Snapshot.TestSidecars;
 
 namespace SqlSource.Tool.Tests.Describing;
 
@@ -24,6 +25,9 @@ public sealed class DescriberRevisionGuardTests
 {
     // The reason that every case of an engine of DarkEngines keeps, which the guard does not ask for.
     private const string RecordedWhileDark = "recorded while dark";
+
+    // A type of the family whose name alone would not tell its facets apart.
+    private static readonly MySqlType FamilyType = MySql("varchar(36)", length: 36);
 
     public static TheoryData<string, string> Cases() => CasesOf(Engines);
 
@@ -185,6 +189,53 @@ public sealed class DescriberRevisionGuardTests
         var changed = expected.Replace("\"nullable\": false", "\"nullable\": true", StringComparison.Ordinal);
 
         FixtureFingerprint.Of(changed).ShouldNotBe(FixtureFingerprint.Of(expected));
+    }
+
+    // A fixture of the family is read as its tool wrote it, so each facet of its type is in the fingerprint.
+    [Theory]
+    [MemberData(nameof(FamilyFacets))]
+    public void Fingerprint_AFacetOfAFamilyTypeChanged_Changes(string engine, string facet)
+    {
+        var changed = facet switch
+        {
+            "dataType" => FamilyType with { DataType = "char" },
+            "unsigned" => FamilyType with { Unsigned = true },
+            "length" => FamilyType with { Length = 37 },
+            "precision" => FamilyType with { Precision = 1 },
+            "scale" => FamilyType with { Scale = 1 },
+            "fractionalSeconds" => FamilyType with { FractionalSeconds = 1 },
+            "labels" => FamilyType with { Labels = Of("a") },
+            _ => throw new ArgumentOutOfRangeException(nameof(facet), facet, null),
+        };
+        var expected = SidecarWriter.Write(SidecarOf(Entry(engine: engine, columns: [Column(0, "id", FamilyType)])));
+        var other = SidecarWriter.Write(SidecarOf(Entry(engine: engine, columns: [Column(0, "id", changed)])));
+
+        FixtureFingerprint.Of(other).ShouldNotBe(FixtureFingerprint.Of(expected));
+    }
+
+    public static TheoryData<string, string> FamilyFacets()
+    {
+        var data = new TheoryData<string, string>();
+        foreach (var engine in new[] { SidecarValues.Engine.MySql, SidecarValues.Engine.MariaDb })
+        {
+            foreach (
+                var facet in new[]
+                {
+                    "dataType",
+                    "unsigned",
+                    "length",
+                    "precision",
+                    "scale",
+                    "fractionalSeconds",
+                    "labels",
+                }
+            )
+            {
+                data.Add(engine, facet);
+            }
+        }
+
+        return data;
     }
 
     // The engines the guard asks about, in their order: a released engine always, and one of DarkEngines once it has a

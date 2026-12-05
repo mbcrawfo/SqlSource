@@ -31,10 +31,12 @@ public sealed class EntryRenamerTests
         var renamed = EntryRenamer.Rename(engine, run, raw.Expected.ShouldNotBeNull(), query, [], token);
 
         run.Refusal.ShouldBeNull();
-        var entry = SidecarReader.Read(renamed.ShouldNotBeNull()).Sidecar.ShouldNotBeNull().Queries[0];
+        var entry = SidecarReader.Read(renamed.ShouldNotBeNull(), unreleased: true).Sidecar.ShouldNotBeNull().Queries[
+            0
+        ];
         var planned = BundleReplay.Plan(raw with { Query = query }, RenamingBundles.Engine, BundleInfos.Path, token);
         entry.Hash.ShouldBe(planned.Value.Query.Hash);
-        var original = SidecarReader.Read(raw.Expected).Sidecar.ShouldNotBeNull().Queries[0];
+        var original = SidecarReader.Read(raw.Expected, unreleased: true).Sidecar.ShouldNotBeNull().Queries[0];
         entry.Hash.ShouldNotBe(original.Hash);
         entry.Name.ShouldBe(run.Mapping.Name(RenamingBundles.Name, quoted: false, NameClass.Query));
     }

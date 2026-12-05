@@ -156,6 +156,9 @@ internal static class SidecarWriter
             case SidecarTypeShape.SqlServer:
                 WriteSqlServer(json, key, (SqlServerType)type);
                 break;
+            case SidecarTypeShape.MySql:
+                WriteMySql(json, key, (MySqlType)type);
+                break;
             case SidecarTypeShape.OtherEngine:
                 json.BeginObject(key);
                 WriteName(json, type);
@@ -231,6 +234,30 @@ internal static class SidecarWriter
         }
 
         json.EndArray();
+    }
+
+    // A facet is written when the catalog declared it, fractional seconds when above 0, which a column of none
+    // declares, and the labels when the catalog gave them.
+    private static void WriteMySql(SidecarJsonBuilder json, string key, MySqlType type)
+    {
+        json.BeginObject(key);
+        WriteName(json, type);
+        json.WriteString(SidecarKeys.DataType, type.DataType);
+        json.WriteBoolean(SidecarKeys.Unsigned, type.Unsigned);
+        WriteFacet(json, SidecarKeys.Length, type.Length);
+        WriteFacet(json, SidecarKeys.Precision, type.Precision);
+        WriteFacet(json, SidecarKeys.Scale, type.Scale);
+        if (type.FractionalSeconds > 0)
+        {
+            json.WriteNumber(SidecarKeys.FractionalSeconds, type.FractionalSeconds);
+        }
+
+        if (type.Labels is not null)
+        {
+            WriteLabels(json, type.Labels);
+        }
+
+        json.EndObject();
     }
 
     private static void WriteSqlServer(SidecarJsonBuilder json, string key, SqlServerType type)

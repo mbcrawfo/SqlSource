@@ -35,7 +35,8 @@ public sealed class CachingTypeTests
     private static MetadataReference[] WithNodaTimesPlugin =>
         [NpgsqlReferences.Npgsql10, LibraryReferences.NodaTime("3.3.7"), LibraryReferences.NpgsqlNodaTime("10.0.3")];
 
-    // The probe and the resolution run on the new compilation and give equal values, so no file is typed again.
+    // The probes and the resolution run on the new compilation and give equal values, so the drivers are not combined
+    // again and no file is typed again.
     [Fact]
     public void Run_CSharpEdit_TypesNoQuery()
     {
@@ -47,6 +48,9 @@ public sealed class CachingTypeTests
 
         var result = Run(driver, WithMethodBodyEdited(compilation));
 
+        AllReasons(result, TrackingNames.NpgsqlProbe).ShouldBe([IncrementalStepRunReason.Unchanged]);
+        AllReasons(result, TrackingNames.MySqlConnectorProbe).ShouldBe([IncrementalStepRunReason.Unchanged]);
+        AllReasons(result, TrackingNames.ReferencedDrivers).ShouldBe([IncrementalStepRunReason.Cached]);
         AllReasons(result, TrackingNames.FileTypesInput).ShouldAllBeCached();
         AllReasons(result, TrackingNames.FileTypes).ShouldAllBeCached();
         OutputReasons(result).ShouldAllBeCached();
@@ -62,6 +66,9 @@ public sealed class CachingTypeTests
         var edited = new InMemoryAdditionalText(_scene.Users.Path, "-- name: GetUser\nSELECT 1, 2;\n");
         var result = Run(driver.ReplaceAdditionalText(_scene.Users, edited), compilation);
 
+        // The probe runs on the run's compilation and gives an equal value, so the drivers are not combined again.
+        AllReasons(result, TrackingNames.MySqlConnectorProbe).ShouldBe([IncrementalStepRunReason.Unchanged]);
+        AllReasons(result, TrackingNames.ReferencedDrivers).ShouldBe([IncrementalStepRunReason.Cached]);
         // Every file gathered its input again, since the parsed files changed, and Orders' is equal.
         Reasons<FileTypesInput>(result, TrackingNames.FileTypesInput, input => input.Check.NormalizedPath)
             .ShouldBe(
@@ -442,6 +449,24 @@ public sealed class CachingTypeTests
             .Columns.ShouldNotBeNull()
             .ShouldHaveSingleItem()
             .Text.ShouldBe("global::System.DateOnly");
+    }
+
+    // MySqlConnector's reference changes its probe and the drivers, which every file reads, so every file is typed
+    // again, and gives equal types, since no file is of the family.  The other drivers' probes give equal values.
+    [Fact]
+    public void Run_MySqlConnectorReferenceAdded_ChangesTheDriversAndNoFilesTypes()
+    {
+        var compilation = GeneratorHarness.CreateCompilation(Sources, references: [NpgsqlReferences.Npgsql10]);
+        var driver = _scene.FirstRunWithTypes(compilation, ProjectFileWithTypeOverrides(null));
+
+        var result = Run(driver, compilation.AddReferences(MySqlConnectorReferences.MySqlConnector3));
+
+        AllReasons(result, TrackingNames.NpgsqlProbe).ShouldBe([IncrementalStepRunReason.Unchanged]);
+        AllReasons(result, TrackingNames.SqlClientProbe).ShouldBe([IncrementalStepRunReason.Unchanged]);
+        AllReasons(result, TrackingNames.MySqlConnectorProbe).ShouldBe([IncrementalStepRunReason.Modified]);
+        AllReasons(result, TrackingNames.ReferencedDrivers).ShouldBe([IncrementalStepRunReason.Modified]);
+        AllReasons(result, TrackingNames.FileTypesInput).ShouldAllBe(IncrementalStepRunReason.Modified);
+        AllReasons(result, TrackingNames.FileTypes).ShouldAllBe(IncrementalStepRunReason.Unchanged);
     }
 
     // The -- library-types: marker is no part of the hash, so its edit leaves Users' entry current, and types Users

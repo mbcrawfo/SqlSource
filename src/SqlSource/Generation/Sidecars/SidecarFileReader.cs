@@ -34,7 +34,8 @@ internal static class SidecarFileReader
         {
             offset = text.Length > 0 && text[0] == ByteOrderMark ? 1 : 0;
             result = SidecarReader.Read(
-                offset == 0 ? text.ToString() : text.ToString(TextSpan.FromBounds(offset, text.Length))
+                offset == 0 ? text.ToString() : text.ToString(TextSpan.FromBounds(offset, text.Length)),
+                input.Unreleased.On
             );
         }
 
