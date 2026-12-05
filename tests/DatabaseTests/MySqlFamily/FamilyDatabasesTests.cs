@@ -14,8 +14,10 @@ namespace SqlSource.DatabaseTests.MySqlFamily;
 [Collection(UsesFamily.Name)]
 public sealed class FamilyDatabasesTests(FamilyDatabases server)
 {
+    // The server that started is the one the registry records for the run's image, the variable's or the default: a
+    // fixture that started another image would fail here.
     [Fact]
-    public async Task ConnectionString_OfTheContainer_OpensTheFixtureDatabaseOfTheServer()
+    public async Task ConnectionString_OfTheContainer_OpensTheFixtureDatabaseOfTheRunsImage()
     {
         var token = TestContext.Current.CancellationToken;
         await using var connection = new MySqlConnection(server.ConnectionString);
@@ -26,7 +28,7 @@ public sealed class FamilyDatabasesTests(FamilyDatabases server)
 
         (await reader.ReadAsync(token)).ShouldBeTrue();
         reader.GetString(0).ShouldBe(FamilyDatabases.Database);
-        reader.GetString(1).ShouldBe(server.Version);
+        reader.GetString(1).ShouldBe(FamilyDatabases.Images.VersionOf(FamilyDatabases.Images.Image));
     }
 
     // The tag's form, the registry's version, the tag's major, minor and patch, and the engine: see ImageProblems.
