@@ -81,8 +81,8 @@ internal sealed class MySqlFamilyLive(MySqlFamilyConnection connection)
 
     /// <summary>
     /// Runs a call and gives its answer, or the answer of the error the server, MySqlConnector or the connection gave.
-    /// A <see cref="MySqlException" /> thrown once the token is cancelled is the cancellation.  Internal for a
-    /// container test, which cancels a call that the server is running.
+    /// A <see cref="MySqlException" /> thrown once the token is cancelled is the cancellation.  Internal for the
+    /// container tests, which give it a call that the server refuses, with its token cancelled and not.
     /// </summary>
     /// <param name="call">What the call runs.</param>
     /// <param name="errorOf">

@@ -23,10 +23,15 @@ internal static class ConnectionErrors
     public const string UnknownDatabase = "the server has no such database";
 
     /// <summary>
-    /// The error <c>1042</c> at <c>open</c>: a server MySqlConnector could not reach.  The driver's <c>1042</c> holds
-    /// no inner exception, for a refused port and an unknown host alike, so nothing says why, and the text is this
-    /// alone, with no reason after it.
+    /// The error <c>1042</c> at <c>open</c>: a server MySqlConnector could not reach, or a TLS connection it could not
+    /// make.  The text is this alone, with no reason after it.
     /// </summary>
+    /// <remarks>
+    /// A refused port and an unknown host give a <c>1042</c> with no inner exception.  A certificate that the
+    /// connection string's <c>SslMode</c> refuses gives one with an <c>AuthenticationException</c> inside, and a
+    /// server that offers no TLS to a mode that requires it, as MariaDB 10.11's image does, one with none.  Each takes
+    /// this text by its number.
+    /// </remarks>
     public const string UnreachablePrefix = "MySqlConnector could not reach the server";
 
     /// <summary>A connection string that <c>MySqlConnectionStringBuilder</c> cannot read.</summary>

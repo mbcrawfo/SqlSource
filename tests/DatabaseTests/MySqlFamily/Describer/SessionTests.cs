@@ -12,6 +12,7 @@ using Shouldly;
 using SqlSource.Parsing;
 using SqlSource.Tool.Describing.Capture;
 using SqlSource.Tool.Describing.Describers;
+using SqlSource.Tool.Describing.MySql;
 using SqlSource.Tool.Testing;
 using Xunit;
 
@@ -157,6 +158,77 @@ public sealed class SessionTests(FamilyDatabases server)
         failure.ServerLines.ShouldBe(["Error 1042: MySqlConnector could not reach the server"]);
     }
 
+    // A host name in the domain that never resolves: the same 1042 as a port where nothing listens.
+    [Fact]
+    public async Task OpenAsync_HostThatDoesNotResolve_IsSqlsrc224WithNoPartOfTheValue()
+    {
+        var connection = new MySqlConnectionStringBuilder(server.ConnectionString) { Server = "sqlsrc-nope.invalid" };
+
+        var failure = await ShouldNotOpenAsync(connection);
+
+        failure.ServerLines.ShouldBe(["Error 1042: MySqlConnector could not reach the server"]);
+    }
+
+    // SslMode=VerifyFull against the image's own certificate, which no authority signed: MySqlConnector's 1042, with an
+    // AuthenticationException inside, or with none on MariaDB 10.11, whose image offers no TLS, and either takes the
+    // text of its number.  MySqlConnector checks the certificate once the login has passed, and from MariaDB 11.4
+    // trusts the server's own certificate by the password, so the user has no password, and the value names no
+    // database, on which the user has no grant.
+    [Fact]
+    public async Task OpenAsync_CertificateThatVerifyFullRefuses_IsSqlsrc224WithNoPartOfTheValue()
+    {
+        var user = $"sqlsrc_tls_{Guid.NewGuid():N}"[..32];
+        await server.ExecuteAsync($"CREATE USER '{user}'@'%'");
+        try
+        {
+            var connection = new MySqlConnectionStringBuilder(server.ConnectionString)
+            {
+                UserID = user,
+                Password = "",
+                Database = "",
+                SslMode = MySqlSslMode.VerifyFull,
+            };
+
+            var failure = await ShouldNotOpenAsync(connection);
+
+            failure.ServerLines.ShouldBe(["Error 1042: MySqlConnector could not reach the server"]);
+        }
+        finally
+        {
+            await server.ExecuteAsync($"DROP USER '{user}'@'%'");
+        }
+    }
+
+    // A server's error once the call's token is cancelled is the cancellation, never the call's answer: the call
+    // cancels the token, then runs under the test's own a statement that the server refuses.
+    [Fact]
+    public async Task AnswerAsync_ServerErrorOnceTheTokenIsCancelled_ThrowsOperationCanceledWithTheToken()
+    {
+        await using var session = await Sessions.OpenSessionAsync(server.ConnectionString);
+        using var cancel = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        List<MySqlException> thrown = [];
+
+        var answered = AnswerRefusedAsync(session, cancel.CancelAsync, thrown, cancel.Token);
+
+        var cancelled = await Should.ThrowAsync<OperationCanceledException>(answered);
+        cancelled.CancellationToken.ShouldBe(cancel.Token);
+        thrown.ShouldHaveSingleItem().ErrorCode.ShouldBe(MySqlErrorCode.NoSuchTable);
+    }
+
+    // The same error with the token not cancelled is the call's answer, through the error function it is given.
+    [Fact]
+    public async Task AnswerAsync_ServerErrorWithTheTokenNotCancelled_IsTheFailedAnswer()
+    {
+        await using var session = await Sessions.OpenSessionAsync(server.ConnectionString);
+        using var cancel = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        List<MySqlException> thrown = [];
+
+        var answer = await AnswerRefusedAsync(session, static () => Task.CompletedTask, thrown, cancel.Token);
+
+        answer.ShouldBe(new MySqlFamilyServerError(1146, "42S02", ConnectionTexts.SessionRefused));
+        thrown.ShouldHaveSingleItem().ErrorCode.ShouldBe(MySqlErrorCode.NoSuchTable);
+    }
+
     // A run that is cancelled while it opens a session ends as a cancellation, never as an answer of "open", and the
     // exchange is given the run's own token.
     [Fact]
@@ -212,6 +284,42 @@ public sealed class SessionTests(FamilyDatabases server)
 
         return failure;
     }
+
+    // AnswerAsync of a call that runs "before", then a statement of the session's own on a table that does not exist,
+    // 1146, under the test's token, so that the server refuses it whether the call's token is cancelled or not; each
+    // MySqlException it throws goes in "thrown".  The call's error is AtOpen's, and its failed answer the error.
+    private static Task<MySqlFamilyServerError?> AnswerRefusedAsync(
+        MySqlFamilySession session,
+        Func<Task> before,
+        List<MySqlException> thrown,
+        CancellationToken token
+    ) =>
+        MySqlFamilyLive.AnswerAsync<MySqlFamilyServerError?>(
+            async () =>
+            {
+                await before();
+                var own = TestContext.Current.CancellationToken;
+                await using var command = await session.Connection.OwnCommandAsync(
+                    "SELECT 1 FROM sqlsrc_nope",
+                    [],
+                    own
+                );
+                try
+                {
+                    await using var reader = await command.ExecuteReaderAsync(own);
+                }
+                catch (MySqlException exception)
+                {
+                    thrown.Add(exception);
+                    throw;
+                }
+
+                return null;
+            },
+            ConnectionErrors.AtOpen,
+            static error => error,
+            token
+        );
 
     // The first row of a statement of the test's own, on a plain connection of the container's database, each value
     // as text.
