@@ -39,13 +39,14 @@ public sealed class TestLayoutTests
             );
 
     // The tests that MySQL's and MariaDB's projects both compile are code alone: a query, a sidecar or a settings file
-    // there would be read by two projects whose engines describe it differently (TD-0033).
+    // there would be read by two projects whose engines describe it differently (TD-0033).  Finder's .DS_Store, which
+    // macOS writes into a folder it shows and git ignores, is no file of the repository.
     [Fact]
     public void MySqlFamily_Files_AreSourceAndItsAgentsFileAlone() =>
         Directory
             .EnumerateFiles(Path.Combine(Tests, "DatabaseTests", "MySqlFamily"), "*", SearchOption.AllDirectories)
             .Select(Path.GetFileName)
-            .Where(name => name != "AGENTS.md" && Path.GetExtension(name) != ".cs")
+            .Where(name => name is not ("AGENTS.md" or ".DS_Store") && Path.GetExtension(name) != ".cs")
             .ShouldBeEmpty();
 
     // Each spelling of a file outside the project that MSBuild and an IDE write: a relative path with either

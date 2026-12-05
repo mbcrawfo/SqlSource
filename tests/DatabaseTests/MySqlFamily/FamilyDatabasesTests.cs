@@ -35,8 +35,8 @@ public sealed class FamilyDatabasesTests(FamilyDatabases server)
     [Fact]
     public void ImageProblems_OfTheServer_AreNone() => server.ImageProblems.ShouldBeEmpty();
 
-    // The driver reads its version from the handshake, which MariaDB before 11.0 prefixes with `5.5.5-`, as the floor
-    // image, mariadb:10.11.20, does.
+    // The driver reads its version from the handshake, which MariaDB before 11.0 prefixes with `5.5.5-`, as MariaDB's
+    // floor does.
     [Fact]
     public async Task ServerVersion_OfTheConnection_IsTheVersionTheServerReports()
     {
