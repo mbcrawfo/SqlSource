@@ -1273,6 +1273,46 @@ public sealed class SidecarReaderTests
     public void Read_KeysInAnotherOrder_ReadsTheSameModel() =>
         WithoutSpans(ShouldBeRead(Reordered)).ShouldBe(WithoutSpans(ShouldBeRead(Q(Valid))));
 
+    // A family entry whose arrays come before its engine, as a formatter that sorts keys writes it: the arrays passed
+    // over are read with the switch too, so each type is the family's record the in-order file gives.
+    [Theory]
+    [InlineData("mysql")]
+    [InlineData("mariadb")]
+    public void Read_MySqlEntryArraysBeforeTheEngine_ReadsTheSameMySqlTypes(string engine)
+    {
+        const string Parameters =
+            "'parameters': [{'name': 'id', 'ordinal': 0, 'type': {'name': 'int unsigned', 'dataType': 'int', "
+            + "'unsigned': true}, 'nullable': null, 'typeSource': 'inferred'}]";
+        const string Columns =
+            "'columns': [{'ordinal': 0, 'name': 'c', 'type': {'name': 'varchar(100)', 'dataType': 'varchar', "
+            + "'unsigned': false, 'length': 100}, 'nullable': null}]";
+        const string Head = "{'formatVersion': 1, 'toolVersion': '1.2.3', 'queries': {'Q': {'hash': 'h', ";
+        var engineKey = "'engine': '" + engine + "'";
+        var inOrder = Q(
+            Head
+                + "'toolVersion': '1.2.0', "
+                + engineKey
+                + ", 'resultKind': 'rows', "
+                + Parameters
+                + ", "
+                + Columns
+                + "}}}"
+        );
+        var arraysFirst = Q(
+            Head + Columns + ", " + Parameters + ", 'toolVersion': '1.2.0', 'resultKind': 'rows', " + engineKey + "}}}"
+        );
+
+        var expected = ShouldBeRead(inOrder, unreleased: true).Queries[0];
+        var entry = ShouldBeRead(arraysFirst, unreleased: true).Queries[0];
+
+        expected.Parameters[0].Type.ShouldBe(MySql("int unsigned", unsigned: true));
+        expected
+            .Columns.ShouldNotBeNull()[0]
+            .Type.ShouldBe(new MySqlType("varchar(100)", "varchar", false, 100, null, null, null, null));
+        entry.Parameters[0].Type.ShouldBe(expected.Parameters[0].Type);
+        entry.Columns.ShouldNotBeNull()[0].Type.ShouldBe(expected.Columns.ShouldNotBeNull()[0].Type);
+    }
+
     private static string CreateReordered()
     {
         var text = Q(

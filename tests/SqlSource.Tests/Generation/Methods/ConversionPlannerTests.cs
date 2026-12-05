@@ -7,6 +7,7 @@ using SqlSource.Diagnostics;
 using SqlSource.Generation.Converters;
 using SqlSource.Generation.Methods;
 using SqlSource.Generation.Types;
+using SqlSource.Generation.Types.Maps;
 using SqlSource.Settings;
 using SqlSource.Settings.ClrTypes;
 using SqlSource.Settings.Libraries;
@@ -972,17 +973,21 @@ public sealed class ConversionPlannerTests
         blocked.ShouldBeFalse();
     }
 
-    // The family's map gives uint, so it is no foreign type there, and a converter of it to another type does not
-    // touch a column that the override reads as one.
+    // Of the three maps only the family's gives sbyte, so it is no foreign type there, and a converter of it to
+    // another type does not touch a column that the override reads as one.  A type that PostgreSQL's or SQL Server's
+    // map also gives would pass with the family's arm reading that map instead.
     [Theory]
     [InlineData((int)DatabaseEngine.MySql)]
     [InlineData((int)DatabaseEngine.MariaDb)]
     public void Plan_TypeOfTheMySqlMapWithConvertersOfAnotherType_GivesNull(int engine)
     {
-        var type = Overridden("uint", true, "int", "int", true);
+        MySqlTypeMap.Gives("sbyte").ShouldBeTrue();
+        PostgresTypeMap.Gives("sbyte").ShouldBeFalse();
+        SqlServerTypeMap.Gives("sbyte").ShouldBeFalse();
+        var type = Overridden("sbyte", true, "int", "int", true);
         var converters = Of(
-            Project("global::MyApp.Counts.ToUint", "string", false, "uint", true),
-            Project("global::MyApp.Counts.FromUint", "uint", true, "string", false)
+            Project("global::MyApp.Counts.ToSbyte", "string", false, "sbyte", true),
+            Project("global::MyApp.Counts.FromSbyte", "sbyte", true, "string", false)
         );
 
         var (conversion, problems, blocked) = Plan(type, isRead: true, converters, engine: (DatabaseEngine)engine);

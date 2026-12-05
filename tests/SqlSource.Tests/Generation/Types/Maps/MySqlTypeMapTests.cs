@@ -130,7 +130,7 @@ public sealed class MySqlTypeMapTests
             .Kind.ShouldBe(TypeMappingKind.NotWrittenByTheTool);
 
     [Fact]
-    public void KeyOf_DataTypeThenUnsigned()
+    public void KeyOf_Type_IsItsDataTypeThenUnsigned()
     {
         MySqlTypeMap.KeyOf(TestSidecars.MySql(name: "int(10) unsigned", unsigned: true)).ShouldBe("int unsigned");
         MySqlTypeMap.KeyOf(TestSidecars.MySql(name: "int(10)")).ShouldBe("int");
@@ -146,7 +146,7 @@ public sealed class MySqlTypeMapTests
         MySqlTypeMap.Gives(text).ShouldBe(expected);
 
     [Fact]
-    public void Keys_ListEveryRow() =>
+    public void Keys_OfTheMap_AreEveryRow() =>
         MySqlTypeMap.Keys.ShouldBe(
             [
                 "tinyint",
