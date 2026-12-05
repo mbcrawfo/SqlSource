@@ -37,6 +37,7 @@ Each page is in this folder.
 | `src/SqlSource.Tool/Bundles/Renaming/SqlServer` | `bundles.md` | `## Renaming for SQL Server` |
 | `src/SqlSource.Tool/Describing/Describers` | `postgres-describer.md` | `## The describer contract` |
 | `src/SqlSource.Tool/Describing/Capture` | `postgres-describer.md`, `tool.md` | `## Capture and replay`; `### Describing` of `tool.md` for `RunCapture` |
+| `src/SqlSource.Tool/Describing/MySql` | `tool.md` | `### The host`, its paragraph of `MySqlFamilyDescriber` |
 | `src/SqlSource.Tool/Describing/Postgres`, with `Columns/`, `Statements/` and `Types/` | `postgres-describer.md`, `postgres-nullability.md` | `## One describe, step by step`, `## Building parameters and columns`, `## Matching a table`, `## Errors`, `## Why a query cannot run a statement`; `## Nullability` in `postgres-nullability.md` |
 | `src/SqlSource.Tool/Describing/Postgres/Walk`, with `Expressions/` | `postgres-nullability.md` | `## The plan walk` |
 | `src/SqlSource.Tool/Describing/SqlServer`, with `Columns/`, `Statements/` and `Types/` | `sqlserver-describer.md` | Every section |

@@ -3,13 +3,14 @@
 # tests/SqlSource.Tool.Tests/Fixtures/Describers/<engine> against that engine's server in a container, and writes the
 # case's capture.json and expected.json.  It is no check: a person runs it, after a change to what the describer asks
 # or answers or to the engine's schema.sql, and reads the diff of what it wrote before committing it.
-# It needs Docker.  The image is the one of the tests, which SQLSOURCE_TESTS_POSTGRES_IMAGE or
-# SQLSOURCE_TESTS_SQLSERVER_IMAGE overrides.
+# It needs Docker.  The image is the one of the tests, which SQLSOURCE_TESTS_POSTGRES_IMAGE,
+# SQLSOURCE_TESTS_SQLSERVER_IMAGE, SQLSOURCE_TESTS_MYSQL_IMAGE or SQLSOURCE_TESTS_MARIADB_IMAGE overrides.  An engine
+# with no case has nothing to record, and runs no test.
 # Usage: record-fixtures.sh [engine]   (every engine of ENGINES when none is given)
 set -euo pipefail
 
 # The engines that have fixtures, each with a row in engine_row, by the name of its dialect and of its fixtures' folder.
-ENGINES=(postgres mssql)
+ENGINES=(postgres mssql mysql mariadb)
 
 usage() {
     local IFS='|'
@@ -36,6 +37,20 @@ engine_row() {
         image_variable='SQLSOURCE_TESTS_SQLSERVER_IMAGE'
         image_engine='sqlserver'
         ;;
+    mysql)
+        project='tests/DatabaseTests/MySql'
+        cases='tests/SqlSource.Tool.Tests/Fixtures/Describers/mysql'
+        tests='SqlSource.DatabaseTests.MySqlFamily.Describer.FixtureCasesTests'
+        image_variable='SQLSOURCE_TESTS_MYSQL_IMAGE'
+        image_engine='mysql'
+        ;;
+    mariadb)
+        project='tests/DatabaseTests/MariaDb'
+        cases='tests/SqlSource.Tool.Tests/Fixtures/Describers/mariadb'
+        tests='SqlSource.DatabaseTests.MySqlFamily.Describer.FixtureCasesTests'
+        image_variable='SQLSOURCE_TESTS_MARIADB_IMAGE'
+        image_engine='mariadb'
+        ;;
     *)
         usage
         ;;
@@ -56,6 +71,11 @@ record() {
     count="$(find "$cases" -mindepth 2 -maxdepth 2 -type f -name query.sql | wc -l | tr -d ' ')"
 
     printf 'Recording %s cases of %s against %s ... ' "$count" "$engine" "$image"
+    # An engine with no case runs no test, whose class it may not have yet.
+    if [[ "$count" -eq 0 ]]; then
+        echo 'nothing to record'
+        return
+    fi
     local output
     if ! output="$(SQLSOURCE_RECORD_FIXTURES=1 dotnet test --project "$project" -- --filter-class "$tests" 2>&1)"; then
         echo 'failed'

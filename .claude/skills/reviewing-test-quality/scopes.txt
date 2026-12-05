@@ -186,7 +186,7 @@ mutate Describing/Describers/**/*.cs
 tests FullyQualifiedName~SqlSource.Tool.Tests.Describing.Describers.
 folders tests/SqlSource.Tool.Tests/Describing/Describers
 
-# About 0 mutants to test.
+# About 86 mutants to test.
 scope tool-describing-mysql
 project tool
 mutate Describing/MySql/**/*.cs

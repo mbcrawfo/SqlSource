@@ -15,6 +15,12 @@ internal sealed record DescriberFixtures(string Folder)
     // SQL Server's.
     public static DescriberFixtures SqlServer => Of("mssql");
 
+    // MySQL's.
+    public static DescriberFixtures MySql => Of("mysql");
+
+    // MariaDB's, whose schema.sql holds the text of MySQL's.
+    public static DescriberFixtures MariaDb => Of("mariadb");
+
     // The script that creates the engine's fixture database.
     public string Schema => Path.Combine(Folder, "schema.sql");
 

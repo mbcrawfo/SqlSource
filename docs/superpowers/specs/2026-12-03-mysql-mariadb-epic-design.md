@@ -258,7 +258,7 @@ Phases 0 and 1 are ready to run.  Each of phases 2 to 6 is ready once the owner 
 | [1-2](2026-12-03-mysql-mariadb-1-2-generator-slice-design.md) | Generator slice: sidecar type, first map, probe, binder | 1-1b, 0-1b | | done |
 | [1-3a](2026-12-03-mysql-mariadb-1-3a-harness-design.md) | The harness for the two engines | 0-1a, 0-7a | | done; no `AwaitingProjects`, since 1-1c's `DarkEngines` filter of `SupportedVersionsTests.ListedEngines` merged first; MariaDB's container takes `--defaults-file=/etc/mysql/mariadb.cnf`, since the module writes over the server's `my.cnf` |
 | [1-3b](2026-12-03-mysql-mariadb-1-3b-projects-and-ci-design.md) | The two database-test projects and their CI legs | 1-3a, 1-1a, 0-5, 0-6 | | done; `SupportedVersionsTests.ListedEngines` already had 1-1c's `DarkEngines` filter, so it is unchanged; each fixture gives its engine's `EngineImage` row as `Images` beside `Dialect`, since the harness keeps its own `private protected`; by the owner's rulings on its review, MySQL's `VersionSql` is `@@version_with_update`, so the registry holds `9.7.4.1` and `8.4.13.1` and the check holds a server to its hotfix, and the test review slices `tests/DatabaseTests/MySqlFamily/` and credits it the times of a project whose `Compile` glob includes it |
-| [1-4](2026-12-03-mysql-mariadb-1-4-describer-connection-and-open-design.md) | Describer: connection and open | 1-1b, 1-1c, 1-3b, 0-4b, 0-1a | | |
+| [1-4](2026-12-03-mysql-mariadb-1-4-describer-connection-and-open-design.md) | Describer: connection and open | 1-1b, 1-1c, 1-3b, 0-4b, 0-1a | | done; its diagnostics are `SQLSRC300` and `SQLSRC301`, since `SQLSRC200` to `SQLSRC299` were taken; the session's version is `VERSION()`, so its database test compares it with that and not with the registry, which holds MySQL's `@@version_with_update` |
 | [1-5a](2026-12-03-mysql-mariadb-1-5a-prepare-and-its-metadata-design.md) | Describer: prepare, and its metadata | 1-4 | | |
 | [1-5b](2026-12-03-mysql-mariadb-1-5b-describe-a-plain-select-design.md) | Describer: a plain `SELECT` | 1-5a, 1-2, 0-1c | | |
 | [1-6](2026-12-03-mysql-mariadb-1-6-end-to-end-slice-design.md) | End to end: describe, build, run | 1-5b | | |
@@ -317,7 +317,7 @@ Sixty-six sub-phases.  The longest chain, counting merge order, has twenty-three
 
 ### Stubbed arms
 
-Arms that 1-1b leaves inert or throwing until their sub-phase fills them.  1-1b fills this table; the sub-phase that fills an arm removes its row; 3-9 finds no arm of `src/SqlSource/` left, and 5-11 finds the table empty.
+Arms that 1-1b, or a later sub-phase that stubs one of its own, leaves inert or throwing until their sub-phase fills them.  1-1b fills this table, and 1-4 adds the family's `DescribeAsync`; the sub-phase that fills an arm removes its row; 3-9 finds no arm of `src/SqlSource/` left, and 5-11 finds the table empty.
 
 Each arm is `MySql` and `MariaDb` together.  *Inert* answers "this engine has none" and never throws, since its switch runs for every engine or on the thin slice's path; *throws* is `UnreleasedEngines.FilledBy("<unit>")`.
 
@@ -337,6 +337,7 @@ Each arm is `MySql` and `MariaDb` together.  *Inert* answers "this engine has no
 | `DatabaseEngineExtensions.RefusesIsolation` | throws | 3-3 |
 | `ExecutionCapabilityWriter.SessionIsolationOf` | throws | 3-3 |
 | `EngineRenamings.For` | throws | 4-2 |
+| `MySqlFamilySession.DescribeAsync` | throws | 1-5b |
 
 Two data arms are provisional: `ListWriter.LimitOf`'s 65,535 parameters and `ListNames`' longest prefix, 64 less five digits.  0-1b found 65,535 to be a prepared statement's limit only, and 64 safe rather than required for a parameter's name; 3-2 sets both from the end-to-end tests.  `RowReaderWriter.NullValuesOf` gives the family `DbNull`, which 1-2 measured: `GetFieldValue<object>` of a `NULL` gives `DBNull.Value` on every pinned image and with both drivers.
 

@@ -36,6 +36,8 @@ public sealed class TestScopesFileTests
     [Theory]
     [InlineData("tests/SqlSource.Tool.Tests/Fixtures/Describers/postgres/schema.sql", "postgres")]
     [InlineData("tests/SqlSource.Tool.Tests/Fixtures/Describers/mssql/schema.sql", "sqlserver")]
+    [InlineData("tests/SqlSource.Tool.Tests/Fixtures/Describers/mysql/schema.sql", "mysql")]
+    [InlineData("tests/SqlSource.Tool.Tests/Fixtures/Describers/mariadb/schema.sql", "mariadb")]
     [InlineData("tests/SqlSource.Tool.Tests/Fixtures/Projects/Single/App.csproj", "postgres")]
     [InlineData("tests/SqlSource.Tool.Tests/Fixtures/Projects/SqlServer/App.csproj", "sqlserver")]
     [InlineData("src/SqlSource.Tool/Bundles/Renaming/Postgres/PostgresRenaming.cs", "postgres")]
