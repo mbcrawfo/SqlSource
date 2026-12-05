@@ -22,13 +22,13 @@ public sealed class FamilyDatabasesTests(FamilyDatabases server)
         var token = TestContext.Current.CancellationToken;
         await using var connection = new MySqlConnection(server.ConnectionString);
         await connection.OpenAsync(token);
-        await using var command = new MySqlCommand("SELECT DATABASE(), VERSION()", connection);
+        await using var database = new MySqlCommand("SELECT DATABASE()", connection);
+        await using var version = new MySqlCommand(FamilyDatabases.Images.VersionSql, connection);
 
-        await using var reader = await command.ExecuteReaderAsync(token);
-
-        (await reader.ReadAsync(token)).ShouldBeTrue();
-        reader.GetString(0).ShouldBe(FamilyDatabases.Database);
-        reader.GetString(1).ShouldBe(FamilyDatabases.Images.VersionOf(FamilyDatabases.Images.Image));
+        (await database.ExecuteScalarAsync(token)).ShouldBe(FamilyDatabases.Database);
+        (await version.ExecuteScalarAsync(token)).ShouldBe(
+            FamilyDatabases.Images.VersionOf(FamilyDatabases.Images.Image)
+        );
     }
 
     // The tag's form, the registry's version, the tag's major, minor and patch, and the engine: see ImageProblems.

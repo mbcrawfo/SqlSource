@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
 
 namespace SqlSource.MutationReport;
 
@@ -113,8 +115,10 @@ internal static class SliceEvidences
         ];
     }
 
-    // The test project a file is in: the project of the run's results that holds it, or else the nearest folder
-    // above it with a project file, or else its first two folders.
+    // The test project a file is in: the project of the run's results that holds it, or else the first of them, by
+    // name, whose Compile glob includes it, as tests/DatabaseTests/MySql and MariaDb include the files of
+    // tests/DatabaseTests/MySqlFamily/, a folder of no project, or else the nearest folder above it with a project
+    // file, or else its first two folders.
     private static string ProjectOf(Measurements measured, string file)
     {
         var known = measured
@@ -123,6 +127,16 @@ internal static class SliceEvidences
         if (known is not null)
         {
             return known;
+        }
+
+        var compiling = measured
+            .Times.Keys.Order(StringComparer.Ordinal)
+            .FirstOrDefault(project =>
+                CompileGlobsOf(measured.RepositoryRoot, project).Any(glob => glob.IsMatch(file))
+            );
+        if (compiling is not null)
+        {
+            return compiling;
         }
 
         var folder = FolderOf(file);
@@ -139,6 +153,58 @@ internal static class SliceEvidences
 
         return string.Join('/', file.Split('/').Take(2));
     }
+
+    // The Include of each Compile item of the project files of a project folder, as a pattern over paths from the
+    // repository root: `**/` is any run of folders, `*` any run of characters but `/`.
+    private static IEnumerable<Regex> CompileGlobsOf(string repositoryRoot, string project)
+    {
+        var folder = Path.Combine(repositoryRoot, project);
+        if (!Directory.Exists(folder))
+        {
+            return [];
+        }
+
+        return Directory
+            .EnumerateFiles(folder, "*.csproj")
+            .SelectMany(path => XDocument.Load(path).Descendants().Where(item => item.Name.LocalName == "Compile"))
+            .Select(item => (string?)item.Attribute("Include"))
+            .OfType<string>()
+            .Select(include => GlobOf(Normalized([.. project.Split('/'), .. include.Replace('\\', '/').Split('/')])));
+    }
+
+    // The parts of a path, joined with their `.` and `..` folders resolved.
+    private static string Normalized(IEnumerable<string> path)
+    {
+        var parts = new List<string>();
+        foreach (var part in path)
+        {
+            if (part == "..")
+            {
+                if (parts.Count > 0)
+                {
+                    parts.RemoveAt(parts.Count - 1);
+                }
+            }
+            else if (part is not ("." or ""))
+            {
+                parts.Add(part);
+            }
+        }
+
+        return string.Join('/', parts);
+    }
+
+    private static Regex GlobOf(string glob) =>
+        new(
+            "^"
+                + Regex
+                    .Escape(glob)
+                    .Replace(@"\*\*/", "(?:.*/)?", StringComparison.Ordinal)
+                    .Replace(@"\*", "[^/]*", StringComparison.Ordinal)
+                + "$",
+            RegexOptions.CultureInvariant,
+            TimeSpan.FromSeconds(1)
+        );
 }
 
 // What the tests of each slice reach of the source: the survivors and the timeouts under them, and the files they

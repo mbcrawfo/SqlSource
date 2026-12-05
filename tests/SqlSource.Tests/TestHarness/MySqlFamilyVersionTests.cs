@@ -17,6 +17,7 @@ public sealed class MySqlFamilyVersionTests
     [Theory]
     [InlineData("8.4.13", 8, 4, 13, false)]
     [InlineData("9.7.4", 9, 7, 4, false)]
+    [InlineData("9.7.4.1", 9, 7, 4, false)]
     [InlineData("10.11.20-MariaDB-ubu2204", 10, 11, 20, true)]
     [InlineData("11.4.14-MariaDB-ubu2404", 11, 4, 14, true)]
     [InlineData("11.8.10-MariaDB-ubu2404", 11, 8, 10, true)]
@@ -53,8 +54,8 @@ public sealed class MySqlFamilyVersionTests
         Should.Throw<FormatException>(() => MySqlFamilyVersion.OfTag(image));
 
     [Theory]
-    [InlineData("mysql:9.7.4.1", "9.7.4", false)]
-    [InlineData("mysql:8.4.13.1", "8.4.13", false)]
+    [InlineData("mysql:9.7.4.1", "9.7.4.1", false)]
+    [InlineData("mysql:8.4.13.1", "8.4.13.1", false)]
     [InlineData("mariadb:12.3.4", "12.3.4-MariaDB-ubu2404", true)]
     [InlineData("mariadb:10.11.20", "10.11.20-MariaDB-ubu2204", true)]
     public void ProblemsOf_PinnedImageAndItsServer_IsEmpty(string image, string text, bool servesMariaDb) =>
@@ -101,9 +102,19 @@ public sealed class MySqlFamilyVersionTests
         MySqlFamilyVersion
             .ProblemsOf(EngineImage.MySql, "mysql:9.7.4.1", text, MySqlFamilyVersion.MySqlTag, false)
             .ShouldBe([
-                $"The server of 'mysql:9.7.4.1' reports '{text}', and the registry records '9.7.4'.",
+                $"The server of 'mysql:9.7.4.1' reports '{text}', and the registry records '9.7.4.1'.",
                 $"The server of 'mysql:9.7.4.1' is {text}, and its tag names 9.7.4.",
             ]);
+
+    // A MySQL server of the tag's patch and another hotfix, or whose text leaves the hotfix out, as VERSION() does: the
+    // registry's version, which names the hotfix, is what tells them apart.
+    [Theory]
+    [InlineData("9.7.4.2")]
+    [InlineData("9.7.4")]
+    public void ProblemsOf_MySqlServerOfAnotherHotfix_SaysSo(string text) =>
+        MySqlFamilyVersion
+            .ProblemsOf(EngineImage.MySql, "mysql:9.7.4.1", text, MySqlFamilyVersion.MySqlTag, false)
+            .ShouldBe([$"The server of 'mysql:9.7.4.1' reports '{text}', and the registry records '9.7.4.1'."]);
 
     [Fact]
     public void ProblemsOf_ServerTextWithNoVersion_SaysSoAndDoesNotThrow() =>
@@ -143,6 +154,13 @@ public sealed class MySqlFamilyVersionTests
         parsed.IsMariaDb.ShouldBe(servesMariaDb);
     }
 
+    // A MySQL line of the registry records the version VersionSql gives, @@version_with_update, which names the hotfix
+    // as the tag does, so the registry holds the server to its hotfix.
+    [Theory]
+    [MemberData(nameof(MySqlImages))]
+    public void Registry_EachMySqlImage_RecordsItsTagWhole(string image, string version) =>
+        version.ShouldBe(EngineImage.TagOf(image));
+
     [Theory]
     [InlineData(11, 8, 11, 4, false)]
     [InlineData(11, 4, 11, 4, false)]
@@ -165,6 +183,9 @@ public sealed class MySqlFamilyVersionTests
                     .Select(image => (image.Engine, image.Image, image.Version))
             ),
         ];
+
+    public static TheoryData<string, string> MySqlImages =>
+        [with(PinnedImages.Repository.Of(EngineImage.MySql.Engine).Select(image => (image.Image, image.Version)))];
 
     private static EngineImage EngineOf(bool servesMariaDb) => servesMariaDb ? EngineImage.MariaDb : EngineImage.MySql;
 

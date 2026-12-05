@@ -2334,6 +2334,17 @@ MySQL, the harness's container (its my.cnf is /etc/my.cnf, which the module does
 
 **Held.**  Each module takes `root` and an image; the harness's lock file holds the four modules and their core and no driver; each image is ready under the module's wait; `VERSION()` is the registry's text on each, so `ImageProblems` is empty; no connection string needs `AllowPublicKeyRetrieval`, as [Setup](#setup) found through `docker run`.
 
+### MySQL's hotfix
+
+**Measured on 2026-12-05** by 1-3b, found by its branch review: `SELECT VERSION(), @@version_with_update` on each MySQL image, started by `docker run` with nothing but an empty root password.
+
+```text
+mysql:8.4.13.1   VERSION() 8.4.13   @@version_with_update 8.4.13.1
+mysql:9.7.4.1    VERSION() 9.7.4    @@version_with_update 9.7.4.1
+```
+
+**New.**  `@@version_with_update` names the hotfix part as the tag does, where `VERSION()` and the handshake leave it out.  `EngineImage.MySql.VersionSql` reads it, and the registry records `8.4.13.1` and `9.7.4.1`, so the image check holds a MySQL server to its hotfix (owner's decision on 1-3b's R2-F3).  The table of [Starting a server](#starting-a-server) shows `VERSION()`, as 1-3a read it.
+
 ### `CREATE FUNCTION` with no characteristic
 
 `CREATE FUNCTION f_probe() RETURNS INT RETURN 1` as `root`, on the harness's container and, for MySQL, on the module's container without the option.

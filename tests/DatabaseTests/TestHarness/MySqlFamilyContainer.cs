@@ -27,7 +27,7 @@ public abstract class MySqlFamilyContainer(DbProviderFactory factory, string ima
     protected abstract IReadOnlyList<(string Name, IReadOnlyList<string> Scripts)> DatabasesOf(int major, int minor);
 
     // The version the server reports, the engine's VersionSql answer, read once when the container has started, before
-    // DatabasesOf is called: "9.7.4" on mysql:9.7.4.1, "12.3.4-MariaDB-ubu2404" on mariadb:12.3.4.
+    // DatabasesOf is called: "9.7.4.1" on mysql:9.7.4.1, "12.3.4-MariaDB-ubu2404" on mariadb:12.3.4.
     public string Version { get; private set; } = "";
 
     // The server's major version, the leading digits of Version.
