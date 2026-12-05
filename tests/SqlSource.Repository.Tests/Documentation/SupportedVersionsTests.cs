@@ -31,8 +31,10 @@ public sealed partial class SupportedVersionsTests
 
     private const string RegistryFile = "tests/DatabaseTests/TestHarness/pinned-images.txt";
 
-    // The engines of the registry that the table lists.
-    private static IEnumerable<string> ListedEngines => PinnedImages.Repository.Engines;
+    // The engines of the registry that the table lists: all but those of DarkEngines, which have no row until they
+    // launch.
+    private static IEnumerable<string> ListedEngines =>
+        PinnedImages.Repository.Engines.Where(engine => !DarkEngines.HoldsDialect(engine));
 
     // Each listed engine's row of the table, and the number an image of it shows in "Server versions tested": the
     // major of PostgreSQL's version, and the year of SQL Server's tag.

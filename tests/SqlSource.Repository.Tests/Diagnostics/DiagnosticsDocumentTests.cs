@@ -26,9 +26,15 @@ public sealed partial class DiagnosticsDocumentTests
     private const string ReportedByBoth = "Reported by: the build and the tool.";
 
     // The generator's descriptors and the tool's together, in the order of their ids, which is the document's.
-    private static readonly ImmutableArray<DiagnosticDescriptor> Descriptors =
+    private static readonly ImmutableArray<DiagnosticDescriptor> AllDescriptors =
     [
         .. SqlDiagnostics.All.Concat(ToolDiagnostics.All).OrderBy(descriptor => descriptor.Id, StringComparer.Ordinal),
+    ];
+
+    // The descriptors the documents hold: all but those of DarkEngines, which only an engine not yet released reports.
+    private static readonly ImmutableArray<DiagnosticDescriptor> Descriptors =
+    [
+        .. AllDescriptors.Where(descriptor => !DarkEngines.HoldsDiagnostic(descriptor.Id)),
     ];
 
     private static readonly string[] Lines = File.ReadAllLines(RepositoryRoot.Path("site", "diagnostics.md"));
@@ -116,21 +122,101 @@ public sealed partial class DiagnosticsDocumentTests
     // an id is linked twice or no longer exists, or when an id is linked from a row out of order: a new id above the
     // last goes in the last row, or a new row.
     [Fact]
-    public void ErrorsPage_AreaTable_LinksEveryDiagnosticOnceInIdOrder()
+    public void ErrorsPage_AreaTable_LinksEveryDiagnosticOnceInIdOrder() =>
+        ErrorsPageLinks().ShouldBe(Descriptors.Select(descriptor => "sqlsrc" + descriptor.Id[6..]));
+
+    // The tests above pass over a diagnostic of DarkEngines.  Fails when one of its ids is no descriptor's, so that a
+    // stale id fails, or when site/diagnostics.md has a section for it or site/reference/errors.md links it, so that
+    // the exemption hides no diagnostic that is documented: a held diagnostic is documented when its engine launches,
+    // and leaves the list then.
+    [Fact]
+    public void DarkDiagnostics_OfTheList_AreDescriptorsWithNoSectionAndNoLink() =>
+        HeldDiagnosticProblems(
+                DarkEngines.Diagnostics,
+                AllDescriptors.Select(descriptor => descriptor.Id),
+                Sections().Select(section => section.Id),
+                ErrorsPageLinks()
+            )
+            .ShouldBeEmpty();
+
+    // Fails when HeldDiagnosticProblems misses an id that is no descriptor's, or the section and the link of an id
+    // that the documents hold, or reports a held id that is neither.
+    [Fact]
+    public void HeldDiagnosticProblems_OfMadeUpIds_FindsEachProblem() =>
+        HeldDiagnosticProblems(
+                ["SQLSRC999", "SQLSRC001", "SQLSRC002"],
+                ["SQLSRC001", "SQLSRC002"],
+                ["SQLSRC001"],
+                ["sqlsrc001"]
+            )
+            .ShouldBe([
+                "SQLSRC999 is held by DarkEngines.Diagnostics and is no descriptor's id: remove it from the list",
+                "SQLSRC001 is held by DarkEngines.Diagnostics and has a section in site/diagnostics.md: a held "
+                    + "diagnostic is documented when its engine launches",
+                "SQLSRC001 is held by DarkEngines.Diagnostics and is linked from site/reference/errors.md: a held "
+                    + "diagnostic is documented when its engine launches",
+            ]);
+
+    // The problems of the held ids, given the ids of the descriptors, the ids of the sections of
+    // site/diagnostics.md and the section links of site/reference/errors.md, in the order of the held ids.
+    private static List<string> HeldDiagnosticProblems(
+        IEnumerable<string> held,
+        IEnumerable<string> descriptors,
+        IEnumerable<string> sections,
+        IEnumerable<string> links
+    )
+    {
+        var known = descriptors.ToHashSet(StringComparer.Ordinal);
+        var documented = sections.ToHashSet(StringComparer.Ordinal);
+        var linked = links.ToHashSet(StringComparer.Ordinal);
+        var problems = new List<string>();
+        foreach (var id in held)
+        {
+            var prefix = $"{id} is held by {nameof(DarkEngines)}.{nameof(DarkEngines.Diagnostics)} and ";
+            if (!known.Contains(id))
+            {
+                problems.Add(prefix + "is no descriptor's id: remove it from the list");
+            }
+
+            if (documented.Contains(id))
+            {
+                problems.Add(
+                    prefix
+                        + "has a section in site/diagnostics.md: a held diagnostic is documented when its engine "
+                        + "launches"
+                );
+            }
+
+            if (linked.Contains("sqlsrc" + id[6..]))
+            {
+                problems.Add(
+                    prefix
+                        + "is linked from site/reference/errors.md: a held diagnostic is documented when its "
+                        + "engine launches"
+                );
+            }
+        }
+
+        return problems;
+    }
+
+    // The ids that the table of areas of site/reference/errors.md links, as `sqlsrcNNN`, in its order.
+    private static List<string> ErrorsPageLinks()
     {
         var lines = File.ReadAllLines(RepositoryRoot.Path("site", "reference", "errors.md"));
         var start = Array.IndexOf(lines, "<a id=\"errors-by-area\"></a>");
         start.ShouldBeGreaterThanOrEqualTo(0);
 
-        var links = lines
-            .Skip(start + 1)
-            .SkipWhile(line => !line.StartsWith('#'))
-            .Skip(1)
-            .TakeWhile(line => !line.StartsWith('#'))
-            .Where(line => line.StartsWith('|'))
-            .SelectMany(line => SectionLink().Matches(line).Select(match => match.Groups[1].Value));
-
-        links.ShouldBe(Descriptors.Select(descriptor => "sqlsrc" + descriptor.Id[6..]));
+        return
+        [
+            .. lines
+                .Skip(start + 1)
+                .SkipWhile(line => !line.StartsWith('#'))
+                .Skip(1)
+                .TakeWhile(line => !line.StartsWith('#'))
+                .Where(line => line.StartsWith('|'))
+                .SelectMany(line => SectionLink().Matches(line).Select(match => match.Groups[1].Value)),
+        ];
     }
 
     // The section of SQLSRC109 tells a user what the generator parameters are.  A generator parameter that is added is

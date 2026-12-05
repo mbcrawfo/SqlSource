@@ -381,3 +381,7 @@ The tool's half of the generator's [adding a database engine](generator.md#addin
 ## Bug-report bundles
 
 A bundle, how `replay` runs the pipeline from one with no database, how `diagnose` makes one of a user's query, and how a raw bundle is renamed are [bundles and replay](bundles.md).
+
+### The switch of a bundle
+
+`replay` and `diagnose --scrub` have no project, so no manifest gives them the switch of the unreleased engines.  Each reads it from the environment variable `SQLSOURCE_UNRELEASED_ENGINES` (`UnreleasedEngines.EnvironmentVariable`), through `ToolHost.GetEnvironmentVariable`, on for `true` in any case and off otherwise, as the property is, and passes it to `BundleReplay.Prepare`.  There, after the engine is known and before `query.sql` is read, a bundle of an engine the switch covers is `SQLSRC291` while the switch is off, the error a released tool gives it.  A script or a test that replays such a bundle sets the variable for its whole job.  `BundleReplay.Plan` is not gated: `RenamingProof` and `ExpectedFile` reach it only for a bundle of a query that a project's plan let through.  A run with a project never reads the variable.  The constant is in the generator's project, beside the type, so that `CliReferenceTests`, which reads the tool's files for each `SQLSOURCE_` variable, asks `site/reference/cli.md` for no row for one that no user sets.  Phase 6 of the MySQL and MariaDB epic removes the variable with the switch.

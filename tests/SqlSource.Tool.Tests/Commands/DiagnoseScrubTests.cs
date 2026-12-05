@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using Shouldly;
+using SqlSource.Parsing;
 using SqlSource.Tool.Bundles;
 using SqlSource.Tool.Testing;
 using SqlSource.Tool.Testing.Bundles;
@@ -290,6 +291,57 @@ public sealed class DiagnoseScrubTests : IDisposable
                 $"{folder} : error SQLSRC291: The bundle is of the engine 'db2', which this version of sqlsource does "
                     + "not describe\n"
                     + Expected.See("SQLSRC291")
+            )
+        );
+        File.Exists(run.Folder.PathOf("report.zip")).ShouldBeFalse();
+    }
+
+    // A bundle of MySQL is scrubbed only when the environment turns the unreleased engines on, which a run with no
+    // project reads from its variable: unset or any text but "true" is the SQLSRC291 a released tool gives.  On, the
+    // bundle passes the gate and gets MySQL's describer, and its bundle.json, which says it is renamed, is what stops
+    // it, before the describer is asked.
+    [Theory]
+    [InlineData(null, "SQLSRC291")]
+    [InlineData("true", "SQLSRC295")]
+    [InlineData("True", "SQLSRC295")]
+    [InlineData("yes", "SQLSRC291")]
+    [InlineData("1", "SQLSRC291")]
+    public async Task Diagnose_ScrubOfABundleOfAHeldEngine_PassesTheGateOnlyWhenTheVariableIsTrue(
+        string? value,
+        string id
+    )
+    {
+        using var run = new CliRun { Describers = { new UnaskedDescriber(SqlDialect.MySql) } };
+        if (value is not null)
+        {
+            run.Environment[UnreleasedEngines.EnvironmentVariable] = value;
+        }
+
+        var folder = run.Folder.CreateFolder("old");
+        foreach (var file in Directory.GetFiles(FixtureCases.Named("postgres", "select-plain").Folder))
+        {
+            File.Copy(file, Path.Combine(folder, Path.GetFileName(file)));
+        }
+
+        await File.WriteAllTextAsync(
+            Path.Combine(folder, BundleFiles.Info),
+            BundleJson.Write(BundleInfos.Sample("mysql", renamed: true)),
+            TestContext.Current.CancellationToken
+        );
+        await EditAsync(Path.Combine(folder, BundleFiles.Capture), static capture => capture["engine"] = "mysql");
+
+        var result = await run.RunAsync("diagnose", "--scrub", "old", "--out", "report.zip");
+
+        result.ShouldBe(
+            new CliResult(
+                1,
+                "",
+                id == "SQLSRC291"
+                    ? $"{folder} : error SQLSRC291: The bundle is of the engine 'mysql', which this version of "
+                        + "sqlsource does not describe\n"
+                        + Expected.See("SQLSRC291")
+                    : $"{folder} : error SQLSRC295: '{folder}' is not a raw bundle: it is renamed already\n"
+                        + Expected.See("SQLSRC295")
             )
         );
         File.Exists(run.Folder.PathOf("report.zip")).ShouldBeFalse();
