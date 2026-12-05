@@ -626,6 +626,29 @@ internal static class ToolDiagnostics
         customTags: WellKnownDiagnosticTags.NotConfigurable
     );
 
+    public static readonly DiagnosticDescriptor ServerIsAnotherEngine = new(
+        id: "SQLSRC300",
+        title: "Server is another database engine",
+        messageFormat: "The database '{0}' runs {1} {2}, and its queries are in the dialect '{3}'",
+        category: SqlDiagnostics.Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        helpLinkUri: SqlDiagnostics.HelpLinkBase + "sqlsrc300",
+        customTags: WellKnownDiagnosticTags.NotConfigurable
+    );
+
+    public static readonly DiagnosticDescriptor NoBackslashEscapesWithoutTheMode = new(
+        id: "SQLSRC301",
+        title: "Connection string sets NoBackslashEscapes on a server without the mode",
+        messageFormat: "The connection of the database '{0}' sets NoBackslashEscapes, and the server's sql_mode lacks "
+            + "NO_BACKSLASH_ESCAPES",
+        category: SqlDiagnostics.Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        helpLinkUri: SqlDiagnostics.HelpLinkBase + "sqlsrc301",
+        customTags: WellKnownDiagnosticTags.NotConfigurable
+    );
+
     /// <summary>
     /// Every descriptor, in the order of its id.
     /// </summary>
@@ -685,6 +708,8 @@ internal static class ToolDiagnostics
             BundleCannotBeMadeSafe,
             RenamedBundleDoesNotReproduce,
             BundleIsNotRaw,
-            RawBundleNotReproduced
+            RawBundleNotReproduced,
+            ServerIsAnotherEngine,
+            NoBackslashEscapesWithoutTheMode
         );
 }

@@ -71,6 +71,7 @@ This phase takes the describer of phase 1 from one plain `SELECT` to everything 
 - The events of a run, with decision names that `replay` prints (0-4b, T14).
 - `MySqlConnector`'s logging goes through an allowlist of categories and messages, as `NpgsqlRunLogger` does; redaction holds for a connection string with a password in each of its aliases.  TD-0034 gains what is found.  On 3.0.0 the logger factory goes in through `MySqlDataSourceBuilder.UseLoggerFactory` or `MySqlConnectorLogManager.Provider`, since `MySqlConnectorLoggingConfiguration` is internal; the findings list every event a describe-shaped session raised, and those that carry the SQL text (2204, 2205), the user, host and port (3001, 2122) and the server's messages (2006) ("Driver logging").
 - A failure to connect is 1042 with no inner exception, for a refused port and an unknown host alike, and 1048 arrives at execution, never at prepare (the findings, "Errors").
+- The map gives a failed TLS handshake at open, 1042 with an `AuthenticationException` inside, a text of its own, as SQL Server's `CertificateRefused` does (the findings, "Errors").
 
 **Done when.**  Unit tests cover each mapped error on each engine by replay; a test of the allowlist fails for an unlisted category.
 

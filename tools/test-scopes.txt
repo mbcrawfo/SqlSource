@@ -82,15 +82,18 @@ sqlserver tests/SqlSource.Tool.Tests/Bundles/Renaming/SqlServer/*
 sqlserver tests/SqlSource.Tool.Tests/Fixtures/Describers/mssql/*
 sqlserver tests/SqlSource.Tool.Tests/Fixtures/Projects/SqlServer/*
 
+mysql,mariadb src/SqlSource.Tool/Describing/MySql/*
 mysql,mariadb tests/DatabaseTests/MySqlFamily/*
 mysql,mariadb tests/DatabaseTests/TestHarness/MySqlFamilyContainer.cs
 mysql,mariadb tests/DatabaseTests/TestHarness/MySqlFamilyVersion.cs
 
 mysql tests/DatabaseTests/MySql/*
 mysql tests/DatabaseTests/TestHarness/MySqlContainer.cs
+mysql tests/SqlSource.Tool.Tests/Fixtures/Describers/mysql/*
 
 mariadb tests/DatabaseTests/MariaDb/*
 mariadb tests/DatabaseTests/TestHarness/MariaDbContainer.cs
+mariadb tests/SqlSource.Tool.Tests/Fixtures/Describers/mariadb/*
 
 # The nightly alone runs the allocation project and the sync/async comparison, and `project` lines are for the
 # projects the script runs.

@@ -154,6 +154,35 @@ public sealed class ToolDiagnosticsTests
             );
     }
 
+    // The refusals of a MySQL or MariaDB server at open: the server's engine and version against the file's dialect,
+    // and a connection string whose escaping the server's mode does not match.
+    [Fact]
+    public void Format_OpenRefusalsOfTheMySqlFamily_AreFormattedWithTheirArguments()
+    {
+        Format(ToolDiagnostics.ServerIsAnotherEngine, "app", "MariaDB", "10.11.20-MariaDB-ubu2204", "mysql")
+            .ShouldBe(
+                "The database 'app' runs MariaDB 10.11.20-MariaDB-ubu2204, and its queries are in the dialect 'mysql'"
+            );
+        Format(ToolDiagnostics.NoBackslashEscapesWithoutTheMode, "app")
+            .ShouldBe(
+                "The connection of the database 'app' sets NoBackslashEscapes, and the server's sql_mode lacks "
+                    + "NO_BACKSLASH_ESCAPES"
+            );
+    }
+
+    [Fact]
+    public void OpenRefusalsOfTheMySqlFamily_Ids_AreTheFirstAfterTheTakenRange()
+    {
+        ToolDiagnostics.ServerIsAnotherEngine.Id.ShouldBe("SQLSRC300");
+        ToolDiagnostics
+            .ServerIsAnotherEngine.Title.ToString(CultureInfo.InvariantCulture)
+            .ShouldBe("Server is another database engine");
+        ToolDiagnostics.NoBackslashEscapesWithoutTheMode.Id.ShouldBe("SQLSRC301");
+        ToolDiagnostics
+            .NoBackslashEscapesWithoutTheMode.Title.ToString(CultureInfo.InvariantCulture)
+            .ShouldBe("Connection string sets NoBackslashEscapes on a server without the mode");
+    }
+
     [Fact]
     public void DotEnvCannotBeRead_Message_HoldsThePathAndTheReason() =>
         Format(ToolDiagnostics.DotEnvCannotBeRead, "'/work/.env'", "Access to the path is denied.")

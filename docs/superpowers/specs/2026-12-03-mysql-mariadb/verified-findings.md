@@ -250,6 +250,21 @@ an unknown host name        the same as port 1                             same
 
 **Held with a difference.**  The research's numbers and SQLSTATEs hold on every image, with MariaDB's messages differing as it says.  1048 is an execution error: the prepare of the literal `NULL` succeeds.  A refused port and an unknown host are both 1042 with no SQLSTATE and **no inner exception**: nothing in the chain says why the connection failed.
 
+**Measured on 2026-12-05** by 1-4, found by its branch review: `MySqlConnection.OpenAsync` on the harness's containers, through a temporary container test over `MySqlConnector` 3.0.0 that was not kept, with the container's connection string and `SslMode` changed.  The user is the module's, with its password, or one made by `CREATE USER 'u'@'%'` with none, and then no database.
+
+```text
+                         VerifyFull, the module's user        VerifyFull or VerifyCA, a user with no password
+My8.4, My9.7             1042, SqlState null, "SSL Authentication Error"
+                           Inner AuthenticationException        the same
+Ma10.11                  1042, SqlState null, "Server does not support SSL", InnerException null, and under Required too
+Ma11.4, Ma11.8, Ma12.3   opens                                1042 as on MySQL, AuthenticationException inside
+SslCa=<a CA that signed nothing of the server's>   as without it, on every image
+a user with no password, its database named        1044 on all but Ma10.11: the login is refused before the certificate
+the module's user, Password=""                     1045 on all but Ma10.11
+```
+
+**A failed TLS handshake is 1042 too, and carries an inner exception.**  A certificate that the mode refuses is 1042 with no SQLSTATE and an `AuthenticationException` inside, whose message names the policy errors (`RemoteCertificateNameMismatch`, `RemoteCertificateChainErrors`); a server that offers no TLS to a mode that requires it, as MariaDB 10.11's image does, is 1042 with none.  MySqlConnector checks the certificate only once the login has passed, so a refused login is reported first, and from MariaDB 11.4 it trusts the server's own certificate by the password, so only a user with no password meets the refusal there.  2-4's error map reads the inner `AuthenticationException`; until then each takes 1042's text.
+
 ### Connection string
 
 The research's example through `MySqlConnectionStringBuilder`; the builder's string-valued options; each alias of the two passwords; and the driver's assembly searched for a read of the environment.
@@ -472,7 +487,7 @@ Every "Did not hold" and "Held with a difference" of part 1, with the unit whose
 - **Reflection: a reset leaves the driver's cache** ([Reflection](#reflection)).  1-5a closes every statement with `ResetConnectionAsync`; the server's statements go, but a later prepare of the same text in the session reaches no server and returns the old metadata, and executing it fails with 1243.  Changes **1-5a**: the map is emptied at every reset, for the user's prepare and the describer's own commands, by one of the two ways its spec now lists.
 - **Reflection: a reset does not run `init_connect` again, and restores the global `sql_mode`** ([Reflection](#reflection)).  Changes **1-5a**: `open` reads its answer first, as the session was set up at connect, then resets and sets 1-4's `lock_wait_timeout` again, so that every prepare, the first included, runs under the global state that the answer holds; the bound is set again after every reset.  2-3's checks of the SQL mode read that global mode.
 - **User variables are parameters at prepare** ([User variables](#user-variables)).  The driver prepares every `@name` as `?`, whatever `AllowUserVariables` says.  Changes **1-5a** (adding the names is not what makes a prepare work) and **2-3** (a `-- variable:` marker's variable cannot be prepared as a variable; the check of the driver's names against the lexer's sees it as a parameter).
-- **Errors: 1042 carries no inner exception** ([Errors](#errors)).  Changes **1-4**: its row for 1042 has no `SocketException` to find, so the text is the prefix alone.  2-4 reads the rest of the map from here.
+- **Errors: 1042 carries no inner exception** ([Errors](#errors)), for a refused port or an unknown host; a failed TLS handshake does, an `AuthenticationException`.  Changes **1-4**: its row for 1042 has no `SocketException` to find, so the text is the prefix alone.  2-4 reads the rest of the map from here, with a text of its own for the failed handshake.
 - **Errors: 1048 is an execution error** ([Errors](#errors)).  Nothing in phase 1 rests on it; recorded for **2-4** and **5-1**.
 - **Versioned comments: the rule differs by engine in three places** ([Versioned comments](#versioned-comments)).  MySQL reads six digits only before white space, MariaDB never runs a `/*!` version from 50700 to 99999, and only MariaDB runs `/*M!`.  Changes **2-3**, whose rule compares the server's runs with the lexer's; the lexer's remark on the comment's end does not hold on MySQL.
 - **Driver logging: `MySqlConnectorLoggingConfiguration` is internal** ([Driver logging](#driver-logging)).  Changes **2-4**: the logger factory goes in through `MySqlDataSourceBuilder.UseLoggerFactory` or `MySqlConnectorLogManager.Provider`, and the allowlist keeps out events 2204, 2205, 2006, 2122 and 3001.

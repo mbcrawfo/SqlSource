@@ -3,9 +3,9 @@
 # and the settings to the compiler and run the tool in the build, the one of buildMultiTargeting/ that runs it in the
 # outer build of a project with several target frameworks, the readme, and nothing under lib/.  SqlSource.Tool: the
 # tool with the generator's assembly, Roslyn, the library that reads a solution, Npgsql with its plugin for
-# NetTopologySuite and the libraries the plugin needs, and Microsoft.Data.SqlClient beside it, SqlClient's copies for
-# Unix and Windows and its native SNI for Windows under runtimes/, the settings that name its command, the readme, and
-# no documentation files.  Both have one version.
+# NetTopologySuite and the libraries the plugin needs, Microsoft.Data.SqlClient beside it, SqlClient's copies for Unix
+# and Windows and its native SNI for Windows under runtimes/, MySqlConnector, one managed assembly with nothing under
+# runtimes/, the settings that name its command, the readme, and no documentation files.  Both have one version.
 # Usage: check-package.sh [directory]   The directory holds one SqlSource.<version>.nupkg and one
 # SqlSource.Tool.<version>.nupkg.  Without it, both are packed into a temporary directory first.
 set -euo pipefail
@@ -36,6 +36,7 @@ TOOL_REQUIRED=(
     'tools/net8.0/any/runtimes/win-arm64/native/Microsoft.Data.SqlClient.SNI.dll'
     'tools/net8.0/any/runtimes/win-x64/native/Microsoft.Data.SqlClient.SNI.dll'
     'tools/net8.0/any/runtimes/win-x86/native/Microsoft.Data.SqlClient.SNI.dll'
+    'tools/net8.0/any/MySqlConnector.dll'
     'tools/net8.0/any/DotnetToolSettings.xml'
     'README.md'
 )

@@ -5,8 +5,9 @@ using SqlSource.Parsing;
 
 namespace SqlSource.DatabaseTests.MariaDb;
 
-// The MariaDB of the collection UsesMariaDb: the database "fixtures", made once and empty.  The linked tests of
-// ../MySqlFamily/ name it FamilyDatabases, and read what differs from MySQL through its static members.
+// The MariaDB of the collection UsesMariaDb: the database "fixtures", made once from the describer's fixture schema,
+// tests/SqlSource.Tool.Tests/Fixtures/Describers/mariadb/schema.sql.  The linked tests of ../MySqlFamily/ name it
+// FamilyDatabases, and read what differs from MySQL through its static members.
 public sealed class MariaDbDatabases() : MariaDbContainer(MySqlConnectorFactory.Instance, Images.Image)
 {
     public const string Database = "fixtures";
@@ -19,5 +20,5 @@ public sealed class MariaDbDatabases() : MariaDbContainer(MySqlConnectorFactory.
     internal static EngineImage Images => EngineImage.MariaDb;
 
     protected override IReadOnlyList<(string Name, IReadOnlyList<string> Scripts)> DatabasesOf(int major, int minor) =>
-        [(Database, [])];
+        [(Database, [DescriberFixtures.MariaDb.Schema])];
 }

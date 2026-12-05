@@ -13,7 +13,10 @@ public sealed class DarkEnginesTests
             .ShouldBe([("mysql", "MySQL", "mysql"), ("mariadb", "MariaDB", "mariadb")]);
 
     [Fact]
-    public void Diagnostics_Today_AreNone() => DarkEngines.Diagnostics.ShouldBeEmpty();
+    // The refusals of the family's open (1-4): a server of the other engine, and NoBackslashEscapes on a server
+    // without the mode.
+    public void Diagnostics_Today_AreTheRefusalsOfTheFamilysOpen() =>
+        DarkEngines.Diagnostics.ShouldBe(["SQLSRC300", "SQLSRC301"]);
 
     [Theory]
     [InlineData("mysql", true)]

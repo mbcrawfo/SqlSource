@@ -1,0 +1,118 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using MySqlConnector;
+
+namespace SqlSource.Tool.Describing.MySql;
+
+/// <summary>
+/// What runs on a session's connection: the SQL the describer sends, and the function that asks the server each call
+/// of the describer.  A function of this class is the <c>live</c> one of its call, and under a replay none runs.
+/// </summary>
+/// <remarks>
+/// In each function, what the server or MySqlConnector can cause is the answer's error, through
+/// <see cref="ConnectionErrors" />.  A <see cref="MySqlException" /> thrown once the token is cancelled is the
+/// cancellation, and passes through as one.  Anything else is a bug.
+/// </remarks>
+internal sealed class MySqlFamilyLive(MySqlFamilyConnection connection)
+{
+    /// <summary>The name of the session's <c>sql_mode</c> among the settings of <c>open</c>.</summary>
+    public const string SessionMode = "sql_mode";
+
+    /// <summary>
+    /// The name of the global <c>sql_mode</c> among the settings of <c>open</c>, to which a reset puts the session's
+    /// back.
+    /// </summary>
+    public const string GlobalMode = "GLOBAL.sql_mode";
+
+    /// <summary>The name of the session's <c>collation_connection</c> among the settings of <c>open</c>.</summary>
+    public const string Collation = "collation_connection";
+
+    // The bound of a statement that waits on a metadata lock, in seconds.  Nothing of MySqlConnector bounds one,
+    // neither a command's timeout nor a cancelled token, and the server's own bound is a year on MySQL and a day on
+    // MariaDB; with it the wait ends in error 1205 and the session stays usable.  30 seconds is the other drivers'
+    // default command timeout, which the owner of the project chose for this one.
+    private const string LockWaitSql = "SET SESSION lock_wait_timeout = 30";
+
+    // The server's version, the session's and the global sql_mode, the session's collation and its database, in the
+    // order of the answer of "open".  VERSION() and not the handshake's version, which starts with 5.5.5- on MariaDB
+    // before 11.0; the global mode because a connection that a pool hands out again has been reset to it.
+    private const string OpenSql =
+        "SELECT VERSION(), @@SESSION.sql_mode, @@GLOBAL.sql_mode, @@SESSION.collation_connection, DATABASE()";
+
+    /// <summary>
+    /// Opens the connection, bounds the wait on a metadata lock, and reads the server, the settings and the
+    /// database.  Neither command carries a value, so neither is prepared.
+    /// </summary>
+    /// <param name="token">Ends the call.</param>
+    public Task<MySqlFamilyOpenAnswer> OpenAsync(CancellationToken token) =>
+        AnswerAsync(
+            async () =>
+            {
+                await using (var setting = await connection.OwnCommandAsync(LockWaitSql, [], token))
+                {
+                    await using var settingRows = await setting.ExecuteReaderAsync(token);
+                }
+
+                await using var command = await connection.OwnCommandAsync(OpenSql, [], token);
+                await using var reader = await command.ExecuteReaderAsync(token);
+                if (!await reader.ReadAsync(token))
+                {
+                    throw new InvalidOperationException("The server answered 'open' with no row.");
+                }
+
+                return new MySqlFamilyOpenAnswer(
+                    reader.GetString(0),
+                    MySqlFamilyConnection.DriverVersion,
+                    [
+                        new MySqlFamilySetting(SessionMode, reader.GetString(1)),
+                        new MySqlFamilySetting(GlobalMode, reader.GetString(2)),
+                        new MySqlFamilySetting(Collation, reader.GetString(3)),
+                    ],
+                    await reader.IsDBNullAsync(4, token) ? null : reader.GetString(4),
+                    connection.NoBackslashEscapes,
+                    null
+                );
+            },
+            ConnectionErrors.AtOpen,
+            static error => new MySqlFamilyOpenAnswer(null, null, null, null, null, error),
+            token
+        );
+
+    /// <summary>
+    /// Runs a call and gives its answer, or the answer of the error the server, MySqlConnector or the connection gave.
+    /// A <see cref="MySqlException" /> thrown once the token is cancelled is the cancellation.  Internal for the
+    /// container tests, which give it a call that the server refuses, with its token cancelled and not.
+    /// </summary>
+    /// <param name="call">What the call runs.</param>
+    /// <param name="errorOf">
+    /// What the call's answer keeps of a <see cref="MySqlException" />: <see cref="ConnectionErrors.AtOpen" /> for
+    /// <c>open</c>.
+    /// </param>
+    /// <param name="failed">The call's answer that holds an error.</param>
+    /// <param name="token">The token the call runs under.</param>
+    internal static async Task<TAnswer> AnswerAsync<TAnswer>(
+        Func<Task<TAnswer>> call,
+        Func<MySqlException, MySqlFamilyServerError> errorOf,
+        Func<MySqlFamilyServerError, TAnswer> failed,
+        CancellationToken token
+    )
+    {
+        try
+        {
+            return await call();
+        }
+        catch (MySqlException) when (token.IsCancellationRequested)
+        {
+            throw new OperationCanceledException(token);
+        }
+        catch (MySqlException exception)
+        {
+            return failed(errorOf(exception));
+        }
+        catch (MySqlFamilyConnection.UnusableException exception)
+        {
+            return failed(ConnectionErrors.Own(exception.Message));
+        }
+    }
+}

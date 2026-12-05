@@ -7,7 +7,7 @@ Before changing how a diagnostic travels or where it is reported, read [diagnost
 - **Never remove or renumber an id that a release has shipped** without recording it under `### Removed Rules` in `AnalyzerReleases.Unshipped.md`.  `AnalyzerReleases.Shipped.md` says what has shipped.
 - **Write each `new DiagnosticDescriptor(...)` out in full, with a literal id.**  The release-tracking analyzer reads the arguments, and a helper that builds descriptors hides them from it.
 - **An id below 100 is about the type or the project, one from 101 about a `.sql` file, and one from 200 about the snapshot or the tool** (`tests/SqlSource.Tests/Diagnostics/ToolDiagnosticsTests.cs` holds the tool's).
-- **`SQLSRC200` to `SQLSRC299` are taken.**
+- **`SQLSRC200` to `SQLSRC301` are taken.**
 
 ## Diagnostics with no position
 

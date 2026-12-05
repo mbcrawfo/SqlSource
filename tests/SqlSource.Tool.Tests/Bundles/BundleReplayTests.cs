@@ -51,10 +51,6 @@ public sealed class BundleReplayTests
     private static Bundle MySqlBundle() =>
         BundleReplays.WithCapture(BundleReplays.OfCase("postgres", "select-plain"), new DescribeCapture("mysql"));
 
-    // The released tool's describers and one of MySQL, which no version of the tool registers yet.
-    private static DescriberRegistry WithMySql(UnaskedDescriber mysql) =>
-        new([.. ToolHost.CreateDescribers().All, mysql]);
-
     // The bundle with its expected.json of another sidecar format.
     private static Bundle WithFormatVersion(Bundle bundle, int version)
     {
@@ -250,15 +246,15 @@ public sealed class BundleReplayTests
         error.Arguments.ToArray().ShouldBe(["mysql"]);
     }
 
-    // The gate, and not the registry, refuses it: a host that has a describer of MySQL still gives the bundle no
-    // describer while the switch is off.
+    // The gate, and not the registry, refuses it: the released host, which registers a describer of MySQL whatever
+    // the switch, still gives the bundle no describer while the switch is off.
     [Fact]
     public void Prepare_BundleOfAHeldEngineWithTheSwitchOff_IsSqlsrc291()
     {
         var prepared = BundleReplay.Prepare(
             MySqlBundle(),
             BundleInfos.Path,
-            WithMySql(new UnaskedDescriber(SqlDialect.MySql)),
+            ToolHost.CreateDescribers(),
             UnreleasedEngines.Off,
             TestContext.Current.CancellationToken
         );
@@ -278,7 +274,7 @@ public sealed class BundleReplayTests
         var prepared = BundleReplay.Prepare(
             bundle,
             BundleInfos.Path,
-            WithMySql(new UnaskedDescriber(SqlDialect.MySql)),
+            ToolHost.CreateDescribers(),
             UnreleasedEngines.Off,
             TestContext.Current.CancellationToken
         );
@@ -289,18 +285,18 @@ public sealed class BundleReplayTests
     [Fact]
     public void Prepare_BundleOfAHeldEngineWithTheSwitchOn_ReachesItsDescriber()
     {
-        var mysql = new UnaskedDescriber(SqlDialect.MySql);
+        var describers = ToolHost.CreateDescribers();
 
         var prepared = BundleReplay.Prepare(
             MySqlBundle(),
             BundleInfos.Path,
-            WithMySql(mysql),
+            describers,
             new UnreleasedEngines(true),
             TestContext.Current.CancellationToken
         );
 
         prepared.Failure.ShouldBeNull();
-        prepared.Value.ShouldNotBeNull().Describer.ShouldBeSameAs(mysql);
+        prepared.Value.ShouldNotBeNull().Describer.ShouldBeSameAs(describers.Find(SqlDialect.MySql));
     }
 
     [Theory]

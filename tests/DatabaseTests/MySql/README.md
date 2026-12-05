@@ -1,10 +1,10 @@
 # tests/DatabaseTests/MySql
 
-This project runs the tests of MySQL against a real server, which Testcontainers starts in Docker.  It proves the container itself: that the image the run names is pinned to its patch and runs the version that is recorded for it.  It compiles the tests of both MySQL and MariaDB from [`../MySqlFamily/`](../MySqlFamily/AGENTS.md), which `MariaDb` compiles too, and holds the tests of MySQL alone.  It builds with the generator and the package's MSBuild files, with the switch on for the engines that are not yet released, and lists no `.sql` file yet.
+This project runs the tests of MySQL against a real server, which Testcontainers starts in Docker.  It proves the container itself: that the image the run names is pinned to its patch and runs the version that is recorded for it; and the describer's session against it ([the fixtures](#the-fixtures)).  It compiles the tests of both MySQL and MariaDB from [`../MySqlFamily/`](../MySqlFamily/AGENTS.md), which `MariaDb` compiles too, and holds the tests of MySQL alone.  It builds with the generator and the package's MSBuild files, with the switch on for the engines that are not yet released, and lists no `.sql` file yet.
 
 ## Running
 
-The project needs Docker running, and its first run pulls the image.  It starts one container for the run, for the tests of the collection `UsesMySql`, with one empty database, `fixtures`.
+The project needs Docker running, and its first run pulls the image.  It starts one container for the run, for the tests of the collection `UsesMySql`, with one database, `fixtures`, built from the describer's fixture schema.
 
 ```bash
 dotnet test --project tests/DatabaseTests/MySql
@@ -17,6 +17,14 @@ SQLSOURCE_TESTS_MYSQL_IMAGE=mysql:8.4.13.1 dotnet test --project tests/DatabaseT
 ```
 
 CI runs these tests on both images; run the floor image locally to find a failure there before CI does.
+
+## The fixtures
+
+The fixture schema is `tests/SqlSource.Tool.Tests/Fixtures/Describers/mysql/schema.sql`, whose text `mariadb/schema.sql` holds too: `accounts`, with an `AUTO_INCREMENT` key, a `VARCHAR` not null and one nullable, a `CHAR` and a nullable `TEXT`; `integer_values`, with a nullable column of each of the five integer types, signed and unsigned; and `victim`, which a test that proves a text runs nothing looks for afterwards.  The fixture runs it whole on the database `fixtures`, as one command, so it holds no `DELIMITER`.  A change to it changes both files and records the cases of both engines again.
+
+The tests of the describer's session are in `../MySqlFamily/Describer/`, which both projects compile: a session opens with the server's `VERSION()` and its three settings, a server of the other engine is refused, a connection string with `NoBackslashEscapes=true` is refused on the image's mode, which lacks `NO_BACKSLASH_ESCAPES`, and a wrong password, a missing database and a port where nothing listens are each a failure to open with the error's number and a fixed text.
+
+The describer's fixture cases go in the folders beside the schema, with `revision.json`, which holds no case yet.  They are recorded with `tools/record-fixtures.sh mysql`, which prints that it has nothing to record while there is no case, on the default image, or the image of `SQLSOURCE_TESTS_MYSQL_IMAGE`.  A recorded file is never edited by hand, and nothing is recorded on the floor image.
 
 ## The images
 

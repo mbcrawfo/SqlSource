@@ -169,7 +169,7 @@ folders tests/SqlSource.Tool.Tests/Bundles/Renaming
 scope tool-describing
 project tool
 mutate Describing/*.cs
-tests FullyQualifiedName~SqlSource.Tool.Tests.Describing.&FullyQualifiedName!~SqlSource.Tool.Tests.Describing.Capture.&FullyQualifiedName!~SqlSource.Tool.Tests.Describing.Describers.&FullyQualifiedName!~SqlSource.Tool.Tests.Describing.Postgres.&FullyQualifiedName!~SqlSource.Tool.Tests.Describing.SqlServer.
+tests FullyQualifiedName~SqlSource.Tool.Tests.Describing.&FullyQualifiedName!~SqlSource.Tool.Tests.Describing.Capture.&FullyQualifiedName!~SqlSource.Tool.Tests.Describing.Describers.&FullyQualifiedName!~SqlSource.Tool.Tests.Describing.MySql.&FullyQualifiedName!~SqlSource.Tool.Tests.Describing.Postgres.&FullyQualifiedName!~SqlSource.Tool.Tests.Describing.SqlServer.
 folders tests/SqlSource.Tool.Tests/Describing
 
 # About 116 mutants to test.
@@ -185,6 +185,13 @@ project tool
 mutate Describing/Describers/**/*.cs
 tests FullyQualifiedName~SqlSource.Tool.Tests.Describing.Describers.
 folders tests/SqlSource.Tool.Tests/Describing/Describers
+
+# About 86 mutants to test.
+scope tool-describing-mysql
+project tool
+mutate Describing/MySql/**/*.cs
+tests FullyQualifiedName~SqlSource.Tool.Tests.Describing.MySql.
+folders tests/SqlSource.Tool.Tests/Describing/MySql
 
 # About 3,362 mutants to test.
 scope tool-describing-postgres

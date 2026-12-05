@@ -1,0 +1,36 @@
+{
+  "fileName": "schema.sql",
+  "settings": [
+    "{\n  // The end of every search for settings files in this repository.  A settings file above the checkout, such as the\n  // main checkout's when this is a worktree under .claude/worktrees/, would otherwise reach every project here that\n  // has no root file of its own.\n  \"root\": true,\n}\n"
+  ],
+  "input": "-- The schema every fixture case of the describer of MySQL and MariaDB is recorded against, and every container test of\n-- tests/DatabaseTests/MySql and tests/DatabaseTests/MariaDb runs against: each project creates the database fixtures\n-- and runs this file on it whole, as one command of MySqlConnector, so it holds statements that each end in a\n-- semicolon and no DELIMITER.  mysql/ and mariadb/ hold the same text, which runs on every pinned image of both.\n-- A change here can change what the describer answers: change both files, and record every case of both engines\n-- again with tools/record-fixtures.sh mysql and tools/record-fixtures.sh mariadb.\n\n-- An AUTO_INCREMENT key, a VARCHAR not null and one nullable, a CHAR and a nullable TEXT.\nCREATE TABLE accounts (\n    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,\n    name VARCHAR(100) NOT NULL,\n    nickname VARCHAR(50) NULL,\n    country CHAR(2) NOT NULL,\n    notes TEXT NULL\n);\n\n-- A nullable column of each of the five integer types, signed and unsigned.\nCREATE TABLE integer_values (\n    id INT NOT NULL PRIMARY KEY,\n    tinyint_value TINYINT NULL,\n    tinyint_unsigned TINYINT UNSIGNED NULL,\n    smallint_value SMALLINT NULL,\n    smallint_unsigned SMALLINT UNSIGNED NULL,\n    mediumint_value MEDIUMINT NULL,\n    mediumint_unsigned MEDIUMINT UNSIGNED NULL,\n    int_value INT NULL,\n    int_unsigned INT UNSIGNED NULL,\n    bigint_value BIGINT NULL,\n    bigint_unsigned BIGINT UNSIGNED NULL\n);\n\n-- The canary of the tests that prove a text runs nothing: a statement that drops it fails them.\nCREATE TABLE victim (id INT NOT NULL PRIMARY KEY);\n",
+  "expected": {
+    "startDialect": "ansi",
+    "startOptions": [],
+    "dialect": "ansi",
+    "options": [],
+    "lexemes": [
+      ["LineComment", 0, 119],
+      ["Text", 119, 120],
+      ["LineComment", 120, 237],
+      ["Text", 237, 238],
+      ["LineComment", 238, 348],
+      ["Text", 348, 349],
+      ["LineComment", 349, 462],
+      ["Text", 462, 463],
+      ["LineComment", 463, 575],
+      ["Text", 575, 576],
+      ["LineComment", 576, 658],
+      ["Text", 658, 660],
+      ["LineComment", 660, 750],
+      ["Text", 750, 940],
+      ["LineComment", 940, 1016],
+      ["Text", 1016, 1455],
+      ["LineComment", 1455, 1551],
+      ["Text", 1551, 1603]
+    ],
+    "spans": [],
+    "error": null,
+    "hasOtherErrors": false
+  }
+}
