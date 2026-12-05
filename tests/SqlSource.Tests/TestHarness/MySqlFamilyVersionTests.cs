@@ -12,8 +12,8 @@ namespace SqlSource.Tests.TestHarness;
 // only to find none.
 public sealed class MySqlFamilyVersionTests
 {
-    // The VERSION() of each pin, as the findings record it, and the handshake text of MariaDB 10.11, which starts with
-    // 5.5.5- before MariaDB 11.0.
+    // The version each pin's server reports through VERSION() or its engine's VersionSql, as the findings record them,
+    // and the handshake text of MariaDB 10.11, which starts with 5.5.5- before MariaDB 11.0.
     [Theory]
     [InlineData("8.4.13", 8, 4, 13, false)]
     [InlineData("9.7.4", 9, 7, 4, false)]

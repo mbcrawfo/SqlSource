@@ -401,17 +401,27 @@ public sealed class CondenserTests : IDisposable
         evidence.ShouldContain("- `ATests`: 2.0 s, 25.0% of tests/DatabaseTests/One (8.0 s)\n");
     }
 
-    // Each spelling of the glob that MSBuild reads as the same files.
+    // Each spelling of a Compile item that MSBuild reads as including the file: a path or a glob, with `\`, `.`, a
+    // list of several, a trailing `**`, `?`, and the project's folder as a property.
     [Theory]
-    [InlineData("../Family/**/*.cs")]
-    [InlineData("./../Family/**/*.cs")]
-    [InlineData(@"..\Family\**\*.cs")]
-    [InlineData("../Family/ATests.cs")]
-    public async Task RunAsync_FileOfNoProjectByEachSpellingOfTheGlob_HasTheTimesOfTheProjectThatCompilesIt(string glob)
+    [InlineData("../Family/**/*.cs", "Family/ATests.cs")]
+    [InlineData("./../Family/**/*.cs", "Family/ATests.cs")]
+    [InlineData(@"..\Family\**\*.cs", "Family/ATests.cs")]
+    [InlineData("../Family/ATests.cs", "Family/ATests.cs")]
+    [InlineData("../Family/**", "Family/Sub/ATests.cs")]
+    [InlineData("../Family/**/*.cs;../Other/*.cs", "Family/ATests.cs")]
+    [InlineData("../Other/*.cs; ../Family/**/*.cs", "Family/ATests.cs")]
+    [InlineData("../Family/?Tests.cs", "Family/ATests.cs")]
+    [InlineData("$(MSBuildThisFileDirectory)../Family/**/*.cs", "Family/ATests.cs")]
+    [InlineData(@"$(MSBuildProjectDirectory)\..\Family\**\*.cs", "Family/ATests.cs")]
+    public async Task RunAsync_FileOfNoProjectByEachSpellingOfTheGlob_HasTheTimesOfTheProjectThatCompilesIt(
+        string glob,
+        string file
+    )
     {
-        WriteSlice("DatabaseTests.Family-1", "tests/DatabaseTests/Family/ATests.cs");
+        WriteSlice("DatabaseTests.Family-1", "tests/DatabaseTests/" + file);
         WriteProject("DatabaseTests/One", $"""<Compile Include="{glob}" />""");
-        WriteTimes("DatabaseTests/One", ("tests/DatabaseTests/Family/ATests.cs", "N.ATests", "Reads", "Pass", "2"));
+        WriteTimes("DatabaseTests/One", ("tests/DatabaseTests/" + file, "N.ATests", "Reads", "Pass", "2"));
 
         var (code, _, _) = await RunAsync();
 
@@ -439,9 +449,14 @@ public sealed class CondenserTests : IDisposable
             .ShouldContain("- `ATests`: 2.0 s, 100.0% of tests/DatabaseTests/One (2.0 s)\n");
     }
 
-    // Only a Compile item of a measured project credits it, and only when its glob includes the file.
+    // Only a Compile item of a measured project credits it, and only when its glob includes the file: not one whose
+    // Exclude, or a Compile Remove of its project, takes the file out, nor one whose `?` is one character.
     [Theory]
     [InlineData("""<None Include="../Family/**/*.cs" />""")]
+    [InlineData("""<Compile Include="../Family/**/*.cs" Exclude="../Family/ATests.cs" />""")]
+    [InlineData("""<Compile Include="../Family/**/*.cs;../Other/*.cs" Exclude="../Other/*.cs;../Family/A*.cs" />""")]
+    [InlineData("""<Compile Include="../Family/**/*.cs" /><Compile Remove="../Family/**" />""")]
+    [InlineData("""<Compile Include="../Family/?.cs" />""")]
     [InlineData("""<Compile Include="../Other/**/*.cs" />""")]
     [InlineData("""<Compile Include="../Family/*.txt" />""")]
     [InlineData("""<Compile Include="../../../../../Family/**/*.cs" />""")]

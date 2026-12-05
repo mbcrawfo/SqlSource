@@ -20,8 +20,8 @@ internal readonly partial record struct MySqlFamilyVersion(int Major, int Minor,
     // MariaDB's handshake before 11.0 reports `5.5.5-10.11.20-MariaDB-ubu2204`.
     private const string HandshakePrefix = "5.5.5-";
 
-    // VERSION()'s text or the handshake's.  Whether the server is MariaDB is whether the rest of the text holds
-    // `MariaDB`; the rest is otherwise ignored.
+    // The text of the engine's VersionSql or the handshake's.  Whether the server is MariaDB is whether the rest of
+    // the text holds `MariaDB`; the rest is otherwise ignored.
     public static MySqlFamilyVersion Parse(string serverText)
     {
         var text =

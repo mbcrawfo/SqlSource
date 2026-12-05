@@ -131,9 +131,7 @@ internal static class SliceEvidences
 
         var compiling = measured
             .Times.Keys.Order(StringComparer.Ordinal)
-            .FirstOrDefault(project =>
-                CompileGlobsOf(measured.RepositoryRoot, project).Any(glob => glob.IsMatch(file))
-            );
+            .FirstOrDefault(project => Compiles(measured.RepositoryRoot, project, file));
         if (compiling is not null)
         {
             return compiling;
@@ -154,23 +152,46 @@ internal static class SliceEvidences
         return string.Join('/', file.Split('/').Take(2));
     }
 
-    // The Include of each Compile item of the project files of a project folder, as a pattern over paths from the
-    // repository root: `**/` is any run of folders, `*` any run of characters but `/`.
-    private static IEnumerable<Regex> CompileGlobsOf(string repositoryRoot, string project)
+    // Whether a Compile item of the project files of a project folder includes the file, as MSBuild reads one: each
+    // part of its Include, a list split at `;`, less each part of its Exclude, and less each Compile Remove of the
+    // project.  A path is relative to the project's folder, which $(MSBuildThisFileDirectory) and
+    // $(MSBuildProjectDirectory) also name; a path of another property is no file of the repository.
+    private static bool Compiles(string repositoryRoot, string project, string file)
     {
         var folder = Path.Combine(repositoryRoot, project);
         if (!Directory.Exists(folder))
         {
-            return [];
+            return false;
         }
 
-        return Directory
+        var items = Directory
             .EnumerateFiles(folder, "*.csproj")
             .SelectMany(path => XDocument.Load(path).Descendants().Where(item => item.Name.LocalName == "Compile"))
-            .Select(item => (string?)item.Attribute("Include"))
-            .OfType<string>()
-            .Select(include => GlobOf(Normalized([.. project.Split('/'), .. include.Replace('\\', '/').Split('/')])));
+            .ToList();
+
+        return items.Any(item => Matches(project, item, "Include", file) && !Matches(project, item, "Exclude", file))
+            && !items.Any(item => Matches(project, item, "Remove", file));
     }
+
+    // Whether a part of the item's attribute, a list split at `;`, is a pattern of the file.
+    private static bool Matches(string project, XElement item, string attribute, string file) =>
+        ((string?)item.Attribute(attribute) ?? "")
+            .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(part =>
+                ProjectFolderProperties.FirstOrDefault(property => part.StartsWith(property, StringComparison.Ordinal))
+                    is { } property
+                    ? part[property.Length..]
+                    : part
+            )
+            .Any(part =>
+                GlobOf(Normalized([.. project.Split('/'), .. part.Replace('\\', '/').Split('/')])).IsMatch(file)
+            );
+
+    private static readonly string[] ProjectFolderProperties =
+    [
+        "$(MSBuildThisFileDirectory)",
+        "$(MSBuildProjectDirectory)",
+    ];
 
     // The parts of a path, joined with their `.` and `..` folders resolved.
     private static string Normalized(IEnumerable<string> path)
@@ -194,13 +215,17 @@ internal static class SliceEvidences
         return string.Join('/', parts);
     }
 
+    // A pattern over paths from the repository root: `**/` is any run of folders, a `**` left over any run of
+    // characters, `*` any run of characters but `/`, and `?` one character but `/`.
     private static Regex GlobOf(string glob) =>
         new(
             "^"
                 + Regex
                     .Escape(glob)
                     .Replace(@"\*\*/", "(?:.*/)?", StringComparison.Ordinal)
+                    .Replace(@"\*\*", ".*", StringComparison.Ordinal)
                     .Replace(@"\*", "[^/]*", StringComparison.Ordinal)
+                    .Replace(@"\?", "[^/]", StringComparison.Ordinal)
                 + "$",
             RegexOptions.CultureInvariant,
             TimeSpan.FromSeconds(1)
