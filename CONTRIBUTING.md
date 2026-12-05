@@ -7,7 +7,7 @@ This repository holds SqlSource, a C# source generator that turns the `.sql` fil
 | Tool | Version | Notes |
 |----|----|----|
 | [.NET SDK](https://dotnet.microsoft.com/download) | 10.0.401 or a later 10.x release | Pinned in `global.json` |
-| [Docker](https://docs.docker.com/get-started/get-docker/) | Any current release | Runs the pinned lint images used by the scripts in `tools/`, the PostgreSQL that `tests/DatabaseTests/Postgres` and `tests/DatabaseTests/Postgres.Npgsql8` run against, and the SQL Server that `tests/DatabaseTests/SqlServer` and `tests/DatabaseTests/SqlServer.SqlClient61` run against |
+| [Docker](https://docs.docker.com/get-started/get-docker/) | Any current release | Runs the pinned lint images used by the scripts in `tools/`, the PostgreSQL that `tests/DatabaseTests/Postgres` and `tests/DatabaseTests/Postgres.Npgsql8` run against, the SQL Server that `tests/DatabaseTests/SqlServer` and `tests/DatabaseTests/SqlServer.SqlClient61` run against, and the MySQL and MariaDB that `tests/DatabaseTests/MySql` and `tests/DatabaseTests/MariaDb` run against |
 | [uv](https://docs.astral.sh/uv/) | Any current release | Runs the checks of `src/sqlfluff-templater-sqlsource`, and installs the Python 3.14.7 of its `.python-version` and its virtual environment on the first run |
 | `unzip` | Any | `tools/check-package.sh` lists the contents of the packages with it.  Present on macOS and most Linux distributions. |
 
@@ -26,7 +26,7 @@ The two projects that ship are:
 - `src/SqlSource` is the source generator, and the package `SqlSource`.  [`docs/architecture/generator.md`](docs/architecture/generator.md) explains how it works.
 - `src/SqlSource.Tool` is the `sqlsource` command, a console application that references the generator's project and shares its code, and the package `SqlSource.Tool`.  [`docs/architecture/tool.md`](docs/architecture/tool.md) explains how it works.
 
-The eleven test projects, the four libraries they share and a stand-in of the tool, which [`tests/README.md`](tests/README.md) describes:
+The thirteen test projects, the four libraries they share and a stand-in of the tool, which [`tests/README.md`](tests/README.md) describes:
 
 - `tests/SqlSource.Tests` runs every test of the generator.
 - `tests/SqlSource.Tests.RoslynFloor` compiles the generator driver tests a second time, on the oldest supported Roslyn.
@@ -36,6 +36,8 @@ The eleven test projects, the four libraries they share and a stand-in of the to
 - `tests/DatabaseTests/Postgres.Npgsql8` writes and reads every mapped type, every NodaTime type, NetTopologySuite's and the JSON types and classes through the generated methods, reads the mapped types through Dapper, and breaks out of a streaming method, on Npgsql 8, the oldest supported driver, and needs Docker.
 - `tests/DatabaseTests/SqlServer` runs the tests of SQL Server against a real server and is SQL Server's end-to-end project, which builds models and query methods from its own queries, runs each query through its method, writes and reads every mapped type through the methods, and reads rows through Dapper for the manual's [Dapper guide](site/guides/dapper.md#models-through-dapper), and needs Docker.
 - `tests/DatabaseTests/SqlServer.SqlClient61` reads every mapped type through Dapper, writes and reads it, every NodaTime type, NetTopologySuite's and the JSON types and classes through the generated methods, and breaks out of a streaming method, on Microsoft.Data.SqlClient 6.1, the oldest supported driver, and needs Docker.
+- `tests/DatabaseTests/MySql` starts a MySQL on its pinned image and runs the tests of both MySQL and MariaDB, which it compiles from `tests/DatabaseTests/MySqlFamily/`, and needs Docker.
+- `tests/DatabaseTests/MariaDb` does the same on MariaDB, and needs Docker.
 - `tests/DatabaseTests/QueryMethodAllocation` runs the allocation tests of the generated methods of both engines against hand-written ADO.NET, needs Docker, and is run by the nightly alone.
 - `tests/DatabaseTests/Postgres.SyncAsync` runs each synchronous query method of the PostgreSQL end-to-end project beside its asynchronous twin and compares what the two do, needs Docker, and is run by the nightly alone.
 - `tests/DatabaseTests/SqlServer.SyncAsync` does the same for SQL Server's end-to-end project, needs Docker, and is run by the nightly alone.
@@ -70,7 +72,7 @@ dotnet build SqlSource.slnx
 dotnet test --solution SqlSource.slnx
 ```
 
-This runs every test project but the three that the nightly alone runs, the two PostgreSQL projects on the default PostgreSQL image and the two SQL Server projects on the default SQL Server image.  The first run of the PostgreSQL projects on a PostgreSQL image also builds [their PostGIS image](tests/DatabaseTests/Postgres/README.md#the-postgis-image) on it, which takes a minute or two and needs to reach PostgreSQL's package sources, `apt.postgresql.org` and `apt-archive.postgresql.org`.  CI also runs `tests/DatabaseTests/Postgres` on PostgreSQL 14, the oldest supported:
+This runs every test project but the three that the nightly alone runs, the two PostgreSQL projects on the default PostgreSQL image, the two SQL Server projects on the default SQL Server image and the MySQL and MariaDB projects on theirs.  The first run of the PostgreSQL projects on a PostgreSQL image also builds [their PostGIS image](tests/DatabaseTests/Postgres/README.md#the-postgis-image) on it, which takes a minute or two and needs to reach PostgreSQL's package sources, `apt.postgresql.org` and `apt-archive.postgresql.org`.  CI also runs `tests/DatabaseTests/Postgres` on PostgreSQL 14, the oldest supported:
 
 ```bash
 SQLSOURCE_TESTS_POSTGRES_IMAGE=postgres:14.24 dotnet test --project tests/DatabaseTests/Postgres
@@ -82,7 +84,17 @@ and `tests/DatabaseTests/SqlServer` on SQL Server 2017, the oldest supported, th
 SQLSOURCE_TESTS_SQLSERVER_IMAGE=mcr.microsoft.com/mssql/server:2017-CU31-GDR19-ubuntu-18.04 dotnet test --project tests/DatabaseTests/SqlServer
 ```
 
-The default SQL Server image is `mcr.microsoft.com/mssql/server:2025-CU9-GDR1-ubuntu-24.04`.  The nightly run, `.github/workflows/nightly.yml`, runs the same two projects on every supported major between the oldest and the default, PostgreSQL 15 to 17 and SQL Server 2019 and 2022, with the images it names in the same variables.  SQL Server's images are built for x64 alone, and on Apple silicon Docker runs them under emulation: the first run takes minutes while each image is pulled.  The SQL Server tests' readme has [the images and how a tag is moved](tests/DatabaseTests/SqlServer/README.md#the-images).
+and `tests/DatabaseTests/MySql` on MySQL 8.4 and `tests/DatabaseTests/MariaDb` on MariaDB 10.11, the oldest supported, through `SQLSOURCE_TESTS_MYSQL_IMAGE` and `SQLSOURCE_TESTS_MARIADB_IMAGE`:
+
+```bash
+SQLSOURCE_TESTS_MYSQL_IMAGE=mysql:8.4.13.1 dotnet test --project tests/DatabaseTests/MySql
+```
+
+```bash
+SQLSOURCE_TESTS_MARIADB_IMAGE=mariadb:10.11.20 dotnet test --project tests/DatabaseTests/MariaDb
+```
+
+The default SQL Server image is `mcr.microsoft.com/mssql/server:2025-CU9-GDR1-ubuntu-24.04`.  The nightly run, `.github/workflows/nightly.yml`, runs `tests/DatabaseTests/Postgres`, `tests/DatabaseTests/SqlServer` and `tests/DatabaseTests/MariaDb` on every supported line between the oldest and the default, PostgreSQL 15 to 17, SQL Server 2019 and 2022 and MariaDB 11.4 and 11.8, with the images it names in the same variables; MySQL has no line between its two.  SQL Server's images are built for x64 alone, and on Apple silicon Docker runs them under emulation: the first run takes minutes while each image is pulled.  The SQL Server tests' readme has [the images and how a tag is moved](tests/DatabaseTests/SqlServer/README.md#the-images).
 
 The PostgreSQL tests' readme has the procedures of that project: [moving to a new image minor](tests/DatabaseTests/Postgres/README.md#the-image), [re-recording the describer's fixtures](tests/DatabaseTests/Postgres/README.md#the-describers-fixtures) with `tools/record-fixtures.sh postgres`, [adding a realistic case](tests/DatabaseTests/Postgres/README.md#the-realistic-corpus), writing its sidecar with `tools/describe-end-to-end.sh`, and [writing the sidecars of the end-to-end project, the realistic cases and the examples again](tests/DatabaseTests/Postgres/README.md#writing-the-sidecars) with `tools/describe-end-to-end.sh`.  The SQL Server tests' readme has [adding a realistic case](tests/DatabaseTests/SqlServer/README.md#adding-a-case), [re-recording the describer's fixtures](tests/DatabaseTests/SqlServer/README.md#the-describers-fixtures) with `tools/record-fixtures.sh mssql`, whose run with no engine records both, and [writing the sidecars of its end-to-end project, its realistic cases and its examples again](tests/DatabaseTests/SqlServer/README.md#writing-the-sidecars) with `tools/describe-end-to-end.sh`, which writes those of both engines in one run.  To [add a fixture project](tests/README.md#fixture-projects), see `tests/README.md`.
 
@@ -153,7 +165,7 @@ dotnet restore SqlSource.slnx
 
 ## Continuous integration
 
-CI runs the same checks as `pre-commit-validation.sh --full` on Linux, in at most ten parallel jobs, but the tests of `tests/SqlSource.Tests.RoslynFloor`, which only the nightly runs: each group of test projects has a runner of its own, and one job merges their coverage.  Each engine's job pulls its test images in a step of its own, with `tools/pull-test-images.sh`, runs the engine's projects on the default image, and then `tests/DatabaseTests/Postgres` again on PostgreSQL 14 or `tests/DatabaseTests/SqlServer` again on SQL Server 2017.  The `ci` job is the one required check on `main` and `integration/*` branches.  `nightly.yml` runs the tests that need no container, the three package checks and the templater's tests on Windows and macOS every night, and `tests/DatabaseTests/Postgres` on PostgreSQL 15 to 17 and `tests/DatabaseTests/SqlServer` on SQL Server 2019 and 2022 on Linux, RoslynFloor's tests on Linux, and the allocation tests and the comparison of each synchronous method with its asynchronous twin on each engine's default image, and by hand on a branch:
+CI runs the same checks as `pre-commit-validation.sh --full` on Linux, in at most ten parallel jobs, but the tests of `tests/SqlSource.Tests.RoslynFloor`, which only the nightly runs: each group of test projects has a runner of its own, and one job merges their coverage.  Each engine's job pulls its test images in a step of its own, with `tools/pull-test-images.sh`, runs the engine's projects on the default image, and then its first project again on the oldest supported image: `tests/DatabaseTests/Postgres` on PostgreSQL 14, `tests/DatabaseTests/SqlServer` on SQL Server 2017, `tests/DatabaseTests/MySql` on MySQL 8.4 and `tests/DatabaseTests/MariaDb` on MariaDB 10.11.  The `ci` job is the one required check on `main` and `integration/*` branches.  `nightly.yml` runs the tests that need no container, the three package checks and the templater's tests on Windows and macOS every night, and `tests/DatabaseTests/Postgres` on PostgreSQL 15 to 17, `tests/DatabaseTests/SqlServer` on SQL Server 2019 and 2022 and `tests/DatabaseTests/MariaDb` on MariaDB 11.4 and 11.8 on Linux, RoslynFloor's tests on Linux, and the allocation tests and the comparison of each synchronous method with its asynchronous twin on each engine's default image, and by hand on a branch:
 
 ```bash
 gh workflow run nightly.yml --ref <branch>

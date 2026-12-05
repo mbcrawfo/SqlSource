@@ -4,7 +4,7 @@
 
 ## Projects and libraries
 
-- **A test project compiles no `.cs` file of another project, with one exception.**  Code that two test projects need is in one of the libraries, which they reference.  The exception is `tests/SqlSource.Tests/Generator/`, whose test classes `tests/SqlSource.Tests.RoslynFloor` compiles a second time against Roslyn 4.14.0.  `TestLayoutTests` checks this.
+- **A test project compiles no `.cs` file of another project, with two exceptions.**  Code that two test projects need is in one of the libraries, which they reference.  The exceptions are `tests/SqlSource.Tests/Generator/`, whose test classes `tests/SqlSource.Tests.RoslynFloor` compiles a second time against Roslyn 4.14.0, and `tests/DatabaseTests/MySqlFamily/`, a folder of no project, whose tests `MySql` and `MariaDb` both compile.  `TestLayoutTests` checks this.
 - **The libraries ([the list](README.md#the-projects)) hold no tests.**  A helper that one test project alone uses stays in that project, but for the repository's reads, in `tests/SqlSource.Repository`; one a second project needs moves into a library.
 - **A library references only what every project that references it can take** ([which takes what](README.md#the-projects)).
 - **A test reads the repository only through `RepositoryRoot.Path`**, never by building a path from the root, and `RepositoryRoot.WorkingFolder` is only for starting a process in the root, since `Path` is what refuses a read that `tools/test-scopes.txt` would let a change skip ([when it refuses](README.md#reading-the-repository)).

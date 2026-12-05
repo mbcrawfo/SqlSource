@@ -34,7 +34,7 @@
    - Moving a default image records again, in the same PR, what was recorded on it: the describer's fixtures, written by `tools/record-fixtures.sh`, the sidecars of the end-to-end project, of the realistic cases and of the examples, written by `tools/describe-end-to-end.sh`, and the renaming's vocabulary.
    - Nothing is recorded on a floor image but its words in the renaming's vocabulary, and nothing on an in-between image: moving one changes its line of the registry and each place the test names, and runs the tests on it.
    - Moving PostGIS runs the PostGIS tests on each image CI and the nightly run on, and records again only the sidecars of `tests/DatabaseTests/Postgres/EndToEnd/NetTopologySuite/` and of `examples/PostgresExamples`, written by `tools/describe-end-to-end.sh`.
-   - The image sections of `tests/DatabaseTests/Postgres/README.md` and `tests/DatabaseTests/SqlServer/README.md` list each place a tag is written and the steps of each move.
+   - The image sections of `tests/DatabaseTests/Postgres/README.md`, `tests/DatabaseTests/SqlServer/README.md`, `tests/DatabaseTests/MySql/README.md` and `tests/DatabaseTests/MariaDb/README.md` list each place a tag is written and the steps of each move.
 
 ## Commits
 

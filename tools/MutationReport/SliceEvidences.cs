@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
 
 namespace SqlSource.MutationReport;
 
@@ -113,8 +115,10 @@ internal static class SliceEvidences
         ];
     }
 
-    // The test project a file is in: the project of the run's results that holds it, or else the nearest folder
-    // above it with a project file, or else its first two folders.
+    // The test project a file is in: the project of the run's results that holds it, or else the first of them, by
+    // name, whose Compile glob includes it, as tests/DatabaseTests/MySql and MariaDb include the files of
+    // tests/DatabaseTests/MySqlFamily/, a folder of no project, or else the nearest folder above it with a project
+    // file, or else its first two folders.
     private static string ProjectOf(Measurements measured, string file)
     {
         var known = measured
@@ -123,6 +127,14 @@ internal static class SliceEvidences
         if (known is not null)
         {
             return known;
+        }
+
+        var compiling = measured
+            .Times.Keys.Order(StringComparer.Ordinal)
+            .FirstOrDefault(project => Compiles(measured.RepositoryRoot, project, file));
+        if (compiling is not null)
+        {
+            return compiling;
         }
 
         var folder = FolderOf(file);
@@ -139,6 +151,85 @@ internal static class SliceEvidences
 
         return string.Join('/', file.Split('/').Take(2));
     }
+
+    // Whether a Compile item of the project files of a project folder includes the file, as MSBuild reads one: each
+    // part of its Include, a list split at `;`, less each part of its Exclude, and less each Compile Remove of the
+    // project.  A path is relative to the project's folder, which $(MSBuildThisFileDirectory) and
+    // $(MSBuildProjectDirectory) also name; a path of another property is no file of the repository.
+    private static bool Compiles(string repositoryRoot, string project, string file)
+    {
+        var folder = Path.Combine(repositoryRoot, project);
+        if (!Directory.Exists(folder))
+        {
+            return false;
+        }
+
+        var items = Directory
+            .EnumerateFiles(folder, "*.csproj")
+            .SelectMany(path => XDocument.Load(path).Descendants().Where(item => item.Name.LocalName == "Compile"))
+            .ToList();
+
+        return items.Any(item => Matches(project, item, "Include", file) && !Matches(project, item, "Exclude", file))
+            && !items.Any(item => Matches(project, item, "Remove", file));
+    }
+
+    // Whether a part of the item's attribute, a list split at `;`, is a pattern of the file.
+    private static bool Matches(string project, XElement item, string attribute, string file) =>
+        ((string?)item.Attribute(attribute) ?? "")
+            .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(part =>
+                ProjectFolderProperties.FirstOrDefault(property => part.StartsWith(property, StringComparison.Ordinal))
+                    is { } property
+                    ? part[property.Length..]
+                    : part
+            )
+            .Any(part =>
+                GlobOf(Normalized([.. project.Split('/'), .. part.Replace('\\', '/').Split('/')])).IsMatch(file)
+            );
+
+    private static readonly string[] ProjectFolderProperties =
+    [
+        "$(MSBuildThisFileDirectory)",
+        "$(MSBuildProjectDirectory)",
+    ];
+
+    // The parts of a path, joined with their `.` and `..` folders resolved.
+    private static string Normalized(IEnumerable<string> path)
+    {
+        var parts = new List<string>();
+        foreach (var part in path)
+        {
+            if (part == "..")
+            {
+                if (parts.Count > 0)
+                {
+                    parts.RemoveAt(parts.Count - 1);
+                }
+            }
+            else if (part is not ("." or ""))
+            {
+                parts.Add(part);
+            }
+        }
+
+        return string.Join('/', parts);
+    }
+
+    // A pattern over paths from the repository root: `**/` is any run of folders, a `**` left over any run of
+    // characters, `*` any run of characters but `/`, and `?` one character but `/`.
+    private static Regex GlobOf(string glob) =>
+        new(
+            "^"
+                + Regex
+                    .Escape(glob)
+                    .Replace(@"\*\*/", "(?:.*/)?", StringComparison.Ordinal)
+                    .Replace(@"\*\*", ".*", StringComparison.Ordinal)
+                    .Replace(@"\*", "[^/]*", StringComparison.Ordinal)
+                    .Replace(@"\?", "[^/]", StringComparison.Ordinal)
+                + "$",
+            RegexOptions.CultureInvariant,
+            TimeSpan.FromSeconds(1)
+        );
 }
 
 // What the tests of each slice reach of the source: the survivors and the timeouts under them, and the files they

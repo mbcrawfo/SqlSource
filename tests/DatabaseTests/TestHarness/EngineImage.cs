@@ -46,7 +46,14 @@ internal sealed class EngineImage
         );
 
     public static EngineImage MySql { get; } =
-        new("mysql", "MySQL", "SQLSOURCE_TESTS_MYSQL_IMAGE", "SELECT VERSION()", ContainerStartPolicy.Once);
+        new(
+            "mysql",
+            "MySQL",
+            "SQLSOURCE_TESTS_MYSQL_IMAGE",
+            // VERSION() leaves out the hotfix part, the fourth number of mysql:9.7.4.1, which this one gives.
+            "SELECT @@version_with_update",
+            ContainerStartPolicy.Once
+        );
 
     public static EngineImage MariaDb { get; } =
         new("mariadb", "MariaDB", "SQLSOURCE_TESTS_MARIADB_IMAGE", "SELECT VERSION()", ContainerStartPolicy.Once);

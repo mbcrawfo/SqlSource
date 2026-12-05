@@ -9,6 +9,8 @@ tests/DatabaseTests/Postgres
 tests/DatabaseTests/Postgres.Npgsql8
 tests/DatabaseTests/SqlServer
 tests/DatabaseTests/SqlServer.SqlClient61
+tests/DatabaseTests/MySql
+tests/DatabaseTests/MariaDb
 
 # Each is a test project only under RunSyncAsync=true, which only the nightly passes, and references no coverage
 # extension, so measure.sh runs it with the property and without coverage: its tests have times and no coverage.

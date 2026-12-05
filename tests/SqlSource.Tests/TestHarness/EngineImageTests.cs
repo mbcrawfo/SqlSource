@@ -112,7 +112,7 @@ public sealed class EngineImageTests
         EngineImage
             .SqlServer.VersionOf("mcr.microsoft.com/mssql/server:2017-CU31-GDR19-ubuntu-18.04")
             .ShouldBe("14.0.3560.2");
-        EngineImage.MySql.VersionOf("mysql:8.4.13.1").ShouldBe("8.4.13");
+        EngineImage.MySql.VersionOf("mysql:8.4.13.1").ShouldBe("8.4.13.1");
         EngineImage.MariaDb.VersionOf("mariadb:11.4.14").ShouldBe("11.4.14-MariaDB-ubu2404");
     }
 

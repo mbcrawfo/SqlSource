@@ -22,8 +22,8 @@ image sqlserver default mcr.microsoft.com/mssql/server:2025-CU9-GDR1-ubuntu-24.0
 image sqlserver floor mcr.microsoft.com/mssql/server:2017-CU31-GDR19-ubuntu-18.04 14.0.3560.2
 image sqlserver between mcr.microsoft.com/mssql/server:2019-CU32-GDR12-ubuntu-20.04 15.0.4500.2
 image sqlserver between mcr.microsoft.com/mssql/server:2022-CU27-GDR1-ubuntu-22.04 16.0.4305.5
-image mysql default mysql:9.7.4.1 9.7.4
-image mysql floor mysql:8.4.13.1 8.4.13
+image mysql default mysql:9.7.4.1 9.7.4.1
+image mysql floor mysql:8.4.13.1 8.4.13.1
 image mariadb default mariadb:12.3.4 12.3.4-MariaDB-ubu2404
 image mariadb floor mariadb:10.11.20 10.11.20-MariaDB-ubu2204
 image mariadb between mariadb:11.4.14 11.4.14-MariaDB-ubu2404

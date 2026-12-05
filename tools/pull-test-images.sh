@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Pulls the Docker images that the tests start, one `docker pull` each, and prints the seconds each took.  It is a step
-# and no check: the legs of the test-database matrix of build.yml and the test-postgres and test-sqlserver jobs of
-# nightly.yml run it before the tests, so that the time a pull takes shows apart from the time a test takes, and a
-# person can run it to have the images before a first test run.
+# and no check: the legs of the test-database matrix of build.yml and the engine jobs of nightly.yml run it before the
+# tests, so that the time a pull takes shows apart from the time a test takes, and a person can run it to have the
+# images before a first test run.
 # An argument that holds `:` or `/`, as every pinned image does, is an image; any other is an engine that
 # tools/test-scopes.txt declares.  It pulls the default image of each engine named, or of every declared engine when
 # none is named, which it reads from the registry, tests/DatabaseTests/TestHarness/pinned-images.txt, then each image

@@ -377,6 +377,101 @@ public sealed class CondenserTests : IDisposable
         evidence.ShouldContain("- `ATests`: 0.500 s, 25.0% of tests/P (2.0 s)\n");
     }
 
+    // tests/DatabaseTests/MySqlFamily/ is a folder of no project, whose tests tests/DatabaseTests/MySql and MariaDb
+    // both compile through a Compile glob: its slice has the times of the first measured project whose glob includes
+    // it.
+    [Fact]
+    public async Task RunAsync_FileOfNoProjectThatProjectsCompile_HasTheTimesOfTheFirstProjectThatCompilesIt()
+    {
+        WriteSlice("DatabaseTests.Family-1", "tests/DatabaseTests/Family/ATests.cs");
+        WriteProject("DatabaseTests/Two", """<Compile Include="../Family/**/*.cs" LinkBase="Family" />""");
+        WriteProject("DatabaseTests/One", """<Compile Include="../Family/**/*.cs" LinkBase="Family" />""");
+        WriteTimes("DatabaseTests/Two", ("tests/DatabaseTests/Family/ATests.cs", "N.ATests", "Reads", "Pass", "3"));
+        WriteTimes(
+            "DatabaseTests/One",
+            ("tests/DatabaseTests/Family/ATests.cs", "N.ATests", "Reads", "Pass", "2"),
+            ("tests/DatabaseTests/One/OneTests.cs", "N.OneTests", "Reads", "Pass", "6")
+        );
+
+        var (code, _, _) = await RunAsync();
+
+        code.ShouldBe(0);
+        var evidence = Evidence("DatabaseTests.Family-1.md");
+        evidence.ShouldContain("- `ATests.Reads`: 1 row, 2.0 s\n");
+        evidence.ShouldContain("- `ATests`: 2.0 s, 25.0% of tests/DatabaseTests/One (8.0 s)\n");
+    }
+
+    // Each spelling of a Compile item that MSBuild reads as including the file: a path or a glob, with `\`, `.`, a
+    // list of several, a trailing `**`, `?`, and the project's folder as a property.
+    [Theory]
+    [InlineData("../Family/**/*.cs", "Family/ATests.cs")]
+    [InlineData("./../Family/**/*.cs", "Family/ATests.cs")]
+    [InlineData(@"..\Family\**\*.cs", "Family/ATests.cs")]
+    [InlineData("../Family/ATests.cs", "Family/ATests.cs")]
+    [InlineData("../Family/**", "Family/Sub/ATests.cs")]
+    [InlineData("../Family/**/*.cs;../Other/*.cs", "Family/ATests.cs")]
+    [InlineData("../Other/*.cs; ../Family/**/*.cs", "Family/ATests.cs")]
+    [InlineData("../Family/?Tests.cs", "Family/ATests.cs")]
+    [InlineData("$(MSBuildThisFileDirectory)../Family/**/*.cs", "Family/ATests.cs")]
+    [InlineData(@"$(MSBuildProjectDirectory)\..\Family\**\*.cs", "Family/ATests.cs")]
+    public async Task RunAsync_FileOfNoProjectByEachSpellingOfTheGlob_HasTheTimesOfTheProjectThatCompilesIt(
+        string glob,
+        string file
+    )
+    {
+        WriteSlice("DatabaseTests.Family-1", "tests/DatabaseTests/" + file);
+        WriteProject("DatabaseTests/One", $"""<Compile Include="{glob}" />""");
+        WriteTimes("DatabaseTests/One", ("tests/DatabaseTests/" + file, "N.ATests", "Reads", "Pass", "2"));
+
+        var (code, _, _) = await RunAsync();
+
+        code.ShouldBe(0);
+        Evidence("DatabaseTests.Family-1.md")
+            .ShouldContain("- `ATests`: 2.0 s, 100.0% of tests/DatabaseTests/One (2.0 s)\n");
+    }
+
+    // A measured project whose folder the repository lacks compiles nothing.
+    [Fact]
+    public async Task RunAsync_FileOfNoProjectBesideAMeasuredProjectWithNoFolder_HasTheTimesOfTheOneThatCompilesIt()
+    {
+        WriteSlice("DatabaseTests.Family-1", "tests/DatabaseTests/Family/ATests.cs");
+        WriteProject("DatabaseTests/One", """<Compile Include="../Family/**/*.cs" />""");
+        WriteTimes(
+            "DatabaseTests/Gone",
+            ("tests/DatabaseTests/Gone/GoneTests.cs", "N.GoneTests", "Reads", "Pass", "1")
+        );
+        WriteTimes("DatabaseTests/One", ("tests/DatabaseTests/Family/ATests.cs", "N.ATests", "Reads", "Pass", "2"));
+
+        var (code, _, _) = await RunAsync();
+
+        code.ShouldBe(0);
+        Evidence("DatabaseTests.Family-1.md")
+            .ShouldContain("- `ATests`: 2.0 s, 100.0% of tests/DatabaseTests/One (2.0 s)\n");
+    }
+
+    // Only a Compile item of a measured project credits it, and only when its glob includes the file: not one whose
+    // Exclude, or a Compile Remove of its project, takes the file out, nor one whose `?` is one character.
+    [Theory]
+    [InlineData("""<None Include="../Family/**/*.cs" />""")]
+    [InlineData("""<Compile Include="../Family/**/*.cs" Exclude="../Family/ATests.cs" />""")]
+    [InlineData("""<Compile Include="../Family/**/*.cs;../Other/*.cs" Exclude="../Other/*.cs;../Family/A*.cs" />""")]
+    [InlineData("""<Compile Include="../Family/**/*.cs" /><Compile Remove="../Family/**" />""")]
+    [InlineData("""<Compile Include="../Family/?.cs" />""")]
+    [InlineData("""<Compile Include="../Other/**/*.cs" />""")]
+    [InlineData("""<Compile Include="../Family/*.txt" />""")]
+    [InlineData("""<Compile Include="../../../../../Family/**/*.cs" />""")]
+    public async Task RunAsync_FileOfNoProjectThatNoMeasuredProjectCompiles_HasNoTimes(string item)
+    {
+        WriteSlice("DatabaseTests.Family-1", "tests/DatabaseTests/Family/ATests.cs");
+        WriteProject("DatabaseTests/One", item);
+        WriteTimes("DatabaseTests/One", ("tests/DatabaseTests/Family/ATests.cs", "N.ATests", "Reads", "Pass", "2"));
+
+        var (code, _, _) = await RunAsync();
+
+        code.ShouldBe(0);
+        Evidence("DatabaseTests.Family-1.md").ShouldEndWith("Not run: tests/DatabaseTests has no times in this run.\n");
+    }
+
     [Fact]
     public async Task RunAsync_TheoryWithOneRowSkipped_IsNotSkippedAndHasTheTimeOfItsOtherRows()
     {
@@ -457,6 +552,17 @@ public sealed class CondenserTests : IDisposable
         _ = Directory.CreateDirectory(slices);
         File.WriteAllLines(Path.Combine(slices, name + ".txt"), [file]);
         File.AppendAllLines(Path.Combine(slices, "index.txt"), [$"{name} 3 1"]);
+    }
+
+    // The project file of tests/<project>, with one item.
+    private void WriteProject(string project, string item)
+    {
+        var folder = Path.Combine(_root, "tests", project);
+        _ = Directory.CreateDirectory(folder);
+        File.WriteAllText(
+            Path.Combine(folder, Path.GetFileName(project) + ".csproj"),
+            $"<Project><ItemGroup>{item}</ItemGroup></Project>"
+        );
     }
 
     // A scope's report, whose run ran the test t1 of tests/P/ATests.cs and t2 of tests/P/BTests.cs.

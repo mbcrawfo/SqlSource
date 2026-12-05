@@ -24,9 +24,9 @@ D=tools/MutationReport/bin/Debug/net10.0/SqlSource.MutationReport.dll
 S=.claude/skills/reviewing-test-quality
 ```
 
-1. **The run.**  The argument is a list of test folders and, optionally, a bare number, the limit on agents running.  With no folder, the run is every folder of [projects.txt](projects.txt), the one marked `not-run` too.  The number is never given to `slices`, which takes every argument as a folder.  `R` is under `artifacts/`, which git ignores; everything measured and every agent's file goes there.
+1. **The run.**  The argument is a list of test folders and, optionally, a bare number, the limit on agents running.  With no folder, the run is every folder of [projects.txt](projects.txt), the one marked `not-run` too, and `tests/DatabaseTests/MySqlFamily`, the tests that `tests/DatabaseTests/MySql` and `tests/DatabaseTests/MariaDb` both compile, a folder of no project.  The number is never given to `slices`, which takes every argument as a folder.  `R` is under `artifacts/`, which git ignores; everything measured and every agent's file goes there.
 2. **The previous review** is the newest `docs/superpowers/specs/*-test-cleanup-findings.md`, if there is one.  Every agent is given it: what it settled is not raised again.
-3. **The scopes and projects.**  A scope of [scopes.txt](scopes.txt) is needed when one of its `folders` holds, or is held by, a folder of the run.  A project of `projects.txt` is needed when it holds, or is held by, a folder of the run: a run of `tests/DatabaseTests` needs the seven projects in it.  Docker runs for the projects under `tests/DatabaseTests/`.
+3. **The scopes and projects.**  A scope of [scopes.txt](scopes.txt) is needed when one of its `folders` holds, or is held by, a folder of the run.  A project of `projects.txt` is needed when it holds, or is held by, a folder of the run: a run of `tests/DatabaseTests` needs the nine projects in it.  A run of `tests/DatabaseTests/MySqlFamily` needs the two projects that compile it, `tests/DatabaseTests/MySql` and `tests/DatabaseTests/MariaDb`, whose times its slices take.  Docker runs for the projects under `tests/DatabaseTests/`.
 4. **Cut the slices**, which takes seconds and is the count of the run's reviewers:
 
    ```bash

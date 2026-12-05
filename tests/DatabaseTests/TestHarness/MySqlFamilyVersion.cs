@@ -7,8 +7,8 @@ namespace SqlSource.DatabaseTests.TestHarness;
 
 // A MySQL or MariaDB server's version, read from the text it reports, and the check that a server is the one its
 // image's tag names.  The harness's own reading, apart from the describer's, since the harness references nothing of
-// the tool.  No text a server reports shows MySQL's hotfix part, the fourth number of `mysql:9.7.4.1`, so the
-// registry's line alone holds it.
+// the tool.  MySQL's hotfix part, the fourth number of `mysql:9.7.4.1`, is in `@@version_with_update`, which
+// EngineImage.MySql.VersionSql reads and the registry records, and not in VERSION() or the handshake.
 internal readonly partial record struct MySqlFamilyVersion(int Major, int Minor, int Patch, bool IsMariaDb)
 {
     // The tag of a MySQL image names its patch, and its hotfix part where the build has one.
@@ -20,8 +20,8 @@ internal readonly partial record struct MySqlFamilyVersion(int Major, int Minor,
     // MariaDB's handshake before 11.0 reports `5.5.5-10.11.20-MariaDB-ubu2204`.
     private const string HandshakePrefix = "5.5.5-";
 
-    // VERSION()'s text or the handshake's.  Whether the server is MariaDB is whether the rest of the text holds
-    // `MariaDB`; the rest is otherwise ignored.
+    // The text of the engine's VersionSql or the handshake's.  Whether the server is MariaDB is whether the rest of
+    // the text holds `MariaDB`; the rest is otherwise ignored.
     public static MySqlFamilyVersion Parse(string serverText)
     {
         var text =
