@@ -2,6 +2,7 @@ using System;
 using Microsoft.CodeAnalysis.CSharp;
 using SqlSource.Generation.Emitting.QueryMethods.Lists;
 using SqlSource.Generation.Methods;
+using SqlSource.Parsing;
 using SqlSource.Settings;
 
 namespace SqlSource.Generation.Emitting.QueryMethods;
@@ -153,6 +154,9 @@ internal static class ExecutionCapabilityWriter
                 break;
             case DatabaseEngine.SqlServer:
                 throw NeverGiven(ExecutionCapabilities.FindsFailedItemByCompletion, engine);
+            case DatabaseEngine.MySql:
+            case DatabaseEngine.MariaDb:
+                throw UnreleasedEngines.FilledBy("3-4");
             // IDE0010 reports a DatabaseEngine that this switch does not name.
             default:
                 throw UnexpectedEnumValueException.Of(engine);
@@ -185,6 +189,7 @@ internal static class ExecutionCapabilityWriter
                 ]
             ),
             DatabaseEngine.PostgreSql => throw NeverGiven(ExecutionCapabilities.RestoresSessionIsolation, engine),
+            DatabaseEngine.MySql or DatabaseEngine.MariaDb => throw UnreleasedEngines.FilledBy("3-3"),
             // IDE0072 reports a DatabaseEngine that this switch does not name.
             _ => throw UnexpectedEnumValueException.Of(engine),
         };

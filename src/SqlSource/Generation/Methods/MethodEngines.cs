@@ -17,4 +17,10 @@ internal enum MethodEngines
 
     /// <summary>A query of the <c>mssql</c> dialect, which needs Microsoft.Data.SqlClient.</summary>
     SqlServer = 2,
+
+    /// <summary>A query of the <c>mysql</c> dialect, which needs MySqlConnector.</summary>
+    MySql = 4,
+
+    /// <summary>A query of the <c>mariadb</c> dialect, which needs MySqlConnector.</summary>
+    MariaDb = 8,
 }

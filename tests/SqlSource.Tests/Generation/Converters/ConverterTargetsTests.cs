@@ -34,6 +34,23 @@ public sealed class ConverterTargetsTests
     public void AllOf_SqlServer_IsSqlServer() =>
         ConverterTargetsExtensions.AllOf(DatabaseEngine.SqlServer).ShouldBe(ConverterTargets.SqlServer);
 
+    // MySqlConnector serves MySQL and MariaDB alike.
+    [Theory]
+    [InlineData((int)DatabaseEngine.MySql)]
+    [InlineData((int)DatabaseEngine.MariaDb)]
+    public void AllOf_MySqlFamily_IsMySqlConnector(int engine) =>
+        ConverterTargetsExtensions.AllOf((DatabaseEngine)engine).ShouldBe(ConverterTargets.MySqlConnector);
+
+    [Theory]
+    [InlineData((int)DatabaseEngine.MySql, false)]
+    [InlineData((int)DatabaseEngine.MySql, true)]
+    [InlineData((int)DatabaseEngine.MariaDb, false)]
+    [InlineData((int)DatabaseEngine.MariaDb, true)]
+    public void Of_MySqlFamily_IsMySqlConnector(int engine, bool npgsqlAtLeast10) =>
+        ConverterTargetsExtensions
+            .Of((DatabaseEngine)engine, npgsqlAtLeast10)
+            .ShouldBe(ConverterTargets.MySqlConnector);
+
     public static TheoryData<int> SingleTargets() =>
         [.. Enum.GetValues<ConverterTargets>().Where(target => target != ConverterTargets.None).Select(t => (int)t)];
 
@@ -113,6 +130,7 @@ public sealed class ConverterTargetsTests
         converter.Serves(ConverterTargets.SqlServer).ShouldBeTrue();
         converter.Serves(ConverterTargets.NpgsqlBefore10).ShouldBeTrue();
         converter.Serves(ConverterTargets.Npgsql10).ShouldBeTrue();
+        converter.Serves(ConverterTargets.MySqlConnector).ShouldBeTrue();
     }
 
     [Fact]
@@ -123,6 +141,7 @@ public sealed class ConverterTargetsTests
         converter.Serves(ConverterTargets.SqlServer).ShouldBeTrue();
         converter.Serves(ConverterTargets.Npgsql10).ShouldBeFalse();
         converter.Serves(ConverterTargets.NpgsqlBefore10).ShouldBeFalse();
+        converter.Serves(ConverterTargets.MySqlConnector).ShouldBeFalse();
     }
 
     private static Converter ConverterOf(LibraryScope? library) =>

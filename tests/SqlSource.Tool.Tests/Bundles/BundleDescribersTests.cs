@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Shouldly;
@@ -107,6 +108,27 @@ public sealed class BundleDescribersTests
         var error = described.Failure.ShouldNotBeNull();
         error.Descriptor.Id.ShouldBe("SQLSRC288");
         error.Arguments.ToArray().ShouldBe(["a SQL Server bundle has no explain-settings.txt"]);
+    }
+
+    // A MySQL or MariaDB bundle has no settings of a planner, as a SQL Server bundle has none.
+    [Theory]
+    [InlineData(nameof(SqlDialect.MySql), "mysql", "a MySQL bundle has no explain-settings.txt")]
+    [InlineData(nameof(SqlDialect.MariaDb), "mariadb", "a MariaDB bundle has no explain-settings.txt")]
+    public void For_MySqlFamilyWithSettings_IsSqlsrc288(string dialectName, string engine, string expected)
+    {
+        var dialect = Enum.Parse<SqlDialect>(dialectName);
+
+        var described = BundleDescribers.For(
+            dialect,
+            new DescriberRegistry([new UnaskedDescriber(dialect)]),
+            ["enable_hashjoin=off"],
+            engine,
+            BundleInfos.Path
+        );
+
+        var error = described.Failure.ShouldNotBeNull();
+        error.Descriptor.Id.ShouldBe("SQLSRC288");
+        error.Arguments.ToArray().ShouldBe([expected]);
     }
 
     [Fact]

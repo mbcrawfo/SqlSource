@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using Shouldly;
+using SqlSource.Parsing;
 using SqlSource.Snapshot;
 using SqlSource.Tool.Bundles;
 using SqlSource.Tool.Describing.Capture;
@@ -44,6 +45,14 @@ public sealed class BundleReplayTests
 
         return BundleReplays.WithCapture(bundle, cut);
     }
+
+    // A bundle of MySQL: a case of PostgreSQL's fixtures, whose query.sql MySQL reads, with a capture of MySQL.
+    private static Bundle MySqlBundle() =>
+        BundleReplays.WithCapture(BundleReplays.OfCase("postgres", "select-plain"), new DescribeCapture("mysql"));
+
+    // The released tool's describers and one of MySQL, which no version of the tool registers yet.
+    private static DescriberRegistry WithMySql(UnaskedDescriber mysql) =>
+        new([.. ToolHost.CreateDescribers().All, mysql]);
 
     // The bundle with its expected.json of another sidecar format.
     private static Bundle WithFormatVersion(Bundle bundle, int version)
@@ -227,21 +236,87 @@ public sealed class BundleReplayTests
     [Fact]
     public void Prepare_BundleOfEngineMysql_IsSqlsrc291WhileMysqlIsUnreleased()
     {
-        var bundle = BundleReplays.WithCapture(
-            BundleReplays.OfCase("postgres", "select-plain"),
-            new DescribeCapture("mysql")
-        );
-
         var prepared = BundleReplay.Prepare(
-            bundle,
+            MySqlBundle(),
             BundleInfos.Path,
             ToolHost.Create().Describers,
+            UnreleasedEngines.Off,
             TestContext.Current.CancellationToken
         );
 
         var error = prepared.Failure.ShouldNotBeNull();
         error.Descriptor.Id.ShouldBe("SQLSRC291");
         error.Arguments.ToArray().ShouldBe(["mysql"]);
+    }
+
+    // The gate, and not the registry, refuses it: a host that has a describer of MySQL still gives the bundle no
+    // describer while the switch is off.
+    [Fact]
+    public void Prepare_BundleOfAHeldEngineWithTheSwitchOff_IsSqlsrc291()
+    {
+        var prepared = BundleReplay.Prepare(
+            MySqlBundle(),
+            BundleInfos.Path,
+            WithMySql(new UnaskedDescriber(SqlDialect.MySql)),
+            UnreleasedEngines.Off,
+            TestContext.Current.CancellationToken
+        );
+
+        var error = prepared.Failure.ShouldNotBeNull();
+        error.Descriptor.Id.ShouldBe("SQLSRC291");
+        error.Arguments.ToArray().ShouldBe(["mysql"]);
+    }
+
+    // The gate stands before the plan: a held engine's query.sql is not read while the switch is off, so a file that
+    // could not be planned is the engine's SQLSRC291 and not SQLSRC288.
+    [Fact]
+    public void Prepare_BundleOfAHeldEngineThatCannotBePlannedWithTheSwitchOff_IsSqlsrc291()
+    {
+        var bundle = MySqlBundle() with { Query = "-- name: A\nSELECT 1;\n-- name: B\nSELECT 2;\n" };
+
+        var prepared = BundleReplay.Prepare(
+            bundle,
+            BundleInfos.Path,
+            WithMySql(new UnaskedDescriber(SqlDialect.MySql)),
+            UnreleasedEngines.Off,
+            TestContext.Current.CancellationToken
+        );
+
+        prepared.Failure.ShouldNotBeNull().Descriptor.Id.ShouldBe("SQLSRC291");
+    }
+
+    [Fact]
+    public void Prepare_BundleOfAHeldEngineWithTheSwitchOn_ReachesItsDescriber()
+    {
+        var mysql = new UnaskedDescriber(SqlDialect.MySql);
+
+        var prepared = BundleReplay.Prepare(
+            MySqlBundle(),
+            BundleInfos.Path,
+            WithMySql(mysql),
+            new UnreleasedEngines(true),
+            TestContext.Current.CancellationToken
+        );
+
+        prepared.Failure.ShouldBeNull();
+        prepared.Value.ShouldNotBeNull().Describer.ShouldBeSameAs(mysql);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Prepare_BundleOfAReleasedEngine_IsPreparedWhateverTheSwitch(bool on)
+    {
+        var prepared = BundleReplay.Prepare(
+            BundleReplays.OfCase("postgres", "select-plain"),
+            BundleInfos.Path,
+            ToolHost.Create().Describers,
+            new UnreleasedEngines(on),
+            TestContext.Current.CancellationToken
+        );
+
+        prepared.Failure.ShouldBeNull();
+        prepared.Value.ShouldNotBeNull().Describer.Dialect.ShouldBe(SqlDialect.PostgreSql);
     }
 
     [Fact]

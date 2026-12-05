@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Text;
 using Shouldly;
+using SqlSource.Generation.Emitting;
 using SqlSource.Generation.Emitting.QueryMethods;
 using SqlSource.Generation.Methods;
 using SqlSource.Generation.Models;
@@ -153,6 +154,35 @@ internal static class QueryMethodCases
         var builder = new StringBuilder();
         QueryMethodWriter.Append(builder, string.Empty, method, ExecutionCapabilities.None);
         return builder.ToString();
+    }
+
+    // The context of a method that does not stream, for a test that calls one of the writers it is handed to.
+    internal static QueryMethodContext ContextOf(QueryMethod method, ExecutionCapabilities capabilities)
+    {
+        var tokens = MethodWriter.GetTokens(method.Segments);
+        var arguments = MethodArguments.Of(method, tokens);
+        var locals = new QueryMethodLocals(
+            arguments,
+            method.Input,
+            method.Output,
+            streams: false,
+            capabilities,
+            source: null,
+            givenNulls: NullValues.None,
+            takesItems: method.Batch is not null
+        );
+        return new QueryMethodContext(
+            new StringBuilder(),
+            method,
+            method.Host,
+            tokens,
+            MethodArguments.SpellTokens(tokens),
+            arguments,
+            locals,
+            capabilities,
+            streams: false,
+            CallSpelling.For(method.Synchrony)
+        );
     }
 
     // A method on the type, of the visibility.

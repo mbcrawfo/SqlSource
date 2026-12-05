@@ -112,11 +112,14 @@ public sealed partial class SiteStructureTests
 
     // Fails when a tab group of a page of the site gives a tab to one database folder of site/reference/databases/ and
     // not to another, a sample for one described database alone, or when a tab names a database by an id that is not
-    // its folder's name: the folder's name in another case, or the database's dialect.
+    // its folder's name: the folder's name in another case, or the database's dialect.  A database of DarkEngines is
+    // not asked for, and its tabs are no database's.
     [Fact]
     public void TabGroups_ThatNameADatabase_NameEachByItsFolder()
     {
-        var dialects = DatabaseDialects();
+        var all = DatabaseDialects();
+        var dialects = ReleasedDatabases(all.Keys)
+            .ToDictionary(folder => folder, folder => all[folder], StringComparer.Ordinal);
         UserDocs
             .SitePages.SelectMany(page =>
                 TabGroupProblems(page, File.ReadAllLines(RepositoryRoot.Path(page)), dialects)
@@ -221,6 +224,19 @@ public sealed partial class SiteStructureTests
                 MisnamedTab(13, "postgres", "postgresql"),
                 MisnamedTab(15, "MSSQL", "sqlserver"),
             ]);
+
+    // Fails when ReleasedDatabases keeps a folder of DarkEngines, drops another, or changes the order.  The site has no
+    // folder of a dark engine before the engines launch, so the names are made up.
+    [Fact]
+    public void ReleasedDatabases_OfMadeUpFolders_LeavesOutTheHeldOnes() =>
+        ReleasedDatabases(["mariadb", "postgresql", "mysql", "mysqlx", "sqlserver"])
+            .ShouldBe(["postgresql", "mysqlx", "sqlserver"]);
+
+    // The database folders that the site's tab groups must give a tab and that the folders and the rows of the table of
+    // supported versions must match: all but those of DarkEngines, whose folder and row may each stand before the
+    // engines launch.  A folder of a dark engine that exists still holds the five pages.
+    private static List<string> ReleasedDatabases(IEnumerable<string> folders) =>
+        [.. folders.Where(folder => !DarkEngines.HoldsSiteFolder(folder))];
 
     private static string MisnamedTab(int line, string id, string folder) =>
         $"{MadeUpFolder}/page.md:{line}: the tab id '{id}' names the database {folder}: use the folder's name, "
@@ -433,7 +449,7 @@ public sealed partial class SiteStructureTests
     // Fails when the reading finds no site/index.md or troubleshooting page, no page with `## Limits`, fewer than two
     // `limit-` anchors, or no link of the troubleshooting page, and when the dialects read from the table of supported
     // versions are not one for each database folder, or one is empty: a reading that finds nothing would make the
-    // tests above pass.
+    // tests above pass.  A folder or a row of DarkEngines is not compared.
     [Fact]
     public void Reading_OfTheSite_FindsPagesLimitsLinksAndDialects()
     {
@@ -448,10 +464,9 @@ public sealed partial class SiteStructureTests
             2,
             $"{SupportedVersionsPage}#supported-versions should have a row for each database folder"
         );
-        dialects
-            .Keys.Order(StringComparer.Ordinal)
+        ReleasedDatabases(dialects.Keys.Order(StringComparer.Ordinal))
             .ShouldBe(
-                DatabaseNames(),
+                ReleasedDatabases(DatabaseNames()),
                 ignoreOrder: false,
                 customMessage: $"{SupportedVersionsPage}#supported-versions should link the index.md of each folder "
                     + $"of {Databases}/"

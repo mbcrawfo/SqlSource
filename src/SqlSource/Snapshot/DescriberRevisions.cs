@@ -13,6 +13,12 @@ internal static class DescriberRevisions
     /// <summary>The revision of the SQL Server describer.</summary>
     public const int SqlServer = 1;
 
+    /// <summary>The revision of the MySQL describer, which stays 1 until the engine is released.</summary>
+    public const int MySql = 1;
+
+    /// <summary>The revision of the MariaDB describer, which stays 1 until the engine is released.</summary>
+    public const int MariaDb = 1;
+
     /// <summary>
     /// The release whose describer is revision 1: an entry without a <c>describerRevision</c> that a tool of this
     /// release or a later one wrote is read as revision 1.
@@ -38,8 +44,16 @@ internal static class DescriberRevisions
 
     /// <summary>
     /// The current revision of the describer of <paramref name="engine" />, or null for an engine it does not know.
+    /// An engine not yet released has its revision only when <paramref name="unreleased" />, and is otherwise as an
+    /// engine this version does not know, so that an entry a person wrote with its name is read as it was before it.
     /// </summary>
-    public static int? Of(string engine)
+    /// <param name="engine">The entry's engine.</param>
+    /// <param name="unreleased">
+    /// Whether the entry is asked for a file whose engine is one the switch of the unreleased engines holds, which only
+    /// a file that a gate let through with the switch on has.  The switch's type is of <c>Parsing/</c>, which
+    /// <c>Snapshot/</c> does not name, so it is a <see cref="bool" />, and it has no default.
+    /// </param>
+    public static int? Of(string engine, bool unreleased)
     {
         // IDE0072 fails the build here for a member of SidecarEngine that this switch does not name.
         var member = SidecarEngines.Of(engine);
@@ -47,6 +61,8 @@ internal static class DescriberRevisions
         {
             SidecarEngine.Postgres => Postgres,
             SidecarEngine.SqlServer => SqlServer,
+            SidecarEngine.MySql => unreleased ? MySql : null,
+            SidecarEngine.MariaDb => unreleased ? MariaDb : null,
             SidecarEngine.Other => null,
             _ => throw UnexpectedEnumValueException.Of(member),
         };

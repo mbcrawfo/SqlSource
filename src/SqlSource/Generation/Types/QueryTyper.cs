@@ -819,12 +819,14 @@ internal static class QueryTyper
             {
                 DatabaseEngine.PostgreSql => Find,
                 DatabaseEngine.SqlServer => null,
+                DatabaseEngine.MySql or DatabaseEngine.MariaDb => null,
                 _ => throw UnexpectedEnumValueException.Of(engine),
             };
             OfSqlServer = engine switch
             {
                 DatabaseEngine.PostgreSql => null,
                 DatabaseEngine.SqlServer => Find,
+                DatabaseEngine.MySql or DatabaseEngine.MariaDb => null,
                 _ => throw UnexpectedEnumValueException.Of(engine),
             };
         }

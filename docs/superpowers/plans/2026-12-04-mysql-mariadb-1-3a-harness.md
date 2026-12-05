@@ -14,6 +14,7 @@
 
 - 0-7a's `EngineImage` row takes no parser, so neither family row gives one.
 - `PinnedImagesTests` already walks the declared engines for every scope and workflow fact (`DeclaredEngine_OfTheScopes_HasItsImages`, `BuildWorkflow_…`, `NightlyWorkflow_…`); its one registry walk, `Repository_EveryEngine_HasAForm`, is the form, which this unit adds.  Nothing in it changes.
+- 1-1c merged first and filters `SupportedVersionsTests.ListedEngines` by `DarkEngines`, which leaves out the same two engines, so this unit's `AwaitingProjects` was dropped at the sync and 1-3b has no list to replace.
 - `tools/pull-test-images.sh` pulls only declared engines, so local validation pulls no family image before 1-3b.
 - A restore writes eleven lock files, and with them each file's stale project versions (`0.2.1-dev` and `0.1.0-dev` to `0.3.0-dev`), as any restore of them does.  `tests/SqlSource.Repository.Tests` and `RoslynFloor`, whose lock files a forced restore rewrote for that alone, are left as they are.
 
@@ -52,7 +53,7 @@
 
 ### Task 3: registry, `EngineImage` rows and the containers
 
-**Files:** `pinned-images.txt` (six lines, head comment), `EngineImage.cs` (`MySql`, `MariaDb` in `All`), `EndToEndEngine.cs` (`MySql`, `MariaDb`: folder `tests/DatabaseTests/<MySql|MariaDb>/EndToEnd`, script whole), create `MySqlFamilyContainer.cs`, `MySqlContainer.cs`, `MariaDbContainer.cs`; `TestDatabases.cs` comment; `PinnedForms.cs`; `SupportedVersionsTests.cs` (`AwaitingProjects`); `EngineImageTests.cs`, `PinnedImagesTests.cs` (forms).
+**Files:** `pinned-images.txt` (six lines, head comment), `EngineImage.cs` (`MySql`, `MariaDb` in `All`), `EndToEndEngine.cs` (`MySql`, `MariaDb`: folder `tests/DatabaseTests/<MySql|MariaDb>/EndToEnd`, script whole), create `MySqlFamilyContainer.cs`, `MySqlContainer.cs`, `MariaDbContainer.cs`; `TestDatabases.cs` comment; `PinnedForms.cs`; `EngineImageTests.cs`, `PinnedImagesTests.cs` (forms).
 
 **Produces:** `public abstract class MySqlFamilyContainer(DbProviderFactory factory, string image) : IAsyncLifetime` with `Version`, `Major`, `Minor`, `ConnectionString`, `ConnectionStringOf`, `SourceOf`, `ExecuteAsync`, `ScalarAsync`, `ImageProblems`, `SkipBelow(int major, int minor, string reason)`, `SkipUnlessRecordedMajor(string)`, protected `DatabasesOf(int major, int minor)`, virtual `PrepareImageAsync`, `BuiltAsync`; `private protected abstract` `Engine`, `Files`, `PinnedTag`, `ServesMariaDb`, `Build(string image) : IDatabaseContainer`.  `MySqlContainer` builds `MySqlBuilder(image)` as `root` with `--log-bin-trust-function-creators=1`; `MariaDbContainer` `MariaDbBuilder(image)` as `root`.
 

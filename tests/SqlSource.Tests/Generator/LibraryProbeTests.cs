@@ -539,6 +539,62 @@ public sealed class LibraryProbeTests
             .ShouldBe("NetTopologySuite.IO.SqlServerBytes, with NetTopologySuite 2.5.0 or later");
     }
 
+    // Units 3-6 and 3-7 fill the libraries of MySQL and MariaDB: until then NodaTime and NetTopologySuite are neither
+    // available nor on there, whatever the project references, and JSON is off, as on the other engines.
+    [Theory]
+    [InlineData((int)DatabaseEngine.MySql)]
+    [InlineData((int)DatabaseEngine.MariaDb)]
+    public void IsAvailableAndDefaultOf_MySqlFamily_IsUnavailableAndOff(int engineValue)
+    {
+        var engine = (DatabaseEngine)engineValue;
+        var probe = new LibraryProbe(
+            NodaTime: true,
+            NpgsqlNodaTime: true,
+            NodaTimeVersion: new Version(3, 3, 7, 0),
+            NetTopologySuite: true,
+            NetTopologySuiteAtFloor: true,
+            NetTopologySuiteVersion: "2.6.0",
+            NpgsqlNetTopologySuite: true,
+            SqlServerBytes: true,
+            SqlServerBytesVersion: "2.1.0",
+            Json: true
+        );
+
+        probe.IsAvailable(SqlLibrary.NodaTime, engine).ShouldBeFalse();
+        probe.IsAvailable(SqlLibrary.NetTopologySuite, engine).ShouldBeFalse();
+        probe.DefaultOf(SqlLibrary.NodaTime, engine).ShouldBe(LibraryState.Off);
+        probe.DefaultOf(SqlLibrary.NetTopologySuite, engine).ShouldBe(LibraryState.Off);
+        probe.DefaultOf(SqlLibrary.Json, engine).ShouldBe(LibraryState.Off);
+    }
+
+    // Each library's own assembly, since no package of MySqlConnector's reads one yet.
+    [Theory]
+    [InlineData((int)DatabaseEngine.MySql)]
+    [InlineData((int)DatabaseEngine.MariaDb)]
+    public void MissingAssembliesOf_MySqlFamily_NamesTheLibrarysOwnAssembly(int engineValue)
+    {
+        var engine = (DatabaseEngine)engineValue;
+
+        LibraryProbe.MissingAssembliesOf(SqlLibrary.NodaTime, engine).ShouldBe("NodaTime");
+        LibraryProbe.MissingAssembliesOf(SqlLibrary.NetTopologySuite, engine).ShouldBe("NetTopologySuite");
+        LibraryProbe.MissingAssembliesOf(SqlLibrary.Json, engine).ShouldBe("System.Text.Json");
+    }
+
+    // NetTopologySuite.IO.SqlServerBytes is SQL Server's alone: below its floor, it is not named for MySQL or MariaDB.
+    [Theory]
+    [InlineData((int)DatabaseEngine.MySql)]
+    [InlineData((int)DatabaseEngine.MariaDb)]
+    public void IsBelowTheFloor_SqlServerBytes200OnTheMySqlFamily_IsFalse(int engineValue)
+    {
+        var engine = (DatabaseEngine)engineValue;
+        var probe = LibraryProbe.Read(
+            CompilationOf(LibraryReferences.NetTopologySuite("2.5.0"), LibraryReferences.SqlServerBytes("2.0.0"))
+        );
+
+        probe.IsBelowTheFloor(SqlLibrary.NetTopologySuite, engine).ShouldBeFalse();
+        probe.PackagesBelowTheFloor(SqlLibrary.NetTopologySuite, engine).ShouldBeEmpty();
+    }
+
     private static CSharpCompilation CompilationOf(params MetadataReference[] references) =>
         GeneratorHarness.CreateCompilation([new SourceFile("/app/Sample.cs", Source)], references: references);
 }

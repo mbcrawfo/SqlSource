@@ -1,6 +1,7 @@
 // Shared: tests/SqlSource.Tests.RoslynFloor compiles this file again, on Roslyn 4.14.0.  See AGENTS.md beside it.
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Microsoft.CodeAnalysis;
 using Shouldly;
@@ -899,10 +900,123 @@ public sealed class SidecarTests
         UsableEntries(run).ShouldBe(["Current"]);
     }
 
+    // A postgres file's sidecar that a person wrote with an entry named as an unreleased engine, at revision 0: the
+    // entry is no engine this version knows, with the switch off or on, so it warns no SQLSRC240, and the switch
+    // changes nothing.
+    [Theory]
+    [InlineData(SidecarValues.Engine.MySql)]
+    [InlineData(SidecarValues.Engine.MariaDb)]
+    public void Run_PostgresFilesEntryOfAnUnreleasedEngineAtRevision0_WarnsNoSqlsrc240EitherWay(string engine)
+    {
+        // Hand-edited: the entry names another engine, as a person might write it.
+        var sidecar = Sidecars.HandEdited(
+            GeneratorHarness.UsersFile,
+            CurrentEntry(GeneratorHarness.UsersFile, "GetUser") with
+            {
+                Engine = engine,
+                DescriberRevision = 0,
+            }
+        );
+
+        var off = RunWithSwitch(OutputKind.Models, [GeneratorHarness.UsersFile, sidecar], "postgres", on: false);
+        var on = RunWithSwitch(OutputKind.Models, [GeneratorHarness.UsersFile, sidecar], "postgres", on: true);
+
+        off.Diagnostics.ShouldNotContain(static text => text.StartsWith("SQLSRC240 ", StringComparison.Ordinal));
+        on.Diagnostics.ShouldBe(off.Diagnostics);
+    }
+
+    // With the switch on, a mysql file is described by its own engine: a query that needs an entry and has none is
+    // SQLSRC241, where off it is SQLSRC209.
+    [Theory]
+    [InlineData("mysql")]
+    [InlineData("mariadb")]
+    public void Run_UnreleasedEnginesFileAtModelsWithTheSwitchOn_IsSqlsrc241(string dialect) =>
+        RunWithSwitch(OutputKind.Models, [GeneratorHarness.UsersFile], dialect, on: true)
+            .Diagnostics.ShouldBe([
+                $"SQLSRC241 {GetUserName}: The query 'GetUser' has no entry in the sidecar of its file, and its output "
+                    + "'models' needs one.  Run 'sqlsource describe'.",
+            ]);
+
+    // On, a mysql file's type override is read by its own engine's rules, which read no key until unit 3-1b: int4,
+    // which PostgreSQL's rules read, is an error of the file.  Off, it is read by PostgreSQL's, as before.
+    [Fact]
+    public void Run_MySqlFilesInt4OverrideWithTheSwitchOn_IsAnErrorOfTheFile()
+    {
+        var users = new SqlFile(
+            GeneratorHarness.UsersPath,
+            "-- output: sql\n-- type-override: int4=long\n\n-- name: GetUser\nSELECT 1;\n"
+        );
+
+        RunWithSwitch(OutputKind.Sql, [users], "mysql", on: false).Diagnostics.ShouldBeEmpty();
+        RunWithSwitch(OutputKind.Sql, [users], "mysql", on: true)
+            .Diagnostics.ShouldHaveSingleItem()
+            .ShouldContain("int4");
+    }
+
+    // On, an entry of the file's own engine is asked its revision, so one of revision 0 warns.
+    [Theory]
+    [InlineData("mysql", (int)SqlDialect.MySql)]
+    [InlineData("mariadb", (int)SqlDialect.MariaDb)]
+    public void Run_UnreleasedEnginesFilesOwnEntryAtRevision0WithTheSwitchOn_WarnsSqlsrc240(string name, int dialect)
+    {
+        var entry = Sidecars.Entry(
+            "GetUser",
+            Sidecars.HashOf(GeneratorHarness.UsersFile, "GetUser", (SqlDialect)dialect),
+            name
+        ) with
+        {
+            DescriberRevision = 0,
+        };
+
+        var run = RunWithSwitch(
+            OutputKind.Models,
+            [GeneratorHarness.UsersFile, Sidecars.Of(GeneratorHarness.UsersFile, entry)],
+            name,
+            on: true
+        );
+
+        run.Diagnostics.ShouldHaveSingleItem().ShouldStartWith($"SQLSRC240 {SidecarPath}(7,5)-(7,14):");
+        UsableEntries(run).ShouldBe(["GetUser"]);
+    }
+
+    // The generator's half of 0-4a, which no released dialect can show: a file read under options is hashed with them,
+    // so an entry hashed with the options is usable, and one hashed with the bare dialect is stale.
+    [Fact]
+    public void Sidecar_EntryHashedWithoutTheFilesDialectOptions_IsStale()
+    {
+        const string Query = "-- name: GetUser\nSELECT 1;\n";
+        var users = new SqlFile(GeneratorHarness.UsersPath, "-- dialect: mysql,ansi-quotes\n\n" + Query);
+        var withOptions = Sidecars.Entry("GetUser", Sidecars.HashOf(users, "GetUser", SqlDialect.MySql), "mysql");
+        var bare = Sidecars.Entry(
+            "GetUser",
+            Sidecars.HashOf(new SqlFile(GeneratorHarness.UsersPath, Query), "GetUser", SqlDialect.MySql),
+            "mysql"
+        );
+        withOptions.Hash.ShouldNotBe(bare.Hash);
+
+        var usable = RunWithSwitch(OutputKind.Models, [users, Sidecars.Of(users, withOptions)], "mysql", on: true);
+        var stale = RunWithSwitch(OutputKind.Models, [users, Sidecars.HandEdited(users, bare)], "mysql", on: true);
+
+        usable.Diagnostics.ShouldBeEmpty();
+        UsableEntries(usable).ShouldBe(["GetUser"]);
+        stale.Diagnostics.ShouldHaveSingleItem().ShouldStartWith("SQLSRC244 ");
+        UsableEntries(stale).ShouldBeEmpty();
+    }
+
     private static GeneratorRun Run(OutputKind output, params SqlFile[] files) => Run(output, files, "postgres");
 
     private static GeneratorRun Run(OutputKind output, SqlFile[] files, string dialect) =>
         GeneratorHarness.RunSample(output, files, dialect: dialect);
+
+    // A run with the switch of the unreleased engines on, or without the property.
+    private static GeneratorRun RunWithSwitch(OutputKind output, SqlFile[] files, string dialect, bool on) =>
+        GeneratorHarness.Run(
+            output,
+            [GeneratorHarness.SampleSourceFile],
+            files,
+            dialect: dialect,
+            properties: on ? new Dictionary<string, string?> { [UnreleasedEngines.PropertyName] = "true" } : null
+        );
 
     // The text of a sidecar whose hash is a number, which makes it malformed: every other key is as it was.
     private static string WithHashAsANumber(string text) =>

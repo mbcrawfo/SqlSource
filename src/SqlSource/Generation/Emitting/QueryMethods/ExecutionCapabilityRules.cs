@@ -1,5 +1,6 @@
 using SqlSource.Generation.Emitting.QueryMethods.CollectionMethods;
 using SqlSource.Generation.Methods;
+using SqlSource.Parsing;
 using SqlSource.Settings;
 
 namespace SqlSource.Generation.Emitting.QueryMethods;
@@ -133,6 +134,8 @@ internal static class ExecutionCapabilityRules
                         : ExecutionCapabilities.None
                 )
                 | (method.Streams ? ExecutionCapabilities.DrainsWhenLeftAtARow : ExecutionCapabilities.None),
+            // Unit 1-2 fills the reads, 3-3 the transactions and 3-4 the batches.
+            DatabaseEngine.MySql or DatabaseEngine.MariaDb => throw UnreleasedEngines.FilledBy("1-2"),
             _ => throw UnexpectedEnumValueException.Of(method.Engine),
         };
     }

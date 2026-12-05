@@ -4,6 +4,7 @@ using System.Linq;
 using Shouldly;
 using SqlSource.Diagnostics;
 using SqlSource.Generation.Sidecars;
+using SqlSource.Settings;
 using SqlSource.Snapshot;
 using SqlSource.Snapshot.Reading;
 using SqlSource.Testing.Generator;
@@ -51,10 +52,14 @@ public sealed class SidecarFileChecksTests
 
     private static int Current => DescriberRevisions.Postgres;
 
-    private static (Sidecar? Sidecar, ImmutableArray<DiagnosticInfo> Diagnostics) Check(SidecarFile file)
+    // The sidecar of a file of the given engine, PostgreSQL's unless a test says otherwise.
+    private static (Sidecar? Sidecar, ImmutableArray<DiagnosticInfo> Diagnostics) Check(
+        SidecarFile file,
+        DatabaseEngine? engine = DatabaseEngine.PostgreSql
+    )
     {
         var diagnostics = ImmutableArray.CreateBuilder<DiagnosticInfo>();
-        var sidecar = SidecarFileChecks.Read(file, diagnostics);
+        var sidecar = SidecarFileChecks.Read(file, engine, diagnostics);
         return (sidecar, diagnostics.ToImmutable());
     }
 
@@ -189,5 +194,47 @@ public sealed class SidecarFileChecksTests
             .ToArray();
 
         reasons.ShouldBeUnique();
+    }
+
+    // An entry named as an unreleased engine, in the sidecar of a file of an engine the switch does not hold, is one
+    // this version does not know, as it was before the engines: a sidecar written by hand gains no warning.  A file of
+    // no engine is one that no gate let through.
+    [Theory]
+    // A file engine of -1 is a file of no engine.
+    [InlineData(SidecarValues.Engine.MySql, (int)DatabaseEngine.PostgreSql)]
+    [InlineData(SidecarValues.Engine.MySql, (int)DatabaseEngine.SqlServer)]
+    [InlineData(SidecarValues.Engine.MySql, -1)]
+    [InlineData(SidecarValues.Engine.MariaDb, (int)DatabaseEngine.PostgreSql)]
+    [InlineData(SidecarValues.Engine.MariaDb, -1)]
+    public void Read_EntryOfAnUnreleasedEngineAtRevision0InAFileOfNoHeldEngine_DoesNotWarn(
+        string entryEngine,
+        int fileEngine
+    )
+    {
+        var file = FileOf(PackageVersion.Prefix, PackageVersion.Prefix, 0, 0, entryEngine);
+
+        var (sidecar, diagnostics) = Check(file, fileEngine < 0 ? null : (DatabaseEngine)fileEngine);
+
+        diagnostics.ShouldBeEmpty();
+        _ = sidecar.ShouldNotBeNull();
+    }
+
+    // A file of an engine the switch holds, which only a gate with the switch on lets through, asks the entry its
+    // engine's revision, whichever of the held engines the entry names.
+    [Theory]
+    [InlineData(SidecarValues.Engine.MySql, (int)DatabaseEngine.MySql)]
+    [InlineData(SidecarValues.Engine.MariaDb, (int)DatabaseEngine.MariaDb)]
+    [InlineData(SidecarValues.Engine.MariaDb, (int)DatabaseEngine.MySql)]
+    [InlineData(SidecarValues.Engine.MySql, (int)DatabaseEngine.MariaDb)]
+    public void Read_EntryOfAnUnreleasedEngineAtRevision0InAFileOfAHeldEngine_WarnsSqlsrc240(
+        string entryEngine,
+        int fileEngine
+    )
+    {
+        var file = FileOf(PackageVersion.Prefix, PackageVersion.Prefix, 0, 1, entryEngine);
+
+        var (_, diagnostics) = Check(file, (DatabaseEngine)fileEngine);
+
+        diagnostics.ShouldHaveSingleItem().Descriptor.ShouldBe(SqlDiagnostics.SidecarEntryDescribedEarlier);
     }
 }

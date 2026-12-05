@@ -312,6 +312,35 @@ public sealed class FileOutcomesTests : IDisposable
         Outcome(Described(plan), overwriteNewer: overwriteNewer).Action.ShouldBe(Enum.Parse<FileAction>(action));
     }
 
+    // A mysql or mariadb file whose queries are all sql passes no gate, so with the switch off its sidecar's entry
+    // named for its engine is one this tool knows no revision of, as before the engines: the sidecar is deleted.  With
+    // the switch on the file is its engine's, and an entry of a higher revision than the engine's is a newer tool's.
+    [Theory]
+    [InlineData("mysql", false, nameof(FileAction.Delete))]
+    [InlineData("mysql", true, nameof(FileAction.None))]
+    [InlineData("mariadb", false, nameof(FileAction.Delete))]
+    [InlineData("mariadb", true, nameof(FileAction.None))]
+    public void Decide_FileOfAnUnreleasedEngineThatNeedsNoEntryWithAnEntryOfRevision2_IsDeletedOnlyWithTheSwitchOff(
+        string dialect,
+        bool unreleased,
+        string action
+    )
+    {
+        var project = Plans.Postgres(_folder, "Other");
+        project.Settings["dialect"] = dialect;
+        project.Unreleased = unreleased;
+        var sql = project.AddSql("Plain.sql", "-- name: Plain\n-- output: sql\nSELECT 3;\n");
+        var plan = Plans.Of(project);
+        var entry = TestSidecars.Entry("Gone", engine: dialect, describerRevision: 2);
+        File.WriteAllText(
+            SidecarFormat.PathFor(sql),
+            SidecarWriter.Write(new Sidecar(SidecarFormat.Version, "9.9.9", new EquatableArray<SidecarEntry>([entry])))
+        );
+
+        plan.Files.ShouldHaveSingleItem().State.ShouldBe(PlannedFileState.Ready);
+        Outcome(Described(plan)).Action.ShouldBe(Enum.Parse<FileAction>(action));
+    }
+
     // What cannot be opened cannot be told from a newer tool's file: it is left, and the outcome holds the error.
     [Fact]
     public void Decide_FileThatNeedsNoEntryWithASidecarThatCannotBeOpened_IsUnreadableWithTheSystemsReason()
@@ -319,7 +348,7 @@ public sealed class FileOutcomesTests : IDisposable
         var project = Plans.Postgres(_folder, "Other");
         var sidecar = SidecarFormat.PathFor(project.AddSql("Plain.sql", "-- name: Plain\n-- output: sql\nSELECT 3;\n"));
         _ = Directory.CreateDirectory(sidecar);
-        var reason = SidecarOnDisk.Read(project.PathOf("Plain.sql")).OpenFailure.ShouldNotBeNull();
+        var reason = SidecarOnDisk.Read(project.PathOf("Plain.sql"), unreleased: false).OpenFailure.ShouldNotBeNull();
 
         var outcome = Outcome(Described(Plans.Of(project)));
 

@@ -6,6 +6,7 @@ using SqlSource.Diagnostics;
 using SqlSource.Generation.Types.Drivers;
 using SqlSource.Generation.Types.MappedTypes;
 using SqlSource.Generation.Types.Maps;
+using SqlSource.Parsing;
 using SqlSource.Settings;
 using SqlSource.Settings.ClrTypes;
 using SqlSource.Settings.TypeOverrides;
@@ -110,6 +111,7 @@ internal static class TypeDiagnostics
                     typeName,
                     "Reference Microsoft.Data.SqlClient"
                 ),
+                DatabaseEngine.MySql or DatabaseEngine.MariaDb => throw UnreleasedEngines.FilledBy("3-1a"),
                 _ => throw UnexpectedEnumValueException.Of(engine),
             },
             TypeMappingKind.NeedsNewerSqlClient => DiagnosticInfo.Create(
@@ -231,6 +233,8 @@ internal static class TypeDiagnostics
             && string.Equals(normalized, key, StringComparison.Ordinal)
                 ? key
                 : SystemSchemas.SqlServer + "." + key,
+            // A MySQL or MariaDB key names its type as it is, with no system schema.
+            DatabaseEngine.MySql or DatabaseEngine.MariaDb => key,
             _ => throw UnexpectedEnumValueException.Of(engine),
         };
     }

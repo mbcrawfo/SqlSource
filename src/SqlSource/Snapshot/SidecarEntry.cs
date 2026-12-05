@@ -53,8 +53,14 @@ internal sealed record SidecarEntry(
     /// The name of a database is compared ignoring case: two names that differ only in case read one connection
     /// variable.
     /// </summary>
-    public bool IsCurrentFor(string hash, string database) =>
+    /// <param name="hash">The query's hash.</param>
+    /// <param name="database">The database the query is described against.</param>
+    /// <param name="unreleased">
+    /// Whether the entry is asked for a file of an engine not yet released, past a gate: see
+    /// <see cref="DescriberRevisions.Of" />.
+    /// </param>
+    public bool IsCurrentFor(string hash, string database, bool unreleased) =>
         string.Equals(Hash, hash, StringComparison.Ordinal)
         && DatabaseName.Comparer.Equals(Database, database)
-        && DescriberRevisions.Of(Engine) == DescriberRevision;
+        && DescriberRevisions.Of(Engine, unreleased) == DescriberRevision;
 }

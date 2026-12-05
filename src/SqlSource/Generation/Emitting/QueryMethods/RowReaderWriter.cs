@@ -32,6 +32,9 @@ internal static class RowReaderWriter
         {
             DatabaseEngine.SqlServer => NullValues.DbNull | NullValues.SqlNull,
             DatabaseEngine.PostgreSql => NullValues.DbNull,
+            // Until unit 1-2 measures what MySqlConnector gives for a NULL read as object, the check a DBNull would
+            // need, which costs nothing if the driver throws instead.
+            DatabaseEngine.MySql or DatabaseEngine.MariaDb => NullValues.DbNull,
             // IDE0072 fails the build here for a member of DatabaseEngine that this switch does not name.
             _ => throw UnexpectedEnumValueException.Of(engine),
         };

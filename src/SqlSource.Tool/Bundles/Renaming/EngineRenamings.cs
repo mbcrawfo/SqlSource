@@ -1,3 +1,4 @@
+using SqlSource.Parsing;
 using SqlSource.Settings;
 using SqlSource.Tool.Bundles.Renaming.Postgres;
 using SqlSource.Tool.Bundles.Renaming.SqlServer;
@@ -13,6 +14,7 @@ internal static class EngineRenamings
         {
             DatabaseEngine.PostgreSql => PostgresRenaming.Instance,
             DatabaseEngine.SqlServer => SqlServerRenaming.Instance,
+            DatabaseEngine.MySql or DatabaseEngine.MariaDb => throw UnreleasedEngines.FilledBy("4-2"),
             _ => throw UnexpectedEnumValueException.Of(engine),
         };
 }

@@ -73,12 +73,17 @@ public sealed class EntryBuilderTests : IDisposable
     [Theory]
     [InlineData(SidecarValues.Engine.Postgres)]
     [InlineData(SidecarValues.Engine.SqlServer)]
+    // An entry the tool builds is its dialect's own, past a gate, so an unreleased engine's has its revision.
+    [InlineData(SidecarValues.Engine.MySql)]
+    [InlineData(SidecarValues.Engine.MariaDb)]
     public void Build_Entry_HasTheRevisionOfItsEngine(string engine)
     {
         var dialect = engine switch
         {
             SidecarValues.Engine.Postgres => SqlDialect.PostgreSql,
             SidecarValues.Engine.SqlServer => SqlDialect.SqlServer,
+            SidecarValues.Engine.MySql => SqlDialect.MySql,
+            SidecarValues.Engine.MariaDb => SqlDialect.MariaDb,
             _ => throw new ArgumentOutOfRangeException(nameof(engine), engine, null),
         };
         var query = Plans.Query(_folder, "-- name: A\nSELECT 1;\n");
@@ -86,7 +91,7 @@ public sealed class EntryBuilderTests : IDisposable
         var entry = EntryBuilder.Build(query, dialect, "Billing", Server, FakeDescriber.NoRows);
 
         entry.Engine.ShouldBe(engine);
-        entry.DescriberRevision.ShouldBe(DescriberRevisions.Of(engine).ShouldNotBeNull());
+        entry.DescriberRevision.ShouldBe(1);
     }
 
     [Fact]

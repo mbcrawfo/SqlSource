@@ -169,6 +169,15 @@ public sealed class TypeOverrideGrammarTests
         KeyOf(text, DatabaseEngine.SqlServer).ShouldBe(sqlServer);
     }
 
+    // Unit 3-1b reads the keys of MySQL and MariaDB: until then an entry of either is no entry.
+    [Theory]
+    [InlineData("int=long", (int)DatabaseEngine.MySql)]
+    [InlineData("int=long", (int)DatabaseEngine.MariaDb)]
+    [InlineData("dbo.Email=MyApp.Email", (int)DatabaseEngine.MySql)]
+    [InlineData("dbo.Email=MyApp.Email", (int)DatabaseEngine.MariaDb)]
+    public void TryReadEntry_KeyOfTheMySqlFamily_IsNotRead(string text, int engine) =>
+        KeyOf(text, (DatabaseEngine)engine).ShouldBeNull();
+
     [Fact]
     public void ReadMembers_Members_AreEntriesInTheOrderOfTheMapAtThePlace()
     {

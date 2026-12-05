@@ -17,4 +17,11 @@ public sealed class RowReaderWriterTests
     [Fact]
     public void NullValuesOf_PostgreSql_IsDbNull() =>
         RowReaderWriter.NullValuesOf(DatabaseEngine.PostgreSql).ShouldBe(NullValues.DbNull);
+
+    // Until unit 1-2 measures MySqlConnector's read of a NULL as object, the family checks for a DBNull.
+    [Theory]
+    [InlineData((int)DatabaseEngine.MySql)]
+    [InlineData((int)DatabaseEngine.MariaDb)]
+    public void NullValuesOf_MySqlFamily_IsDbNull(int engine) =>
+        RowReaderWriter.NullValuesOf((DatabaseEngine)engine).ShouldBe(NullValues.DbNull);
 }

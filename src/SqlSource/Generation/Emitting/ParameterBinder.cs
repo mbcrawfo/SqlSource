@@ -1,6 +1,7 @@
 using System.Text;
 using SqlSource.Generation.Converters;
 using SqlSource.Generation.Methods;
+using SqlSource.Parsing;
 using SqlSource.Settings;
 using Conversion = SqlSource.Generation.Methods.Conversion;
 
@@ -28,6 +29,7 @@ internal abstract class ParameterBinder
         {
             DatabaseEngine.PostgreSql => Postgres,
             DatabaseEngine.SqlServer => SqlServer,
+            DatabaseEngine.MySql or DatabaseEngine.MariaDb => throw UnreleasedEngines.FilledBy("1-2"),
             _ => throw UnexpectedEnumValueException.Of(engine),
         };
 

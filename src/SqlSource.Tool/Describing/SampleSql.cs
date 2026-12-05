@@ -52,11 +52,11 @@ internal static class SampleSql
     /// <c>o</c> inner.  In the index predicate of <c>ON CONFLICT (...) WHERE</c>, where PostgreSQL refuses a subquery
     /// and no join is reduced, it is <c>NULL</c>.  On SQL Server it is <c>NULL</c>, since SQL Server refuses a
     /// subquery in an aggregate, a <c>GROUP BY</c> and an <c>OUTPUT</c> clause, and describes a column's nullability
-    /// without a plan.
+    /// without a plan.  On MySQL and MariaDB it is <c>NULL</c> too, as on SQL Server.
     /// </summary>
     /// <param name="query">The query.</param>
     /// <param name="dialect">
-    /// The dialect it is described in.  One with no engine of its own, which no gate lets through yet, is built as
+    /// The dialect it is described in.  One with no engine of its own, which no gate lets through, is built as
     /// PostgreSQL's.
     /// </param>
     /// <exception cref="InvalidOperationException">
@@ -97,6 +97,8 @@ internal static class SampleSql
         {
             DatabaseEngine.PostgreSql => nullTests is null ? text : WithPostgresStandIns(text, nullTests),
             DatabaseEngine.SqlServer => text,
+            // As SQL Server's, until unit 1-5b confirms it against the text the binder sends.
+            DatabaseEngine.MySql or DatabaseEngine.MariaDb => text,
             _ => throw UnexpectedEnumValueException.Of(engine),
         };
     }

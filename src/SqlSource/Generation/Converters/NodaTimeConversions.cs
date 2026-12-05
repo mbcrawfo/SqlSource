@@ -69,6 +69,8 @@ internal static class NodaTimeConversions
         {
             DatabaseEngine.PostgreSql => ConverterTargets.None,
             DatabaseEngine.SqlServer => ConverterTargetsExtensions.AllOf(engine),
+            // Unit 3-6 decides what MySqlConnector reads of the library.
+            DatabaseEngine.MySql or DatabaseEngine.MariaDb => ConverterTargets.None,
             _ => throw UnexpectedEnumValueException.Of(engine),
         };
 

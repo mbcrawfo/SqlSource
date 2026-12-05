@@ -1,3 +1,4 @@
+using System;
 using System.Text;
 using Shouldly;
 using SqlSource.Generation.Emitting;
@@ -26,6 +27,15 @@ public sealed class ParameterBinderTests
 
                 """
             );
+
+    // Unit 1-2 binds the parameters of MySQL and MariaDB.
+    [Theory]
+    [InlineData((int)DatabaseEngine.MySql)]
+    [InlineData((int)DatabaseEngine.MariaDb)]
+    public void For_StubbedEngine_ThrowsNamingUnit1To2(int engine) =>
+        Should
+            .Throw<NotSupportedException>(() => ParameterBinder.For((DatabaseEngine)engine))
+            .Message.ShouldContain("unit 1-2 ");
 
     [Theory]
     [InlineData(true, true)]
