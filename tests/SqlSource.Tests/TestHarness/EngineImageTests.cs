@@ -34,12 +34,18 @@ public sealed class EngineImageTests
     [InlineData("postgres", 18)]
     [InlineData("sqlserver", 14)]
     [InlineData("sqlserver", 17)]
+    [InlineData("mysql", 8)]
+    [InlineData("mysql", 9)]
+    [InlineData("mariadb", 10)]
+    [InlineData("mariadb", 12)]
     public void SkipUnlessRecordedMajor_RecordedMajor_DoesNotSkip(string engine, int server) =>
         Should.NotThrow(() => EngineImageNamed(engine).SkipUnlessRecordedMajor(server, "The things"));
 
     [Theory]
     [InlineData("postgres", "The things are pinned for PostgreSQL 14 and 18 alone.")]
     [InlineData("sqlserver", "The things are pinned for SQL Server 14 and 17 alone.")]
+    [InlineData("mysql", "The things are pinned for MySQL 8 and 9 alone.")]
+    [InlineData("mariadb", "The things are pinned for MariaDB 10 and 12 alone.")]
     public void SkipUnlessRecordedMajor_OtherMajor_SkipsNamingTheRecordedOnes(string engine, string message) =>
         Should
             .Throw<SkipException>(() => EngineImageNamed(engine).SkipUnlessRecordedMajor(16, "The things"))
@@ -48,6 +54,7 @@ public sealed class EngineImageTests
     [Theory]
     [InlineData("postgres:99.99", "99.99")]
     [InlineData("mcr.microsoft.com/mssql/server:2099-CU99-GDR99-ubuntu-99.04", "2099-CU99-GDR99-ubuntu-99.04")]
+    [InlineData("mysql:99.9.9.1", "99.9.9.1")]
     public void TagOf_PinnedImage_IsWhatFollowsTheLastColon(string image, string tag) =>
         EngineImage.TagOf(image).ShouldBe(tag);
 
@@ -66,16 +73,20 @@ public sealed class EngineImageTests
     public void Between_OfEachEngine_IsItsInBetweenImages(string engine) =>
         EngineImageNamed(engine).Between.ShouldBe(ImagesOf(engine, PinnedImageRole.Between));
 
-    // SQL Server's containers start again after sqlservr's crash (TD-0072); PostgreSQL's start once.
+    // SQL Server's containers start again after sqlservr's crash (TD-0072); the others' start once.
     [Theory]
     [InlineData("postgres", nameof(ContainerStartPolicy.Once))]
     [InlineData("sqlserver", nameof(ContainerStartPolicy.AgainAfterSqlServerCrash))]
+    [InlineData("mysql", nameof(ContainerStartPolicy.Once))]
+    [InlineData("mariadb", nameof(ContainerStartPolicy.Once))]
     public void Start_OfEachEngine_IsItsPolicy(string engine, string start) =>
         EngineImageNamed(engine).Start.ToString().ShouldBe(start);
 
     [Theory]
     [InlineData("postgres", new[] { 14, 18 })]
     [InlineData("sqlserver", new[] { 14, 17 })]
+    [InlineData("mysql", new[] { 8, 9 })]
+    [InlineData("mariadb", new[] { 10, 12 })]
     public void RecordedMajors_OfEachEngine_AreItsFloorsAndDefaults(string engine, int[] majors) =>
         EngineImageNamed(engine).RecordedMajors.ShouldBe(majors);
 
@@ -101,6 +112,8 @@ public sealed class EngineImageTests
         EngineImage
             .SqlServer.VersionOf("mcr.microsoft.com/mssql/server:2017-CU31-GDR19-ubuntu-18.04")
             .ShouldBe("14.0.3560.2");
+        EngineImage.MySql.VersionOf("mysql:8.4.13.1").ShouldBe("8.4.13");
+        EngineImage.MariaDb.VersionOf("mariadb:11.4.14").ShouldBe("11.4.14-MariaDB-ubu2404");
     }
 
     // An image of another engine, or one the registry does not name, has no version there.
@@ -109,6 +122,7 @@ public sealed class EngineImageTests
     {
         EngineImage.Postgres.VersionOf("postgres:99.99").ShouldBeNull();
         EngineImage.SqlServer.VersionOf(EngineImage.Postgres.Default).ShouldBeNull();
+        EngineImage.MySql.VersionOf(EngineImage.MariaDb.Default).ShouldBeNull();
     }
 
     [Fact]

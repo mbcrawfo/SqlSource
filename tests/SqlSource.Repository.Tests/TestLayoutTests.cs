@@ -72,7 +72,9 @@ public sealed class TestLayoutTests
             .ShouldBe(
                 [
                     "Shouldly",
+                    "Testcontainers.MariaDb",
                     "Testcontainers.MsSql",
+                    "Testcontainers.MySql",
                     "Testcontainers.PostgreSql",
                     "xunit.v3.assert",
                     "xunit.v3.extensibility.core",
@@ -84,6 +86,32 @@ public sealed class TestLayoutTests
             .ShouldBe(
                 ["SqlSource.csproj", "SqlSource.Repository.csproj", "SqlSource.Testing.csproj"],
                 ignoreOrder: true
+            );
+    }
+
+    // Every Testcontainers module of a version depends on the Testcontainers core of that version as a floor, and
+    // central transitive pinning runs every module on the highest core any of them asks for, so modules of two versions
+    // would run one of them on a core it was not built against.
+    [Fact]
+    public void TestcontainersModules_OfThePackagePins_ShareOneVersion()
+    {
+        var versions = XDocument
+            .Load(RepositoryRoot.Path("Directory.Packages.props"))
+            .Descendants()
+            .Where(element => element.Name.LocalName == "PackageVersion")
+            .Where(element =>
+                ((string?)element.Attribute("Include") ?? "").StartsWith("Testcontainers.", StringComparison.Ordinal)
+            )
+            .Select(element => ((string)element.Attribute("Include")!, (string?)element.Attribute("Version")))
+            .ToList();
+
+        versions.Count.ShouldBeGreaterThan(1, "Directory.Packages.props should pin the Testcontainers modules");
+        _ = versions
+            .Select(pin => pin.Item2)
+            .Distinct()
+            .ShouldHaveSingleItem(
+                "Directory.Packages.props should pin every Testcontainers module at one version: "
+                    + string.Join(", ", versions.Select(pin => $"{pin.Item1} {pin.Item2}"))
             );
     }
 

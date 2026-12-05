@@ -6,7 +6,8 @@
 # - `image <engine> <role> <image> <version>`.  The engine is the name its scope has in tools/test-scopes.txt.  The
 #   role is default (the image the tests run and record on), floor (the oldest supported, which CI runs too) or between
 #   (each supported line between the two, which the nightly run runs).  The version is one word, exactly what the
-#   engine's EngineImage.VersionSql returns on that image, with no cut.  An image is named once, and each engine has
+#   engine's EngineImage.VersionSql returns on that image, with no cut, as
+#   `12.3.4-MariaDB-ubu2404`.  An image is named once, and each engine has
 #   exactly one default and one floor.
 # - `postgis <package>`: the PostGIS package of tests/DatabaseTests/TestHarness/Postgis/Dockerfile, named once.
 #
@@ -21,4 +22,10 @@ image sqlserver default mcr.microsoft.com/mssql/server:2025-CU9-GDR1-ubuntu-24.0
 image sqlserver floor mcr.microsoft.com/mssql/server:2017-CU31-GDR19-ubuntu-18.04 14.0.3560.2
 image sqlserver between mcr.microsoft.com/mssql/server:2019-CU32-GDR12-ubuntu-20.04 15.0.4500.2
 image sqlserver between mcr.microsoft.com/mssql/server:2022-CU27-GDR1-ubuntu-22.04 16.0.4305.5
+image mysql default mysql:9.7.4.1 9.7.4
+image mysql floor mysql:8.4.13.1 8.4.13
+image mariadb default mariadb:12.3.4 12.3.4-MariaDB-ubu2404
+image mariadb floor mariadb:10.11.20 10.11.20-MariaDB-ubu2204
+image mariadb between mariadb:11.4.14 11.4.14-MariaDB-ubu2404
+image mariadb between mariadb:11.8.10 11.8.10-MariaDB-ubu2404
 postgis 3.6.4+dfsg-2.pgdg13+1
