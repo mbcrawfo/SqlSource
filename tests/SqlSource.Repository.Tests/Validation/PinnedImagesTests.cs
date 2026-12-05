@@ -124,7 +124,9 @@ public sealed partial class PinnedImagesTests
             .Find(
                 "Run `postgres:14.24`, then postgres:18.6.  Not postgres:18, not sqlsource-postgis:18.6-3.6.4-abc, "
                     + "but mcr.microsoft.com/mssql/server:2019-CU32-GDR12-ubuntu-20.04, mysql:9.7.4.1 and "
-                    + "mariadb:10.11.20.  Not mysql:9.7 nor mariadb:11.4-noble."
+                    + "mariadb:10.11.20.  Not mysql:9.7 nor mariadb:11.4-noble, not mysql:9.7.4-oracle, "
+                    + "mysql:9.7.4.1.2 or sqlsource-mysql:9.7.4.1, and not mariadb:12.3.4.1, mariadb:10.11.20-noble "
+                    + "or sqlsource-mariadb:12.3.4."
             )
             .ShouldBe([
                 "postgres:14.24",
