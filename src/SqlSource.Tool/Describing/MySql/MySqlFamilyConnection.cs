@@ -1,0 +1,269 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using System.Threading;
+using System.Threading.Tasks;
+using MySqlConnector;
+
+namespace SqlSource.Tool.Describing.MySql;
+
+/// <summary>
+/// The one thing of the family's describer that holds the connection's value, and the one place that makes a
+/// <see cref="MySqlConnection" /> and a <see cref="MySqlCommand" />.  Nothing here runs until a <c>live</c> function
+/// asks for it, so a replayed session touches no driver.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The session has one <see cref="MySqlConnection" />, opened by the first call that needs it, from the value as
+/// <see cref="Read" /> gives it.
+/// </para>
+/// <para>
+/// A command's text is not a constant here, which is what <c>CA2100</c> flags: <c>.editorconfig</c> turns the rule off
+/// for this file and says why.  Each caller passes a constant, and a name is passed as a value, never written into
+/// the text.
+/// </para>
+/// </remarks>
+/// <param name="connectionString">The connection's value.  It goes to the driver and to nothing else.</param>
+internal sealed class MySqlFamilyConnection(string connectionString) : IAsyncDisposable
+{
+    private MySqlConnection? _connection;
+
+    /// <summary>
+    /// The passwords of a connection string as MySqlConnector reads it, its <c>Password</c> and its
+    /// <c>Certificate Password</c> that are not empty, or none when it cannot read it.
+    /// </summary>
+    /// <remarks>
+    /// MySqlConnector 3.0.0 reads no password from an environment variable or a file: its assembly holds none of
+    /// <c>MYSQL_PWD</c>, <c>MYSQL_TEST_LOGIN_FILE</c>, <c>my.cnf</c>, <c>.mylogin</c> or a read of the environment
+    /// (the findings of the epic, <c>docs/superpowers/specs/2026-12-03-mysql-mariadb/verified-findings.md</c>,
+    /// "Connection string").  So the host's environment is not asked and the describer ignores it.
+    /// </remarks>
+    public static IReadOnlyList<string> SecretsOf(string connection)
+    {
+        if (Read(connection) is not { } builder)
+        {
+            return [];
+        }
+
+        var secrets = new List<string>(2);
+        if (builder.Password is { Length: > 0 } password)
+        {
+            secrets.Add(password);
+        }
+
+        if (builder.CertificatePassword is { Length: > 0 } certificatePassword)
+        {
+            secrets.Add(certificatePassword);
+        }
+
+        return secrets;
+    }
+
+    /// <summary>
+    /// The connection string as MySqlConnector writes it again, with <c>Ignore Prepare=False</c> that
+    /// <see cref="Read" /> forces, or null when it cannot read it.  It is the only text the driver is handed, so the
+    /// only one an error of the driver's can quote.
+    /// </summary>
+    public static string? RewriteOf(string connection) => Read(connection)?.ConnectionString;
+
+    /// <summary>The version of the driver, its informational version without the commit after <c>+</c>.</summary>
+    public static string? DriverVersion { get; } =
+        typeof(MySqlConnection)
+            .Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()
+            ?.InformationalVersion
+            is { } version
+            ? version.Split('+')[0]
+            : null;
+
+    /// <summary>
+    /// Whether the value sets <c>NoBackslashEscapes</c>, under which MySqlConnector writes a backslash of an
+    /// unprepared value raw for the connection's whole life: false by default, and for a value it cannot read.
+    /// </summary>
+    public bool NoBackslashEscapes => Read(connectionString)?.NoBackslashEscapes ?? false;
+
+    /// <summary>
+    /// A builder of the value with <c>IgnorePrepare</c> set to false and nothing else changed, or null when
+    /// MySqlConnector cannot read the value.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Under <c>IgnorePrepare=true</c> the driver's <c>Prepare()</c> does nothing, and the describer's prepare and its
+    /// own commands rest on it.  Setting it writes <c>Ignore Prepare=False</c> into the builder's string even where it
+    /// is already the default.
+    /// </para>
+    /// <para>
+    /// The builder's constructor reads the text and nothing else, and throws an <see cref="ArgumentException" /> for a
+    /// keyword it does not know, a text that is no list of keywords and values, and a value not of its keyword's kind
+    /// or out of its range.  Whatever it throws is about the value, but for an <see cref="OutOfMemoryException" />,
+    /// which is the process's, so any other is taken as a value it cannot read.
+    /// </para>
+    /// </remarks>
+    internal static MySqlConnectionStringBuilder? Read(string connection)
+    {
+        try
+        {
+            return new MySqlConnectionStringBuilder(connection) { IgnorePrepare = false };
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// A command of the describer's own on the session's connection, with <paramref name="values" /> added.  One that
+    /// carries a value is prepared before it is handed out, so that the value travels in the binary protocol and is
+    /// never written into a text the driver sends.  Its caller disposes it.
+    /// </summary>
+    /// <param name="text">The command's text, a constant of the caller's.</param>
+    /// <param name="values">The command's parameters, none for a command that carries no value.</param>
+    /// <param name="cancellationToken">Ends the run.</param>
+    /// <exception cref="MySqlException">The server could not be reached or refused.</exception>
+    /// <exception cref="UnusableException">The connection string is one MySqlConnector cannot read.</exception>
+    public async Task<MySqlFamilyOwnCommand> OwnCommandAsync(
+        string text,
+        IReadOnlyList<MySqlParameter> values,
+        CancellationToken cancellationToken
+    )
+    {
+        var command = new MySqlCommand(text, await OpenAsync(cancellationToken));
+        try
+        {
+            foreach (var value in values)
+            {
+                _ = command.Parameters.Add(value);
+            }
+
+            if (values.Count > 0)
+            {
+                await command.PrepareAsync(cancellationToken);
+            }
+        }
+        catch
+        {
+            await command.DisposeAsync();
+            throw;
+        }
+
+        return new MySqlFamilyOwnCommand(command);
+    }
+
+    // The session's connection, opened by the first call.  The value is read here, so that a value MySqlConnector
+    // cannot read is the answer of the call that needed the connection, with the describer's own text.
+    private async Task<MySqlConnection> OpenAsync(CancellationToken cancellationToken)
+    {
+        if (_connection is not null)
+        {
+            return _connection;
+        }
+
+        var builder =
+            Read(connectionString) ?? throw new UnusableException(ConnectionErrors.UnreadableConnectionString);
+        var connection = new MySqlConnection(builder.ConnectionString);
+        try
+        {
+            await connection.OpenAsync(cancellationToken);
+        }
+        catch
+        {
+            await connection.DisposeAsync();
+            throw;
+        }
+
+        _connection = connection;
+        return connection;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_connection is not null)
+        {
+            await _connection.DisposeAsync();
+        }
+    }
+
+    /// <summary>The connection without its value.</summary>
+    public override string ToString() => nameof(MySqlFamilyConnection);
+
+    /// <summary>
+    /// Why the connection cannot be used, in the describer's own words: one of the texts of
+    /// <see cref="ConnectionErrors" />.  MySqlConnector's <see cref="MySqlException" /> has no public constructor, so
+    /// the describer's own refusals are this.
+    /// </summary>
+    /// <remarks>
+    /// It derives from <see cref="InvalidOperationException" /> and has the standard constructors for the reasons
+    /// <c>DescriberFaultException</c> gives: S3871, CA1515 and CA1032.  It holds no inner exception.
+    /// </remarks>
+    internal sealed class UnusableException : InvalidOperationException
+    {
+        public UnusableException()
+            : base(ConnectionErrors.UnreadableConnectionString) { }
+
+        public UnusableException(string message)
+            : base(message) { }
+
+        public UnusableException(string message, Exception innerException)
+            : base(message)
+        {
+            // Dropped, as the class says: MySqlConnector's text may quote the value.
+            _ = innerException;
+        }
+    }
+}
+
+/// <summary>
+/// A command of the describer's own, made by <see cref="MySqlFamilyConnection.OwnCommandAsync" />, which shows how to
+/// execute it and nothing of the <see cref="MySqlCommand" /> inside it.
+/// </summary>
+/// <remarks>
+/// Unprepared, MySqlConnector writes each value into the text of a <c>COM_QUERY</c> itself, and under
+/// <c>NoBackslashEscapes=true</c> on a session without the mode a value can end its own string (the findings of the
+/// epic, <c>docs/superpowers/specs/2026-12-03-mysql-mariadb/verified-findings.md</c>, "The describer's own SQL and
+/// backslash escapes").  So executing one that holds a value and is not prepared is a bug, refused before anything is
+/// sent.
+/// </remarks>
+internal sealed class MySqlFamilyOwnCommand : IAsyncDisposable
+{
+    private readonly MySqlCommand _command;
+
+    internal MySqlFamilyOwnCommand(MySqlCommand command)
+    {
+        _command = command;
+    }
+
+    /// <summary>
+    /// A command of the text and the values on no connection, which is never prepared: for a test of the refusal,
+    /// which needs no server.
+    /// </summary>
+    internal static MySqlFamilyOwnCommand Unprepared(string text, IReadOnlyList<MySqlParameter> values)
+    {
+        var command = new MySqlCommand(text);
+        foreach (var value in values)
+        {
+            _ = command.Parameters.Add(value);
+        }
+
+        return new MySqlFamilyOwnCommand(command);
+    }
+
+    /// <summary>Executes the command and reads its rows.  Its caller disposes the reader.</summary>
+    /// <param name="cancellationToken">Ends the run.</param>
+    /// <exception cref="InvalidOperationException">
+    /// The command holds a value and is not prepared: a bug, refused before anything is sent.
+    /// </exception>
+    /// <exception cref="MySqlException">The server refused the command, or the connection failed.</exception>
+    public async Task<MySqlDataReader> ExecuteReaderAsync(CancellationToken cancellationToken)
+    {
+        if (_command.Parameters.Count > 0 && !_command.IsPrepared)
+        {
+            throw new InvalidOperationException(
+                "The describer's own command holds a value and is not prepared, so the driver would write the value "
+                    + "into its text."
+            );
+        }
+
+        return await _command.ExecuteReaderAsync(cancellationToken);
+    }
+
+    public ValueTask DisposeAsync() => _command.DisposeAsync();
+}

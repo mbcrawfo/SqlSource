@@ -297,3 +297,9 @@ dotnet_diagnostic.CA2100.severity = none
 # PostgresConnection.cs is PostgreSQL's.  Its texts are the describer's own and the names of the procedures it calls;
 # what a user wrote reaches the server as the value of a parameter, never in a command's text.
 dotnet_diagnostic.CA2100.severity = none
+
+[src/SqlSource.Tool/Describing/MySql/MySqlFamilyConnection.cs]
+# CA2100 (review SQL for user input): the one place that makes every command of the MySQL and MariaDB describer, as
+# SqlServerConnection.cs is SQL Server's.  Its texts are the describer's own constants; a name reaches the server as
+# the value of a parameter of a prepared command, never in a command's text.
+dotnet_diagnostic.CA2100.severity = none

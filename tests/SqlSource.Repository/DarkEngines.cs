@@ -16,7 +16,7 @@ public static class DarkEngines
     [new("mysql", "MySQL", "mysql"), new("mariadb", "MariaDB", "mariadb")];
 
     // The diagnostics only a dark engine reports, by id; a unit that adds one lists it here.
-    public static IReadOnlyList<string> Diagnostics { get; } = [];
+    public static IReadOnlyList<string> Diagnostics { get; } = ["SQLSRC300", "SQLSRC301"];
 
     public static bool HoldsDialect(string dialect) =>
         All.Any(engine => string.Equals(engine.Dialect, dialect, StringComparison.Ordinal));

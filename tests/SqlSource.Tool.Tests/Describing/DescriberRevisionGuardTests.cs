@@ -8,6 +8,7 @@ using Shouldly;
 using SqlSource.Parsing;
 using SqlSource.Repository;
 using SqlSource.Snapshot;
+using SqlSource.Testing.Snapshot;
 using SqlSource.Tool.Testing.Fixtures;
 using Xunit;
 using static SqlSource.Testing.Snapshot.TestSidecars;
@@ -26,8 +27,9 @@ public sealed class DescriberRevisionGuardTests
     // The reason that every case of an engine of DarkEngines keeps, which the guard does not ask for.
     private const string RecordedWhileDark = "recorded while dark";
 
-    // A type of the family whose name alone would not tell its facets apart.
-    private static readonly MySqlType FamilyType = MySql("varchar(36)", length: 36);
+    // A type of the family whose name alone would not tell its facets apart.  Named by its class, since MySql alone is
+    // the namespace of the family's describer tests.
+    private static readonly MySqlType FamilyType = TestSidecars.MySql("varchar(36)", length: 36);
 
     public static TheoryData<string, string> Cases() => CasesOf(Engines);
 

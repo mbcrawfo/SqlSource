@@ -1,7 +1,9 @@
 using System;
 using System.IO;
 using System.Runtime.InteropServices;
+using SqlSource.Parsing;
 using SqlSource.Tool.Describing.Describers;
+using SqlSource.Tool.Describing.MySql;
 using SqlSource.Tool.Describing.Postgres;
 using SqlSource.Tool.Describing.SqlServer;
 using SqlSource.Tool.Processes;
@@ -89,7 +91,19 @@ internal sealed record ToolHost(
     /// The describers the released tool registers, one for each dialect it describes.  It is the one place in the tool
     /// that names them: a new describer is registered here, and the tests reach the released ones through it.
     /// </summary>
-    internal static DescriberRegistry CreateDescribers() => new([new PostgresDescriber(), new SqlServerDescriber()]);
+    /// <remarks>
+    /// MySQL's and MariaDB's are registered whatever the switch of unreleased engines says: the host is made before a
+    /// project is read, and the switch is a property of the project.  The switch stands in front of the registry
+    /// instead: with it off, <c>SqlDescribableDialects</c> refuses both dialects, so no query of them reaches a
+    /// describer and neither is asked for.
+    /// </remarks>
+    internal static DescriberRegistry CreateDescribers() =>
+        new([
+            new PostgresDescriber(),
+            new SqlServerDescriber(),
+            new MySqlFamilyDescriber(SqlDialect.MySql),
+            new MySqlFamilyDescriber(SqlDialect.MariaDb),
+        ]);
 
     /// <summary>
     /// The <see cref="CreateFile"/> of a real run: makes the file on disk, or empties the one that is there, opened

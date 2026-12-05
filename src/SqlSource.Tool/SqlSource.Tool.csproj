@@ -47,6 +47,8 @@
         <!-- The driver of the SQL Server describer, Describing/SqlServer/. -->
         <PackageReference Include="Microsoft.Data.SqlClient" />
         <PackageReference Include="Microsoft.VisualStudio.SolutionPersistence" />
+        <!-- The driver of the MySQL and MariaDB describer, Describing/MySql/. -->
+        <PackageReference Include="MySqlConnector" />
         <!-- The driver of the PostgreSQL describer, Describing/Postgres/. -->
         <PackageReference Include="Npgsql" />
         <!--

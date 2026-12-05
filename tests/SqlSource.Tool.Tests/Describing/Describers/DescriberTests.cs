@@ -37,8 +37,9 @@ public sealed class DescriberTests
         new DescriberRegistry([mssql, postgres]).All.ShouldBe([mssql, postgres]);
     }
 
-    // The released tool describes every dialect the generator counts as describable, one describer each, so no query
-    // of the released tool is SQLSRC216.
+    // The released tool describes every dialect the generator can count as describable, one describer each, so no
+    // query of the released tool is SQLSRC216.  The held engines' are among them whatever the switch: the host is made
+    // before a project, which holds the switch, is read.
     [Fact]
     public void CreateDescribers_EveryDescribableDialect_HasOneDescriber()
     {
@@ -46,8 +47,8 @@ public sealed class DescriberTests
 
         registry
             .All.Select(static describer => describer.Dialect)
-            .ShouldBe(SqlDescribableDialects.All(UnreleasedEngines.Off), ignoreOrder: true);
-        foreach (var dialect in SqlDescribableDialects.All(UnreleasedEngines.Off))
+            .ShouldBe(SqlDescribableDialects.All(new UnreleasedEngines(true)), ignoreOrder: true);
+        foreach (var dialect in SqlDescribableDialects.All(new UnreleasedEngines(true)))
         {
             registry.Find(dialect).ShouldNotBeNull().Dialect.ShouldBe(dialect);
         }
