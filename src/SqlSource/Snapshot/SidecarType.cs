@@ -2,8 +2,9 @@ namespace SqlSource.Snapshot;
 
 /// <summary>
 /// A type as an engine describes it.  The entry's engine picks the record: <see cref="PostgresType" />,
-/// <see cref="SqlServerType" />, or <see cref="OtherEngineType" /> for an engine this version does not know.  Code that
-/// asks which record a type is switches on <see cref="Shape" />.
+/// <see cref="SqlServerType" />, <see cref="MySqlType" /> for MySQL and MariaDB, or <see cref="OtherEngineType" /> for
+/// an engine this version does not know, and for MySQL and MariaDB when the reader is told they are unreleased.  Code
+/// that asks which record a type is switches on <see cref="Shape" />.
 /// </summary>
 /// <param name="Name">The type as the engine spells it, facets included.</param>
 internal abstract record SidecarType(string Name)

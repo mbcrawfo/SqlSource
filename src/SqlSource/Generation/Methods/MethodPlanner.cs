@@ -252,7 +252,7 @@ internal static class MethodPlanner
                     : null;
             var context = new QueryContext(input, key, file, engine, usable, connection, interfaceName);
             MethodLibraries.AddUnavailableLibraries(input, engine, usable, diagnostics, libraryUses);
-            var target = ConverterTargetsExtensions.Of(engine, input.Drivers.PostgresAtLeast10);
+            var target = ConverterTargetsExtensions.Of(engine, input.Drivers);
             if (Plan(context, written, queries, target, served.Of(target), ref usedLibraries) is { } plan)
             {
                 planned.Add(plan);

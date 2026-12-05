@@ -12,13 +12,17 @@ public sealed class SidecarWriterTests
 {
     // The sample sidecars of Snapshot/Examples/ are the oracle of the layout.
     [Theory]
-    [InlineData(SidecarExamples.Users)]
-    [InlineData(SidecarExamples.Orders)]
-    public void Write_ExampleThatWasRead_IsTheFileByteForByte(string name)
+    [InlineData(SidecarExamples.Users, false)]
+    [InlineData(SidecarExamples.Orders, false)]
+    [InlineData(SidecarExamples.Products, true)]
+    [InlineData(SidecarExamples.Customers, true)]
+    public void Write_ExampleThatWasRead_IsTheFileByteForByte(string name, bool unreleased)
     {
         var text = SidecarExamples.Read(name);
 
-        SidecarWriter.Write(SidecarReader.Read(text).Sidecar.ShouldNotBeNull()).ShouldBe(text);
+        var result = SidecarReader.Read(text, unreleased);
+
+        SidecarWriter.Write(result.Sidecar.ShouldNotBeNull(result.Error?.ToString())).ShouldBe(text);
     }
 
     [Fact]
@@ -133,7 +137,7 @@ public sealed class SidecarWriterTests
             )
         );
 
-        var read = SidecarReader.Read(SidecarWriter.Write(sidecar));
+        var read = SidecarReader.Read(SidecarWriter.Write(sidecar), unreleased: false);
 
         WithoutSpans(read.Sidecar.ShouldNotBeNull()).ShouldBe(sidecar);
     }
@@ -429,6 +433,78 @@ public sealed class SidecarWriterTests
     public void Write_TypeOfAnotherEngine_IsItsNameAlone() =>
         WriteColumnOf(new OtherEngineType("INTEGER"), "sqlite")
             .ShouldContain("          \"type\": {\n            \"name\": \"INTEGER\"\n          },\n");
+
+    // Every key a type of the family may hold, on a parameter's own type, in the format's order, and read back equal.
+    [Fact]
+    public void Write_MySqlParameterTypeWithEveryKey_WritesThemInTheFormatsOrder()
+    {
+        var type = MySql(
+            "every",
+            "every",
+            unsigned: true,
+            length: 1,
+            precision: 2,
+            scale: 3,
+            fractionalSeconds: 4,
+            labels: ["a", "b"]
+        ) with
+        {
+            BindName = "Every",
+        };
+        var sidecar = SidecarOf(
+            Entry(
+                engine: SidecarValues.Engine.MySql,
+                resultKind: SidecarResultKind.None,
+                parameters: [Parameter(0, "p", type)]
+            )
+        );
+
+        var text = SidecarWriter.Write(sidecar);
+
+        text.ShouldContain(
+            string.Join(
+                "\n",
+                "          \"type\": {",
+                "            \"name\": \"every\",",
+                "            \"bindName\": \"Every\",",
+                "            \"dataType\": \"every\",",
+                "            \"unsigned\": true,",
+                "            \"length\": 1,",
+                "            \"precision\": 2,",
+                "            \"scale\": 3,",
+                "            \"fractionalSeconds\": 4,",
+                "            \"labels\": [",
+                "              \"a\",",
+                "              \"b\"",
+                "            ]",
+                "          },"
+            )
+        );
+        WithoutSpans(SidecarReader.Read(text, unreleased: true).Sidecar.ShouldNotBeNull()).ShouldBe(sidecar);
+    }
+
+    // The three keys the family's reader cannot do without are always written, and the others only with a value:
+    // fractional seconds only above 0, which a type of none declares.
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0)]
+    public void Write_MySqlTypeWithoutFacets_WritesItsThreeRequiredKeysAlone(int? fractionalSeconds) =>
+        WriteColumnOf(MySql("int", fractionalSeconds: fractionalSeconds), SidecarValues.Engine.MariaDb)
+            .ShouldContain(
+                string.Join(
+                    "\n",
+                    "          \"type\": {",
+                    "            \"name\": \"int\",",
+                    "            \"dataType\": \"int\",",
+                    "            \"unsigned\": false",
+                    "          },"
+                )
+            );
+
+    [Fact]
+    public void Write_MySqlTypeWithEmptyLabels_WritesThem() =>
+        WriteColumnOf(MySql("enum()", labels: []), SidecarValues.Engine.MySql)
+            .ShouldContain("            \"unsigned\": false,\n            \"labels\": []\n");
 
     // In Swedish the minus sign of a number is U+2212.  A sidecar is the same file on every machine.
     [Fact]

@@ -720,7 +720,7 @@ public sealed class ModelShapeTests
     private static SidecarEntry EntryOf(string file, string query)
     {
         var path = Path.Combine(RepositoryPaths.EndToEnd, "Queries", file + ".json");
-        var sidecar = SidecarReader.Read(File.ReadAllText(path)).Sidecar.ShouldNotBeNull(path);
+        var sidecar = SidecarReader.Read(File.ReadAllText(path), unreleased: true).Sidecar.ShouldNotBeNull(path);
         return sidecar.Find(query).ShouldNotBeNull(query);
     }
 

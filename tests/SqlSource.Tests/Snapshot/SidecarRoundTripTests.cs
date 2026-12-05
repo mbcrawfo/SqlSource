@@ -23,7 +23,7 @@ public sealed class SidecarRoundTripTests
         {
             var text = SidecarWriter.Write(sidecar);
 
-            var result = SidecarReader.Read(text);
+            var result = SidecarReader.Read(text, unreleased: true);
 
             result.Error.ShouldBeNull(text);
             var read = result.Sidecar.ShouldNotBeNull();
@@ -32,9 +32,9 @@ public sealed class SidecarRoundTripTests
         }
     }
 
-    // The samples are worth what they cover: each of the two engines and each kind.
+    // The samples are worth what they cover: each engine and each kind.
     [Fact]
-    public void Samples_AsTheToolBuildsThem_HoldBothEnginesAndEveryKind()
+    public void Samples_AsTheToolBuildsThem_HoldEveryEngineAndEveryKind()
     {
         var samples = Samples(lenient: false);
         var types = samples.SelectMany(Types).ToList();
@@ -44,8 +44,15 @@ public sealed class SidecarRoundTripTests
             .Select(entry => entry.Engine)
             .Distinct()
             .Order()
-            .ShouldBe([SidecarValues.Engine.SqlServer, SidecarValues.Engine.Postgres]);
+            .ShouldBe([
+                SidecarValues.Engine.MariaDb,
+                SidecarValues.Engine.SqlServer,
+                SidecarValues.Engine.MySql,
+                SidecarValues.Engine.Postgres,
+            ]);
         types.OfType<SqlServerType>().ShouldNotBeEmpty();
+        types.OfType<MySqlType>().ShouldContain(type => type.Labels != null);
+        types.OfType<MySqlType>().ShouldContain(type => type.FractionalSeconds != null);
         types
             .OfType<PostgresType>()
             .Select(type => type.Kind)
@@ -66,7 +73,15 @@ public sealed class SidecarRoundTripTests
             .SelectMany(entry => entry.Columns ?? Of<SidecarColumn>())
             .Select(column => column.Type);
 
-        foreach (var engine in new[] { SidecarValues.Engine.Postgres, SidecarValues.Engine.SqlServer })
+        foreach (
+            var engine in new[]
+            {
+                SidecarValues.Engine.Postgres,
+                SidecarValues.Engine.SqlServer,
+                SidecarValues.Engine.MySql,
+                SidecarValues.Engine.MariaDb,
+            }
+        )
         {
             entries
                 .Where(entry => entry.Engine == engine)

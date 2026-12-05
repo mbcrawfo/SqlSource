@@ -5,7 +5,6 @@ using SqlSource.Diagnostics;
 using SqlSource.Generation.Converters;
 using SqlSource.Generation.Types;
 using SqlSource.Generation.Types.Maps;
-using SqlSource.Parsing;
 using SqlSource.Settings;
 using SqlSource.Settings.ClrTypes;
 using SqlSource.Settings.Libraries;
@@ -497,7 +496,7 @@ internal static class ConversionPlanner
             {
                 DatabaseEngine.PostgreSql => !PostgresTypeMap.Gives(type),
                 DatabaseEngine.SqlServer => !SqlServerTypeMap.Gives(type),
-                DatabaseEngine.MySql or DatabaseEngine.MariaDb => throw UnreleasedEngines.FilledBy("1-2"),
+                DatabaseEngine.MySql or DatabaseEngine.MariaDb => !MySqlTypeMap.Gives(type),
                 _ => throw UnexpectedEnumValueException.Of(context.Engine),
             };
 

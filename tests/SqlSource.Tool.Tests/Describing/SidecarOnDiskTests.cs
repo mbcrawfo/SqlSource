@@ -55,6 +55,29 @@ public sealed class SidecarOnDiskTests : IDisposable
     public void NewerEntry_NoSidecar_IsNull() =>
         SidecarOnDisk.Read(Path.Combine(_folder.Path, "None.sql"), unreleased: false).NewerEntry.ShouldBeNull();
 
+    // The sidecar is read by the switch it is given: on, a family entry's type is the family's record, which
+    // describe --check compares facet by facet; off, it is its name alone.
+    [Theory]
+    [InlineData(SidecarValues.Engine.MySql, true)]
+    [InlineData(SidecarValues.Engine.MySql, false)]
+    [InlineData(SidecarValues.Engine.MariaDb, true)]
+    [InlineData(SidecarValues.Engine.MariaDb, false)]
+    public void Read_EntryOfTheMySqlFamily_IsReadByTheSwitchItIsGiven(string engine, bool unreleased)
+    {
+        var type = TestSidecars.MySql("int unsigned", unsigned: true);
+
+        var onDisk = ReadWith(
+            unreleased,
+            TestSidecars.Entry(engine: engine, columns: [TestSidecars.Column(0, "id", type)])
+        );
+
+        onDisk
+            .Sidecar.ShouldNotBeNull()
+            .Queries[0]
+            .Columns.ShouldNotBeNull()[0]
+            .Type.ShouldBe(unreleased ? type : new OtherEngineType("int unsigned"));
+    }
+
     // Off, as for a postgres file whose sidecar a person wrote by hand, an entry named as an unreleased engine is one
     // this tool has no revision for: never newer.  For a file of an engine the switch holds, past a gate, it has its
     // engine's.

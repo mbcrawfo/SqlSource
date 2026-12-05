@@ -48,11 +48,19 @@ public sealed class SqlSourceGenerator : IIncrementalGenerator
         var claims = ClaimFiles(context);
         ReportSettingsFiles(context, settingsFiles, claims.SqlPaths);
         var fileLevels = ReadSettings(claims.SqlFiles, settingsFiles);
-        var parsedFiles = ParseFiles(context, claims.SqlFiles, settingsFiles, claims.ClaimedPaths);
+        var unreleased = ReadUnreleasedEngines(context);
+        var parsedFiles = ParseFiles(context, claims.SqlFiles, settingsFiles, claims.ClaimedPaths, unreleased);
         var typeQueries = SelectTypeQueries(claims.ClaimingTypes, parsedFiles.Sorted, fileLevels);
         var globalMarks = ReportGlobalConnections(context, claims.ClaimingTypes);
         var repositories = ReadRepositories(context, typeQueries, globalMarks);
-        var sidecars = CheckSidecars(context, claims.ClaimedPaths, typeQueries, parsedFiles, claims.RepeatedPaths);
+        var sidecars = CheckSidecars(
+            context,
+            claims.ClaimedPaths,
+            unreleased,
+            typeQueries,
+            parsedFiles,
+            claims.RepeatedPaths
+        );
         var typing = TypeFiles(context, sidecars.Checks, parsedFiles.Sorted, fileLevels);
         var converters = FindConverters(context, typing.MappedTypeConverters, typing.TypingLibraryProbe);
         var models = CollectModels(context, typing.Files, typeQueries);
@@ -258,18 +266,13 @@ public sealed class SqlSourceGenerator : IIncrementalGenerator
             .Select(static (levels, _) => ToSorted(levels, static file => file.NormalizedPath))
             .WithTrackingName(TrackingNames.FileLevels);
 
-    // Each claimed file parsed, by itself and sorted by path, with its parse errors reported.
-    private static ParsedFiles ParseFiles(
-        IncrementalGeneratorInitializationContext context,
-        IncrementalValuesProvider<AdditionalText> sqlFiles,
-        IncrementalValueProvider<SettingsFileSet> settingsFiles,
-        IncrementalValueProvider<EquatableArray<string>> claimedPaths
-    )
-    {
-        // The switch for the engines not yet released, the project's property, which the compiler puts where
-        // build/SqlSource.props shows it, as a CompilerVisibleProperty.  Another property's change reads it again and
-        // gives an equal value, so no file is parsed again.
-        var unreleased = context
+    // The switch for the engines not yet released, the project's property, which the compiler puts where
+    // build/SqlSource.props shows it, as a CompilerVisibleProperty.  Another property's change reads it again and gives
+    // an equal value, so no file is parsed and no sidecar read again.
+    private static IncrementalValueProvider<UnreleasedEngines> ReadUnreleasedEngines(
+        IncrementalGeneratorInitializationContext context
+    ) =>
+        context
             .AnalyzerConfigOptionsProvider.Select(
                 static (options, _) =>
                     UnreleasedEngines.Of(
@@ -278,6 +281,15 @@ public sealed class SqlSourceGenerator : IIncrementalGenerator
             )
             .WithTrackingName(TrackingNames.UnreleasedEngines);
 
+    // Each claimed file parsed, by itself and sorted by path, with its parse errors reported.
+    private static ParsedFiles ParseFiles(
+        IncrementalGeneratorInitializationContext context,
+        IncrementalValuesProvider<AdditionalText> sqlFiles,
+        IncrementalValueProvider<SettingsFileSet> settingsFiles,
+        IncrementalValueProvider<EquatableArray<string>> claimedPaths,
+        IncrementalValueProvider<UnreleasedEngines> unreleased
+    )
+    {
         // Stage one of the settings: each file with what its parse depends on, from the chain of its folder.  It is
         // resolved here, before the parse, so that a change to a settings file parses only the files whose input it
         // changes.
@@ -455,17 +467,20 @@ public sealed class SqlSourceGenerator : IIncrementalGenerator
     private static CheckedSidecars CheckSidecars(
         IncrementalGeneratorInitializationContext context,
         IncrementalValueProvider<EquatableArray<string>> claimedPaths,
+        IncrementalValueProvider<UnreleasedEngines> unreleased,
         IncrementalValuesProvider<TypeQueries> typeQueries,
         ParsedFiles parsedFiles,
         IncrementalValueProvider<EquatableArray<string>> repeatedPaths
     )
     {
         // The sidecars are an input of their own, so that an edit to one reads nothing that a .sql file feeds.  A
-        // sidecar whose .sql file no type claims is never read, and no step after the read holds its text.
+        // sidecar whose .sql file no type claims is never read, and no step after the read holds its text.  The read
+        // does not have the file's engine, so it takes the switch of the unreleased engines, which says how a MySQL or
+        // MariaDB entry's types are read.
         var sidecars = context
             .AdditionalTextsProvider.Where(static file => SqlPath.IsSidecarFile(file.Path))
-            .Combine(claimedPaths)
-            .Select(static (input, _) => SidecarInput.Create(input.Left, input.Right))
+            .Combine(claimedPaths.Combine(unreleased))
+            .Select(static (input, _) => SidecarInput.Create(input.Left, input.Right.Left, input.Right.Right))
             .WithTrackingName(TrackingNames.SidecarInput)
             .WhereNotNull()
             .Select(static (input, cancellationToken) => SidecarFileReader.Read(input, cancellationToken))
@@ -534,6 +549,19 @@ public sealed class SqlSourceGenerator : IIncrementalGenerator
             .CompilationProvider.Select(static (compilation, _) => SqlClientProbe.Read(compilation))
             .WithTrackingName(TrackingNames.SqlClientProbe);
 
+        // The MySqlConnector the project references, the same way, which decides whether a query of MySQL or MariaDB
+        // can have a method.
+        var mySqlConnectorProbe = context
+            .CompilationProvider.Select(static (compilation, _) => MySqlConnectorProbe.Read(compilation))
+            .WithTrackingName(TrackingNames.MySqlConnectorProbe);
+
+        // The three probes as one value, which typing and the methods read, equal until one of them changes.
+        var drivers = npgsqlProbe
+            .Combine(sqlClientProbe)
+            .Combine(mySqlConnectorProbe)
+            .Select(static (input, _) => new ReferencedDrivers(input.Left.Left, input.Left.Right, input.Right))
+            .WithTrackingName(TrackingNames.ReferencedDrivers);
+
         // The libraries the project references, the same way, which the library switch needs to know which can be on.
         var libraryProbe = context
             .CompilationProvider.Select(static (compilation, _) => LibraryProbe.Read(compilation))
@@ -592,7 +620,7 @@ public sealed class SqlSourceGenerator : IIncrementalGenerator
         // change to another setting types no file again.
         var typedFiles = sidecarChecks.Then(each =>
             each.Combine(parsedFiles.Combine(fileLevels))
-                .Combine(npgsqlProbe.Combine(sqlClientProbe.Combine(typingLibraryProbe.Combine(mappedTypes))))
+                .Combine(drivers.Combine(typingLibraryProbe.Combine(mappedTypes)))
                 .Select(
                     static (input, _) =>
                         FileTypesInput.Gather(
@@ -601,8 +629,7 @@ public sealed class SqlSourceGenerator : IIncrementalGenerator
                             input.Left.Right.Right,
                             input.Right.Left,
                             input.Right.Right.Left,
-                            input.Right.Right.Right.Left,
-                            input.Right.Right.Right.Right
+                            input.Right.Right.Right
                         )
                 )
                 .WithTrackingName(TrackingNames.FileTypesInput)
@@ -623,6 +650,7 @@ public sealed class SqlSourceGenerator : IIncrementalGenerator
         return new TypedFiles(
             npgsqlProbe,
             sqlClientProbe,
+            drivers,
             libraryProbe,
             typingLibraryProbe,
             typedFiles,
@@ -768,7 +796,7 @@ public sealed class SqlSourceGenerator : IIncrementalGenerator
                     break;
                 case DatabaseEngine.MySql:
                 case DatabaseEngine.MariaDb:
-                    // No probe of MySqlConnector reports on it until unit 3-5.
+                    // MySqlConnector's probe reads no version, so it has nothing to report until unit 3-5.
                     break;
                 default:
                     throw UnexpectedEnumValueException.Of(engine);
@@ -919,9 +947,8 @@ public sealed class SqlSourceGenerator : IIncrementalGenerator
         // Whether each engine's driver allows its methods, and whether SQL Server's spatial read path can be taken,
         // from the probe of the libraries without their versions: the same value until a reference changes.
         var drivers = typing
-            .NpgsqlProbe.Combine(typing.SqlClientProbe)
-            .Combine(typing.TypingLibraryProbe)
-            .Select(static (input, _) => MethodDrivers.Of(input.Left.Left, input.Left.Right, input.Right))
+            .Drivers.Combine(typing.TypingLibraryProbe)
+            .Select(static (input, _) => MethodDrivers.Of(input.Left, input.Right))
             .WithTrackingName(TrackingNames.MethodDrivers);
 
         var assignments = models.Models.Select(static (set, _) => set.Assignments);
@@ -1081,10 +1108,7 @@ public sealed class SqlSourceGenerator : IIncrementalGenerator
             .WithTrackingName(TrackingNames.MethodEngines);
 
         // Not located, and once for the project and engine, however many of its queries need the driver.
-        context.RegisterSourceOutput(
-            methodEngines.Combine(typing.NpgsqlProbe.Combine(typing.SqlClientProbe)),
-            ReportMissingDrivers
-        );
+        context.RegisterSourceOutput(methodEngines.Combine(typing.Drivers), ReportMissingDrivers);
 
         // The libraries whose generated conversion a method calls, each once, which almost never change.
         var conversionLibraries = typeMethods
@@ -1226,15 +1250,12 @@ public sealed class SqlSourceGenerator : IIncrementalGenerator
     // SQLSRC273 for each engine that a query with a method has and whose driver the project does not reference.
     private static void ReportMissingDrivers(
         SourceProductionContext output,
-        (MethodEngines Engines, (NpgsqlProbe Npgsql, SqlClientProbe SqlClient) Probes) input
+        (MethodEngines Engines, ReferencedDrivers Drivers) input
     )
     {
         foreach (var engine in DatabaseEngines.All)
         {
-            if (
-                (input.Engines & engine.ToMethodEngines()) != 0
-                && !DriverProbes.Of(engine, input.Probes.Npgsql, input.Probes.SqlClient).Referenced
-            )
+            if ((input.Engines & engine.ToMethodEngines()) != 0 && !input.Drivers.Of(engine).Referenced)
             {
                 output.ReportDiagnostic(
                     Diagnostic.Create(
@@ -1418,10 +1439,12 @@ public sealed class SqlSourceGenerator : IIncrementalGenerator
     );
 
     // The drivers and the libraries the project references, each claimed file typed, its types alone, and the
-    // converters of the mapped types.
+    // converters of the mapped types.  Npgsql's and SqlClient's probes keep their own nodes beside the drivers', so
+    // that each driver's report reads its probe alone and is not run again when another driver changes.
     private readonly record struct TypedFiles(
         IncrementalValueProvider<NpgsqlProbe> NpgsqlProbe,
         IncrementalValueProvider<SqlClientProbe> SqlClientProbe,
+        IncrementalValueProvider<ReferencedDrivers> Drivers,
         IncrementalValueProvider<LibraryProbe> LibraryProbe,
         IncrementalValueProvider<LibraryProbe> TypingLibraryProbe,
         FileNodes<TypedFile> Files,

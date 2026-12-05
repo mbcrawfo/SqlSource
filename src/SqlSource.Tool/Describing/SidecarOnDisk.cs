@@ -73,7 +73,7 @@ internal sealed record SidecarOnDisk(
             return new SidecarOnDisk(path, exists, null, null, null, exists ? exception.Message : null, unreleased);
         }
 
-        var read = SidecarReader.Read(text);
+        var read = SidecarReader.Read(text, unreleased);
         return new SidecarOnDisk(
             path,
             Exists: true,

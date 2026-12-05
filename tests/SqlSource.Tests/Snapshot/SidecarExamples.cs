@@ -11,6 +11,10 @@ internal static class SidecarExamples
 
     public const string Orders = "Orders.sql.json";
 
+    public const string Products = "Products.sql.json";
+
+    public const string Customers = "Customers.sql.json";
+
     public static string Read(string name) =>
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Snapshot", "Examples", name));
 }

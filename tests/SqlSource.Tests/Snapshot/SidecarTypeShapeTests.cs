@@ -10,7 +10,13 @@ namespace SqlSource.Tests.Snapshot;
 public sealed class SidecarTypeShapeTests
 {
     // One instance of each record under SidecarType.
-    private static readonly SidecarType[] OneOfEach = [Postgres(), SqlServer(), new OtherEngineType("INTEGER")];
+    private static readonly SidecarType[] OneOfEach =
+    [
+        Postgres(),
+        SqlServer(),
+        MySql(),
+        new OtherEngineType("INTEGER"),
+    ];
 
     // A new record fails here until it is listed above, and then until it has a shape of its own.
     [Fact]

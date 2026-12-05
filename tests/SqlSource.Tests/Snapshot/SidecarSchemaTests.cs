@@ -24,6 +24,8 @@ public sealed class SidecarSchemaTests
     [Theory]
     [InlineData(SidecarExamples.Users)]
     [InlineData(SidecarExamples.Orders)]
+    [InlineData(SidecarExamples.Products)]
+    [InlineData(SidecarExamples.Customers)]
     public void Schema_ExampleOfTheFormatDesign_IsValid(string name) =>
         Errors(SidecarExamples.Read(name)).ShouldBeEmpty();
 
@@ -36,6 +38,39 @@ public sealed class SidecarSchemaTests
 
             Errors(text).ShouldBeEmpty(text);
         }
+    }
+
+    [Fact]
+    public void Validate_MySqlEntryWithPostgresType_IsRefused()
+    {
+        var text = SidecarExamples
+            .Read(SidecarExamples.Products)
+            .Replace(
+                "\"name\": \"int unsigned\",\n            \"dataType\": \"int\",\n            \"unsigned\": true",
+                "\"name\": \"integer\",\n            \"kind\": \"base\",\n            "
+                    + "\"schema\": \"pg_catalog\",\n            \"internalName\": \"int4\"",
+                StringComparison.Ordinal
+            );
+
+        text.ShouldContain("pg_catalog");
+        Errors(text).ShouldNotBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("\"dataType\": \"int\",\n            \"unsigned\": true", "\"dataType\": \"int\"")]
+    [InlineData("\"dataType\": \"int\",", "")]
+    [InlineData("\"length\": 100", "\"length\": -1")]
+    [InlineData("\"fractionalSeconds\": 6", "\"fractionalSeconds\": 7")]
+    [InlineData("\"fractionalSeconds\": 6", "\"fractionalSeconds\": 0")]
+    [InlineData("\"unsigned\": true", "\"unsigned\": \"yes\"")]
+    [InlineData("\"dataType\": \"int\"", "\"dataType\": \"\"")]
+    [InlineData("\"dataType\": \"int\"", "\"dataType\": \"int\",\n            \"kind\": \"base\"")]
+    public void Schema_MySqlTypeThatBreaksACondition_IsNotValid(string old, string replacement)
+    {
+        var text = SidecarExamples.Read(SidecarExamples.Products);
+        text.ShouldContain(old);
+
+        Errors(text.Replace(old, replacement, StringComparison.Ordinal)).ShouldNotBeEmpty();
     }
 
     [Fact]
@@ -55,7 +90,7 @@ public sealed class SidecarSchemaTests
             .Replace("\"formatVersion\": 1,", "\"formatVersion\": 1,\n  \"future\": true,", StringComparison.Ordinal);
 
         Errors(text).ShouldNotBeEmpty();
-        SidecarReader.Read(text).Sidecar.ShouldNotBeNull().Queries.Count.ShouldBe(4);
+        SidecarReader.Read(text, unreleased: false).Sidecar.ShouldNotBeNull().Queries.Count.ShouldBe(4);
     }
 
     // The validator must hold the schema's conditions, or the tests above prove nothing.

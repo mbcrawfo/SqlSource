@@ -1,4 +1,5 @@
 using System;
+using SqlSource.Generation.Methods;
 using SqlSource.Settings;
 
 namespace SqlSource.Generation.Converters;
@@ -68,13 +69,15 @@ internal static class ConverterTargetsExtensions
     /// <summary>
     /// The one target that a query of <paramref name="engine" /> is on: <see cref="ConverterTargets.SqlServer" />,
     /// <see cref="ConverterTargets.MySqlConnector" /> for MySQL and MariaDB, or for PostgreSQL
-    /// <see cref="ConverterTargets.Npgsql10" /> when <paramref name="npgsqlAtLeast10" />, else
-    /// <see cref="ConverterTargets.NpgsqlBefore10" />.
+    /// <see cref="ConverterTargets.Npgsql10" /> when <paramref name="drivers" /> say the project references Npgsql 10
+    /// or later, else <see cref="ConverterTargets.NpgsqlBefore10" />.
     /// </summary>
-    public static ConverterTargets Of(DatabaseEngine engine, bool npgsqlAtLeast10) =>
+    public static ConverterTargets Of(DatabaseEngine engine, MethodDrivers drivers) =>
         engine switch
         {
-            DatabaseEngine.PostgreSql => npgsqlAtLeast10 ? ConverterTargets.Npgsql10 : ConverterTargets.NpgsqlBefore10,
+            DatabaseEngine.PostgreSql => drivers.PostgresAtLeast10
+                ? ConverterTargets.Npgsql10
+                : ConverterTargets.NpgsqlBefore10,
             DatabaseEngine.SqlServer => ConverterTargets.SqlServer,
             DatabaseEngine.MySql or DatabaseEngine.MariaDb => ConverterTargets.MySqlConnector,
             _ => throw UnexpectedEnumValueException.Of(engine),

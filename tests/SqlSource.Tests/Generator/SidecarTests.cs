@@ -953,6 +953,31 @@ public sealed class SidecarTests
             .ShouldContain("int4");
     }
 
+    // The family shares one record of a type, but an entry is usable only in a file of its own engine: a mysql entry in
+    // a mariadb file is never typed, by either engine's rules.
+    [Fact]
+    public void Run_MariaDbFileWithAMySqlEntryWithTheSwitchOn_IsSqlsrc242()
+    {
+        var entry = Sidecars.Entry(
+            "GetUser",
+            Sidecars.HashOf(GeneratorHarness.UsersFile, "GetUser", SqlDialect.MariaDb),
+            "mysql"
+        );
+
+        var run = RunWithSwitch(
+            OutputKind.Models,
+            [GeneratorHarness.UsersFile, Sidecars.Of(GeneratorHarness.UsersFile, entry)],
+            "mariadb",
+            on: true
+        );
+
+        run.Diagnostics.ShouldBe([
+            $"SQLSRC242 {GetUserName}: The entry of the query 'GetUser' was described for 'mysql', and the dialect "
+                + "of this file is 'mariadb'.  Run 'sqlsource describe'.",
+        ]);
+        UsableEntries(run).ShouldBeEmpty();
+    }
+
     // On, an entry of the file's own engine is asked its revision, so one of revision 0 warns.
     [Theory]
     [InlineData("mysql", (int)SqlDialect.MySql)]

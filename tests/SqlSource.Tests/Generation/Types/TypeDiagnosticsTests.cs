@@ -45,8 +45,11 @@ public sealed class TypeDiagnosticsTests
             "int",
             engine,
             At,
-            NpgsqlColumn.None,
-            "",
+            new ReferencedDrivers(
+                new NpgsqlProbe(false, false, false, null),
+                new SqlClientProbe(false, false, false, null),
+                new MySqlConnectorProbe(false)
+            ),
             EquatableArray<MappedType>.Empty
         );
 }

@@ -15,4 +15,7 @@ internal enum SidecarTypeShape
 
     /// <summary><see cref="SqlServerType" />.</summary>
     SqlServer,
+
+    /// <summary><see cref="MySqlType" />.</summary>
+    MySql,
 }

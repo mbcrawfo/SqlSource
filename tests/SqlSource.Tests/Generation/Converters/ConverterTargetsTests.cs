@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Shouldly;
 using SqlSource.Generation.Converters;
+using SqlSource.Generation.Methods;
 using SqlSource.Settings;
 using SqlSource.Settings.Libraries;
 using Xunit;
@@ -14,15 +15,19 @@ public sealed class ConverterTargetsTests
     [InlineData(false)]
     [InlineData(true)]
     public void Of_SqlServer_IsSqlServer(bool npgsqlAtLeast10) =>
-        ConverterTargetsExtensions.Of(DatabaseEngine.SqlServer, npgsqlAtLeast10).ShouldBe(ConverterTargets.SqlServer);
+        ConverterTargetsExtensions
+            .Of(DatabaseEngine.SqlServer, DriversWith(npgsqlAtLeast10))
+            .ShouldBe(ConverterTargets.SqlServer);
 
     [Fact]
     public void Of_PostgresBefore10_IsNpgsqlBefore10() =>
-        ConverterTargetsExtensions.Of(DatabaseEngine.PostgreSql, false).ShouldBe(ConverterTargets.NpgsqlBefore10);
+        ConverterTargetsExtensions
+            .Of(DatabaseEngine.PostgreSql, DriversWith(false))
+            .ShouldBe(ConverterTargets.NpgsqlBefore10);
 
     [Fact]
     public void Of_Postgres10_IsNpgsql10() =>
-        ConverterTargetsExtensions.Of(DatabaseEngine.PostgreSql, true).ShouldBe(ConverterTargets.Npgsql10);
+        ConverterTargetsExtensions.Of(DatabaseEngine.PostgreSql, DriversWith(true)).ShouldBe(ConverterTargets.Npgsql10);
 
     [Fact]
     public void AllOf_PostgreSql_IsBothNpgsqlTargets() =>
@@ -48,7 +53,7 @@ public sealed class ConverterTargetsTests
     [InlineData((int)DatabaseEngine.MariaDb, true)]
     public void Of_MySqlFamily_IsMySqlConnector(int engine, bool npgsqlAtLeast10) =>
         ConverterTargetsExtensions
-            .Of((DatabaseEngine)engine, npgsqlAtLeast10)
+            .Of((DatabaseEngine)engine, DriversWith(npgsqlAtLeast10))
             .ShouldBe(ConverterTargets.MySqlConnector);
 
     public static TheoryData<int> SingleTargets() =>
@@ -81,7 +86,7 @@ public sealed class ConverterTargetsTests
     public void Of_EachEngine_IsOneBitInsideItsSet(int engineValue, bool npgsqlAtLeast10)
     {
         var engine = (DatabaseEngine)engineValue;
-        var target = ConverterTargetsExtensions.Of(engine, npgsqlAtLeast10);
+        var target = ConverterTargetsExtensions.Of(engine, DriversWith(npgsqlAtLeast10));
 
         ((int)target & ((int)target - 1)).ShouldBe(0);
         target.ShouldNotBe(ConverterTargets.None);
@@ -158,4 +163,7 @@ public sealed class ConverterTargetsTests
             null,
             library
         );
+
+    // Drivers that allow every engine's methods, with Npgsql 10 or later when asked for, which alone decides a target.
+    private static MethodDrivers DriversWith(bool npgsqlAtLeast10) => new(PerEngine.Of(_ => true), npgsqlAtLeast10);
 }

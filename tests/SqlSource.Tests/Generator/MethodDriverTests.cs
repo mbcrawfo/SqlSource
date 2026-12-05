@@ -1,8 +1,10 @@
 // Shared: tests/SqlSource.Tests.RoslynFloor compiles this file again, on Roslyn 4.14.0.  See AGENTS.md beside it.
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Shouldly;
+using SqlSource.Parsing;
 using SqlSource.Snapshot;
 using SqlSource.Testing.Generator;
 using SqlSource.Testing.Snapshot;
@@ -62,6 +64,80 @@ public sealed class MethodDriverTests
         run.Problems().ShouldBe([SqlServerNotReferenced]);
         run.Sources.Keys.ShouldContain(GetUserDtoFile);
         run.Sources.Keys.ShouldNotContain(MethodRuns.MethodsFile);
+    }
+
+    // MySqlConnector is the driver of both engines of the family.  The query reads no rows and takes no parameter, so
+    // nothing of it needs a type of the family.
+    [Theory]
+    [InlineData("mysql", (int)SqlDialect.MySql, "MySQL")]
+    [InlineData("mariadb", (int)SqlDialect.MariaDb, "MariaDB")]
+    public void Run_MySqlFamilyMethodsWithoutMySqlConnector_IsSqlsrc273NamingIt(
+        string engine,
+        int dialect,
+        string database
+    )
+    {
+        var deletes = new SqlFile(GeneratorHarness.UsersPath, "-- name: DeleteUsers -> rowcount\nDELETE FROM users;\n");
+        var entry = Sidecars.Entry("DeleteUsers", Sidecars.HashOf(deletes, "DeleteUsers", (SqlDialect)dialect), engine);
+
+        var run = GeneratorHarness.Run(
+            OutputKind.Methods,
+            [new SourceFile(GeneratorHarness.SourcePath, MethodRuns.Source)],
+            [deletes, Sidecars.Of(deletes, entry)],
+            references: [],
+            dialect: engine,
+            properties: new Dictionary<string, string?> { [UnreleasedEngines.PropertyName] = "true" }
+        );
+
+        run.Problems()
+            .ShouldBe([
+                $"SQLSRC273 (1,1)-(1,1): A query for {database} has the output methods or repository, and this "
+                    + "project does not reference MySqlConnector, which its method needs.  Reference MySqlConnector, "
+                    + "or set the output to models.",
+            ]);
+        run.Sources.Keys.ShouldNotContain(MethodRuns.MethodsFile);
+    }
+
+    // With MySqlConnector referenced, a query of the family that reads an int and a string by an int and a string
+    // parameter gets its method, which compiles, binds by value and names no type of the driver.
+    [Theory]
+    [InlineData("mysql", (int)SqlDialect.MySql)]
+    [InlineData("mariadb", (int)SqlDialect.MariaDb)]
+    public void Run_MySqlFamilyMethodsWithMySqlConnector_CompilesTheMethod(string engine, int dialect)
+    {
+        var users = new SqlFile(
+            GeneratorHarness.UsersPath,
+            "-- name: GetUser\nSELECT id, name FROM users WHERE id = @id AND name = @name;\n"
+        );
+        var varchar = TestSidecars.MySql("varchar(100)", length: 100);
+        var entry = TestSidecars.Entry(
+            "GetUser",
+            Sidecars.HashOf(users, "GetUser", (SqlDialect)dialect),
+            engine,
+            "main",
+            "8.4.7",
+            parameters:
+            [
+                TestSidecars.Parameter(0, "id", TestSidecars.MySql()),
+                TestSidecars.Parameter(1, "name", varchar),
+            ],
+            columns: [TestSidecars.Column(0, "id", TestSidecars.MySql()), TestSidecars.Column(1, "name", varchar)]
+        );
+
+        var run = GeneratorHarness.Run(
+            OutputKind.Methods,
+            [new SourceFile(GeneratorHarness.SourcePath, MethodRuns.Source)],
+            [users, Sidecars.Of(users, entry)],
+            references: [MySqlConnectorReferences.MySqlConnector3],
+            dialect: engine,
+            properties: new Dictionary<string, string?> { [UnreleasedEngines.PropertyName] = "true" }
+        );
+
+        run.ShouldBeClean();
+        var methods = run.Sources[MethodRuns.MethodsFile];
+        methods.ShouldContain(" GetUser(\n");
+        methods.ShouldContain("parameter.Value = parameters.Id;\n");
+        methods.ShouldNotContain("MySqlConnector");
     }
 
     // A repository's method runs on the driver too.
