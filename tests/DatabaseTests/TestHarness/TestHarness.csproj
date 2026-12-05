@@ -26,9 +26,11 @@
     </ItemGroup>
     <ItemGroup>
         <!--
-            The seven test projects of this folder; SqlSource.Tests, whose TestHarness/ tests the harness's own types;
+            The nine test projects of this folder; SqlSource.Tests, whose TestHarness/ tests the harness's own types;
             and SqlSource.Tool.Testing and SqlSource.Tool.Tests, which read EngineImage or ModelReflection.
         -->
+        <InternalsVisibleTo Include="SqlSource.DatabaseTests.MariaDb" />
+        <InternalsVisibleTo Include="SqlSource.DatabaseTests.MySql" />
         <InternalsVisibleTo Include="SqlSource.DatabaseTests.Postgres" />
         <InternalsVisibleTo Include="SqlSource.DatabaseTests.Postgres.Npgsql8" />
         <InternalsVisibleTo Include="SqlSource.DatabaseTests.Postgres.SyncAsync" />

@@ -1,0 +1,37 @@
+# tests/DatabaseTests/MariaDb
+
+This project runs the tests of MariaDB against a real server, which Testcontainers starts in Docker.  It proves the container itself: that the image the run names is pinned to its patch and runs the version that is recorded for it.  It compiles the tests of both MySQL and MariaDB from [`../MySqlFamily/`](../MySqlFamily/AGENTS.md), which `MySql` compiles too, and holds the tests of MariaDB alone.  It builds with the generator and the package's MSBuild files, with the switch on for the engines that are not yet released, and lists no `.sql` file yet.
+
+## Running
+
+The project needs Docker running, and its first run pulls the image.  It starts one container for the run, for the tests of the collection `UsesMariaDb`, with one empty database, `fixtures`.
+
+```bash
+dotnet test --project tests/DatabaseTests/MariaDb
+```
+
+`dotnet test --solution SqlSource.slnx`, and so `pre-commit-validation.sh --full`, runs it on the default image.  A plain `pre-commit-validation.sh` runs it only when the uncommitted change can reach it, which [`tools/test-scopes.txt`](../../../tools/README.md#test-scopes) decides.  MariaDB 10.11 is the oldest that is supported, which CI runs as well:
+
+```bash
+SQLSOURCE_TESTS_MARIADB_IMAGE=mariadb:10.11.20 dotnet test --project tests/DatabaseTests/MariaDb
+```
+
+CI runs these tests on both images; run the floor image locally to find a failure there before CI does.  The nightly run, `.github/workflows/nightly.yml`, runs them on the two supported lines between, which a change to a test whose answer depends on the version runs locally too:
+
+```bash
+SQLSOURCE_TESTS_MARIADB_IMAGE=mariadb:11.4.14 dotnet test --project tests/DatabaseTests/MariaDb
+```
+
+```bash
+SQLSOURCE_TESTS_MARIADB_IMAGE=mariadb:11.8.10 dotnet test --project tests/DatabaseTests/MariaDb
+```
+
+## The images
+
+The default image is `mariadb:12.3.4`, named for the tests and the scripts in one place, the `default` line of `mariadb` in the registry of images, `tests/DatabaseTests/TestHarness/pinned-images.txt`, which `EngineImage.MariaDb.Default` and `tools/pinned-images.sh` read.  The variable `SQLSOURCE_TESTS_MARIADB_IMAGE`, `EngineImage.MariaDb.Variable`, names another, which `EngineImage.MariaDb.Image` gives the tests, and the oldest that is supported is `mariadb:10.11.20`, the floor, whose tag is also in the registry, `.github/workflows/build.yml`, `CONTRIBUTING.md`, `tests/DatabaseTests/README.md` and this readme.  The nightly run runs the tests on each supported line between the two, `mariadb:11.4.14` and `mariadb:11.8.10`, whose tags are also in the registry and this readme.
+
+Every MariaDB image the tests run names its patch, `mariadb:12.3.4`, with no OS suffix, never a bare major or minor, which move to each new patch without a word, so the tests would run a server the recordings never saw.  The registry's line of each image, the default, the floor and the two of the nightly run, records the version its server reports, `VERSION()`, `EngineImage.MariaDb.VersionSql`'s answer, whole with its OS suffix, `12.3.4-MariaDB-ubu2404`, recorded when the tag was chosen.  `FamilyDatabasesTests` fails, through `ImageProblems`, on a tag of another form, on an image that is not in the registry, on a server whose version differs from the registry's or whose major, minor or patch differs from the tag's, and on a MySQL server.
+
+Docker Hub builds a tag again, for its base system's updates, and the version the server reports names the patch and the base system alone.  So the check sees a tag that moves to another base system, whose suffix changes, and not a build of the same patch again on the same one.
+
+Moving a tag is a change of its own: change its line of the registry, with the version that the new image reports, and its tag in each place above, in the same pull request.  `PinnedImagesTests` of `tests/SqlSource.Repository.Tests` fails on a tag of those places that the registry does not hold, and on a workflow that does not name exactly the registry's floor and in-between images; [adding an engine](../README.md#the-images) says what a new engine's images take.  Moving the default image also records again, on the new image, everything that was recorded on it.  Nothing is recorded on the floor or on an image of the nightly run: moving one changes its line of the registry and its tag in the places above and runs the tests on it.

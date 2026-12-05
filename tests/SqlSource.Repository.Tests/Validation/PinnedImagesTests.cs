@@ -210,6 +210,8 @@ public sealed partial class PinnedImagesTests
     [InlineData("tests/DatabaseTests/README.md")]
     [InlineData("tests/DatabaseTests/Postgres/README.md")]
     [InlineData("tests/DatabaseTests/SqlServer/README.md")]
+    [InlineData("tests/DatabaseTests/MySql/README.md")]
+    [InlineData("tests/DatabaseTests/MariaDb/README.md")]
     [InlineData("docs/architecture/bundles.md")]
     [InlineData("examples/SqlServerExamples/docker-compose.yml")]
     [InlineData("examples/PostgresExamples/Postgis/Dockerfile")]

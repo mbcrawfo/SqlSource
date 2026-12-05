@@ -32,6 +32,7 @@
         <PackageVersion Include="Microsoft.SqlServer.Types" Version="170.1000.7" />
         <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.11.2" />
         <PackageVersion Include="Microsoft.VisualStudio.SolutionPersistence" Version="1.0.52" />
+        <PackageVersion Include="MySqlConnector" Version="3.0.0" />
         <!-- examples/SqlServerExamples/README.md lists this version. -->
         <PackageVersion Include="NetTopologySuite" Version="2.6.0" />
         <!-- examples/SqlServerExamples/README.md lists this version. -->

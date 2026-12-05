@@ -1,15 +1,17 @@
 # Builds and tests on Windows and macOS every night, and runs the container tests on Linux on every supported database
 # major that ci.yml does not.  ci.yml covers Linux on every pull request, and the test job here covers what differs
 # elsewhere: paths, quoting, exit codes, and how a process and what it started are killed.  That job runs no check that
-# needs Docker, no test that needs a container, and no pack: the lint images and the PostgreSQL and SQL Server images
-# are Linux images, which these runners cannot start, and build.yml has all three.
+# needs Docker, no test that needs a container, and no pack: the lint images and the database images are Linux
+# images, which these runners cannot start, and build.yml has all three.
 # packages packs on Windows and macOS and runs the three package checks there, under Git's bash on Windows, and the
 # templater's tests, which build.yml runs on Linux alone.
 # roslyn-and-sqlfluff runs the tests of tests/SqlSource.Tests.RoslynFloor on Linux, which build.yml compiles but does
 # not run, and the templater's tests on the newest sqlfluff 4.x, which build.yml's lock does not.
-# test-postgres and test-sqlserver each run, for their engine, the tests of build.yml's database leg on every supported
-# major between its floor and its default image, so that build.yml and this workflow cover every supported major: see
-# the rule in .github/AGENTS.md.  Then the allocation tests and the sync-async comparisons, on the default image alone.
+# test-postgres, test-sqlserver and test-mariadb each run, for their engine, the tests of build.yml's database leg on
+# every supported line between its floor and its default image, so that build.yml and this workflow cover every
+# supported line: see the rule in .github/AGENTS.md.  Then, for PostgreSQL and SQL Server, the allocation tests and the
+# sync-async comparisons, on the default image alone.  MySQL has no line between its floor and its default, and so no
+# job.
 # A workflow starts at most ten jobs together, which CiTestProjectsTests of tests/SqlSource.Repository.Tests counts, so
 # an engine's runs share its job, each in steps of its own with its own time, summary and crash artifact.  In the Linux
 # jobs every step after the checkout runs whatever happened before it, unless it needs what an earlier step made.
@@ -82,8 +84,9 @@ jobs:
         run: dotnet build "$SOLUTION" --configuration "$CONFIGURATION" --no-restore
 
       # Each project but tests/DatabaseTests/Postgres, tests/DatabaseTests/Postgres.Npgsql8,
-      # tests/DatabaseTests/SqlServer and tests/DatabaseTests/SqlServer.SqlClient61, whose containers these runners
-      # cannot start, and tests/DatabaseTests/QueryMethodAllocation, tests/DatabaseTests/Postgres.SyncAsync and
+      # tests/DatabaseTests/SqlServer, tests/DatabaseTests/SqlServer.SqlClient61, tests/DatabaseTests/MySql and
+      # tests/DatabaseTests/MariaDb, whose containers these runners cannot start, and
+      # tests/DatabaseTests/QueryMethodAllocation, tests/DatabaseTests/Postgres.SyncAsync and
       # tests/DatabaseTests/SqlServer.SyncAsync, which the engine jobs below run.  Every project runs even when an
       # earlier one failed.
       - name: Test
@@ -507,3 +510,61 @@ jobs:
           path: ${{ github.workspace }}/artifacts/sqlserver-crashes/sync-async
           if-no-files-found: ignore
           retention-days: 30
+
+  # MariaDB's nightly runs: tests/DatabaseTests/MariaDb on each supported line between 10.11, the floor, and 12.3, the
+  # default, which build.yml runs, each image with its line in the registry of images,
+  # tests/DatabaseTests/TestHarness/pinned-images.txt.  MySQL has no image between its floor and its default, so it has
+  # no job here.
+  test-mariadb:
+    name: Nightly tests on MariaDB
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PROJECT: tests/DatabaseTests/MariaDb
+      MARIADB_11_4_IMAGE: mariadb:11.4.14
+      MARIADB_11_8_IMAGE: mariadb:11.8.10
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET
+        id: dotnet
+        if: ${{ !cancelled() }}
+        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: tests/DatabaseTests/MariaDb/packages.lock.json
+
+      # One build for every run of the job.
+      - name: Build
+        id: build
+        if: ${{ !cancelled() && steps.dotnet.outcome == 'success' }}
+        run: dotnet build "$PROJECT" --configuration "$CONFIGURATION"
+
+      # A pull is a step of its own, so that the time it takes shows apart from the time the tests take.  It pulls the
+      # engine's default image and each image between it and the floor.  It is no check, and a stalled pull is cut at
+      # its limit and fails the step alone: the tests pull what they lack when a container starts.
+      - name: Pull test images
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 3
+        continue-on-error: true
+        run: tools/pull-test-images.sh mariadb "$MARIADB_11_4_IMAGE" "$MARIADB_11_8_IMAGE"
+
+      - name: Test on MariaDB 11.4
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        env:
+          SQLSOURCE_TESTS_MARIADB_IMAGE: ${{ env.MARIADB_11_4_IMAGE }}
+        run: >-
+          dotnet test --project "$PROJECT" --configuration "$CONFIGURATION" --no-build
+          --report-github --report-github-summary-include-passed false
+
+      - name: Test on MariaDB 11.8
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        env:
+          SQLSOURCE_TESTS_MARIADB_IMAGE: ${{ env.MARIADB_11_8_IMAGE }}
+        run: >-
+          dotnet test --project "$PROJECT" --configuration "$CONFIGURATION" --no-build
+          --report-github --report-github-summary-include-passed false

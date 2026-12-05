@@ -18,6 +18,8 @@
     <Project Path="tests/SqlSource.Tool.Tests/SqlSource.Tool.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/DatabaseTests/">
+    <Project Path="tests/DatabaseTests/MariaDb/MariaDb.csproj" />
+    <Project Path="tests/DatabaseTests/MySql/MySql.csproj" />
     <Project Path="tests/DatabaseTests/Postgres.Npgsql8/Postgres.Npgsql8.csproj" />
     <Project Path="tests/DatabaseTests/Postgres.SyncAsync/Postgres.SyncAsync.csproj" />
     <Project Path="tests/DatabaseTests/Postgres/Postgres.csproj" />

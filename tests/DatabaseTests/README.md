@@ -1,6 +1,6 @@
 # Database tests
 
-The projects of this folder are the tests that run against a real database: the ones where the describers' answers, the generated methods and the drivers meet a PostgreSQL or a SQL Server.  Each needs Docker running and starts its containers through Testcontainers, on the pinned images of the registry [`TestHarness/pinned-images.txt`](TestHarness/pinned-images.txt) ([the images](#the-images)).  They are the container projects of `tools/test-scopes.txt`, so `pre-commit-validation.sh` runs a project only when the uncommitted change can reach it ([test scopes](../../tools/README.md#test-scopes)), and CI and the nightly run cover every supported major of each engine between them ([the workflows](../../.github/workflows/README.md#nightly)).  [`tests/README.md`](../README.md) has the other test projects, the four libraries they share and how they reference each other; [`AGENTS.md`](AGENTS.md) beside this file holds the rules of this folder.
+The projects of this folder are the tests that run against a real database: the ones where the describers' answers, the generated methods and the drivers meet a PostgreSQL, a SQL Server, a MySQL or a MariaDB.  Each needs Docker running and starts its containers through Testcontainers, on the pinned images of the registry [`TestHarness/pinned-images.txt`](TestHarness/pinned-images.txt) ([the images](#the-images)).  They are the container projects of `tools/test-scopes.txt`, so `pre-commit-validation.sh` runs a project only when the uncommitted change can reach it ([test scopes](../../tools/README.md#test-scopes)), and CI and the nightly run cover every supported major of each engine between them ([the workflows](../../.github/workflows/README.md#nightly)).  [`tests/README.md`](../README.md) has the other test projects, the four libraries they share and how they reference each other; [`AGENTS.md`](AGENTS.md) beside this file holds the rules of this folder.
 
 ## The projects
 
@@ -10,11 +10,15 @@ The projects of this folder are the tests that run against a real database: the 
 | `tests/DatabaseTests/Postgres.Npgsql8` | 4.14.0, from `tests/SqlSource.Testing` | Yes | The write and read of `all_types` through the generated methods, and its read through Dapper, of `noda_values` through the methods and Npgsql.NodaTime 8.0.9, of `spatial_values` through the methods and Npgsql.NetTopologySuite 8.0.9, of `json_values` through the methods, and the list parameters up to the limit of 65,535 parameters, on Npgsql 8.0.9, the oldest supported driver |
 | `tests/DatabaseTests/SqlServer` | A current version | Yes | The SQL Server describer against a real server, which Testcontainers starts on an image pinned to its update and its build, with the fixture schema applied through `EndToEndFiles`: its sessions, its parameters, its proofs that a column cannot be `NULL` and its fixture cases; its realistic corpus, on a database `realistic` of its own, where the describer's nullability is checked against a truth and against each query run over a seed, and each case's committed sidecar and generated model are checked; and SQL Server's end-to-end project: the generator over its own queries, `--check`, every described query run through its generated method, every type of the map written and read through the methods, and Dapper for the manual's Dapper guide over the `ForDapper` copies of the queries, at `models` |
 | `tests/DatabaseTests/SqlServer.SqlClient61` | 4.14.0, from `tests/SqlSource.Testing` | Yes | The read of `all_types` and `new_types` through Dapper, and their write and read through the generated methods, of `noda_values` through the methods and NodaTime 3.1.9, of `spatial_values` through the methods, NetTopologySuite 2.5.0 and NetTopologySuite.IO.SqlServerBytes 2.1.0, of `json_values` and `json_columns` through the methods, and the list parameters up to the most parameters a query sends SQL Server, on Microsoft.Data.SqlClient 6.1.7, the oldest supported driver |
+| `tests/DatabaseTests/MySql` | A current version | Yes | The container of MySQL, on an image pinned to its patch, and the tests of both MySQL and MariaDB that it compiles from `MySqlFamily/`; it builds with the switch on for the engines not yet released |
+| `tests/DatabaseTests/MariaDb` | A current version | Yes | The same for MariaDB, on an image pinned to its patch; the nightly run runs it on the supported lines between its floor and its default |
 | `tests/DatabaseTests/QueryMethodAllocation` | A current version | Yes | The allocation tests of the generated methods of both engines, each held to a hand-written ADO.NET method of the same calls, on the default images, one test at a time; only the nightly runs it |
 | `tests/DatabaseTests/Postgres.SyncAsync` | A current version | Yes | Each synchronous query method of PostgreSQL's end-to-end project beside its asynchronous twin, over the end-to-end queries copied under `method-type=both`: the same scenario run through both on the default image, and what each returned, threw and left in the connection, the caller's transaction and the database compared; only the nightly runs it |
 | `tests/DatabaseTests/SqlServer.SyncAsync` | A current version | Yes | The same for SQL Server's end-to-end project, on its default image; only the nightly runs it |
 
-Each project's folder and project file carry its short name, `Postgres/Postgres.csproj`, and its assembly and root namespace the prefix `SqlSource.DatabaseTests.`, which `Directory.Build.props` of this folder sets.
+Each project's folder and project file carry its short name, `Postgres/Postgres.csproj`, and its assembly and root namespace the prefix `SqlSource.DatabaseTests.`, which `Directory.Build.props` of this folder sets.  It also sets `SqlSourceUnreleasedEngines` to `true` for a project whose name starts with `MySql` or `MariaDb`, so that their files are of engines the generator and the tool describe; every other project builds with it off, as a user's does.
+
+`MySqlFamily/` is no project: it holds the tests of both MySQL and MariaDB, which `MySql` and `MariaDb` each compile, in the namespace `SqlSource.DatabaseTests.MySqlFamily`.  A file there names the project's fixture and collection through the global aliases `FamilyDatabases` and `UsesFamily` of each project's `FamilyAliases.cs`, so a test of both is written once and runs on both servers.
 
 `SqlServer.ClrType/` is no test project: it is a CLR type of a user's own assembly, `Grade`, built for .NET Framework 4.8 and for .NET 10, which `SqlServer` loads into its database `user_clr` and reads through ([the type](../README.md#the-projects)).
 
@@ -41,7 +45,7 @@ Its `engine` line in `tools/test-scopes.txt` then makes `PinnedImagesTests` dema
 dotnet test --project tests/DatabaseTests/Postgres
 ```
 
-The first run pulls the image, and the first run of a PostgreSQL project on a postgres image builds its PostGIS image too.  `SQLSOURCE_TESTS_POSTGRES_IMAGE` and `SQLSOURCE_TESTS_SQLSERVER_IMAGE` run the two describer projects on another image, as CI does on each engine's oldest supported one:
+The first run pulls the image, and the first run of a PostgreSQL project on a postgres image builds its PostGIS image too.  `SQLSOURCE_TESTS_POSTGRES_IMAGE`, `SQLSOURCE_TESTS_SQLSERVER_IMAGE`, `SQLSOURCE_TESTS_MYSQL_IMAGE` and `SQLSOURCE_TESTS_MARIADB_IMAGE` run the first project of each engine on another image, as CI does on each engine's oldest supported one:
 
 ```bash
 SQLSOURCE_TESTS_POSTGRES_IMAGE=postgres:14.24 dotnet test --project tests/DatabaseTests/Postgres
@@ -51,7 +55,15 @@ SQLSOURCE_TESTS_POSTGRES_IMAGE=postgres:14.24 dotnet test --project tests/Databa
 SQLSOURCE_TESTS_SQLSERVER_IMAGE=mcr.microsoft.com/mssql/server:2017-CU31-GDR19-ubuntu-18.04 dotnet test --project tests/DatabaseTests/SqlServer
 ```
 
-`Postgres.Npgsql8` and `SqlServer.SqlClient61` ignore the variables and run the default image.  CI runs each describer project on both of its engine's images; run the floor image locally to find a failure there before CI does.
+```bash
+SQLSOURCE_TESTS_MYSQL_IMAGE=mysql:8.4.13.1 dotnet test --project tests/DatabaseTests/MySql
+```
+
+```bash
+SQLSOURCE_TESTS_MARIADB_IMAGE=mariadb:10.11.20 dotnet test --project tests/DatabaseTests/MariaDb
+```
+
+`Postgres.Npgsql8` and `SqlServer.SqlClient61` ignore the variables and run the default image.  CI runs the first project of each engine on both of its engine's images; run the floor image locally to find a failure there before CI does.
 
 `dotnet test --solution` and the script leave `QueryMethodAllocation`, `Postgres.SyncAsync` and `SqlServer.SyncAsync` out, since only the nightly runs them; [the allocation tests' readme](QueryMethodAllocation/README.md) has the command for one engine, and the readmes of [`Postgres.SyncAsync`](Postgres.SyncAsync/README.md#running) and [`SqlServer.SyncAsync`](SqlServer.SyncAsync/README.md#running) the command for the project and for one scenario.
 

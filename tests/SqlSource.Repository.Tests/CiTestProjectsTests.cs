@@ -26,11 +26,11 @@ public sealed partial class CiTestProjectsTests
     private static string NightlyYml => File.ReadAllText(RepositoryRoot.Path(".github", "workflows", "nightly.yml"));
 
     [Fact]
-    public void TestProjects_Solution_AreTheElevenTestProjects()
+    public void TestProjects_Solution_AreTheThirteenTestProjects()
     {
         var projects = TestProjects();
 
-        projects.Count.ShouldBe(11);
+        projects.Count.ShouldBe(13);
         projects.ShouldContain("tests/SqlSource.Tests");
         projects.ShouldNotContain("tests/DatabaseTests/TestHarness");
     }

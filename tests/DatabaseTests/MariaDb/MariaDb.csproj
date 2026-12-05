@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!--
+        The generator comes from a project reference, which does not bring the package's MSBuild files.  Importing the
+        real ones, here and at the end of this file, means the end-to-end tests exercise what ships, the dark switch
+        that Directory.Build.props of this folder turns on included.
+    -->
+    <Import Project="../../../src/SqlSource/build/SqlSource.props" />
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <OutputType>Exe</OutputType>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+    <ItemGroup>
+        <!-- The tests of both engines, which MySql.csproj compiles too: see ../MySqlFamily/AGENTS.md. -->
+        <Compile Include="../MySqlFamily/**/*.cs" LinkBase="MySqlFamily" />
+    </ItemGroup>
+    <ItemGroup>
+        <PackageReference Include="GitHubActionsTestLogger" />
+        <!-- The version the tool itself references: central pinning would otherwise hold it at the generator's. -->
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" VersionOverride="5.9.0" />
+        <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+        <PackageReference Include="MySqlConnector" />
+        <PackageReference Include="Shouldly" />
+        <PackageReference Include="xunit.v3" />
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference
+            Include="../../../src/SqlSource/SqlSource.csproj"
+            OutputItemType="Analyzer"
+            ReferenceOutputAssembly="true"
+        />
+        <ProjectReference Include="../../SqlSource.Repository/SqlSource.Repository.csproj" />
+        <ProjectReference Include="../../SqlSource.Testing/SqlSource.Testing.csproj" />
+        <ProjectReference Include="../TestHarness/TestHarness.csproj" />
+        <ProjectReference Include="../../SqlSource.Tool.Testing/SqlSource.Tool.Testing.csproj" />
+    </ItemGroup>
+    <Import Project="../../../src/SqlSource/build/SqlSource.targets" />
+</Project>

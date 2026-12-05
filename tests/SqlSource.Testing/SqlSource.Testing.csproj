@@ -61,6 +61,8 @@
         <InternalsVisibleTo Include="SqlSource.Tests" />
         <InternalsVisibleTo Include="SqlSource.Tests.RoslynFloor" />
         <InternalsVisibleTo Include="SqlSource.DatabaseTests.Postgres" />
+        <InternalsVisibleTo Include="SqlSource.DatabaseTests.MariaDb" />
+        <InternalsVisibleTo Include="SqlSource.DatabaseTests.MySql" />
         <InternalsVisibleTo Include="SqlSource.DatabaseTests.SqlServer" />
         <InternalsVisibleTo Include="SqlSource.DatabaseTests.TestHarness" />
         <InternalsVisibleTo Include="SqlSource.Tool.Testing" />

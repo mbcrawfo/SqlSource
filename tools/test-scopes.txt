@@ -23,11 +23,15 @@
 
 engine postgres
 engine sqlserver
+engine mysql
+engine mariadb
 
 project postgres tests/DatabaseTests/Postgres/Postgres.csproj
 project postgres tests/DatabaseTests/Postgres.Npgsql8/Postgres.Npgsql8.csproj
 project sqlserver tests/DatabaseTests/SqlServer/SqlServer.csproj
 project sqlserver tests/DatabaseTests/SqlServer.SqlClient61/SqlServer.SqlClient61.csproj
+project mysql tests/DatabaseTests/MySql/MySql.csproj
+project mariadb tests/DatabaseTests/MariaDb/MariaDb.csproj
 
 # sqlfluff's settings, which only tools/sqlfluff.sh reads, before the folders of the engines that hold some of them.
 none .sqlfluff
@@ -77,6 +81,16 @@ sqlserver tests/SqlSource.Tool.Testing/Bundles/SqlServerBundleLeaks.cs
 sqlserver tests/SqlSource.Tool.Tests/Bundles/Renaming/SqlServer/*
 sqlserver tests/SqlSource.Tool.Tests/Fixtures/Describers/mssql/*
 sqlserver tests/SqlSource.Tool.Tests/Fixtures/Projects/SqlServer/*
+
+mysql,mariadb tests/DatabaseTests/MySqlFamily/*
+mysql,mariadb tests/DatabaseTests/TestHarness/MySqlFamilyContainer.cs
+mysql,mariadb tests/DatabaseTests/TestHarness/MySqlFamilyVersion.cs
+
+mysql tests/DatabaseTests/MySql/*
+mysql tests/DatabaseTests/TestHarness/MySqlContainer.cs
+
+mariadb tests/DatabaseTests/MariaDb/*
+mariadb tests/DatabaseTests/TestHarness/MariaDbContainer.cs
 
 # The nightly alone runs the allocation project and the sync/async comparison, and `project` lines are for the
 # projects the script runs.

@@ -11,4 +11,12 @@
         <AssemblyName>SqlSource.DatabaseTests.$(MSBuildProjectName)</AssemblyName>
         <RootNamespace>SqlSource.DatabaseTests.$(MSBuildProjectName)</RootNamespace>
     </PropertyGroup>
+    <!--
+        The dark switch, on for the projects of MySQL and MariaDB alone, whose files are of engines it holds until they
+        launch.  Every other project builds as a user's does, with it off, so its generated code and sidecars cannot
+        change.  A project of either engine, by the start of its name, gets it with no line of its own.
+    -->
+    <PropertyGroup Condition="$(MSBuildProjectName.StartsWith('MySql')) or $(MSBuildProjectName.StartsWith('MariaDb'))">
+        <SqlSourceUnreleasedEngines>true</SqlSourceUnreleasedEngines>
+    </PropertyGroup>
 </Project>

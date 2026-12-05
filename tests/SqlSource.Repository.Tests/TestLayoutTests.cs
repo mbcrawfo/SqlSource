@@ -16,8 +16,9 @@ public sealed class TestLayoutTests
 
     // A test project shares code through a library, SqlSource.Repository, SqlSource.Testing,
     // tests/DatabaseTests/TestHarness or SqlSource.Tool.Testing, never by compiling another project's file.
-    // RoslynFloor's compile of the generator's tests is the one exception.  The database projects sit one level down,
-    // in tests/DatabaseTests/.
+    // RoslynFloor's compile of the generator's tests is one exception, and the compile of
+    // tests/DatabaseTests/MySqlFamily/, a folder of no project, by the MySQL and MariaDB projects the other.  The
+    // database projects sit one level down, in tests/DatabaseTests/.
     [Fact]
     public void TestProjects_CompileIncludes_ReachNoFileOfAnotherProject() =>
         Directory
@@ -28,7 +29,24 @@ public sealed class TestLayoutTests
                 IncludesFromOutside(Path.GetDirectoryName(project)!, XDocument.Load(project))
                     .Select(include => $"{Path.GetFileName(project)}: {include}")
             )
-            .ShouldBe(["SqlSource.Tests.RoslynFloor.csproj: ../SqlSource.Tests/Generator/**/*.cs"]);
+            .ShouldBe(
+                [
+                    "SqlSource.Tests.RoslynFloor.csproj: ../SqlSource.Tests/Generator/**/*.cs",
+                    "MySql.csproj: ../MySqlFamily/**/*.cs",
+                    "MariaDb.csproj: ../MySqlFamily/**/*.cs",
+                ],
+                ignoreOrder: true
+            );
+
+    // The tests that MySQL's and MariaDB's projects both compile are code alone: a query, a sidecar or a settings file
+    // there would be read by two projects whose engines describe it differently (TD-0033).
+    [Fact]
+    public void MySqlFamily_Files_AreSourceAndItsAgentsFileAlone() =>
+        Directory
+            .EnumerateFiles(Path.Combine(Tests, "DatabaseTests", "MySqlFamily"), "*", SearchOption.AllDirectories)
+            .Select(Path.GetFileName)
+            .Where(name => name != "AGENTS.md" && Path.GetExtension(name) != ".cs")
+            .ShouldBeEmpty();
 
     // Each spelling of a file outside the project that MSBuild and an IDE write: a relative path with either
     // separator, from one of MSBuild's folder properties, or absolute.

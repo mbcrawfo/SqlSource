@@ -1,6 +1,6 @@
 # Runs every check, builds, tests, packs and reports coverage.  Called by ci.yml and publish.yml.
 # The check steps mirror pre-commit-validation.sh: a check added to one is added to the other in the same commit.
-# Seven jobs start at once and need no other, so that the run takes as long as its slowest job and a failure in one job
+# Nine jobs start at once and need no other, so that the run takes as long as its slowest job and a failure in one job
 # hides nothing in the others; the coverage job waits for the two test matrices alone, whose Cobertura files it merges.
 # A workflow starts at most ten jobs together, since the account runs twenty at once and a pull request's run and the
 # nightly run may run together: CiTestProjectsTests of tests/SqlSource.Repository.Tests counts them.  So the checks
@@ -303,6 +303,20 @@ jobs:
             floor-image: mcr.microsoft.com/mssql/server:2017-CU31-GDR19-ubuntu-18.04
             floor-variable: SQLSOURCE_TESTS_SQLSERVER_IMAGE
             crashes: true
+          - key: mysql
+            name: on MySQL
+            projects: tests/DatabaseTests/MySql
+            lock-files: tests/DatabaseTests/MySql/packages.lock.json
+            floor-project: tests/DatabaseTests/MySql
+            floor-image: mysql:8.4.13.1
+            floor-variable: SQLSOURCE_TESTS_MYSQL_IMAGE
+          - key: mariadb
+            name: on MariaDB
+            projects: tests/DatabaseTests/MariaDb
+            lock-files: tests/DatabaseTests/MariaDb/packages.lock.json
+            floor-project: tests/DatabaseTests/MariaDb
+            floor-image: mariadb:10.11.20
+            floor-variable: SQLSOURCE_TESTS_MARIADB_IMAGE
     env:
       ENGINE: ${{ matrix.key }}
       PROJECTS: ${{ matrix.projects }}

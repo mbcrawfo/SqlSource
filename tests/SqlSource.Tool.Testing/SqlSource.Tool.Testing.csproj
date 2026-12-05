@@ -25,6 +25,8 @@
     </ItemGroup>
     <ItemGroup>
         <InternalsVisibleTo Include="SqlSource.DatabaseTests.Postgres" />
+        <InternalsVisibleTo Include="SqlSource.DatabaseTests.MariaDb" />
+        <InternalsVisibleTo Include="SqlSource.DatabaseTests.MySql" />
         <InternalsVisibleTo Include="SqlSource.DatabaseTests.SqlServer" />
         <InternalsVisibleTo Include="SqlSource.Tool.Tests" />
     </ItemGroup>
