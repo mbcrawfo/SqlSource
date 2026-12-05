@@ -181,7 +181,7 @@ A `.csproj` that the check refuses is fixed the same way: stop linking the file,
 - `DiagnosticsDocumentTests` (`tests/SqlSource.Repository.Tests/Diagnostics/`) asks `site/diagnostics.md` and the table of `site/reference/errors.md` for no held diagnostic, and fails when a held id is no descriptor's or has a section or a link.
 - `SiteStructureTests` (`tests/SqlSource.Repository.Tests/Documentation/`) asks the tab groups and the table of supported versions for no held folder; a held folder that exists still holds the five pages.
 - `SupportedVersionsTests` (the same folder) holds no engine of the image registry that is held to the table.
-- `DescriberRevisionGuardTests` (`tests/SqlSource.Tool.Tests/Describing/`) asks nothing of a held engine until its folder of fixtures exists, then holds it at revision 1 and asks no reason of its cases ([the guard](../docs/architecture/sidecar-format.md#the-guard)).
+- `DescriberRevisionGuardTests` (`tests/SqlSource.Tool.Tests/Describing/`) holds every held engine at revision 1, and asks nothing else of one until its folder of fixtures exists; then it holds its `revision.json` and the fingerprints of its cases, and asks no reason of them ([the guard](../docs/architecture/sidecar-format.md#the-guard)).
 
 A unit that adds a diagnostic only MySQL or MariaDB reports adds its id to `DarkEngines.Diagnostics` in the same change, and gives it no section and no link until the engines launch.
 

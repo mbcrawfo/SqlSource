@@ -17,8 +17,9 @@ namespace SqlSource.Tool.Tests.Describing;
 // cases holds the revision of its describer and, for each case, the fingerprint of its expected.json and the reason
 // that the case needs no new revision.  A fixture that changes fails here until the revision is raised, in
 // DescriberRevisions and in revision.json, or a reason is recorded: docs/architecture/sidecar-format.md
-// #describer-revision says how.  An engine of DarkEngines is asked nothing until its fixtures' folder exists, then
-// stays at revision 1 and records a new fingerprint with no decision, since no user has an entry of it.
+// #describer-revision says how.  An engine of DarkEngines stays at revision 1, with or without fixtures, and is asked
+// nothing else until its fixtures' folder exists; then it records a new fingerprint with no decision, since no user
+// has an entry of it.
 public sealed class DescriberRevisionGuardTests
 {
     // The reason that every case of an engine of DarkEngines keeps, which the guard does not ask for.

@@ -192,8 +192,9 @@ internal static class BundleReplay
     /// <remarks>
     /// A bundle has no project to give the switch, so its caller reads it from the environment.  A bundle of an engine
     /// that the switch covers is <c>SQLSRC291</c> while the switch is off, the error a released tool gives it, before
-    /// its <c>query.sql</c> is read.  <see cref="Plan" /> is not gated: its other callers reach it only for a query
-    /// that a project's plan let through.
+    /// its <c>query.sql</c> is read.  <see cref="Plan" /> is not gated: its other callers reach it only for a bundle
+    /// that has passed a gate, a project's plan under <c>diagnose --query</c>, or this one under
+    /// <c>diagnose --scrub</c>.
     /// </remarks>
     /// <param name="bundle">The bundle.</param>
     /// <param name="path">The bundle's full path, where an error is.</param>
