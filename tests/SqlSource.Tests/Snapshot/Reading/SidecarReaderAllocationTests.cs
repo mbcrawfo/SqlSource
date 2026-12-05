@@ -24,7 +24,7 @@ public sealed class SidecarReaderAllocationTests
     {
         const int Iterations = 20;
         var text = SidecarExamples.Read(SidecarExamples.Users);
-        SidecarReader.Read(text).Sidecar.ShouldNotBeNull().Queries.Count.ShouldBe(4);
+        SidecarReader.Read(text, unreleased: false).Sidecar.ShouldNotBeNull().Queries.Count.ShouldBe(4);
 
         (AllocatedPerRead(text, Iterations) / text.Length).ShouldBeLessThan(BudgetInBytesPerCharacter);
     }
@@ -37,12 +37,15 @@ public sealed class SidecarReaderAllocationTests
             "\n",
             keyed.Split('\n').Where(static line => !line.Contains("\"describerRevision\"", StringComparison.Ordinal))
         );
-        var read = SidecarReader.Read(keyless);
+        var read = SidecarReader.Read(keyless, unreleased: false);
         var entries = read.Sidecar.ShouldNotBeNull(read.Error?.ToString()).Queries;
         entries.Count.ShouldBe(4);
         entries.ShouldAllBe(static entry => entry.DescriberRevision == 1);
 
-        var extra = PairedAllocations.Added(() => SidecarReader.Read(keyless), () => SidecarReader.Read(keyed));
+        var extra = PairedAllocations.Added(
+            () => SidecarReader.Read(keyless, unreleased: false),
+            () => SidecarReader.Read(keyed, unreleased: false)
+        );
 
         extra.ShouldBeLessThan(entries.Count * KeylessBudgetInBytesPerEntry);
     }
@@ -52,13 +55,13 @@ public sealed class SidecarReaderAllocationTests
     {
         for (var iteration = 0; iteration < iterations; iteration++)
         {
-            _ = SidecarReader.Read(text);
+            _ = SidecarReader.Read(text, unreleased: false);
         }
 
         var before = GC.GetAllocatedBytesForCurrentThread();
         for (var iteration = 0; iteration < iterations; iteration++)
         {
-            _ = SidecarReader.Read(text);
+            _ = SidecarReader.Read(text, unreleased: false);
         }
 
         return (GC.GetAllocatedBytesForCurrentThread() - before) / (double)iterations;

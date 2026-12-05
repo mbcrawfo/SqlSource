@@ -26,10 +26,11 @@ namespace SqlSource.Generation.Types;
 /// A query's parameters are typed before its columns, each in order, and its first failure is its one error, at its
 /// name: the query then has no types.  A chosen type whose short name found a type that only a package brings is the
 /// warning <c>SQLSRC284</c> at its name, for each column and parameter, and the type is kept.  A type of PostgreSQL
-/// goes to <see cref="PostgresTypeMap" />, one of SQL Server to <see cref="SqlServerTypeMap" />.  The map of a query's
-/// type override is the entries of its file's engine, and its column types those of every level, each merged once for
-/// each distinct level of markers, since the queries without markers of their own share their file header's.  An
-/// empty map, as in a project without the override, is not asked at all.  A column's marker of <c>-&gt; default</c>
+/// goes to <see cref="PostgresTypeMap" />, one of SQL Server to <see cref="SqlServerTypeMap" />, and one of MySQL or
+/// MariaDB to <see cref="MySqlTypeMap" />, under the file's engine.  The map of a query's type override is the entries
+/// of its file's engine, and its column types those of every level, each merged once for each distinct level of
+/// markers, since the queries without markers of their own share their file header's.  An empty map, as in a project
+/// without the override, is not asked at all.  A column's marker of <c>-&gt; default</c>
 /// skips the column types alone.  The libraries that are on are resolved once for each distinct level of markers too:
 /// a library is on when its winning entry says <c>on</c>, or when no entry or <c>default</c> wins and the probe's
 /// default for the engine is on.  One whose assemblies the project lacks gives no rows, and its entry is recorded on
@@ -78,9 +79,8 @@ internal static class QueryTyper
             var query = file.Queries[at];
             var level = LevelTypesOf(query.Markers, input, engine, levels);
             var typing = new Typing(
-                input.NpgsqlProbe.Column,
-                input.SqlClientProbe.Column,
-                input.SqlClientProbe.VersionText,
+                input.Drivers,
+                engine,
                 level.Lookup,
                 level.ColumnTypes,
                 level.Libraries,
@@ -289,6 +289,10 @@ internal static class QueryTyper
             case SidecarTypeShape.SqlServer:
                 engine = DatabaseEngine.SqlServer;
                 break;
+            // The family's record serves both engines: its engine is the file's, the one its usable entry is of.
+            case SidecarTypeShape.MySql:
+                engine = typing.Engine;
+                break;
             case SidecarTypeShape.OtherEngine:
                 // A type of an engine this version does not know has no base map: its error is the map's, and no
                 // library's row gives it a type.
@@ -330,6 +334,7 @@ internal static class QueryTyper
         {
             SidecarTypeShape.SqlServer => SqlServerTypeMap.KeyOf((SqlServerType)type),
             SidecarTypeShape.Postgres => PostgresKeyOf((PostgresType)type),
+            SidecarTypeShape.MySql => MySqlTypeMap.KeyOf((MySqlType)type),
             SidecarTypeShape.OtherEngine => type.Name,
             _ => throw UnexpectedEnumValueException.Of(type.Shape),
         };
@@ -431,12 +436,12 @@ internal static class QueryTyper
             case SidecarTypeShape.Postgres:
                 var postgres = (PostgresType)type;
                 var overrideOf = typing.Lookup?.OfPostgres;
-                mapping = PostgresTypeMap.Map(postgres, typing.Column, overrideOf, typing.Libraries);
+                mapping = PostgresTypeMap.Map(postgres, typing.Drivers.Npgsql.Column, overrideOf, typing.Libraries);
                 if (mapping.Library is not null)
                 {
                     (mapping, withoutLibrary, deferred) = WithoutTheLibrary(
                         mapping,
-                        PostgresTypeMap.Map(postgres, typing.Column, overrideOf)
+                        PostgresTypeMap.Map(postgres, typing.Drivers.Npgsql.Column, overrideOf)
                     );
                 }
 
@@ -447,7 +452,7 @@ internal static class QueryTyper
                 var overrideOfSqlServer = typing.Lookup?.OfSqlServer;
                 mapping = SqlServerTypeMap.Map(
                     sqlServer,
-                    typing.SqlClientColumn,
+                    typing.Drivers.SqlClient.Column,
                     overrideOfSqlServer,
                     typing.Libraries
                 );
@@ -455,11 +460,16 @@ internal static class QueryTyper
                 {
                     (mapping, withoutLibrary, deferred) = WithoutTheLibrary(
                         mapping,
-                        SqlServerTypeMap.Map(sqlServer, typing.SqlClientColumn, overrideOfSqlServer)
+                        SqlServerTypeMap.Map(sqlServer, typing.Drivers.SqlClient.Column, overrideOfSqlServer)
                     );
                 }
 
                 engine = DatabaseEngine.SqlServer;
+                break;
+            // No library has a row of the family's types, so the map's answer is the type's.
+            case SidecarTypeShape.MySql:
+                engine = typing.Engine;
+                mapping = MySqlTypeMap.Map((MySqlType)type, engine, typing.Lookup?.OfMySqlFamily);
                 break;
             case SidecarTypeShape.OtherEngine:
                 return NoCSharpType(owner, name, type.Name, typing);
@@ -593,6 +603,8 @@ internal static class QueryTyper
         {
             SidecarTypeShape.SqlServer => SqlServerDatabaseTypeOf((SqlServerType)type, typing),
             SidecarTypeShape.Postgres => PostgresDatabaseTypeOf((PostgresType)type, typing),
+            // The map has no row of json, so no type of the family holds JSON.
+            SidecarTypeShape.MySql => DatabaseTypeOf(MySqlTypeMap.Map((MySqlType)type, typing.Engine), null),
             SidecarTypeShape.OtherEngine => new DatabaseType(null, false, false),
             _ => throw UnexpectedEnumValueException.Of(type.Shape),
         };
@@ -607,7 +619,7 @@ internal static class QueryTyper
             : new DatabaseType(null, false, false);
 
     private static DatabaseType SqlServerDatabaseTypeOf(SqlServerType sqlServer, Typing typing) =>
-        DatabaseTypeOf(SqlServerTypeMap.Map(sqlServer, typing.SqlClientColumn, null), null) with
+        DatabaseTypeOf(SqlServerTypeMap.Map(sqlServer, typing.Drivers.SqlClient.Column, null), null) with
         {
             HoldsJson = HoldsJson(sqlServer),
         };
@@ -622,9 +634,9 @@ internal static class QueryTyper
 
         var element =
             array.Kind.Equals(SidecarValues.Kind.Array, StringComparison.Ordinal) && array.Element is { } item
-                ? PostgresTypeMap.Map(item, typing.Column)
+                ? PostgresTypeMap.Map(item, typing.Drivers.Npgsql.Column)
                 : null;
-        return DatabaseTypeOf(PostgresTypeMap.Map(postgres, typing.Column), element) with
+        return DatabaseTypeOf(PostgresTypeMap.Map(postgres, typing.Drivers.Npgsql.Column), element) with
         {
             HoldsJson = HoldsJson(
                 array.Kind.Equals(SidecarValues.Kind.Array, StringComparison.Ordinal) ? array.Element : array
@@ -669,8 +681,7 @@ internal static class QueryTyper
             typeName,
             engine,
             typing.Location,
-            typing.Column,
-            typing.SqlClientVersion,
+            typing.Drivers,
             typing.MappedTypes,
             isPostgis
         );
@@ -768,14 +779,13 @@ internal static class QueryTyper
         EquatableArray<LibrarySetting> UnavailableLibraries
     );
 
-    // What the typing of one query reads, and where its error goes.  SqlClientVersion is the probe's VersionText, for
-    // the message of a type that the project's SqlClient is too old for, ColumnTypes the merged column types of the
-    // query's level of markers, Libraries the rows of its libraries that are on, and MappedTypes the compilation's
-    // answers for every C# type that a level or a marker chose.
+    // What the typing of one query reads, and where its error goes.  Drivers are the probes of the referenced drivers,
+    // whose columns choose each map's and whose versions the messages name, Engine the file's, ColumnTypes the merged
+    // column types of the query's level of markers, Libraries the rows of its libraries that are on, and MappedTypes
+    // the compilation's answers for every C# type that a level or a marker chose.
     private readonly record struct Typing(
-        NpgsqlColumn Column,
-        SqlClientColumn SqlClientColumn,
-        string SqlClientVersion,
+        ReferencedDrivers Drivers,
+        DatabaseEngine Engine,
         OverrideLookup? Lookup,
         EquatableArray<ColumnType> ColumnTypes,
         LibraryRows? Libraries,
@@ -787,10 +797,11 @@ internal static class QueryTyper
     /// <summary>
     /// The type override's answer for a type, at one level of the map's walk.  For a type of PostgreSQL: for an array,
     /// the entry of its element's key with <c>[]</c>, and for any other type, the entry of its key, each then, for a
-    /// type of an extension outside <c>pg_catalog</c>, of its bare name.  For a type of SQL Server: the entry of the
-    /// key the map asks, with no rule for an array or an extension, which SQL Server has none of.  A key whose
-    /// winning entry is <c>default</c> has none, so the walk goes on as for a key without an entry.  An entry's type
-    /// is the one the compilation resolved, written with its short names in full, or the failure of its status.
+    /// type of an extension outside <c>pg_catalog</c>, of its bare name.  For a type of SQL Server, MySQL or MariaDB:
+    /// the entry of the key the map asks, with no rule for an array or an extension, which those engines have none of.
+    /// A key whose winning entry is <c>default</c> has none, so the walk goes on as for a key without an entry.  An
+    /// entry's type is the one the compilation resolved, written with its short names in full, or the failure of its
+    /// status.
     /// </summary>
     /// <remarks>
     /// An array is found by its element's key with <c>[]</c> alone, in every schema, and never by its own key, its
@@ -829,13 +840,23 @@ internal static class QueryTyper
                 DatabaseEngine.MySql or DatabaseEngine.MariaDb => null,
                 _ => throw UnexpectedEnumValueException.Of(engine),
             };
+            OfMySqlFamily = engine switch
+            {
+                DatabaseEngine.PostgreSql => null,
+                DatabaseEngine.SqlServer => null,
+                DatabaseEngine.MySql or DatabaseEngine.MariaDb => Find,
+                _ => throw UnexpectedEnumValueException.Of(engine),
+            };
         }
 
-        /// <summary>The lookup of a PostgreSQL file's types, or null in a SQL Server file.</summary>
+        /// <summary>The lookup of a PostgreSQL file's types, or null in a file of another engine.</summary>
         public PostgresOverrideOf? OfPostgres { get; }
 
-        /// <summary>The lookup of a SQL Server file's types, or null in a PostgreSQL file.</summary>
+        /// <summary>The lookup of a SQL Server file's types, or null in a file of another engine.</summary>
         public SqlServerOverrideOf? OfSqlServer { get; }
+
+        /// <summary>The lookup of a MySQL or MariaDB file's types, or null in a file of another engine.</summary>
+        public MySqlOverrideOf? OfMySqlFamily { get; }
 
         public TypeMapping? Find(PostgresType type)
         {
@@ -865,8 +886,9 @@ internal static class QueryTyper
             return EntryOf(element, "[]") is { } ofElement ? EntryMapping(ofElement) : null;
         }
 
-        public TypeMapping? Find(string sqlServerKey) =>
-            TypeOverrideMap.Find(_map, sqlServerKey) is { } entry ? EntryMapping(entry) : null;
+        // The entry of a key of SQL Server or of the MySQL family, which has no rule for an array or an extension.
+        public TypeMapping? Find(string key) =>
+            TypeOverrideMap.Find(_map, key) is { } entry ? EntryMapping(entry) : null;
 
         // The entry of the type's key with the suffix, or for a type of an extension, of its bare name with it:
         // citext[] as well as public.citext[].  A key longer than the name is qualified.

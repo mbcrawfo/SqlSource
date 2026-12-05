@@ -8,7 +8,7 @@ using static SqlSource.Testing.Snapshot.TestSidecars;
 namespace SqlSource.Tests.Snapshot;
 
 // Builds sidecars from a seed, so that a failure can be run again.  Strict, they are what the tool builds: one of
-// the two engines, every "always" key with a value, and every value inside the limits of the schema.  Lenient, they
+// the four engines, every "always" key with a value, and every value inside the limits of the schema.  Lenient, they
 // are what a reader may find: another engine, a kind and a provenance value it does not know, an entry with rows and
 // no columns, and nulls where the reader allows them.  Neither holds what the writer's conditions leave out.
 internal sealed class SidecarFaker(int seed, bool lenient)
@@ -114,8 +114,19 @@ internal sealed class SidecarFaker(int seed, bool lenient)
     private SidecarEntry Entry(string name)
     {
         var engine = lenient
-            ? Pick(SidecarValues.Engine.Postgres, SidecarValues.Engine.SqlServer, UnknownEngine)
-            : Pick(SidecarValues.Engine.Postgres, SidecarValues.Engine.SqlServer);
+            ? Pick(
+                SidecarValues.Engine.Postgres,
+                SidecarValues.Engine.SqlServer,
+                SidecarValues.Engine.MySql,
+                SidecarValues.Engine.MariaDb,
+                UnknownEngine
+            )
+            : Pick(
+                SidecarValues.Engine.Postgres,
+                SidecarValues.Engine.SqlServer,
+                SidecarValues.Engine.MySql,
+                SidecarValues.Engine.MariaDb
+            );
         var rows = _random.Bool();
         var hash = _random.String2(64, "0123456789abcdef");
         var database = OrNull(Word());
@@ -178,6 +189,7 @@ internal sealed class SidecarFaker(int seed, bool lenient)
         {
             SidecarValues.Engine.Postgres => PostgresOf(0),
             SidecarValues.Engine.SqlServer => SqlServerOf(),
+            SidecarValues.Engine.MySql or SidecarValues.Engine.MariaDb => MySqlOf(),
             _ => new OtherEngineType(Word()),
         };
 
@@ -224,6 +236,19 @@ internal sealed class SidecarFaker(int seed, bool lenient)
         var scale = _random.Int(0, 38);
         var userType = _random.Bool(0.3f) ? new SqlServerUserType(OrNull(Word()), OrNull(Word()), MaybeWord()) : null;
         return new SqlServerType(name, maxLength, precision, scale, userType);
+    }
+
+    private MySqlType MySqlOf()
+    {
+        var name = Word();
+        var dataType = Word();
+        var isUnsigned = _random.Bool();
+        var length = Facet(0, 65_535);
+        var precision = Facet(0, 65);
+        var scale = Facet(0, 30);
+        var fractionalSeconds = Facet(1, 6);
+        EquatableArray<string>? labels = _random.Bool(0.3f) ? Of(Many(0, 3, _ => Text(orEmpty: true))) : null;
+        return new MySqlType(name, dataType, isUnsigned, length, precision, scale, fractionalSeconds, labels);
     }
 
     private int? Facet(int minimum, int maximum) => _random.Bool(0.3f) ? _random.Int(minimum, maximum) : null;

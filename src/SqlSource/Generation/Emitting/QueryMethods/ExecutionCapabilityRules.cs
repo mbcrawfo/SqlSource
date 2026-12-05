@@ -29,6 +29,9 @@ internal static class ExecutionCapabilityRules
     /// throws an error the rest of the query raised, so it needs none of them.
     /// </para>
     /// <para>
+    /// A MySQL or MariaDB query is one statement too, so it has no later result to drain, and needs none of them.
+    /// </para>
+    /// <para>
     /// SQL Server, <see cref="ExecutionCapabilities.RefusesCompletedTransaction" />, on every method: a transaction
     /// that has completed, whose <c>Connection</c> is null, given to a command runs it outside any transaction, which
     /// commits on its own, and the rollback check would blame the query for a rollback it did not cause.  A streaming
@@ -134,8 +137,10 @@ internal static class ExecutionCapabilityRules
                         : ExecutionCapabilities.None
                 )
                 | (method.Streams ? ExecutionCapabilities.DrainsWhenLeftAtARow : ExecutionCapabilities.None),
-            // Unit 1-2 fills the reads, 3-3 the transactions and 3-4 the batches.
-            DatabaseEngine.MySql or DatabaseEngine.MariaDb => throw UnreleasedEngines.FilledBy("1-2"),
+            DatabaseEngine.MySql or DatabaseEngine.MariaDb when method.Batch is not null =>
+                throw UnreleasedEngines.FilledBy("3-4"),
+            // Which flags about the transaction a read needs is unit 3-3's.
+            DatabaseEngine.MySql or DatabaseEngine.MariaDb => ExecutionCapabilities.None,
             _ => throw UnexpectedEnumValueException.Of(method.Engine),
         };
     }

@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Globalization;
 using Microsoft.CodeAnalysis;
-using SqlSource.Settings;
 
 namespace SqlSource.Generation.Types.Drivers;
 
@@ -39,25 +38,11 @@ internal interface IDriverProbe
     IEnumerable<DriverFinding> Findings { get; }
 }
 
-/// <summary>What the probes share of reading a compilation, and the choice of an engine's probe.</summary>
+/// <summary>What the probes share of reading a compilation.</summary>
 internal static class DriverProbes
 {
     // What ends the version in an informational version: the commit's + and a description's space.
     private static readonly char[] VersionEnds = ['+', ' ', '\t'];
-
-    /// <summary>The probe of the driver of <paramref name="engine" />.</summary>
-    /// <param name="engine">The engine.</param>
-    /// <param name="npgsql">The probe of Npgsql, the driver of PostgreSQL.</param>
-    /// <param name="sqlClient">The probe of Microsoft.Data.SqlClient, the driver of SQL Server.</param>
-    public static IDriverProbe Of(DatabaseEngine engine, NpgsqlProbe npgsql, SqlClientProbe sqlClient) =>
-        engine switch
-        {
-            DatabaseEngine.PostgreSql => npgsql,
-            DatabaseEngine.SqlServer => sqlClient,
-            // No probe reads MySqlConnector until unit 1-2, so its queries' methods are never allowed.
-            DatabaseEngine.MySql or DatabaseEngine.MariaDb => UnreferencedDriverProbe.Instance,
-            _ => throw UnexpectedEnumValueException.Of(engine),
-        };
 
     /// <summary>What a diagnostic says of a version that it cannot name.</summary>
     public const string UnknownVersion = "of an unknown version";

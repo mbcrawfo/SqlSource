@@ -108,7 +108,7 @@ public sealed class DescribeCommandTests : IDisposable
         {
             var written = SidecarFiles.Read(path).Queries.ShouldHaveSingleItem(fixture.ToString());
             var expected = SidecarReader
-                .Read(fixture.Expected)
+                .Read(fixture.Expected, unreleased: true)
                 .Sidecar.ShouldNotBeNull(fixture.ToString())
                 .Queries.ShouldHaveSingleItem(fixture.ToString());
             Comparable(written).ShouldBe(Comparable(expected), fixture.ToString());

@@ -20,9 +20,9 @@ namespace SqlSource.Generation.Types;
 /// The type override, the column types and the library types of the file's level, the chain of its folder, as a level
 /// that says nothing else.
 /// </param>
-/// <param name="NpgsqlProbe">The Npgsql the project references, which chooses the column of PostgreSQL's map.</param>
-/// <param name="SqlClientProbe">
-/// The Microsoft.Data.SqlClient the project references, which chooses the column of SQL Server's map.
+/// <param name="Drivers">
+/// The drivers the project references, whose probes choose the column of each engine's map: Npgsql's for
+/// PostgreSQL, and Microsoft.Data.SqlClient's for SQL Server.
 /// </param>
 /// <param name="LibraryProbe">
 /// The libraries the project references, which decide whether a library that is on can be used, and whether one that
@@ -37,8 +37,7 @@ internal sealed record FileTypesInput(
     SidecarCheckResult Check,
     ParsedSqlFile? File,
     SettingsLevel Level,
-    NpgsqlProbe NpgsqlProbe,
-    SqlClientProbe SqlClientProbe,
+    ReferencedDrivers Drivers,
     LibraryProbe LibraryProbe,
     EquatableArray<MappedType> MappedTypes
 )
@@ -52,8 +51,7 @@ internal sealed record FileTypesInput(
         SidecarCheckResult check,
         EquatableArray<ParsedSqlFile> files,
         EquatableArray<FileLevel> fileLevels,
-        NpgsqlProbe npgsqlProbe,
-        SqlClientProbe sqlClientProbe,
+        ReferencedDrivers drivers,
         LibraryProbe libraryProbe,
         EquatableArray<MappedType> mappedTypes
     )
@@ -68,8 +66,7 @@ internal sealed record FileTypesInput(
                 check,
                 null,
                 SettingsLevel.None,
-                npgsqlProbe,
-                sqlClientProbe,
+                drivers,
                 libraryProbe,
                 EquatableArray<MappedType>.Empty
             );
@@ -80,8 +77,7 @@ internal sealed record FileTypesInput(
             check,
             files[fileIndex],
             levelIndex < 0 ? SettingsLevel.None : TypeSettingsOf(fileLevels[levelIndex].Level),
-            npgsqlProbe,
-            sqlClientProbe,
+            drivers,
             libraryProbe,
             mappedTypes
         );

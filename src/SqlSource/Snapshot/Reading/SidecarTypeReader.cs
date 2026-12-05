@@ -45,6 +45,20 @@ internal static class SidecarTypeReader
         SidecarKeys.AssemblyQualifiedName,
     ];
 
+    private static readonly string[] MySqlKeys =
+    [
+        SidecarKeys.Name,
+        SidecarKeys.DataType,
+        SidecarKeys.Unsigned,
+        SidecarKeys.Length,
+        SidecarKeys.Precision,
+        SidecarKeys.Scale,
+        SidecarKeys.FractionalSeconds,
+        SidecarKeys.Labels,
+    ];
+
+    private static readonly string[] MySqlParameterKeys = [.. MySqlKeys, SidecarKeys.BindName];
+
     private static readonly string[] OtherKeys = [SidecarKeys.Name];
 
     private static readonly string[] OtherParameterKeys = [.. OtherKeys, SidecarKeys.BindName];
@@ -53,9 +67,11 @@ internal static class SidecarTypeReader
     /// Reads the value of a <c>type</c> key under <paramref name="engine" />.  Null for <c>null</c> where
     /// <paramref name="orNull" /> allows it, and after an error.  <paramref name="isParameter" /> says that the type
     /// is a parameter's own, the only place where <c>bindName</c> is a key: anywhere else it is an unknown key, which
-    /// is skipped with its value.
+    /// is skipped with its value.  <paramref name="unreleased" /> says that the engines behind the switch of
+    /// unreleased engines are on: when it is false, a MySQL or MariaDB type is read as a name alone, as an engine this
+    /// version does not know.
     /// </summary>
-    public static SidecarType? Read(SidecarCursor cursor, string engine, bool orNull, bool isParameter)
+    public static SidecarType? Read(SidecarCursor cursor, string engine, bool orNull, bool isParameter, bool unreleased)
     {
         if (!cursor.BeginObject(SidecarKeys.Type, orNull, out var brace))
         {
@@ -69,12 +85,12 @@ internal static class SidecarTypeReader
         {
             SidecarEngine.Postgres => ReadPostgres(cursor, brace, isParameter),
             SidecarEngine.SqlServer => ReadSqlServer(cursor, brace, isParameter),
-            // Read as a name this version does not know, as it was before the engines, until unit 1-2's record.
-            SidecarEngine.MySql or SidecarEngine.MariaDb or SidecarEngine.Other => ReadOther(
-                cursor,
-                brace,
-                isParameter
-            ),
+            // Off, the family's type is read as it was before the engines: a hand-written entry whose type lacks a
+            // key of the family's record is not refused while the engines are dark.
+            SidecarEngine.MySql or SidecarEngine.MariaDb => unreleased
+                ? ReadMySql(cursor, brace, isParameter)
+                : ReadOther(cursor, brace, isParameter),
+            SidecarEngine.Other => ReadOther(cursor, brace, isParameter),
             _ => throw UnexpectedEnumValueException.Of(member),
         };
     }
@@ -310,6 +326,80 @@ internal static class SidecarTypeReader
         }
 
         return new SqlServerUserType(schema, name, assemblyQualifiedName);
+    }
+
+    private static MySqlType? ReadMySql(SidecarCursor cursor, TextSpan brace, bool isParameter)
+    {
+        var keys = isParameter ? MySqlParameterKeys : MySqlKeys;
+        var seen = 0;
+        string? name = null;
+        string? bindName = null;
+        string? dataType = null;
+        bool? unsigned = null;
+        int? length = null;
+        int? precision = null;
+        int? scale = null;
+        int? fractionalSeconds = null;
+        EquatableArray<string>? labels = null;
+        for (var key = cursor.NextKey(keys, ref seen); key is not null; key = cursor.NextKey(keys, ref seen))
+        {
+            switch (key)
+            {
+                case SidecarKeys.Name:
+                    name = cursor.ReadString(key, orNull: true);
+                    break;
+                case SidecarKeys.BindName:
+                    // As under every engine: a bind name given as null is no string.
+                    bindName = cursor.ReadString(key, orNull: false);
+                    break;
+                case SidecarKeys.DataType:
+                    dataType = cursor.ReadString(key, orNull: true);
+                    break;
+                case SidecarKeys.Unsigned:
+                    unsigned = cursor.ReadBoolean(key);
+                    break;
+                case SidecarKeys.Length:
+                    length = cursor.ReadInt32(key, orNull: true);
+                    break;
+                case SidecarKeys.Precision:
+                    precision = cursor.ReadInt32(key, orNull: true);
+                    break;
+                case SidecarKeys.Scale:
+                    scale = cursor.ReadInt32(key, orNull: true);
+                    break;
+                case SidecarKeys.FractionalSeconds:
+                    fractionalSeconds = cursor.ReadInt32(key, orNull: true);
+                    break;
+                case SidecarKeys.Labels:
+                    labels = ReadLabels(cursor);
+                    break;
+                default:
+                    cursor.SkipValue();
+                    break;
+            }
+        }
+
+        // A null counts as absent, here as for the optional keys: each required key is missing when it holds none.
+        RequireValue(cursor, brace, SidecarKeys.Name, name is not null);
+        RequireValue(cursor, brace, SidecarKeys.DataType, dataType is not null);
+        RequireValue(cursor, brace, SidecarKeys.Unsigned, unsigned is not null);
+        if (cursor.Error is not null || name is null || dataType is null || unsigned is not { } isUnsigned)
+        {
+            return null;
+        }
+
+        return new MySqlType(name, dataType, isUnsigned, length, precision, scale, fractionalSeconds, labels)
+        {
+            BindName = bindName,
+        };
+    }
+
+    private static void RequireValue(SidecarCursor cursor, TextSpan brace, string key, bool hasValue)
+    {
+        if (!hasValue)
+        {
+            cursor.Fail(SidecarErrorKind.MissingKey, brace, key);
+        }
     }
 
     private static OtherEngineType? ReadOther(SidecarCursor cursor, TextSpan brace, bool isParameter)

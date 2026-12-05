@@ -251,24 +251,57 @@ public sealed class ExecutionCapabilityRulesTests
         ExecutionCapabilityRules.Of(method).Has(ExecutionCapabilities.RestoresSessionIsolation).ShouldBe(restores);
     }
 
-    // Unit 1-2 gives MySQL's and MariaDB's methods their flags, 3-3 those of their transactions and 3-4 those of
-    // their batches: until then every method of either throws.
+    // A query of MySQL or MariaDB is one statement, so none of its methods has a later result to drain, whatever its
+    // shape, whether it streams or is a repository's.
     [Theory]
-    [InlineData(nameof(DatabaseEngine.MySql), false)]
-    [InlineData(nameof(DatabaseEngine.MySql), true)]
-    [InlineData(nameof(DatabaseEngine.MariaDb), false)]
-    [InlineData(nameof(DatabaseEngine.MariaDb), true)]
-    public void Of_StubbedEngine_ThrowsNamingUnit1To2(string engineName, bool isCollection)
+    [InlineData(nameof(DatabaseEngine.MySql), nameof(ResultShape.Many), nameof(CollectionKind.List), false)]
+    [InlineData(nameof(DatabaseEngine.MySql), nameof(ResultShape.Many), nameof(CollectionKind.IAsyncEnumerable), false)]
+    [InlineData(nameof(DatabaseEngine.MySql), nameof(ResultShape.One), nameof(CollectionKind.List), false)]
+    [InlineData(nameof(DatabaseEngine.MySql), nameof(ResultShape.OneOptional), nameof(CollectionKind.List), false)]
+    [InlineData(nameof(DatabaseEngine.MySql), nameof(ResultShape.None), nameof(CollectionKind.List), false)]
+    [InlineData(nameof(DatabaseEngine.MySql), nameof(ResultShape.RowCount), nameof(CollectionKind.List), false)]
+    [InlineData(nameof(DatabaseEngine.MySql), nameof(ResultShape.Many), nameof(CollectionKind.List), true)]
+    [InlineData(nameof(DatabaseEngine.MariaDb), nameof(ResultShape.Many), nameof(CollectionKind.List), false)]
+    [InlineData(
+        nameof(DatabaseEngine.MariaDb),
+        nameof(ResultShape.Many),
+        nameof(CollectionKind.IAsyncEnumerable),
+        false
+    )]
+    [InlineData(nameof(DatabaseEngine.MariaDb), nameof(ResultShape.One), nameof(CollectionKind.List), false)]
+    [InlineData(nameof(DatabaseEngine.MariaDb), nameof(ResultShape.OneOptional), nameof(CollectionKind.List), false)]
+    [InlineData(nameof(DatabaseEngine.MariaDb), nameof(ResultShape.None), nameof(CollectionKind.List), false)]
+    [InlineData(nameof(DatabaseEngine.MariaDb), nameof(ResultShape.RowCount), nameof(CollectionKind.List), false)]
+    [InlineData(nameof(DatabaseEngine.MariaDb), nameof(ResultShape.Many), nameof(CollectionKind.List), true)]
+    public void Of_MySqlFamily_IsNone(string engineName, string shapeName, string collectionName, bool isRepository)
     {
         var method = QueryMethodCases.GetUser with
         {
             Engine = Enum.Parse<DatabaseEngine>(engineName),
-            Batch = isCollection ? new BatchCall(TransactionMode.On) : null,
+            Shape = Enum.Parse<ResultShape>(shapeName),
+            Collection = Enum.Parse<CollectionKind>(collectionName),
+            Source = isRepository ? TestModels.Source() : null,
+        };
+
+        ExecutionCapabilityRules.Of(method).ShouldBe(ExecutionCapabilities.None);
+    }
+
+    // Unit 3-4 gives the collection methods of MySQL and MariaDB their flags: until then each throws.
+    [Theory]
+    [InlineData(nameof(DatabaseEngine.MySql))]
+    [InlineData(nameof(DatabaseEngine.MariaDb))]
+    public void Of_MySqlFamilyCollectionMethod_ThrowsNamingUnit3To4(string engineName)
+    {
+        var method = QueryMethodCases.GetUser with
+        {
+            Engine = Enum.Parse<DatabaseEngine>(engineName),
+            Collection = CollectionKind.Array,
+            Batch = new BatchCall(TransactionMode.On),
         };
 
         Should
             .Throw<NotSupportedException>(() => ExecutionCapabilityRules.Of(method))
-            .Message.ShouldContain("unit 1-2 ");
+            .Message.ShouldContain("unit 3-4 ");
     }
 
     [Theory]

@@ -118,13 +118,35 @@ internal static partial class QueryMethodCorpus
         throw new ArgumentException($"The corpus has no case {name}.", nameof(name));
     }
 
-    private static List<(string Name, CorpusEngine Engine, CorpusScenario Scenario)> ListCases()
+    private static List<(string Name, CorpusEngine Engine, CorpusScenario Scenario)> ListCases() =>
+        ListCases(CorpusEngine.All);
+
+    // The cases of the engines: each one's shared scenarios that its Shares names, or all, and then its own.
+    internal static List<(string Name, CorpusEngine Engine, CorpusScenario Scenario)> ListCases(
+        IEnumerable<CorpusEngine> engines
+    )
     {
         var cases = new List<(string, CorpusEngine, CorpusScenario)>();
         var names = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var engine in CorpusEngine.All)
+        foreach (var engine in engines)
         {
-            foreach (var scenario in Shared.Concat(engine.OwnScenarios))
+            if (engine.Shares is not null)
+            {
+                foreach (var share in engine.Shares)
+                {
+                    if (!Shared.Any(scenario => string.Equals(scenario.Name, share, StringComparison.Ordinal)))
+                    {
+                        throw new InvalidOperationException(
+                            $"The engine {engine.Name} shares {share}, which is no shared scenario."
+                        );
+                    }
+                }
+            }
+
+            var shared = engine.Shares is null
+                ? Shared
+                : [.. Shared.Where(scenario => engine.Shares.Contains(scenario.Name, StringComparer.Ordinal))];
+            foreach (var scenario in shared.Concat(engine.OwnScenarios))
             {
                 var name = engine.Name + "/" + scenario.Name;
                 if (!names.Add(name))

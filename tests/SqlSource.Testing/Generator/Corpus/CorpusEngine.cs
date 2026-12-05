@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using SqlSource.Parsing;
 using SqlSource.Snapshot;
 using SqlSource.Testing.Snapshot;
 using OutputKind = SqlSource.Settings.OutputKind;
@@ -16,6 +17,11 @@ namespace SqlSource.Testing.Generator.Corpus;
 //   Driver: the references of a run that gives none.
 //   Int, Text: an integer and a string of the engine, as a sidecar describes them.
 //   IntOverrideKey, TextOverrideKey: the names of Int and Text in a `-- type-override:` marker.
+//   Shares: the names of the shared scenarios the row runs, or null for every one.  A row of an engine that is not
+//   released runs only the scenarios its generator slice has.  QueryMethodCorpus.ListCases fails for a name that is no
+//   shared scenario.  Unit 3-9 of the MySQL and MariaDB epic removes it, when every engine runs every scenario.
+//   Properties: the MSBuild properties of every run of the row, which `Run` merges under the ones a scenario gives,
+//   so that the scenario's win.
 // The members after the record's own give the engine's own scenarios, and what a shared scenario needs of the engine
 // beyond these.
 //
@@ -105,7 +111,45 @@ internal sealed record CorpusEngine(
         ],
     };
 
-    public static IReadOnlyList<CorpusEngine> All { get; } = [Postgres, SqlServer];
+    // The scenarios that the rows of MySQL and MariaDB share, the read shapes under each method type.
+    private static readonly string[] FamilyShares = ["shapes", "shapes-sync"];
+
+    // What turns the unreleased engines on for a run.
+    private static readonly Dictionary<string, string?> UnreleasedOn = new(StringComparer.Ordinal)
+    {
+        ["SqlSourceUnreleasedEngines"] = "true",
+    };
+
+    public static readonly CorpusEngine MySql = FamilyRow("mysql", SqlDialect.MySql);
+
+    public static readonly CorpusEngine MariaDb = FamilyRow("mariadb", SqlDialect.MariaDb);
+
+    public static IReadOnlyList<CorpusEngine> All { get; } = [Postgres, SqlServer, MySql, MariaDb];
+
+    // The row of MySQL or of MariaDB, which read the same types by the same driver.
+    private static CorpusEngine FamilyRow(string name, SqlDialect dialect) =>
+        new(
+            name,
+            name,
+            [MySqlConnectorReferences.MySqlConnector3],
+            TestSidecars.MySql("int"),
+            TestSidecars.MySql("varchar(100)", length: 100),
+            "int",
+            "varchar"
+        )
+        {
+            EntryOf = (file, query, parameters, columns) =>
+                MethodRuns.FamilyEntry(name, dialect, file, query, parameters, columns),
+            Shares = FamilyShares,
+            Properties = UnreleasedOn,
+            OwnScenarios = [new("char36", QueryMethodCorpus.Char36)],
+        };
+
+    // The names of the shared scenarios the engine runs, or null for all of them.
+    public IReadOnlyList<string>? Shares { get; init; }
+
+    // The MSBuild properties of every run of the engine, under the scenario's own.
+    public IReadOnlyDictionary<string, string?>? Properties { get; init; }
 
     // The scenarios that only this engine runs, after the shared ones.
     public IReadOnlyList<CorpusScenario> OwnScenarios { get; init; } = [];
@@ -175,9 +219,28 @@ internal sealed record CorpusEngine(
             languageVersion: LanguageVersion.CSharp12,
             references: references ?? Driver,
             dialect: Dialect,
-            properties: properties,
+            properties: MergedProperties(properties),
             settings: settings
         );
+
+    private IReadOnlyDictionary<string, string?>? MergedProperties(IReadOnlyDictionary<string, string?>? own)
+    {
+        if (Properties is null)
+        {
+            return own;
+        }
+
+        var merged = new Dictionary<string, string?>(Properties, StringComparer.Ordinal);
+        if (own is not null)
+        {
+            foreach (var pair in own)
+            {
+                merged[pair.Key] = pair.Value;
+            }
+        }
+
+        return merged;
+    }
 }
 
 // A scenario of the corpus: its name, the second part of a case's name, and the run it makes for an engine.

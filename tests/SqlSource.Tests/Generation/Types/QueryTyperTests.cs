@@ -140,6 +140,73 @@ public sealed class QueryTyperTests
         query.Columns.ShouldNotBeNull().Select(type => type.Text).ShouldBe([DateTime, Guid, "string"]);
     }
 
+    // Each type of a mysql or mariadb file's entry is the family's map's, the same rows for both engines.
+    [Theory]
+    [InlineData((int)SqlDialect.MySql, SidecarValues.Engine.MySql)]
+    [InlineData((int)SqlDialect.MariaDb, SidecarValues.Engine.MariaDb)]
+    public void Type_MySqlFamilyEntry_IsTypedByItsMap(int dialect, string engine)
+    {
+        var entry = Entry(
+            engine,
+            parameters: [UnsignedInt(), TestSidecars.MySql("varchar(100)", length: 100)],
+            columns: [UnsignedInt(), TestSidecars.MySql("varchar(100)", length: 100)]
+        );
+
+        var types = QueryTyper.Type(InputOf((SqlDialect)dialect, entry, SettingsLevel.None));
+
+        types.Diagnostics.ShouldBeEmpty();
+        var query = types.Queries.ShouldHaveSingleItem();
+        query.Parameters.Select(type => type.Text).ShouldBe(["uint", "string"]);
+        var columns = query.Columns.ShouldNotBeNull();
+        columns.Select(type => type.Text).ShouldBe(["uint", "string"]);
+        columns.Select(type => type.Key).ShouldBe(["int unsigned", "varchar"]);
+    }
+
+    // A -- param: marker's C# type stands for the family's type, with the map's beside it, which has no JSON.
+    [Theory]
+    [InlineData((int)SqlDialect.MySql, SidecarValues.Engine.MySql)]
+    [InlineData((int)SqlDialect.MariaDb, SidecarValues.Engine.MariaDb)]
+    public void Type_MarkedParameterOfTheMySqlFamily_IsTheMarkersType(int dialect, string engine)
+    {
+        var entry = Entry(engine, parameters: [TestSidecars.MySql()]);
+
+        var types = QueryTyper.Type(
+            InputOf(
+                (SqlDialect)dialect,
+                entry,
+                SettingsLevel.None,
+                sql: "-- name: GetUser\n-- param: @p0 -> long\nSELECT @p0;\n"
+            )
+        );
+
+        types.Diagnostics.ShouldBeEmpty();
+        var parameter = types.Queries.ShouldHaveSingleItem().Parameters.ShouldHaveSingleItem();
+        parameter.Text.ShouldBe("long");
+        parameter.Key.ShouldBe("int");
+        parameter.Database.ShouldBe(new DatabaseType("int", true, false));
+    }
+
+    // A type that the family's map has no row for is SQLSRC246, whose help is the type override's entry of its key,
+    // and never an exception.
+    [Theory]
+    [InlineData((int)SqlDialect.MySql, SidecarValues.Engine.MySql)]
+    [InlineData((int)SqlDialect.MariaDb, SidecarValues.Engine.MariaDb)]
+    public void Type_MySqlFamilyTypeWithNoRow_IsSqlsrc246(int dialect, string engine)
+    {
+        var entry = Entry(engine, columns: [TestSidecars.MySql("geometry")]);
+
+        var types = QueryTyper.Type(InputOf((SqlDialect)dialect, entry, SettingsLevel.None));
+
+        types.Queries.ShouldBeEmpty();
+        var diagnostic = types.Diagnostics.ShouldHaveSingleItem();
+        diagnostic.Descriptor.ShouldBe(SqlDiagnostics.TypeHasNoCSharpType);
+        diagnostic.Arguments.ShouldBe([
+            "column 'c0'",
+            "geometry",
+            "Map it with the type override, as geometry=<a C# type>",
+        ]);
+    }
+
     // vector's C# type is SqlClient's own, which a project without SqlClient cannot name.
     [Fact]
     public void Type_SqlServerTypeOfSqlClientWithoutIt_IsSqlsrc269()
@@ -575,6 +642,8 @@ public sealed class QueryTyperTests
         diagnostic.Arguments.ShouldBe([subject, typeName, help]);
     }
 
+    private static MySqlType UnsignedInt() => TestSidecars.MySql("int unsigned", unsigned: true);
+
     // An alias type of dbo over nvarchar(320).
     private static SqlServerType EmailType() =>
         TestSidecars.SqlServer(
@@ -617,7 +686,8 @@ public sealed class QueryTyperTests
             : "-- name: GetUser\nSELECT " + string.Join(", ", entry.Parameters.Select(p => "@" + p.Name)) + ";\n";
 
     // The file Users of the dialect with the one query GetUser and its entry, under the file's level, Npgsql 10 and the
-    // SqlClient given, SqlClient 6.1 unless it is, and no library.  Its text is the sql given, or else SqlOf the entry.
+    // SqlClient given, SqlClient 6.1 unless it is, and no library, with the switch on for a dialect it holds.  Its text
+    // is the sql given, or else SqlOf the entry.
     private static FileTypesInput InputOf(
         SqlDialect dialect,
         SidecarEntry entry,
@@ -631,7 +701,7 @@ public sealed class QueryTyperTests
             GeneratorHarness.UsersNormalizedPath,
             dialect,
             false,
-            UnreleasedEngines.Off,
+            SqlDescribableDialects.GateOf(dialect),
             TestContext.Current.CancellationToken
         );
 
@@ -639,8 +709,11 @@ public sealed class QueryTyperTests
             new SidecarCheckResult(file.NormalizedPath, EquatableArray<DiagnosticInfo>.Empty, TestSidecars.Of(entry)),
             file,
             level,
-            new NpgsqlProbe(true, true, true, new Version(10, 0)),
-            sqlClient ?? SqlClient61,
+            new ReferencedDrivers(
+                new NpgsqlProbe(true, true, true, new Version(10, 0)),
+                sqlClient ?? SqlClient61,
+                new MySqlConnectorProbe(false)
+            ),
             new LibraryProbe(NodaTime: false, NpgsqlNodaTime: false, NodaTimeVersion: null),
             TestSidecars.Of(Found(Email, false), Found(Version, false), Found(Guid, true), Found("long", true))
         );

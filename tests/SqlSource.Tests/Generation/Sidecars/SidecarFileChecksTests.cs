@@ -4,6 +4,7 @@ using System.Linq;
 using Shouldly;
 using SqlSource.Diagnostics;
 using SqlSource.Generation.Sidecars;
+using SqlSource.Parsing;
 using SqlSource.Settings;
 using SqlSource.Snapshot;
 using SqlSource.Snapshot.Reading;
@@ -46,7 +47,7 @@ public sealed class SidecarFileChecksTests
 
     private static SidecarFile FileOfText(string text) =>
         SidecarFileReader.Read(
-            new SidecarInput(new InMemoryAdditionalText(Path, text), "app/Users.sql"),
+            new SidecarInput(new InMemoryAdditionalText(Path, text), "app/Users.sql", UnreleasedEngines.Off),
             TestContext.Current.CancellationToken
         );
 

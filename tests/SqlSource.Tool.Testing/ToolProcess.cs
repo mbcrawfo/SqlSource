@@ -40,7 +40,7 @@ internal static class ToolProcess
         var sidecar = SidecarFormat.PathFor(sqlFile);
         File.Exists(sidecar).ShouldBeTrue();
         var entry = SidecarReader
-            .Read(await File.ReadAllTextAsync(sidecar, TestContext.Current.CancellationToken))
+            .Read(await File.ReadAllTextAsync(sidecar, TestContext.Current.CancellationToken), unreleased: true)
             .Sidecar.ShouldNotBeNull()
             .Queries.ShouldHaveSingleItem();
         entry.Name.ShouldBe(query);

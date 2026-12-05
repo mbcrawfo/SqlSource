@@ -3,8 +3,11 @@ using Microsoft.CodeAnalysis.Text;
 using Shouldly;
 using SqlSource.Diagnostics;
 using SqlSource.Generation.Sidecars;
+using SqlSource.Parsing;
+using SqlSource.Snapshot;
 using SqlSource.Snapshot.Reading;
 using SqlSource.Testing.Generator;
+using SqlSource.Testing.Snapshot;
 using Xunit;
 
 namespace SqlSource.Tests.Generation.Sidecars;
@@ -40,7 +43,7 @@ public sealed class SidecarFileReaderTests
 
         file.SqlPath.ShouldBe(SqlPath);
         file.Path.ShouldBe(Path);
-        file.Result.ShouldBe(SidecarReader.Read(TwoEntries));
+        file.Result.ShouldBe(SidecarReader.Read(TwoEntries, unreleased: false));
         file.Result.Sidecar.ShouldNotBeNull().Queries.Count.ShouldBe(2);
         file.Start.ShouldBe(new LocationInfo(Path, new TextSpan(0, 0), new LinePositionSpan(new(0, 0), new(0, 0))));
         file.ErrorLocation.ShouldBeNull();
@@ -120,9 +123,26 @@ public sealed class SidecarFileReaderTests
         file.EntryLocations.ShouldBeEmpty();
     }
 
-    private static SidecarFile Read(string? text) =>
+    // The read does not have the file's engine: the input's switch says how an entry of the family is read.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Read_EntryOfTheFamily_IsReadByTheInputsSwitch(bool unreleased)
+    {
+        var text = SidecarWriter.Write(TestSidecars.SidecarOf(TestSidecars.Entry(engine: SidecarValues.Engine.MySql)));
+
+        var file = Read(text, unreleased);
+
+        file.Result.ShouldBe(SidecarReader.Read(text, unreleased));
+        file.Result.Sidecar.ShouldNotBeNull()
+            .Queries[0]
+            .Columns.ShouldNotBeNull()[0]
+            .Type.ShouldBe(unreleased ? TestSidecars.MySql() : new OtherEngineType("int"));
+    }
+
+    private static SidecarFile Read(string? text, bool unreleased = false) =>
         SidecarFileReader.Read(
-            new SidecarInput(new InMemoryAdditionalText(Path, text), SqlPath),
+            new SidecarInput(new InMemoryAdditionalText(Path, text), SqlPath, new UnreleasedEngines(unreleased)),
             TestContext.Current.CancellationToken
         );
 

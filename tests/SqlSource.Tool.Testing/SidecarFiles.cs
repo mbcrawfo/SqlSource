@@ -67,5 +67,7 @@ internal static class SidecarFiles
         Write(file, file.Queries.Where(query => query.NeedsEntry).Select(EntryFor));
 
     public static Sidecar Read(string sqlPath) =>
-        SidecarReader.Read(File.ReadAllText(SidecarFormat.PathFor(sqlPath))).Sidecar.ShouldNotBeNull();
+        SidecarReader
+            .Read(File.ReadAllText(SidecarFormat.PathFor(sqlPath)), unreleased: true)
+            .Sidecar.ShouldNotBeNull();
 }

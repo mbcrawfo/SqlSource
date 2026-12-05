@@ -5,10 +5,11 @@ using SqlSource.Testing.Snapshot;
 namespace SqlSource.Testing.Generator.Corpus;
 
 // The part of the golden corpus of query methods that holds the scenarios only one engine has, which CorpusEngine.cs
-// lists among each engine's own: PostgreSQL's binding, a parameter of each kind of type Npgsql binds, and by-element,
-// arrays read and bound through their element's converter; and SQL Server's binding, a parameter of each type
-// SqlClient binds, vector, SqlClient's vector read and bound, and spatial, NetTopologySuite's geometries read and bound
-// through the shared instances.
+// lists among each engine's own: MySQL's and MariaDB's char36, a char(36) column read as a Guid beside a char(35) one
+// read as a string; PostgreSQL's binding, a parameter of each kind of type Npgsql binds, and by-element, arrays read
+// and bound through their element's converter; and SQL Server's binding, a parameter of each type SqlClient binds,
+// vector, SqlClient's vector read and bound, and spatial, NetTopologySuite's geometries read and bound through the
+// shared instances.
 //
 // Like the other files of this folder, it stays within Roslyn 4.14.0, since tests/SqlSource.Tests.RoslynFloor
 // references this library.
@@ -186,6 +187,39 @@ internal static partial class QueryMethodCorpus
 
     // vector(3) of SQL Server.
     private static readonly SqlServerType Vector3 = TestSidecars.SqlServer("vector(3)", 20, 0);
+
+    // MySQL's and MariaDB's char36: a one query that reads a char(36) column, which MySqlConnector reads as a Guid, a
+    // char(35) one, which it reads as a string, and an int, by an integer parameter.
+    public static GeneratorRun Char36(CorpusEngine engine)
+    {
+        var file = new SqlFile(
+            GeneratorHarness.UsersPath,
+            """
+            -- name: GetUser -> one
+            SELECT id, code, n FROM users WHERE n = @n;
+
+            """
+        );
+        return engine.Run(
+            [new SourceFile(GeneratorHarness.SourcePath, MethodRuns.Source)],
+            [
+                file,
+                Sidecars.Of(
+                    file,
+                    engine.Entry(
+                        file,
+                        "GetUser",
+                        [CorpusEngine.Parameter("n", engine.Int, nullable: false)],
+                        [
+                            CorpusEngine.Column("id", TestSidecars.MySql("char(36)", length: 36)),
+                            CorpusEngine.Column("code", TestSidecars.MySql("char(35)", length: 35)),
+                            CorpusEngine.Column("n", engine.Int),
+                        ]
+                    )
+                ),
+            ]
+        );
+    }
 
     // PostgreSQL's binding: for each kind of type Npgsql binds, a -> none query of a parameter of it that cannot be
     // null and one that can.  Each row of MethodRuns.ParameterKinds; int4 without a bindName, which sets no

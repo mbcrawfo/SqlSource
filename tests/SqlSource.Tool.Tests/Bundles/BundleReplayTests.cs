@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Shouldly;
 using SqlSource.Parsing;
 using SqlSource.Snapshot;
+using SqlSource.Testing.Snapshot;
 using SqlSource.Tool.Bundles;
 using SqlSource.Tool.Describing.Capture;
 using SqlSource.Tool.Describing.Describers;
@@ -431,6 +432,30 @@ public sealed class BundleReplayTests
                     .Value.ShouldBeOfType<ReplayOutcome.Described>()
                     .Entry
             );
+    }
+
+    // A bundle of the family's dialect is read by its gate, so its expected.json keeps the family's types: read off,
+    // each would be its name alone, and differ from the type that the replay gives.
+    [Fact]
+    public void ExpectedOf_BundleOfMySqlWithAFamilyType_IsTheEntryWithItsMySqlType()
+    {
+        var type = TestSidecars.MySql("int unsigned", unsigned: true);
+        var bundle = MySqlBundle() with
+        {
+            Expected = SidecarWriter.Write(
+                TestSidecars.SidecarOf(
+                    TestSidecars.Entry(
+                        engine: SidecarValues.Engine.MySql,
+                        columns: [TestSidecars.Column(0, "id", type)]
+                    )
+                )
+            ),
+        };
+
+        var expected = BundleReplay.ExpectedOf(bundle, BundleInfos.Path);
+
+        expected.Failure.ShouldBeNull();
+        expected.Value.ShouldBeOfType<ReplayOutcome.Described>().Entry.Columns.ShouldNotBeNull()[0].Type.ShouldBe(type);
     }
 
     [Fact]

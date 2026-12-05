@@ -123,6 +123,15 @@
               "columns": { "items": { "properties": { "type": { "$ref": "#/$defs/mssqlType" } } } }
             }
           }
+        },
+        {
+          "if": { "properties": { "engine": { "enum": ["mysql", "mariadb"] } } },
+          "then": {
+            "properties": {
+              "parameters": { "items": { "properties": { "type": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/mysqlType" }] } } } },
+              "columns": { "items": { "properties": { "type": { "$ref": "#/$defs/mysqlType" } } } }
+            }
+          }
         }
       ]
     },
@@ -347,6 +356,59 @@
             "name": { "description": "The user type's name.", "type": "string", "minLength": 1 },
             "assemblyQualifiedName": { "description": "The assembly-qualified name of a CLR type.", "type": "string", "minLength": 1 }
           }
+        }
+      }
+    },
+    "mysqlType": {
+      "description": "A MySQL or MariaDB type, the same for both engines.",
+      "type": "object",
+      "required": ["name", "dataType", "unsigned"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "description": "The type as the catalog's COLUMN_TYPE spells a column of it, in lower case: 'int unsigned', 'varchar(100)', 'decimal(10,2)'.",
+          "type": "string",
+          "minLength": 1
+        },
+        "bindName": {
+          "description": "Read on a parameter's own type alone, never on a column's.",
+          "type": "string",
+          "minLength": 1
+        },
+        "dataType": {
+          "description": "The type's one word, as DATA_TYPE gives it: 'int', 'varchar'. It is what identifies the type.",
+          "type": "string",
+          "minLength": 1
+        },
+        "unsigned": {
+          "description": "Whether the type is unsigned.",
+          "type": "boolean"
+        },
+        "length": {
+          "description": "Written when declared: the characters of char and varchar, the bytes of binary and varbinary, the bits of bit.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "precision": {
+          "description": "Written when declared: the precision of a decimal.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "scale": {
+          "description": "Written when declared: the scale of a decimal.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "fractionalSeconds": {
+          "description": "Written when above 0: the digits of fractional seconds of a time, datetime or timestamp, 1 to 6.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "labels": {
+          "description": "Written when the catalog gave them: the labels of an enum or a set, in order.",
+          "type": "array",
+          "items": { "type": "string" }
         }
       }
     }
