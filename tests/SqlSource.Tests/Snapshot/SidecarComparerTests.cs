@@ -352,6 +352,27 @@ public sealed class SidecarComparerTests
             .ShouldBe(new SidecarDifference("parameters[0].type.bindName", "\"Int32\"", "\"Int64\""));
     }
 
+    // The writer leaves out fractionalSeconds of 0, so a described 0 and a committed absent key are one value, either
+    // way round.
+    [Theory]
+    [InlineData(0, null)]
+    [InlineData(null, 0)]
+    [InlineData(0, 0)]
+    public void FindDifference_MySqlFractionalSecondsZeroAndAbsent_IsNone(int? committed, int? described)
+    {
+        var entry = Entry(
+            engine: SidecarValues.Engine.MySql,
+            columns: [Column(0, "at", MySql("datetime", fractionalSeconds: committed))]
+        );
+
+        SidecarComparer
+            .FindDifference(
+                entry,
+                WithColumn(entry, 0, column => column with { Type = MySql("datetime", fractionalSeconds: described) })
+            )
+            .ShouldBeNull();
+    }
+
     // The first key that differs is the difference, in the order of the format: the name agrees here.
     [Fact]
     public void FindDifference_MySqlTypeDiffersInEveryFacet_IsTheDataType() =>

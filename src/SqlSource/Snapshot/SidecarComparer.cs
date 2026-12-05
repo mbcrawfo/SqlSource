@@ -215,8 +215,16 @@ internal static class SidecarComparer
         ?? Number(SidecarKeys.Length, committed.Length, described.Length)
         ?? Number(SidecarKeys.Precision, committed.Precision, described.Precision)
         ?? Number(SidecarKeys.Scale, committed.Scale, described.Scale)
-        ?? Number(SidecarKeys.FractionalSeconds, committed.FractionalSeconds, described.FractionalSeconds)
+        ?? Number(
+            SidecarKeys.FractionalSeconds,
+            WrittenFractionalSeconds(committed.FractionalSeconds),
+            WrittenFractionalSeconds(described.FractionalSeconds)
+        )
         ?? Labels(committed.Labels, described.Labels);
+
+    // The writer leaves out fractionalSeconds of 0, so 0 and an absent key are one value: compared as written, a
+    // described 0 would differ from the file it was written to.
+    private static int? WrittenFractionalSeconds(int? digits) => digits > 0 ? digits : null;
 
     private static SidecarDifference? SqlServer(SqlServerType committed, SqlServerType described) =>
         Text(SidecarKeys.Name, committed.Name, described.Name)

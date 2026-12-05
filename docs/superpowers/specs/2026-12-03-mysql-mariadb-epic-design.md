@@ -329,7 +329,8 @@ Each arm is `MySql` and `MariaDb` together.  *Inert* answers "this engine has no
 | `SqlParameterRules` of the two dialects: three `false` (no switch; the parser reads them for every file) | inert | 3-2 |
 | `LibraryRows.RowsOf`, `SpatialRowsOf`: no rows, null; `LibraryProbe.IsAvailable`: false | inert | 3-6, 3-7 |
 | `JsonConversions.ElementTargets`, `NodeTargets`, `NodaTimeConversions.Targets`: `ConverterTargets.None` | inert | 3-6 |
-| `ExecutionCapabilityRules.OfEngine` | throws | 3-3; 3-4 |
+| `ExecutionCapabilityRules.OfEngine`, a method without a batch: `None` | inert | 3-3 |
+| `ExecutionCapabilityRules.OfEngine`, a method with a batch | throws | 3-4 |
 | `TypeDiagnostics.Diagnose`, its `NeedsDriver` arm | throws | 3-1a |
 | `MethodPlanner.CollectionMethodOf`'s segments | throws | 3-4 |
 | `ExecutionCapabilityWriter.AppendFailedCommandSearch` | throws | 3-4 |
