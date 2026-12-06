@@ -19,13 +19,14 @@ public sealed class MySqlFamilyPrepareTests
         ["id"]
     );
 
-    // MySQL 8.4's answer for the request: id INT NOT NULL AUTO_INCREMENT and name VARCHAR(100) NOT NULL of accounts,
-    // and the parameter as MySQL types a "?" alone.
+    // MySQL 8.4's answer for the request as if it read "SELECT a.id AS account_id, a.name FROM accounts AS a": id INT
+    // NOT NULL AUTO_INCREMENT and name VARCHAR(100) NOT NULL of accounts, and the parameter as MySQL types a "?" alone.
+    // Each of the first column's names differs from the others, so that a member written from another shows.
     private static readonly MySqlFamilyPrepareAnswer Answered = new(
         1,
         [
-            new MySqlFamilyColumnDefinition("app", "accounts", "accounts", "id", "id", 63, 11, 3, 16899, 0),
-            new MySqlFamilyColumnDefinition("app", "accounts", "accounts", "name", "name", 255, 400, 253, 4097, 0),
+            new MySqlFamilyColumnDefinition("app", "a", "accounts", "account_id", "id", 63, 11, 3, 16899, 0),
+            new MySqlFamilyColumnDefinition("app", "a", "accounts", "name", "name", 255, 400, 253, 4097, 0),
         ],
         [new MySqlFamilyColumnDefinition("", "", "", "?", "", 63, 21, 8, 128, 0)],
         null
@@ -108,7 +109,23 @@ public sealed class MySqlFamilyPrepareTests
                     ),
                 ])
             );
-        RecordingLog.Member(members, "columns").ShouldBeOfType<LogValue.Items>().Values.Count.ShouldBe(2);
+        var columns = RecordingLog.Member(members, "columns").ShouldBeOfType<LogValue.Items>().Values;
+        columns.Count.ShouldBe(2);
+        columns[0]
+            .ShouldBe(
+                LogValue.MapOf(
+                    new("schema", "app"),
+                    new("table", "a"),
+                    new("orgTable", "accounts"),
+                    new("name", "account_id"),
+                    new("orgName", "id"),
+                    new("characterSet", 63),
+                    new("columnLength", 11),
+                    new("type", 3),
+                    new("flags", 16899),
+                    new("decimals", 0)
+                )
+            );
     }
 
     [Theory]

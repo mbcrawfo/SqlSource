@@ -1,7 +1,9 @@
 using System;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using MySqlConnector;
+using SqlSource.Tool.Describing.Describers;
 
 namespace SqlSource.Tool.Describing.MySql;
 
@@ -11,8 +13,10 @@ namespace SqlSource.Tool.Describing.MySql;
 /// </summary>
 /// <remarks>
 /// In each function, what the server or MySqlConnector can cause is the answer's error, through
-/// <see cref="ConnectionErrors" />.  A <see cref="MySqlException" /> thrown once the token is cancelled is the
-/// cancellation, and passes through as one.  Anything else is a bug.
+/// <see cref="ConnectionErrors" />.  A session the server ended reaches a function as an <see cref="IOException" />,
+/// MySqlConnector's <c>MySqlEndOfStreamException</c>, and not as a <see cref="MySqlException" />: it is the lost
+/// connection.  Either thrown once the token is cancelled is the cancellation, and passes through as one.  Anything
+/// else is a bug.
 /// </remarks>
 internal sealed class MySqlFamilyLive(MySqlFamilyConnection connection)
 {
@@ -142,6 +146,14 @@ internal sealed class MySqlFamilyLive(MySqlFamilyConnection connection)
         catch (MySqlFamilyConnection.UnusableException exception)
         {
             return failed(ConnectionErrors.Own(exception.Message));
+        }
+        catch (IOException) when (token.IsCancellationRequested)
+        {
+            throw new OperationCanceledException(token);
+        }
+        catch (IOException)
+        {
+            return failed(ConnectionErrors.Own(ConnectionTexts.LostConnection));
         }
     }
 }

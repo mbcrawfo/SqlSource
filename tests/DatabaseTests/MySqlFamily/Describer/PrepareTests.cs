@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using MySqlConnector;
 using Shouldly;
+using SqlSource.Tool.Describing.Describers;
 using SqlSource.Tool.Describing.MySql;
 using Xunit;
 
@@ -25,23 +26,23 @@ public sealed class PrepareTests(FamilyDatabases server)
     private const int LongType = 3;
     private const int VarStringType = 253;
 
-    // The reflection, on a real connection: the definitions of two columns with their names, schema, tables and
-    // types, and one of the parameter.
+    // The reflection, on a real connection: the definitions of two columns, the first under an alias of its own and of
+    // its table's, so that each name differs from its own, with their schema and types, and one of the parameter.
     [Fact]
-    public async Task PrepareAsync_SelectOfTwoColumnsWithAParameter_ReadsTwoColumnsAndOneParameter()
+    public async Task PrepareAsync_AliasedSelectOfTwoColumnsWithAParameter_ReadsEachNameApartFromItsOwn()
     {
         await using var session = await Sessions.OpenSessionAsync(server.ConnectionString);
 
         var read = await session.Connection.PrepareAsync(
-            "SELECT id, name FROM accounts WHERE id = @id",
+            "SELECT a.id AS account_id, a.name FROM accounts AS a WHERE a.id = @id",
             ["id"],
             TestContext.Current.CancellationToken
         );
 
         read.Statements.ShouldBe(1);
-        read.Columns.Select(static column => column.Name).ShouldBe(["id", "name"]);
+        read.Columns.Select(static column => column.Name).ShouldBe(["account_id", "name"]);
         read.Columns.Select(static column => column.OrgName).ShouldBe(["id", "name"]);
-        read.Columns.Select(static column => column.Table).ShouldBe(["accounts", "accounts"]);
+        read.Columns.Select(static column => column.Table).ShouldBe(["a", "a"]);
         read.Columns.Select(static column => column.OrgTable).ShouldBe(["accounts", "accounts"]);
         read.Columns.Select(static column => column.Schema).ShouldBe([session.Database, session.Database]);
         read.Columns.Select(static column => column.Type).ShouldBe([LongType, VarStringType]);
@@ -83,24 +84,12 @@ public sealed class PrepareTests(FamilyDatabases server)
         (await VictimsAsync()).ShouldBe(1);
     }
 
-    // The pairing under which the driver would write the alias into a text it sends unescaped is refused at open, so
-    // nothing of the session runs, and the canary stays.
-    [Fact]
-    public async Task OpenAsync_AliasCanaryUnderNoBackslashEscapes_IsSqlsrc301AndTheCanaryStays()
-    {
-        var connection = new MySqlConnectionStringBuilder(server.ConnectionString) { NoBackslashEscapes = true };
-
-        var opened = await Sessions.OpenAsync(connection.ConnectionString);
-
-        opened.Value.ShouldBeNull();
-        opened.Failure.ShouldNotBeNull().Descriptor.Id.ShouldBe("SQLSRC301");
-        (await VictimsAsync()).ShouldBe(1);
-    }
-
     // Under the default string the alias reaches the session as a column's table, and an own command that carries it
-    // as a value is prepared, so it travels in the binary protocol and comes back as it went.
+    // as a value is prepared, so it travels in the binary protocol and comes back as it went.  Under
+    // NoBackslashEscapes=true, where the driver would write it unescaped, the session does not open:
+    // SessionTests.OpenAsync_NoBackslashEscapesOnAServerWithoutTheMode_IsSqlsrc301AndTheCanaryStays.
     [Fact]
-    public async Task AliasCanary_DefaultConnectionString_ArrivesAsTheTableAndRoundTripsAsAValue()
+    public async Task PrepareAsync_AliasOfADerivedTableThatEndsAString_ArrivesAsTheTableAndRoundTripsAsAValue()
     {
         await using var session = await Sessions.OpenSessionAsync(server.ConnectionString);
 
@@ -112,8 +101,8 @@ public sealed class PrepareTests(FamilyDatabases server)
         (await VictimsAsync()).ShouldBe(1);
     }
 
-    // The server's count of prepared statements is the same after a prepare as before it, and after one it refused:
-    // the reset closes every statement of the session.
+    // The server's count of prepared statements is the same after a prepare as before it, and after one it refused
+    // whose first statement it had prepared: the reset closes every statement of the session.
     [Fact]
     public async Task PrepareAsync_AnsweredAndRefused_LeavesNoStatementOpen()
     {
@@ -123,14 +112,14 @@ public sealed class PrepareTests(FamilyDatabases server)
         (await PrepareAsync(session, "SELECT id, name FROM accounts WHERE id = @id", "id")).Error.ShouldBeNull();
         (await PreparedStatementsAsync()).ShouldBe(before);
 
-        _ = (await PrepareAsync(session, "SELECT nope FROM accounts")).Error.ShouldNotBeNull();
+        _ = (await PrepareAsync(session, "SELECT id FROM accounts; SELECT nope FROM accounts")).Error.ShouldNotBeNull();
         (await PreparedStatementsAsync()).ShouldBe(before);
     }
 
     // An own command that carries a value is prepared, and disposing it resets the session, so its statement is
     // closed too.
     [Fact]
-    public async Task OwnCommandWithAValue_Disposed_LeavesNoStatementOpen()
+    public async Task OwnCommandAsync_WithAValueDisposed_LeavesNoStatementOpen()
     {
         await using var session = await Sessions.OpenSessionAsync(server.ConnectionString);
         var before = await PreparedStatementsAsync();
@@ -166,7 +155,7 @@ public sealed class PrepareTests(FamilyDatabases server)
     // A text of an own command executed again after a reset is prepared again, not run as the statement the reset
     // closed, which the server would refuse with 1243.
     [Fact]
-    public async Task OwnCommandWithAValue_SameTextTwice_RunsBothTimes()
+    public async Task OwnCommandAsync_SameTextWithAValueTwice_RunsBothTimes()
     {
         await using var session = await Sessions.OpenSessionAsync(server.ConnectionString);
 
@@ -189,6 +178,22 @@ public sealed class PrepareTests(FamilyDatabases server)
             "SELECT @@SESSION.sql_mode = @@GLOBAL.sql_mode, @@SESSION.lock_wait_timeout"
         );
         row.ShouldBe(["1", "30"]);
+    }
+
+    // A session the server ended is a lost connection, which the driver reports as no MySqlException, and so is every
+    // later call on it: neither ends the run as a bug.
+    [Fact]
+    public async Task PrepareAsync_SessionTheServerKilled_IsTheLostConnectionAndSoIsTheNextCall()
+    {
+        await using var session = await Sessions.OpenSessionAsync(server.ConnectionString);
+        var id = (await OwnRowAsync(session, "SELECT CONNECTION_ID()")).ShouldHaveSingleItem();
+        await server.ExecuteAsync("KILL " + id);
+
+        var first = await PrepareAsync(session, "SELECT id FROM accounts");
+        var next = await PrepareAsync(session, "SELECT name FROM accounts");
+
+        first.Error.ShouldNotBeNull().Message.ShouldBe(ConnectionTexts.LostConnection);
+        next.Error.ShouldBe(new MySqlFamilyServerError(0, null, ConnectionTexts.LostConnection));
     }
 
     // An error of the server after open keeps its number, its SQLSTATE and, for a text it refused, its message.

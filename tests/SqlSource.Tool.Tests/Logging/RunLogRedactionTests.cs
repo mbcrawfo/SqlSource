@@ -10,6 +10,7 @@ using SqlSource.Snapshot;
 using SqlSource.Testing;
 using SqlSource.Tool.Describing;
 using SqlSource.Tool.Describing.Describers;
+using SqlSource.Tool.Describing.MySql;
 using SqlSource.Tool.Describing.Postgres;
 using SqlSource.Tool.Describing.SqlServer;
 using SqlSource.Tool.Logging;
@@ -365,6 +366,39 @@ public sealed class RunLogRedactionTests : IDisposable
         events[0].GetProperty("sql").GetString().ShouldBe("SELECT '***'");
         events[0].GetProperty("params").GetString().ShouldBe("@p_1 nvarchar(10) /* *** */");
         events[1].GetProperty("error")[0].GetProperty("message").GetString().ShouldBe("Cannot reach '***'.");
+    }
+
+    // The prepare of MySQL's family: its SQL, each name, every text of a definition, and the server's message.
+    [Fact]
+    public async Task Run_DescriberThatLogsAMySqlFamilyPrepareEventWithItsConnection_HasTheMarkInEachString()
+    {
+        _scene.Describer.OnOpen = (log, request) =>
+        {
+            var value = request.Connection;
+            var prepare = new MySqlFamilyPrepareRequest("SELECT '" + value + "'", [value]);
+            var definition = new MySqlFamilyColumnDefinition(value, value, value, value, value, 255, 400, 253, 1, 0);
+            MySqlFamilyEvents.Prepare(log, "GetUser", prepare, new(1, [definition], [definition], null), 1);
+            var error = new MySqlFamilyServerError(1146, "42S02", "Table '" + value + "' doesn't exist");
+            MySqlFamilyEvents.Prepare(log, "GetUser", prepare, new(null, null, null, error), 1);
+        };
+
+        var text = await LoggedWithAsync(Secrets.ConnectionWithMarker);
+
+        text.ShouldNotContain(Secrets.Marker);
+        var events = LogReader.Events(Log, "postgres.prepare");
+        events.Count.ShouldBe(2);
+        events[0].GetProperty("sql").GetString().ShouldBe("SELECT '***'");
+        events[0].GetProperty("names")[0].GetString().ShouldBe("***");
+        foreach (var list in new[] { "columns", "parameters" })
+        {
+            var definition = events[0].GetProperty(list)[0];
+            foreach (var member in new[] { "schema", "table", "orgTable", "name", "orgName" })
+            {
+                definition.GetProperty(member).GetString().ShouldBe("***");
+            }
+        }
+
+        events[1].GetProperty("error").GetProperty("message").GetString().ShouldBe("Table '***' doesn't exist");
     }
 
     [Fact]

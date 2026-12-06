@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using MySqlConnector;
+using SqlSource.Tool.Describing.Describers;
 
 namespace SqlSource.Tool.Describing.MySql;
 
@@ -141,7 +142,10 @@ internal sealed class MySqlFamilyConnection(string connectionString) : IAsyncDis
     /// <param name="parameters">The names of its parameters, without their prefix.</param>
     /// <param name="cancellationToken">Ends the run.</param>
     /// <exception cref="MySqlException">The server refused the text, or the connection failed.</exception>
-    /// <exception cref="UnusableException">The connection string is one MySqlConnector cannot read.</exception>
+    /// <exception cref="UnusableException">
+    /// The connection string is one MySqlConnector cannot read, or the connection is lost.
+    /// </exception>
+    /// <exception cref="System.IO.IOException">The server ended the session during the prepare.</exception>
     /// <exception cref="InvalidOperationException">The metadata could not be read: a bug of the pin.</exception>
     public async Task<PreparedRead> PrepareAsync(
         string sql,
@@ -233,12 +237,16 @@ internal sealed class MySqlFamilyConnection(string connectionString) : IAsyncDis
     }
 
     // The session's connection, opened by the first call.  The value is read here, so that a value MySqlConnector
-    // cannot read is the answer of the call that needed the connection, with the describer's own text.
+    // cannot read is the answer of the call that needed the connection, with the describer's own text.  A connection
+    // that is no longer open, which the server or the driver ended, is never opened again: every later call is refused
+    // as lost, as MySqlConnector would refuse it with an exception of no number.
     private async Task<MySqlConnection> OpenAsync(CancellationToken cancellationToken)
     {
         if (_connection is not null)
         {
-            return _connection;
+            return _connection.State == ConnectionState.Open
+                ? _connection
+                : throw new UnusableException(ConnectionTexts.LostConnection);
         }
 
         var builder =
