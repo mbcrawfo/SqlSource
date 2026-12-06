@@ -1,0 +1,31 @@
+{
+  "fileName": "query.sql",
+  "settings": [
+    "{\n  // The end of every search for settings files in this repository.  A settings file above the checkout, such as the\n  // main checkout's when this is a worktree under .claude/worktrees/, would otherwise reach every project here that\n  // has no root file of its own.\n  \"root\": true,\n}\n"
+  ],
+  "input": "-- name: FindAccountsByName\n-- param: @name varchar(100)\nSELECT id FROM accounts WHERE name = @name OR nickname = @name;\n",
+  "expected": {
+    "startDialect": "ansi",
+    "startOptions": [],
+    "dialect": "ansi",
+    "options": [],
+    "lexemes": [
+      ["LineComment", 0, 27],
+      ["Text", 27, 28],
+      ["LineComment", 28, 56],
+      ["Text", 56, 94],
+      ["Parameter", 94, 99],
+      ["Text", 99, 114],
+      ["Parameter", 114, 119],
+      ["Text", 119, 121]
+    ],
+    "spans": [
+      { "kind": "markerComment", "start": 0, "end": 27, "name": null, "default": null },
+      { "kind": "markerComment", "start": 28, "end": 56, "name": null, "default": null },
+      { "kind": "parameter", "start": 94, "end": 99, "name": "name", "default": null },
+      { "kind": "parameter", "start": 114, "end": 119, "name": "name", "default": null }
+    ],
+    "error": null,
+    "hasOtherErrors": false
+  }
+}

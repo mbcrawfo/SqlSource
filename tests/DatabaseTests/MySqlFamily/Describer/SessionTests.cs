@@ -49,6 +49,18 @@ public sealed class SessionTests(FamilyDatabases server)
         ]);
     }
 
+    // The registry's version of the image the run's server is, as SessionVersionOf cuts it, is the version a session
+    // reads: what FixtureVersionTests holds the recorded cases to, with no server, rests on it.
+    [Fact]
+    public async Task OpenAsync_Container_GivesTheRegistrysVersionAsTheSessionReadsIt()
+    {
+        var registered = FamilyDatabases.Images.VersionOf(FamilyDatabases.Images.Image).ShouldNotBeNull();
+
+        await using var session = await Sessions.OpenSessionAsync(server.ConnectionString);
+
+        session.Server.Version.ShouldBe(FamilyDatabases.SessionVersionOf(registered));
+    }
+
     // The server's own bound of a wait on a metadata lock is a year on MySQL and a day on MariaDB, and nothing of the
     // driver bounds one: "open" sets it to 30 seconds for the session.
     [Fact]

@@ -4,9 +4,11 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Shouldly;
+using SqlSource.Parsing;
 using SqlSource.Testing;
 using SqlSource.Tool.Describing.Capture;
 using SqlSource.Tool.Describing.Describers;
+using SqlSource.Tool.Describing.MySql;
 using SqlSource.Tool.Describing.Postgres;
 using SqlSource.Tool.Describing.SqlServer;
 using SqlSource.Tool.Testing.Fixtures;
@@ -15,9 +17,9 @@ using Xunit;
 namespace SqlSource.Tool.Tests.Fixtures;
 
 // Every case of every engine's fixtures, replayed with the engine's describer and no database: the text of the
-// sidecar is the case's expected.json, byte for byte.  tests/DatabaseTests/Postgres and
-// tests/DatabaseTests/SqlServer describe the same cases against a server, and tools/record-fixtures.sh records
-// them.
+// sidecar is the case's expected.json, byte for byte.  tests/DatabaseTests/Postgres, tests/DatabaseTests/SqlServer,
+// tests/DatabaseTests/MySql and tests/DatabaseTests/MariaDb describe the same cases against a server, and
+// tools/record-fixtures.sh records them.
 public sealed class DescriberFixtureTests : IDisposable
 {
     private static readonly IReadOnlyList<FixtureCase> Found = FindAll();
@@ -52,6 +54,8 @@ public sealed class DescriberFixtureTests : IDisposable
         {
             "postgres" => new PostgresDescriber(fixture.ExplainSettings),
             "mssql" => new SqlServerDescriber(),
+            "mysql" => new MySqlFamilyDescriber(SqlDialect.MySql),
+            "mariadb" => new MySqlFamilyDescriber(SqlDialect.MariaDb),
             _ => throw new InvalidOperationException($"No describer is known for the engine of the case {fixture}."),
         };
 
@@ -196,6 +200,51 @@ public sealed class DescriberFixtureTests : IDisposable
             );
     }
 
+    // The cases of the MySQL describer, every one and no other, as those of PostgreSQL.
+    [Fact]
+    public void Cases_OfMySql_AreTheListedCases()
+    {
+        Found
+            .Where(static found => found.Engine == "mysql")
+            .Select(static found => found.ToString())
+            .ShouldBe(
+                [
+                    "mysql/delete-where",
+                    "mysql/insert-values",
+                    "mysql/select-columns",
+                    "mysql/select-declared-parameters",
+                    "mysql/select-inferred-parameters",
+                    "mysql/select-list-null-test",
+                    "mysql/select-optional-filter",
+                    "mysql/select-reused-parameter",
+                    "mysql/update-set",
+                ],
+                ignoreOrder: true
+            );
+    }
+
+    // The cases of the MariaDB describer, every one and no other: MySQL's but the two that leave a parameter
+    // undeclared, which MariaDB refuses.
+    [Fact]
+    public void Cases_OfMariaDb_AreTheListedCases()
+    {
+        Found
+            .Where(static found => found.Engine == "mariadb")
+            .Select(static found => found.ToString())
+            .ShouldBe(
+                [
+                    "mariadb/delete-where",
+                    "mariadb/insert-values",
+                    "mariadb/select-columns",
+                    "mariadb/select-declared-parameters",
+                    "mariadb/select-list-null-test",
+                    "mariadb/select-reused-parameter",
+                    "mariadb/update-set",
+                ],
+                ignoreOrder: true
+            );
+    }
+
     // A describer whose calls changed fails its fixtures, and never passes silently.
     [Theory]
     [InlineData("prepare")]
@@ -223,6 +272,15 @@ public sealed class DescriberFixtureTests : IDisposable
         string method,
         string from = "update-inferred"
     ) => ReplayWithoutAsync("mssql/" + from, method);
+
+    // The same of the describer of MySQL's family, on each engine: its cases hold its two calls.
+    [Theory]
+    [InlineData("mysql", "open")]
+    [InlineData("mysql", "prepare")]
+    [InlineData("mariadb", "open")]
+    [InlineData("mariadb", "prepare")]
+    public Task Replay_FamilyCaptureWithACallRemoved_ThrowsACaptureMiss(string engine, string method) =>
+        ReplayWithoutAsync(engine + "/select-declared-parameters", method);
 
     private async Task ReplayWithoutAsync(string name, string method)
     {

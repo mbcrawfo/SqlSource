@@ -1,0 +1,34 @@
+{
+  "fileName": "query.sql",
+  "settings": [
+    "{\n  // The end of every search for settings files in this repository.  A settings file above the checkout, such as the\n  // main checkout's when this is a worktree under .claude/worktrees/, would otherwise reach every project here that\n  // has no root file of its own.\n  \"root\": true,\n}\n"
+  ],
+  "input": "-- name: SetNickname\n-- param: @nickname varchar(50)\n-- param: @id int\nUPDATE accounts SET nickname = @nickname WHERE id = @id;\n",
+  "expected": {
+    "startDialect": "ansi",
+    "startOptions": [],
+    "dialect": "ansi",
+    "options": [],
+    "lexemes": [
+      ["LineComment", 0, 20],
+      ["Text", 20, 21],
+      ["LineComment", 21, 52],
+      ["Text", 52, 53],
+      ["LineComment", 53, 70],
+      ["Text", 70, 102],
+      ["Parameter", 102, 111],
+      ["Text", 111, 123],
+      ["Parameter", 123, 126],
+      ["Text", 126, 128]
+    ],
+    "spans": [
+      { "kind": "markerComment", "start": 0, "end": 20, "name": null, "default": null },
+      { "kind": "markerComment", "start": 21, "end": 52, "name": null, "default": null },
+      { "kind": "markerComment", "start": 53, "end": 70, "name": null, "default": null },
+      { "kind": "parameter", "start": 102, "end": 111, "name": "nickname", "default": null },
+      { "kind": "parameter", "start": 123, "end": 126, "name": "id", "default": null }
+    ],
+    "error": null,
+    "hasOtherErrors": false
+  }
+}

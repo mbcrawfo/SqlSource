@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using MySqlConnector;
 using SqlSource.DatabaseTests.TestHarness;
 using SqlSource.Parsing;
+using SqlSource.Snapshot;
 
 namespace SqlSource.DatabaseTests.MariaDb;
 
@@ -19,6 +20,16 @@ public sealed class MariaDbDatabases() : MariaDbContainer(MySqlConnectorFactory.
     // The engine's row of images, whose image the container runs.
     internal static EngineImage Images => EngineImage.MariaDb;
 
+    // The folder of the engine's describer fixtures, its schema and its cases.
+    internal static DescriberFixtures Fixtures => DescriberFixtures.MariaDb;
+
+    // The engine's name, as an entry and a capture write it.  Not Engine, which names the harness's row of images.
+    internal static string EngineName => SidecarValues.Engine.MariaDb;
+
+    // The version a session reads of the image whose registry version is given: VERSION(), which the registry holds
+    // as it is.
+    internal static string SessionVersionOf(string registered) => registered;
+
     protected override IReadOnlyList<(string Name, IReadOnlyList<string> Scripts)> DatabasesOf(int major, int minor) =>
-        [(Database, [DescriberFixtures.MariaDb.Schema])];
+        [(Database, [Fixtures.Schema])];
 }

@@ -1,0 +1,59 @@
+{
+  "captureVersion": 1,
+  "engine": "mariadb",
+  "calls": [
+    {
+      "method": "open",
+      "request": {},
+      "answer": {
+        "version": "12.3.4-MariaDB-ubu2404",
+        "driverVersion": "3.0.0",
+        "settings": [
+          {
+            "name": "sql_mode",
+            "value": "STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION"
+          },
+          {
+            "name": "GLOBAL.sql_mode",
+            "value": "STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION"
+          },
+          {
+            "name": "collation_connection",
+            "value": "utf8mb4_uca1400_ai_ci"
+          }
+        ],
+        "database": "fixtures",
+        "noBackslashEscapes": false,
+        "error": null
+      }
+    },
+    {
+      "method": "prepare",
+      "request": {
+        "sql": "DELETE FROM accounts WHERE id = @id;",
+        "parameters": [
+          "id"
+        ]
+      },
+      "answer": {
+        "statements": 1,
+        "columns": [],
+        "parameters": [
+          {
+            "schema": "",
+            "table": "",
+            "orgTable": "",
+            "name": "?",
+            "orgName": "",
+            "characterSet": 63,
+            "columnLength": 0,
+            "type": 6,
+            "flags": 128,
+            "decimals": 0
+          }
+        ],
+        "error": null
+      }
+    }
+  ]
+}

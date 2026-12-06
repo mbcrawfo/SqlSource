@@ -1,4 +1,33 @@
 {
   "revision": 1,
-  "cases": {}
+  "cases": {
+    "delete-where": {
+      "fingerprint": "1c1ca0352077bf1a0efcc7baec481699e4d69f66623217da2633af9f67b3c1d8",
+      "reason": "recorded while dark"
+    },
+    "insert-values": {
+      "fingerprint": "89b09c1d66d6998721285e9affb31d1b35db981840b6b8145d0c60bc679094d1",
+      "reason": "recorded while dark"
+    },
+    "select-columns": {
+      "fingerprint": "5a64b2acfe7d9ba71eb6c65f6c6a4c25593a6f443e49a3fb6b245e103cef2bf7",
+      "reason": "recorded while dark"
+    },
+    "select-declared-parameters": {
+      "fingerprint": "05827e10e41cddb4291e7fe01d63233c98e2e16757069d579e47e6e5b5e9815f",
+      "reason": "recorded while dark"
+    },
+    "select-list-null-test": {
+      "fingerprint": "3481af5ecc974631335526624b8fe5054be3f06e13c362f7cb70aeca50e060f9",
+      "reason": "recorded while dark"
+    },
+    "select-reused-parameter": {
+      "fingerprint": "a7222a088693fbf629e3fdb0fe6fee3c57eeb0724ccab7f22847ff3fa2d13600",
+      "reason": "recorded while dark"
+    },
+    "update-set": {
+      "fingerprint": "f03f9b88ac601f295d2d7a7aeb7ebe0b487cbbff5675608513eb1457d9b4a42e",
+      "reason": "recorded while dark"
+    }
+  }
 }

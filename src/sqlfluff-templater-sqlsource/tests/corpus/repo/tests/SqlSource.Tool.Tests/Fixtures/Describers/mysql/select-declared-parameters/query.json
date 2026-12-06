@@ -1,0 +1,34 @@
+{
+  "fileName": "query.sql",
+  "settings": [
+    "{\n  // The end of every search for settings files in this repository.  A settings file above the checkout, such as the\n  // main checkout's when this is a worktree under .claude/worktrees/, would otherwise reach every project here that\n  // has no root file of its own.\n  \"root\": true,\n}\n"
+  ],
+  "input": "-- name: GetAccount\n-- param: @id int\n-- param: @name varchar(100)\nSELECT id, name FROM accounts WHERE id = @id AND name = @name;\n",
+  "expected": {
+    "startDialect": "ansi",
+    "startOptions": [],
+    "dialect": "ansi",
+    "options": [],
+    "lexemes": [
+      ["LineComment", 0, 19],
+      ["Text", 19, 20],
+      ["LineComment", 20, 37],
+      ["Text", 37, 38],
+      ["LineComment", 38, 66],
+      ["Text", 66, 108],
+      ["Parameter", 108, 111],
+      ["Text", 111, 123],
+      ["Parameter", 123, 128],
+      ["Text", 128, 130]
+    ],
+    "spans": [
+      { "kind": "markerComment", "start": 0, "end": 19, "name": null, "default": null },
+      { "kind": "markerComment", "start": 20, "end": 37, "name": null, "default": null },
+      { "kind": "markerComment", "start": 38, "end": 66, "name": null, "default": null },
+      { "kind": "parameter", "start": 108, "end": 111, "name": "id", "default": null },
+      { "kind": "parameter", "start": 123, "end": 128, "name": "name", "default": null }
+    ],
+    "error": null,
+    "hasOtherErrors": false
+  }
+}
