@@ -30,6 +30,14 @@ public sealed class MariaDbDatabases() : MariaDbContainer(MySqlConnectorFactory.
     // as it is.
     internal static string SessionVersionOf(string registered) => registered;
 
+    // Whether the server types a parameter with no declaration: MySQL types one from its context, and MariaDB gives
+    // every parameter the type NULL, so one with no declaration is SQLSRC226.
+    internal static bool TypesUndeclaredParameters => false;
+
+    // The protocol's type of the column of SELECT id * @factor AS scaled FROM integer_values, DOUBLE, as
+    // MySqlFamilyDescribeTests of the tool's unit tests answers "prepare" for the engine.
+    internal static int ScaledWireType => 5;
+
     protected override IReadOnlyList<(string Name, IReadOnlyList<string> Scripts)> DatabasesOf(int major, int minor) =>
         [(Database, [Fixtures.Schema])];
 }
