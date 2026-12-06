@@ -527,7 +527,8 @@ public sealed class MySqlFamilyDescribeTests
             ["decimal(10,2)", "@price", Query, DeclaredType.NotRead],
             DescribeStep.ResolveType,
             [],
-            "declare tinyint, smallint, mediumint, int or bigint, each with unsigned or not, char(n), varchar(n) or text"
+            "declare tinyint, smallint, mediumint, int or bigint, each with unsigned or not, "
+                + "char(n), varchar(n) or text"
         );
     }
 
