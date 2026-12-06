@@ -22,6 +22,10 @@ public sealed class MariaDbDatabases() : MariaDbContainer(MySqlConnectorFactory.
     internal static string Project { get; } =
         RepositoryRoot.Path("tests", "DatabaseTests", "MariaDb", "MariaDb.csproj");
 
+    // The folder of the end-to-end queries and their sidecars, whose entries CheckTests counts.
+    internal static string Queries { get; } =
+        RepositoryRoot.Path("tests", "DatabaseTests", "MariaDb", "EndToEnd", "Queries");
+
     // The dialect of the engine, by which a test chooses the describer and the flavour.  Static, so that a test with
     // no server reads it.
     internal static SqlDialect Dialect => SqlDialect.MariaDb;

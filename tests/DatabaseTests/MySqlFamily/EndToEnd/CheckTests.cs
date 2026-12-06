@@ -19,11 +19,7 @@ public sealed class CheckTests(FamilyDatabases databases)
     [Fact]
     public async Task Check_Project_EveryEntryIsTheSame()
     {
-        var sidecars = Directory.EnumerateFiles(
-            Path.Combine(Path.GetDirectoryName(FamilyDatabases.Project)!, "EndToEnd", "Queries"),
-            "*.sql.json",
-            SearchOption.AllDirectories
-        );
+        var sidecars = Directory.EnumerateFiles(FamilyDatabases.Queries, "*.sql.json", SearchOption.AllDirectories);
         var app = CommittedEntries.Count(sidecars, FamilyDatabases.AppDatabase);
         app.ShouldBeGreaterThan(0);
 

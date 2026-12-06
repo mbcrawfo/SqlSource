@@ -1,4 +1,5 @@
 using System.Threading.Tasks;
+using MySqlConnector;
 using Shouldly;
 using Xunit;
 
@@ -54,18 +55,27 @@ public sealed class AccountQueryTests(FamilyDatabases databases)
         accounts.ShouldBe([new FindAccountsByNameDto(2, "bob")]);
     }
 
-    // The statement writes each name as it was, so the seed that the other tests read is unchanged.
-    [Fact]
-    public async Task TouchAccount_StatementWithoutRows_LeavesTheSeedAsItWas()
+    // The statement writes each name as it was, so the seed that the other tests read is unchanged.  The test opens
+    // the connection itself, so that the method leaves it open, and reads ROW_COUNT() on the same session: under
+    // MySqlConnector's default, UseAffectedRows=false, it counts the rows the UPDATE found, 1 for an account that
+    // exists and 0 for one that does not, which a method that sent nothing, or another id, would not give.
+    [Theory]
+    [InlineData(1, 1L)]
+    [InlineData(99, 0L)]
+    public async Task TouchAccount_StatementWithoutRows_RunsTheUpdateAndLeavesTheSeed(int accountId, long found)
     {
+        var token = TestContext.Current.CancellationToken;
         await using var connection = EndToEndSources.App(databases);
+        await connection.OpenAsync(token);
 
-        await connection.TouchAccount(
-            new TouchAccountParams(1),
-            cancellationToken: TestContext.Current.CancellationToken
-        );
+        await connection.TouchAccount(new TouchAccountParams(accountId), cancellationToken: token);
 
-        var accounts = await connection.ListAccounts(cancellationToken: TestContext.Current.CancellationToken);
+        await using (var rowCount = new MySqlCommand("SELECT ROW_COUNT()", connection))
+        {
+            (await rowCount.ExecuteScalarAsync(token)).ShouldBe(found);
+        }
+
+        var accounts = await connection.ListAccounts(cancellationToken: token);
         accounts.ShouldBe(Accounts);
     }
 }
