@@ -405,6 +405,29 @@ public sealed class MySqlFamilyDescribeTests
         );
     }
 
+    // LIMIT ends the select list of a select with no FROM, so the marker after it is typed from its context and
+    // votes; the column of the literal is LONGLONG(2), not null.
+    [Theory]
+    [MemberData(nameof(MySqlFamilyScript.Engines), MemberType = typeof(MySqlFamilyScript))]
+    public async Task DescribeAsync_LimitOfASelectWithoutFrom_IsBigintUnsigned(string engine)
+    {
+        var flavour = MySqlFamilyScript.FlavourOf(engine);
+
+        var described = await DescribeAsync(
+            flavour,
+            Request(flavour, "SELECT 1 LIMIT @n", Undeclared("n")),
+            Answer([Computed("1", 2, 8, 129, 0)], MySqlLimit)
+        );
+
+        described.Failure.ShouldBeNull();
+        described.Value.ShouldBe(
+            Rows(
+                Parameters(Inferred("n", MySqlFamilyTypes.Of("bigint", true, null))),
+                ServerColumn(0, "1", BigInt, false)
+            )
+        );
+    }
+
     [Theory]
     [MemberData(nameof(MySqlFamilyScript.Engines), MemberType = typeof(MySqlFamilyScript))]
     public async Task DescribeAsync_ReusedParameterOfTwoTypes_IsSqlsrc262(string engine)
@@ -576,6 +599,27 @@ public sealed class MySqlFamilyDescribeTests
         );
 
         ShouldBeFailure(described, "SQLSRC226", ["@p", Query], DescribeStep.DescribeColumns, [], SelectListHelp);
+    }
+
+    // MySQL types a whole item of a constructor's row with the filler, even where an INSERT's column takes it, so the
+    // item has no context and does not vote: a parameter with no other use must be declared.
+    [Theory]
+    [MemberData(nameof(MySqlFamilyScript.Engines), MemberType = typeof(MySqlFamilyScript))]
+    public async Task DescribeAsync_UndeclaredItemOfARowOfAConstructor_IsSqlsrc226(string engine)
+    {
+        var flavour = MySqlFamilyScript.FlavourOf(engine);
+
+        var described = await DescribeAsync(
+            flavour,
+            Request(
+                flavour,
+                "INSERT INTO integer_values (int_value, bigint_value) SELECT * FROM (VALUES ROW(@p, 1)) AS d",
+                Undeclared("p")
+            ),
+            Answer([], MySqlBesideVarchar)
+        );
+
+        ShouldBeFailure(described, "SQLSRC226", ["@p", Query], DescribeStep.DescribeParameters, [], DeclareHelp);
     }
 
     [Theory]

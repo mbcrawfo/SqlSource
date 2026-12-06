@@ -42,6 +42,11 @@ public sealed class MariaDbDatabases() : MariaDbContainer(MySqlConnectorFactory.
     // it: MariaDB writes a row in parentheses alone, and refuses ROW(...).
     internal static string UnionWithAConstructor => "SELECT id FROM accounts UNION VALUES (@p)";
 
+    // An INSERT of the rows of a derived table, a constructor whose one row holds the parameter p as a whole item, as
+    // the engine writes it: in parentheses alone.
+    internal static string InsertFromAConstructor =>
+        "INSERT INTO integer_values (int_value, bigint_value) SELECT * FROM (VALUES (@p, 1)) AS d";
+
     protected override IReadOnlyList<(string Name, IReadOnlyList<string> Scripts)> DatabasesOf(int major, int minor) =>
         [(Database, [Fixtures.Schema])];
 }

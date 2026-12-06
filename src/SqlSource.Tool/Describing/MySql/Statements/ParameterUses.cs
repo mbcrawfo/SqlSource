@@ -9,7 +9,7 @@ namespace SqlSource.Tool.Describing.MySql.Statements;
 /// <param name="Name">The parameter's name without its prefix, as written.</param>
 /// <param name="HasNoContext">
 /// Whether the server types the use with a filler, so that its type says nothing: a null test of the use, a comparison
-/// of it with <c>NULL</c>, or a whole item of a select list.
+/// of it with <c>NULL</c>, a whole item of a select list, or a whole item of a row of a table value constructor.
 /// </param>
 /// <param name="InSelectList">
 /// Whether the innermost <c>SELECT</c> around the use is still in its select list, or the innermost query around it is
@@ -27,9 +27,11 @@ internal readonly record struct ParameterUse(string Name, bool HasNoContext, boo
 /// <c>&lt;=&gt;</c>, <c>&lt;&gt;</c>, <c>!=</c>, <c>&lt;</c>, <c>&gt;</c>, <c>&lt;=</c> or <c>&gt;=</c>; and a whole
 /// item of a select list, after <c>SELECT</c> and its modifiers or after a comma, and before a comma, a <c>)</c>, a
 /// <c>;</c>, the end, or a word or a quoted name that is not an operator, so <c>AS</c>, <c>FROM</c> and an alias
-/// without <c>AS</c> among them.  <c>IS [NOT] TRUE</c> and <c>IS [NOT] FALSE</c> are not among them: the server types
-/// their use as a number.  A whole item of the outermost select of an <c>INSERT</c> is typed by its column, but is
-/// held all the same, since the reader does not tell it from a derived table's.
+/// without <c>AS</c> among them; and a whole item of a row of a table value constructor, after the row's <c>(</c> or
+/// a comma of it and before a comma or the row's <c>)</c>.  <c>IS [NOT] TRUE</c> and <c>IS [NOT] FALSE</c> are not
+/// among them: the server types their use as a number.  A whole item of the outermost select of an <c>INSERT</c>, or
+/// of a row of its outermost constructor, is typed by its column, but is held all the same, since the reader does
+/// not tell it from a derived table's.
 /// </para>
 /// <para>
 /// <c>InSelectList</c> exists because a column computed from a parameter is typed from the marker, which the value
@@ -42,13 +44,16 @@ internal readonly record struct ParameterUse(string Name, bool HasNoContext, boo
 /// The words of a text lexeme are runs of letters, digits, <c>_</c> and <c>$</c>; every other character that is not
 /// white space is a token of its own.  A quoted lexeme is one token that is neither, and comments and hints are
 /// skipped.  A <c>SELECT</c> at a depth of parentheses opens a select list there and replaces one already open at
-/// that depth, a <c>FROM</c> at the depth of the innermost select ends its list, and a <c>)</c> that leaves the depth
-/// of a select ends the select.  A <c>VALUES</c> that starts a query opens a list in the same way, which only that
-/// <c>)</c> ends, since a constructor has no <c>FROM</c>: one that is the first token, or follows a <c>(</c>, the
+/// that depth, and a <c>)</c> that leaves the depth of a select ends the select.  A <c>VALUES</c> that starts a query
+/// opens a list in the same way, whose rows are the list: one that is the first token, or follows a <c>(</c>, the
 /// <c>)</c> of a common table expression's <c>AS (...)</c>, or <c>UNION</c>, <c>INTERSECT</c> or <c>EXCEPT</c> with
 /// an optional <c>ALL</c> or <c>DISTINCT</c>.  The <c>VALUES</c> of an <c>INSERT</c> or a <c>REPLACE</c> follows a
-/// table's name or a list of columns, and opens nothing.  A whole item is looked for in a select's list alone, never
-/// in a constructor's rows.  Parentheses that wrap a use alone, <c>(@p)</c>, are looked through.
+/// table's name or a list of columns, and opens nothing.  A clause at the depth of the innermost select or
+/// constructor ends its list: <c>FROM</c>, <c>INTO</c>, <c>WHERE</c>, <c>GROUP</c>, <c>HAVING</c>, <c>ORDER</c>,
+/// <c>LIMIT</c>, <c>FOR</c> or <c>LOCK</c>, but not after a <c>.</c>, where MySQL reads a reserved word as a name; and
+/// <c>WINDOW</c> only when the word after its name is <c>AS</c>, since MariaDB takes <c>window</c> as an alias.
+/// Parentheses that wrap a use alone, <c>(@p)</c>, are looked through.  Measured on MySQL 8.4 and 9.7, a marker after
+/// such a clause is typed from its context, as <c>LIMIT ?</c> of <c>SELECT 1 LIMIT ?</c> is a <c>bigint unsigned</c>.
 /// </para>
 /// </remarks>
 internal static class ParameterUses
@@ -107,6 +112,13 @@ internal static class ParameterUses
         StringComparer.OrdinalIgnoreCase
     );
 
+    // The words that start a clause of a select or a constructor, and so end its list, but WINDOW, which MariaDB takes
+    // as an alias too.  MySQL has no QUALIFY.
+    private static readonly HashSet<string> Clauses = new(
+        ["FROM", "INTO", "WHERE", "GROUP", "HAVING", "ORDER", "LIMIT", "FOR", "LOCK"],
+        StringComparer.OrdinalIgnoreCase
+    );
+
     // The modifiers that may stand between SELECT and its first item, beside every word that starts with SQL_.
     private static readonly HashSet<string> SelectModifiers = new(
         ["ALL", "DISTINCT", "DISTINCTROW", "HIGH_PRIORITY", "STRAIGHT_JOIN"],
@@ -152,7 +164,7 @@ internal static class ParameterUses
             {
                 Open(frames, new Frame(depth, InList: true, IsConstructor: true));
             }
-            else if (token.IsWord("FROM") && frames.Count > 0 && frames[^1].Depth == depth)
+            else if (frames.Count > 0 && frames[^1].Depth == depth && StartsClause(tokens, index))
             {
                 frames[^1] = frames[^1] with { InList = false };
             }
@@ -170,6 +182,22 @@ internal static class ParameterUses
         }
 
         frames.Add(frame);
+    }
+
+    // The token at the index, after the SELECT or VALUES of an open list, starts a clause, which ends the list: one of
+    // the clauses, but after a . that makes it a name, or WINDOW when the word after its name is AS, as in
+    // WINDOW w AS (ORDER BY a), since MariaDB takes window as an alias too.  A punctuation's or a quoted name's text
+    // is never one of them, and a use never comes here.
+    private static bool StartsClause(List<Token> tokens, int index)
+    {
+        var token = tokens[index];
+        if (tokens[index - 1].IsPunctuation("."))
+        {
+            return false;
+        }
+
+        return Clauses.Contains(token.Text)
+            || (token.IsWord("WINDOW") && index + 2 < tokens.Count && tokens[index + 2].IsWord("AS"));
     }
 
     // The VALUES at the index starts a query, as a table value constructor does: it is the first token, or follows a
@@ -236,7 +264,8 @@ internal static class ParameterUses
 
         return IsNullTest(tokens, first, last + 1)
             || IsNullComparison(tokens, first, last + 1)
-            || IsWholeItem(tokens, first, last, unitDepth, top);
+            || IsWholeItem(tokens, first, last, unitDepth, top)
+            || IsWholeRowItem(tokens, index, depth, top);
     }
 
     // The words after the use are IS NULL, IS UNKNOWN, IS NOT NULL or IS NOT UNKNOWN, or the use is the one argument
@@ -294,11 +323,11 @@ internal static class ParameterUses
 
     // The use is, at the depth of the innermost select, a whole item of that select's list: after SELECT and its
     // modifiers, or after a comma; and before a comma, a closing parenthesis, a semicolon, the end, or a word or a
-    // quoted name that is not an operator, such as AS, FROM or an alias written without AS.  A constructor's rows are
-    // never looked in.
+    // quoted name that is not an operator, such as AS, FROM or an alias written without AS.  In a constructor the unit
+    // is a row of one use, which IsWholeRowItem holds as well.
     private static bool IsWholeItem(List<Token> tokens, int first, int last, int unitDepth, Frame? top)
     {
-        if (top is not { InList: true, IsConstructor: false } || top.Depth != unitDepth)
+        if (top is not { InList: true } || top.Depth != unitDepth)
         {
             return false;
         }
@@ -325,6 +354,39 @@ internal static class ParameterUses
             || after.IsPunctuation(";")
             || after.Kind == TokenKind.Opaque
             || (after.Kind == TokenKind.Word && !Operators.Contains(after.Text));
+    }
+
+    // The use is a whole item of a row of the innermost constructor, which is still in its list: after the row's ( or
+    // a comma of it, and before a comma or the row's ), looked for through parentheses around the use alone inside the
+    // row.  A row's parentheses are the only ones at the constructor's depth, and its VALUES comes before them, so
+    // there is always a token before the unit.
+    private static bool IsWholeRowItem(List<Token> tokens, int index, int depth, Frame? top)
+    {
+        if (top is not { InList: true, IsConstructor: true })
+        {
+            return false;
+        }
+
+        var rowDepth = top.Depth + 1;
+        var first = index;
+        var last = index;
+        var unitDepth = depth;
+        while (
+            unitDepth > rowDepth
+            && last + 1 < tokens.Count
+            && tokens[first - 1].IsPunctuation("(")
+            && tokens[last + 1].IsPunctuation(")")
+        )
+        {
+            first--;
+            last++;
+            unitDepth--;
+        }
+
+        return unitDepth == rowDepth
+            && last + 1 < tokens.Count
+            && (tokens[first - 1].IsPunctuation("(") || tokens[first - 1].IsPunctuation(","))
+            && (tokens[last + 1].IsPunctuation(")") || tokens[last + 1].IsPunctuation(","));
     }
 
     private static bool IsSelectModifier(Token token) =>

@@ -42,6 +42,11 @@ public sealed class MySqlDatabases() : MySqlContainer(MySqlConnectorFactory.Inst
     // it: MySQL writes a row ROW(...), and refuses one in parentheses alone.
     internal static string UnionWithAConstructor => "SELECT id FROM accounts UNION VALUES ROW(@p)";
 
+    // An INSERT of the rows of a derived table, a constructor whose one row holds the parameter p as a whole item, as
+    // the engine writes it: ROW(...), which types the marker with its filler, VARCHAR, though int_value takes it.
+    internal static string InsertFromAConstructor =>
+        "INSERT INTO integer_values (int_value, bigint_value) SELECT * FROM (VALUES ROW(@p, 1)) AS d";
+
     protected override IReadOnlyList<(string Name, IReadOnlyList<string> Scripts)> DatabasesOf(int major, int minor) =>
         [(Database, [Fixtures.Schema])];
 }

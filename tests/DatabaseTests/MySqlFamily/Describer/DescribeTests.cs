@@ -14,8 +14,8 @@ namespace SqlSource.DatabaseTests.MySqlFamily.Describer;
 
 // The describe against a real server of either engine: the columns of each type the describer reads, a parameter with
 // no declaration, which one engine types and the other does not, a column computed from a parameter and a row of a
-// table value constructor that holds one, which neither types from the value sent, and a text of two statements,
-// which runs nothing.
+// table value constructor that holds one, which neither types from the value sent, a whole item of such a row, which
+// has no context, and a text of two statements, which runs nothing.
 [Collection(UsesFamily.Name)]
 public sealed class DescribeTests(FamilyDatabases server)
 {
@@ -122,6 +122,16 @@ public sealed class DescribeTests(FamilyDatabases server)
         var described = await DescribeAsync(FamilyDatabases.UnionWithAConstructor, Declared("p", "int"));
 
         ShouldBeRefused(described, "SQLSRC226", DescribeStep.DescribeColumns);
+    }
+
+    // A whole item of a constructor's row has no context: MySQL types it with its filler, and MariaDB with NULL, so a
+    // parameter with no other use is refused for its type, though the INSERT's column takes it.
+    [Fact]
+    public async Task DescribeAsync_UndeclaredItemOfARowOfAConstructor_IsRefused()
+    {
+        var described = await DescribeAsync(FamilyDatabases.InsertFromAConstructor, Undeclared("p"));
+
+        ShouldBeRefused(described, "SQLSRC226", DescribeStep.DescribeParameters);
     }
 
     // The same parameter outside the select list types no column, and is described.
