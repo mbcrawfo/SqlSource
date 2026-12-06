@@ -1,0 +1,31 @@
+{
+  "fileName": "query.sql",
+  "settings": [
+    "{\n  // The end of every search for settings files in this repository.  A settings file above the checkout, such as the\n  // main checkout's when this is a worktree under .claude/worktrees/, would otherwise reach every project here that\n  // has no root file of its own.\n  \"root\": true,\n}\n"
+  ],
+  "input": "-- name: ListAccounts\n-- param: @ids int\nSELECT id, name FROM accounts WHERE (@ids IS NULL OR id IN @ids);\n",
+  "expected": {
+    "startDialect": "ansi",
+    "startOptions": [],
+    "dialect": "ansi",
+    "options": [],
+    "lexemes": [
+      ["LineComment", 0, 21],
+      ["Text", 21, 22],
+      ["LineComment", 22, 40],
+      ["Text", 40, 78],
+      ["Parameter", 78, 82],
+      ["Text", 82, 100],
+      ["Parameter", 100, 104],
+      ["Text", 104, 107]
+    ],
+    "spans": [
+      { "kind": "markerComment", "start": 0, "end": 21, "name": null, "default": null },
+      { "kind": "markerComment", "start": 22, "end": 40, "name": null, "default": null },
+      { "kind": "parameter", "start": 78, "end": 82, "name": "ids", "default": null },
+      { "kind": "list", "start": 100, "end": 104, "name": "ids", "default": null }
+    ],
+    "error": null,
+    "hasOtherErrors": false
+  }
+}

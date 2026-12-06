@@ -1,7 +1,5 @@
-using System;
 using System.Threading.Tasks;
 using Shouldly;
-using SqlSource.Parsing;
 using SqlSource.Tool.Describing.Describers;
 using SqlSource.Tool.Describing.MySql;
 using SqlSource.Tool.Testing;
@@ -326,24 +324,6 @@ public sealed class MySqlFamilySessionTests
             await using var withModesSession = withModes.Value.ShouldNotBeNull();
             await using var withoutModesSession = withoutModes.Value.ShouldNotBeNull();
         }
-    }
-
-    [Theory]
-    [MemberData(nameof(MySqlFamilyScript.Engines), MemberType = typeof(MySqlFamilyScript))]
-    public async Task DescribeAsync_OpenedSession_ThrowsUntilItIsFilled(string engine)
-    {
-        var flavour = MySqlFamilyScript.FlavourOf(engine);
-        var opened = await OpenAsync(flavour, MySqlFamilyScript.Opened(flavour));
-        await using var session = opened.Value.ShouldNotBeNull();
-
-        var exception = await Should.ThrowAsync<NotSupportedException>(() =>
-            session.DescribeAsync(
-                new DescribeRequest("GetUser", "SELECT 1", EquatableArray<SqlQueryParameter>.Empty, flavour.Dialect),
-                TestContext.Current.CancellationToken
-            )
-        );
-
-        exception.Message.ShouldContain("1-5b");
     }
 
     private static void ShouldBeTheEscapesRefusal(Outcome<IDescribeSession, DescribeFailure> opened)

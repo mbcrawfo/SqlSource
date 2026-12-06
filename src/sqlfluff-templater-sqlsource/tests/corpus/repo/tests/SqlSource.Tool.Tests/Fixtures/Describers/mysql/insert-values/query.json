@@ -1,0 +1,34 @@
+{
+  "fileName": "query.sql",
+  "settings": [
+    "{\n  // The end of every search for settings files in this repository.  A settings file above the checkout, such as the\n  // main checkout's when this is a worktree under .claude/worktrees/, would otherwise reach every project here that\n  // has no root file of its own.\n  \"root\": true,\n}\n"
+  ],
+  "input": "-- name: AddAccount\n-- param: @name varchar(100)\n-- param: @country char(2)\nINSERT INTO accounts (name, country) VALUES (@name, @country);\n",
+  "expected": {
+    "startDialect": "ansi",
+    "startOptions": [],
+    "dialect": "ansi",
+    "options": [],
+    "lexemes": [
+      ["LineComment", 0, 19],
+      ["Text", 19, 20],
+      ["LineComment", 20, 48],
+      ["Text", 48, 49],
+      ["LineComment", 49, 75],
+      ["Text", 75, 121],
+      ["Parameter", 121, 126],
+      ["Text", 126, 128],
+      ["Parameter", 128, 136],
+      ["Text", 136, 139]
+    ],
+    "spans": [
+      { "kind": "markerComment", "start": 0, "end": 19, "name": null, "default": null },
+      { "kind": "markerComment", "start": 20, "end": 48, "name": null, "default": null },
+      { "kind": "markerComment", "start": 49, "end": 75, "name": null, "default": null },
+      { "kind": "parameter", "start": 121, "end": 126, "name": "name", "default": null },
+      { "kind": "parameter", "start": 128, "end": 136, "name": "country", "default": null }
+    ],
+    "error": null,
+    "hasOtherErrors": false
+  }
+}

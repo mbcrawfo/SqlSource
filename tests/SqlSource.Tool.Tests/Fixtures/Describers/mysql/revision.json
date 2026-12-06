@@ -1,4 +1,41 @@
 {
   "revision": 1,
-  "cases": {}
+  "cases": {
+    "delete-where": {
+      "fingerprint": "7aeaea0d8379875a241400d7de05f9190ed7527d6fea2d618853fea3eab9eb6d",
+      "reason": "recorded while dark"
+    },
+    "insert-values": {
+      "fingerprint": "19481938a163f5b70d13ccaadf7451ee60d5892fcf05b6b2d37f814c1941f2c0",
+      "reason": "recorded while dark"
+    },
+    "select-columns": {
+      "fingerprint": "8b44b931739bcf271ec4a0cab1b8f02443e01a31d48f0efd3f12fae38ebfa8ac",
+      "reason": "recorded while dark"
+    },
+    "select-declared-parameters": {
+      "fingerprint": "5e8dbdc6222cb66db829128da2b0b0dfe7775da9b61978c2bae51b26ec7098ea",
+      "reason": "recorded while dark"
+    },
+    "select-inferred-parameters": {
+      "fingerprint": "b324092836787149714c863addb2cb1a378530ee3e6bfa9956786ed0e3eba381",
+      "reason": "recorded while dark"
+    },
+    "select-list-null-test": {
+      "fingerprint": "a5f798705bb069bbf1b3803cea5be8b0331c08106eeec9435be6bc1baaa0da74",
+      "reason": "recorded while dark"
+    },
+    "select-optional-filter": {
+      "fingerprint": "24efebdf5c343bb30928f353341c24ecd8ea3054449885d06298322fcf999d1d",
+      "reason": "recorded while dark"
+    },
+    "select-reused-parameter": {
+      "fingerprint": "e13b2d4a12c8b8e7827e734817a380d6cf0204630fd93265cc38009beebfdb61",
+      "reason": "recorded while dark"
+    },
+    "update-set": {
+      "fingerprint": "6a59a43545d5d8a658e44ceed8f94773d7708e385ee947cfdef2dec6758a0e9d",
+      "reason": "recorded while dark"
+    }
+  }
 }

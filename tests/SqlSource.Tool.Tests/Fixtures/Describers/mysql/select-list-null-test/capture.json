@@ -1,0 +1,84 @@
+{
+  "captureVersion": 1,
+  "engine": "mysql",
+  "calls": [
+    {
+      "method": "open",
+      "request": {},
+      "answer": {
+        "version": "9.7.4",
+        "driverVersion": "3.0.0",
+        "settings": [
+          {
+            "name": "sql_mode",
+            "value": "ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION"
+          },
+          {
+            "name": "GLOBAL.sql_mode",
+            "value": "ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION"
+          },
+          {
+            "name": "collation_connection",
+            "value": "utf8mb4_0900_ai_ci"
+          }
+        ],
+        "database": "fixtures",
+        "noBackslashEscapes": false,
+        "error": null
+      }
+    },
+    {
+      "method": "prepare",
+      "request": {
+        "sql": "SELECT id, name FROM accounts WHERE (NULL IS NULL OR id IN (@ids));",
+        "parameters": [
+          "ids"
+        ]
+      },
+      "answer": {
+        "statements": 1,
+        "columns": [
+          {
+            "schema": "fixtures",
+            "table": "accounts",
+            "orgTable": "accounts",
+            "name": "id",
+            "orgName": "id",
+            "characterSet": 63,
+            "columnLength": 11,
+            "type": 3,
+            "flags": 16899,
+            "decimals": 0
+          },
+          {
+            "schema": "fixtures",
+            "table": "accounts",
+            "orgTable": "accounts",
+            "name": "name",
+            "orgName": "name",
+            "characterSet": 255,
+            "columnLength": 400,
+            "type": 253,
+            "flags": 4097,
+            "decimals": 0
+          }
+        ],
+        "parameters": [
+          {
+            "schema": "",
+            "table": "",
+            "orgTable": "",
+            "name": "?",
+            "orgName": "",
+            "characterSet": 63,
+            "columnLength": 21,
+            "type": 8,
+            "flags": 128,
+            "decimals": 0
+          }
+        ],
+        "error": null
+      }
+    }
+  ]
+}

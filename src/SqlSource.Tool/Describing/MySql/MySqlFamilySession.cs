@@ -4,7 +4,10 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using SqlSource.Parsing;
+using SqlSource.Snapshot;
 using SqlSource.Tool.Describing.Describers;
+using SqlSource.Tool.Describing.MySql.Columns;
+using SqlSource.Tool.Describing.MySql.Statements;
 using SqlSource.Tool.Logging;
 
 namespace SqlSource.Tool.Describing.MySql;
@@ -42,6 +45,39 @@ namespace SqlSource.Tool.Describing.MySql;
 /// </item>
 /// <item>
 /// A server below its engine's floor (<see cref="MySqlFlavour.Floor" />) is <c>SQLSRC235</c>.
+/// </item>
+/// </list>
+/// <para>
+/// A describe asks one call, <c>prepare</c>, and its answer is the server's alone: no catalog, no origin and no plan.
+/// It goes in this order, and the first failure ends it.
+/// </para>
+/// <list type="number">
+/// <item>
+/// Each declared type is read (<see cref="DeclaredType.Read" />) before anything is sent, and the first in the list's
+/// order that is not read is <c>SQLSRC228</c>.  A declaration is never sent to the server, so nothing else checks it.
+/// </item>
+/// <item>
+/// <c>prepare</c>, of the text and the names of its parameters.  An error is <c>SQLSRC225</c>.
+/// </item>
+/// <item>
+/// More than one statement is <c>SQLSRC230</c>: the driver split the text and prepared each piece, which ran nothing.
+/// </item>
+/// <item>
+/// The parameter uses the lexer reads (<see cref="ParameterUses.Read" />) are as many as the definitions, or it is
+/// <c>SQLSRC231</c>.
+/// </item>
+/// <item>
+/// In a statement with columns, a use in a select list is <c>SQLSRC226</c>: the server types its column from the
+/// marker, not from the value sent.  It comes before the types, so that a user is not told to declare a parameter and
+/// then refused for its column.
+/// </item>
+/// <item>
+/// Each parameter's type, in the list's order: declared, or the type the definitions at its uses vote for.
+/// </item>
+/// <item>
+/// No column is a statement without rows.  Otherwise the columns (<see cref="MySqlFamilyColumns.Build" />), with the
+/// plan <c>skipped</c> and the table match <c>no-origin</c>; a column of a type the describer does not read is
+/// <c>SQLSRC229</c>.
 /// </item>
 /// </list>
 /// </remarks>
@@ -111,12 +147,118 @@ internal sealed partial class MySqlFamilySession : DescriberSession
         );
     }
 
-    /// <summary>The describe of a query, which this describer does not do yet.</summary>
-    /// <exception cref="NotSupportedException">Always.</exception>
-    public override Task<Outcome<QueryDescription, DescribeFailure>> DescribeAsync(
+    /// <summary>
+    /// The description of a query from the server's prepare alone, in the order of the class's remarks: each
+    /// parameter's type, and the columns of a statement with rows, or none for a statement without.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// The answer to <c>prepare</c> holds no error and lacks a member the describe reads.
+    /// </exception>
+    public override async Task<Outcome<QueryDescription, DescribeFailure>> DescribeAsync(
         DescribeRequest request,
         CancellationToken cancellationToken
-    ) => throw UnreleasedEngines.FilledBy("1-5b");
+    )
+    {
+        var rules = SqlDialectRules.For(request.DialectChoice);
+        var declaredTypes = new MySqlType?[request.Parameters.Count];
+        for (var index = 0; index < request.Parameters.Count; index++)
+        {
+            var parameter = request.Parameters[index];
+            if (parameter.Type is not { } text)
+            {
+                continue;
+            }
+
+            declaredTypes[index] = DeclaredType.Read(text);
+            if (declaredTypes[index] is null)
+            {
+                return Failed(
+                    MySqlFamilyErrors.DeclaredTypeRefused(request, parameter, rules.ParameterPrefix + parameter.Name)
+                );
+            }
+        }
+
+        var answer = await PrepareAsync(
+            request.Name,
+            new MySqlFamilyPrepareRequest(
+                request.Sql,
+                [.. request.Parameters.Select(static parameter => parameter.Name)]
+            ),
+            cancellationToken
+        );
+        if (answer.Error is { } error)
+        {
+            return Failed(MySqlFamilyErrors.Rejected(request, error));
+        }
+
+        var statements =
+            answer.Statements
+            ?? throw new InvalidOperationException("The answer to 'prepare' holds no statements and no error.");
+        if (statements > 1)
+        {
+            return Failed(MySqlFamilyErrors.SeveralStatements(request));
+        }
+
+        var definitions = Answered(answer.Parameters, "parameters");
+        var columns = Answered(answer.Columns, "columns");
+        var uses = ParameterUses.Read(request.Sql, rules);
+        if (uses.Count != definitions.Count)
+        {
+            return Failed(MySqlFamilyErrors.ParametersDiffer(request, uses.Count, definitions.Count));
+        }
+
+        if (
+            columns.Count > 0
+            && uses.Where(static use => use.InSelectList).Select(static use => use.Name).FirstOrDefault() is { } listed
+        )
+        {
+            return Failed(MySqlFamilyErrors.ParameterInSelectList(request, rules.ParameterPrefix + listed));
+        }
+
+        var parameters = new List<DescribedParameter>(request.Parameters.Count);
+        for (var index = 0; index < request.Parameters.Count; index++)
+        {
+            var described = DescribedOf(
+                request,
+                request.Parameters[index],
+                declaredTypes[index],
+                uses,
+                definitions,
+                rules.ParameterPrefix
+            );
+            if (!described.Succeeded)
+            {
+                return Failed(described.Failure);
+            }
+
+            parameters.Add(described.Value);
+        }
+
+        var describedParameters = new EquatableArray<DescribedParameter>([.. parameters]);
+        if (columns.Count == 0)
+        {
+            return Outcome<QueryDescription, DescribeFailure>.Of(
+                new QueryDescription(SidecarResultKind.None, describedParameters, null, null, null, null)
+            );
+        }
+
+        var built = MySqlFamilyColumns.Build(columns);
+        if (!built.Succeeded)
+        {
+            return Failed(MySqlFamilyErrors.ColumnType(request, built.Failure));
+        }
+
+        return Outcome<QueryDescription, DescribeFailure>.Of(
+            new QueryDescription(
+                SidecarResultKind.Rows,
+                describedParameters,
+                built.Value,
+                null,
+                SidecarValues.Plan.Skipped,
+                SidecarValues.TableMatch.NoOrigin
+            )
+        );
+    }
 
     public override ValueTask DisposeAsync() => Connection.DisposeAsync();
 

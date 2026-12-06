@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using MySqlConnector;
 using SqlSource.DatabaseTests.TestHarness;
 using SqlSource.Parsing;
+using SqlSource.Snapshot;
 
 namespace SqlSource.DatabaseTests.MariaDb;
 
@@ -19,6 +20,33 @@ public sealed class MariaDbDatabases() : MariaDbContainer(MySqlConnectorFactory.
     // The engine's row of images, whose image the container runs.
     internal static EngineImage Images => EngineImage.MariaDb;
 
+    // The folder of the engine's describer fixtures, its schema and its cases.
+    internal static DescriberFixtures Fixtures => DescriberFixtures.MariaDb;
+
+    // The engine's name, as an entry and a capture write it.  Not Engine, which names the harness's row of images.
+    internal static string EngineName => SidecarValues.Engine.MariaDb;
+
+    // The version a session reads of the image whose registry version is given: VERSION(), which the registry holds
+    // as it is.
+    internal static string SessionVersionOf(string registered) => registered;
+
+    // Whether the server types a parameter with no declaration: MySQL types one from its context, and MariaDB gives
+    // every parameter the type NULL, so one with no declaration is SQLSRC226.
+    internal static bool TypesUndeclaredParameters => false;
+
+    // The protocol's type of the column of SELECT id * @factor AS scaled FROM integer_values, DOUBLE, as
+    // MySqlFamilyDescribeTests of the tool's unit tests answers "prepare" for the engine.
+    internal static int ScaledWireType => 5;
+
+    // The ids of accounts and a table value constructor of one row that holds the parameter p, as the engine writes
+    // it: MariaDB writes a row in parentheses alone, and refuses ROW(...).
+    internal static string UnionWithAConstructor => "SELECT id FROM accounts UNION VALUES (@p)";
+
+    // An INSERT of the rows of a derived table, a constructor whose one row holds the parameter p as a whole item, as
+    // the engine writes it: in parentheses alone.
+    internal static string InsertFromAConstructor =>
+        "INSERT INTO integer_values (int_value, bigint_value) SELECT * FROM (VALUES (@p, 1)) AS d";
+
     protected override IReadOnlyList<(string Name, IReadOnlyList<string> Scripts)> DatabasesOf(int major, int minor) =>
-        [(Database, [DescriberFixtures.MariaDb.Schema])];
+        [(Database, [Fixtures.Schema])];
 }

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using MySqlConnector;
 using SqlSource.DatabaseTests.TestHarness;
 using SqlSource.Parsing;
+using SqlSource.Snapshot;
 
 namespace SqlSource.DatabaseTests.MySql;
 
@@ -19,6 +20,33 @@ public sealed class MySqlDatabases() : MySqlContainer(MySqlConnectorFactory.Inst
     // The engine's row of images, whose image the container runs.
     internal static EngineImage Images => EngineImage.MySql;
 
+    // The folder of the engine's describer fixtures, its schema and its cases.
+    internal static DescriberFixtures Fixtures => DescriberFixtures.MySql;
+
+    // The engine's name, as an entry and a capture write it.  Not Engine, which names the harness's row of images.
+    internal static string EngineName => SidecarValues.Engine.MySql;
+
+    // The version a session reads of the image whose registry version is given: VERSION(), which leaves out the
+    // hotfix part of the tag that the registry holds, 9.7.4 of 9.7.4.1.
+    internal static string SessionVersionOf(string registered) => string.Join('.', registered.Split('.')[..3]);
+
+    // Whether the server types a parameter with no declaration: MySQL types one from its context, and MariaDB gives
+    // every parameter the type NULL, so one with no declaration is SQLSRC226.
+    internal static bool TypesUndeclaredParameters => true;
+
+    // The protocol's type of the column of SELECT id * @factor AS scaled FROM integer_values, LONGLONG, as
+    // MySqlFamilyDescribeTests of the tool's unit tests answers "prepare" for the engine.
+    internal static int ScaledWireType => 8;
+
+    // The ids of accounts and a table value constructor of one row that holds the parameter p, as the engine writes
+    // it: MySQL writes a row ROW(...), and refuses one in parentheses alone.
+    internal static string UnionWithAConstructor => "SELECT id FROM accounts UNION VALUES ROW(@p)";
+
+    // An INSERT of the rows of a derived table, a constructor whose one row holds the parameter p as a whole item, as
+    // the engine writes it: ROW(...), which types the marker with its filler, VARCHAR, though int_value takes it.
+    internal static string InsertFromAConstructor =>
+        "INSERT INTO integer_values (int_value, bigint_value) SELECT * FROM (VALUES ROW(@p, 1)) AS d";
+
     protected override IReadOnlyList<(string Name, IReadOnlyList<string> Scripts)> DatabasesOf(int major, int minor) =>
-        [(Database, [DescriberFixtures.MySql.Schema])];
+        [(Database, [Fixtures.Schema])];
 }

@@ -1,7 +1,10 @@
 using System.Globalization;
 using SqlSource.Diagnostics;
 using SqlSource.Parsing;
+using SqlSource.Snapshot;
 using SqlSource.Tool.Describing.Describers;
+using SqlSource.Tool.Describing.MySql.Columns;
+using SqlSource.Tool.Describing.MySql.Statements;
 
 namespace SqlSource.Tool.Describing.MySql;
 
@@ -18,6 +21,18 @@ internal static class MySqlFamilyErrors
     // by generated code on a session without the mode, lets every string parameter end its literal.
     private const string NoBackslashEscapesHelp =
         "remove NoBackslashEscapes from the connection string: without it no string parameter can end its literal";
+
+    // The help of SQLSRC226 at "describe parameters" and of SQLSRC262.
+    private const string DeclareHelp = "declare the parameter's type with -- param:";
+
+    // The help of SQLSRC226 for a parameter in a select list.
+    private const string SelectListHelp =
+        "a parameter in a select list gives its column a type that the value sent may not have; keep the parameter "
+        + "out of the select list";
+
+    // The help of SQLSRC228: the types DeclaredType reads.
+    private const string DeclaredTypeHelp =
+        "declare tinyint, smallint, mediumint, int or bigint, each with unsigned or not, char(n), varchar(n) or text";
 
     /// <summary>
     /// <c>SQLSRC224</c>: no session.  Every failure of <c>open</c> is this one, whatever its number: a refused login
@@ -91,6 +106,146 @@ internal static class MySqlFamilyErrors
                 + " "
                 + flavour.Floor.ToString()
                 + " or later"
+        );
+
+    /// <summary>
+    /// <c>SQLSRC228</c> for a declaration that <see cref="DeclaredType.Read" /> does not read.  Nothing of the query is
+    /// sent, so there is no server line.
+    /// </summary>
+    /// <param name="query">The query.</param>
+    /// <param name="parameter">The declared parameter.</param>
+    /// <param name="written">The parameter as the SQL writes it, its prefix included.</param>
+    public static DescribeFailure DeclaredTypeRefused(
+        DescribeRequest query,
+        SqlQueryParameter parameter,
+        string written
+    ) =>
+        DescribeFailures.DeclaredType(
+            query,
+            new DeclaredParameter(written, parameter.Type),
+            DeclaredType.NotRead,
+            DescribeStep.ResolveType,
+            EquatableArray<string>.Empty,
+            DeclaredTypeHelp
+        );
+
+    /// <summary>
+    /// <c>SQLSRC225</c>: the server or MySqlConnector refused the prepare, with the message's text and its line.
+    /// </summary>
+    /// <param name="query">The query.</param>
+    /// <param name="error">The error of <c>prepare</c>.</param>
+    public static DescribeFailure Rejected(DescribeRequest query, MySqlFamilyServerError error) =>
+        new(
+            ToolDiagnostics.ServerRejectedQuery,
+            new EquatableArray<string>([query.Name, error.Message]),
+            DescribeStep.DescribeColumns,
+            ServerLines(error),
+            null
+        );
+
+    /// <summary>
+    /// <c>SQLSRC230</c>: the driver made more than one statement of the text.  It prepared each and ran none, and the
+    /// server raised nothing, so there is no server line.
+    /// </summary>
+    /// <param name="query">The query.</param>
+    public static DescribeFailure SeveralStatements(DescribeRequest query) =>
+        new(
+            ToolDiagnostics.QueryHasSeveralStatements,
+            new EquatableArray<string>([query.Name]),
+            DescribeStep.DescribeColumns,
+            EquatableArray<string>.Empty,
+            "make the query one statement"
+        );
+
+    /// <summary>
+    /// <c>SQLSRC231</c> at <c>check parameters</c>: the lexer reads another number of parameter uses in the text than
+    /// MySqlConnector sent the server.
+    /// </summary>
+    /// <param name="query">The query.</param>
+    /// <param name="uses">The uses the lexer reads.</param>
+    /// <param name="definitions">The parameters' definitions that the prepare answered.</param>
+    public static DescribeFailure ParametersDiffer(DescribeRequest query, int uses, int definitions) =>
+        new(
+            ToolDiagnostics.ParametersReadDifferently,
+            new EquatableArray<string>([
+                MySqlFamilySession.DriverName,
+                query.Name,
+                string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"SqlSource reads {uses} uses of parameters and {MySqlFamilySession.DriverName} {definitions}"
+                ),
+            ]),
+            DescribeStep.CheckParameters,
+            EquatableArray<string>.Empty,
+            "a -- variable: marker or a versioned comment can make the two read the text differently: write the text "
+                + "so that both read the same parameters"
+        );
+
+    /// <summary>
+    /// <c>SQLSRC226</c> at <c>describe columns</c>: a parameter is used in the select list of a statement with
+    /// columns, whose column the server types from the marker and not from the value sent.
+    /// </summary>
+    /// <param name="query">The query.</param>
+    /// <param name="written">The parameter as the SQL writes it, its prefix included.</param>
+    public static DescribeFailure ParameterInSelectList(DescribeRequest query, string written) =>
+        new(
+            ToolDiagnostics.ParameterTypeNotDetermined,
+            new EquatableArray<string>([written, query.Name]),
+            DescribeStep.DescribeColumns,
+            EquatableArray<string>.Empty,
+            SelectListHelp
+        );
+
+    /// <summary>
+    /// <c>SQLSRC226</c> at <c>describe parameters</c>: no use of an undeclared parameter votes for a type, or one
+    /// that votes has a definition the describer does not read, as MariaDB's <c>NULL</c>.
+    /// </summary>
+    /// <param name="query">The query.</param>
+    /// <param name="written">The parameter as the SQL writes it, its prefix included.</param>
+    public static DescribeFailure NoParameterType(DescribeRequest query, string written) =>
+        new(
+            ToolDiagnostics.ParameterTypeNotDetermined,
+            new EquatableArray<string>([written, query.Name]),
+            DescribeStep.DescribeParameters,
+            EquatableArray<string>.Empty,
+            DeclareHelp
+        );
+
+    /// <summary>
+    /// <c>SQLSRC262</c>: two uses of an undeclared parameter that vote give it two types, the first and the first
+    /// that differs from it, in order of use.
+    /// </summary>
+    /// <param name="query">The query.</param>
+    /// <param name="written">The parameter as the SQL writes it, its prefix included.</param>
+    /// <param name="first">The type of the first use that votes.</param>
+    /// <param name="second">The type of the first use that votes otherwise.</param>
+    public static DescribeFailure UsesDisagree(
+        DescribeRequest query,
+        string written,
+        MySqlType first,
+        MySqlType second
+    ) =>
+        new(
+            ToolDiagnostics.CopiesHaveDifferentTypes,
+            new EquatableArray<string>([written, query.Name, first.Name, second.Name]),
+            DescribeStep.DescribeParameters,
+            EquatableArray<string>.Empty,
+            DeclareHelp
+        );
+
+    /// <summary>
+    /// <c>SQLSRC229</c>: a column's wire type is not one the describer reads.  The server raised nothing, so there is
+    /// no server line.
+    /// </summary>
+    /// <param name="query">The query.</param>
+    /// <param name="column">The column and the name of its wire type.</param>
+    public static DescribeFailure ColumnType(DescribeRequest query, RefusedColumn column) =>
+        new(
+            ToolDiagnostics.ColumnTypeNotSupported,
+            new EquatableArray<string>([column.Name, query.Name, column.WireType]),
+            DescribeStep.DescribeColumns,
+            EquatableArray<string>.Empty,
+            "cast the column to a type the describer reads"
         );
 
     /// <summary>
