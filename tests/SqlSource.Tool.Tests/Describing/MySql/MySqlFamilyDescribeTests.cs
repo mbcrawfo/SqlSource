@@ -36,6 +36,9 @@ public sealed class MySqlFamilyDescribeTests
     // The one MySQL gives a marker of LIMIT: LONGLONG, binary and unsigned.
     private static readonly MySqlFamilyColumnDefinition MySqlLimit = Parameter(63, 21, 8, 160, 0);
 
+    // The one MySQL gives a marker beside a DECIMAL(10,2): NEWDECIMAL, binary, which the describer does not read.
+    private static readonly MySqlFamilyColumnDefinition MySqlBesideDecimal = Parameter(63, 12, 246, 128, 2);
+
     // The one MariaDB gives every marker: NULL, binary.
     private static readonly MySqlFamilyColumnDefinition MariaDbAny = Parameter(63, 0, 6, 128, 0);
 
@@ -333,6 +336,39 @@ public sealed class MySqlFamilyDescribeTests
 
     [Theory]
     [MemberData(nameof(MySqlFamilyScript.Engines), MemberType = typeof(MySqlFamilyScript))]
+    public async Task DescribeAsync_OptionalFilterOfAnIsNullCall_IsTypedByTheUseThatHasAContext(string engine)
+    {
+        var flavour = MySqlFamilyScript.FlavourOf(engine);
+
+        var described = await DescribeAsync(
+            flavour,
+            Request(flavour, "SELECT id FROM accounts WHERE (ISNULL(@id) OR id = @id)", Undeclared("id")),
+            Answer([Column("accounts", "id", 63, 11, 3, 16899)], MySqlBesideVarchar, MySqlBesideInt)
+        );
+
+        described.Failure.ShouldBeNull();
+        described.Value.ShouldBe(Rows(Parameters(Inferred("id", BigInt)), ServerColumn(0, "id", Int, false)));
+    }
+
+    // The item of the derived table has no context, whether its alias is written with AS or without, so the filler
+    // it is typed with does not vote for the parameter.
+    [Theory]
+    [MemberData(nameof(MySqlFamilyScript.Engines), MemberType = typeof(MySqlFamilyScript))]
+    public async Task DescribeAsync_ItemOfADerivedTableAliasedWithoutAs_IsSqlsrc226(string engine)
+    {
+        var flavour = MySqlFamilyScript.FlavourOf(engine);
+
+        var described = await DescribeAsync(
+            flavour,
+            Request(flavour, "INSERT INTO integer_values (int_value) SELECT v FROM (SELECT @v v) d", Undeclared("v")),
+            Answer([], MySqlBesideVarchar)
+        );
+
+        ShouldBeFailure(described, "SQLSRC226", ["@v", Query], DescribeStep.DescribeParameters, [], DeclareHelp);
+    }
+
+    [Theory]
+    [MemberData(nameof(MySqlFamilyScript.Engines), MemberType = typeof(MySqlFamilyScript))]
     public async Task DescribeAsync_LimitOfMySqlsDefinition_IsBigintUnsigned(string engine)
     {
         var flavour = MySqlFamilyScript.FlavourOf(engine);
@@ -372,6 +408,44 @@ public sealed class MySqlFamilyDescribeTests
             [],
             DeclareHelp
         );
+    }
+
+    [Theory]
+    [MemberData(nameof(MySqlFamilyScript.Engines), MemberType = typeof(MySqlFamilyScript))]
+    public async Task DescribeAsync_VotesThatDifferInTheirSignAlone_AreSqlsrc262(string engine)
+    {
+        var flavour = MySqlFamilyScript.FlavourOf(engine);
+
+        // Both votes are a bigint: the whole records are compared, not their data types.
+        var described = await DescribeAsync(
+            flavour,
+            Request(flavour, "SELECT id FROM integer_values WHERE id = @p OR bigint_unsigned = @p", Undeclared("p")),
+            Answer([Column("integer_values", "id", 63, 11, 3, 20483)], MySqlBesideInt, MySqlLimit)
+        );
+
+        ShouldBeFailure(
+            described,
+            "SQLSRC262",
+            ["@p", Query, "bigint", "bigint unsigned"],
+            DescribeStep.DescribeParameters,
+            [],
+            DeclareHelp
+        );
+    }
+
+    [Theory]
+    [MemberData(nameof(MySqlFamilyScript.Engines), MemberType = typeof(MySqlFamilyScript))]
+    public async Task DescribeAsync_VoteOfATypeNotRead_IsSqlsrc226BesideAVoteThatIsRead(string engine)
+    {
+        var flavour = MySqlFamilyScript.FlavourOf(engine);
+
+        var described = await DescribeAsync(
+            flavour,
+            Request(flavour, "SELECT id FROM products WHERE id = @p OR price = @p", Undeclared("p")),
+            Answer([Column("products", "id", 63, 11, 3, 16899)], MySqlBesideInt, MySqlBesideDecimal)
+        );
+
+        ShouldBeFailure(described, "SQLSRC226", ["@p", Query], DescribeStep.DescribeParameters, [], DeclareHelp);
     }
 
     [Theory]

@@ -97,7 +97,8 @@ internal static class SampleSql
         {
             DatabaseEngine.PostgreSql => nullTests is null ? text : WithPostgresStandIns(text, nullTests),
             DatabaseEngine.SqlServer => text,
-            // As SQL Server's, until unit 1-5b confirms it against the text the binder sends.
+            // NULL, as SQL Server's, since no plan is read and the server is asked nothing of the list; the
+            // select-list-null-test cases of both engines hold it.
             DatabaseEngine.MySql or DatabaseEngine.MariaDb => text,
             _ => throw UnexpectedEnumValueException.Of(engine),
         };

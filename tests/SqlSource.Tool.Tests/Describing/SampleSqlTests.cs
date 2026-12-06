@@ -39,7 +39,8 @@ public sealed class SampleSqlTests : IDisposable
         SampleSql.Build(Plans.Query(_folder, Sql, "ansi").Query, SqlDialect.Ansi).ShouldBe(Sample(Sql));
     }
 
-    // MySQL and MariaDB take SQL Server's text, NULL for a list's null test, until unit 1-5b confirms it.
+    // MySQL and MariaDB take SQL Server's text, NULL for a list's null test, since no plan is read and the server is
+    // asked nothing of the list; the select-list-null-test cases of both engines hold it.
     [Theory]
     [InlineData("mysql", (int)SqlDialect.MySql)]
     [InlineData("mariadb", (int)SqlDialect.MariaDb)]

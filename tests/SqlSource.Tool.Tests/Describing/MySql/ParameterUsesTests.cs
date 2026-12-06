@@ -49,6 +49,190 @@ public sealed class ParameterUsesTests
             { "SELECT 'x FROM @y', a FROM t WHERE a = @p", [Use("p", false, false)] },
             { "SELECT a /* FROM */ , @p FROM t", [Use("p", true, true)] },
             { "SELECT a FROM t WHERE (NULL IS NULL OR a IN (@ids))", [Use("ids", false, false)] },
+            // The null tests and the comparisons with NULL, through parentheses around the use alone.
+            {
+                "SELECT id FROM accounts WHERE (ISNULL(@id) OR id = @id)",
+                [Use("id", true, false), Use("id", false, false)]
+            },
+            {
+                "SELECT id FROM accounts WHERE (ISNULL((@id)) OR id = @id)",
+                [Use("id", true, false), Use("id", false, false)]
+            },
+            {
+                "SELECT id FROM accounts WHERE (ISNULL (@id) OR id = @id)",
+                [Use("id", true, false), Use("id", false, false)]
+            },
+            {
+                "SELECT id FROM accounts WHERE (@id IS UNKNOWN OR id = @id)",
+                [Use("id", true, false), Use("id", false, false)]
+            },
+            {
+                "SELECT id FROM accounts WHERE ((@id) IS UNKNOWN OR id = @id)",
+                [Use("id", true, false), Use("id", false, false)]
+            },
+            {
+                "SELECT id FROM accounts WHERE (@id IS NOT UNKNOWN OR id = @id)",
+                [Use("id", true, false), Use("id", false, false)]
+            },
+            {
+                "SELECT id FROM accounts WHERE ((@id) IS NOT NULL OR id = @id)",
+                [Use("id", true, false), Use("id", false, false)]
+            },
+            { "SELECT id FROM accounts WHERE ISNULL(@id)", [Use("id", true, false)] },
+            {
+                "SELECT id FROM accounts WHERE (@id <=> NULL OR id = @id)",
+                [Use("id", true, false), Use("id", false, false)]
+            },
+            {
+                "SELECT id FROM accounts WHERE (NULL <=> @id OR id = @id)",
+                [Use("id", true, false), Use("id", false, false)]
+            },
+            {
+                "SELECT id FROM accounts WHERE (@id = NULL OR id = @id)",
+                [Use("id", true, false), Use("id", false, false)]
+            },
+            {
+                "SELECT id FROM accounts WHERE (NULL = @id OR id = @id)",
+                [Use("id", true, false), Use("id", false, false)]
+            },
+            {
+                "SELECT id FROM accounts WHERE (@id <> NULL OR id = @id)",
+                [Use("id", true, false), Use("id", false, false)]
+            },
+            {
+                "SELECT id FROM accounts WHERE (NULL <> @id OR id = @id)",
+                [Use("id", true, false), Use("id", false, false)]
+            },
+            {
+                "SELECT id FROM accounts WHERE (@id != NULL OR id = @id)",
+                [Use("id", true, false), Use("id", false, false)]
+            },
+            {
+                "SELECT id FROM accounts WHERE (NULL != @id OR id = @id)",
+                [Use("id", true, false), Use("id", false, false)]
+            },
+            {
+                "SELECT id FROM accounts WHERE (@id < NULL OR id = @id)",
+                [Use("id", true, false), Use("id", false, false)]
+            },
+            {
+                "SELECT id FROM accounts WHERE (NULL < @id OR id = @id)",
+                [Use("id", true, false), Use("id", false, false)]
+            },
+            {
+                "SELECT id FROM accounts WHERE (@id > NULL OR id = @id)",
+                [Use("id", true, false), Use("id", false, false)]
+            },
+            {
+                "SELECT id FROM accounts WHERE (NULL > @id OR id = @id)",
+                [Use("id", true, false), Use("id", false, false)]
+            },
+            {
+                "SELECT id FROM accounts WHERE (@id <= NULL OR id = @id)",
+                [Use("id", true, false), Use("id", false, false)]
+            },
+            {
+                "SELECT id FROM accounts WHERE (NULL <= @id OR id = @id)",
+                [Use("id", true, false), Use("id", false, false)]
+            },
+            {
+                "SELECT id FROM accounts WHERE (@id >= NULL OR id = @id)",
+                [Use("id", true, false), Use("id", false, false)]
+            },
+            {
+                "SELECT id FROM accounts WHERE (NULL >= @id OR id = @id)",
+                [Use("id", true, false), Use("id", false, false)]
+            },
+            {
+                "SELECT id FROM accounts WHERE ((@id) <=> NULL OR id = @id)",
+                [Use("id", true, false), Use("id", false, false)]
+            },
+            {
+                "SELECT id FROM accounts WHERE (NULL <=> (@id) OR id = @id)",
+                [Use("id", true, false), Use("id", false, false)]
+            },
+            // Near misses, whose use has a context.
+            {
+                "SELECT id FROM accounts WHERE (ISNULL(@id + 1) OR id = @id)",
+                [Use("id", false, false), Use("id", false, false)]
+            },
+            {
+                "SELECT id FROM accounts WHERE (ABS(@id) = 1 OR id = @id)",
+                [Use("id", false, false), Use("id", false, false)]
+            },
+            {
+                "SELECT id FROM accounts WHERE (@id IS TRUE OR id = @id)",
+                [Use("id", false, false), Use("id", false, false)]
+            },
+            {
+                "SELECT id FROM accounts WHERE (@id IS FALSE OR id = @id)",
+                [Use("id", false, false), Use("id", false, false)]
+            },
+            {
+                "SELECT id FROM accounts WHERE (@id IS NOT TRUE OR id = @id)",
+                [Use("id", false, false), Use("id", false, false)]
+            },
+            {
+                "SELECT id FROM accounts WHERE (@id IS NOT FALSE OR id = @id)",
+                [Use("id", false, false), Use("id", false, false)]
+            },
+            {
+                "SELECT id FROM accounts WHERE (@id <=> id OR id = @id)",
+                [Use("id", false, false), Use("id", false, false)]
+            },
+            {
+                "SELECT id FROM accounts WHERE (@id = 'NULL' OR id = @id)",
+                [Use("id", false, false), Use("id", false, false)]
+            },
+            {
+                "SELECT id FROM accounts WHERE (@id = NULLIF(id, 0) OR id = @id)",
+                [Use("id", false, false), Use("id", false, false)]
+            },
+            { "SELECT id FROM accounts WHERE isnull = @id", [Use("id", false, false)] },
+            { "SELECT a FROM t WHERE isnull IN (@id)", [Use("id", false, false)] },
+            // A whole item after the modifiers of SELECT, or before an alias without AS.
+            { "SELECT DISTINCT @p AS x FROM t", [Use("p", true, true)] },
+            { "SELECT DISTINCTROW @p AS x FROM t", [Use("p", true, true)] },
+            { "SELECT ALL @p AS x FROM t", [Use("p", true, true)] },
+            { "SELECT HIGH_PRIORITY @p AS x FROM t", [Use("p", true, true)] },
+            { "SELECT STRAIGHT_JOIN @p AS x FROM t", [Use("p", true, true)] },
+            { "SELECT SQL_SMALL_RESULT @p AS x FROM t", [Use("p", true, true)] },
+            { "SELECT SQL_BIG_RESULT @p AS x FROM t", [Use("p", true, true)] },
+            { "SELECT SQL_BUFFER_RESULT @p AS x FROM t", [Use("p", true, true)] },
+            { "SELECT SQL_NO_CACHE @p AS x FROM t", [Use("p", true, true)] },
+            { "SELECT SQL_CALC_FOUND_ROWS @p AS x FROM t", [Use("p", true, true)] },
+            { "SELECT SQL_SMALL_RESULT DISTINCT @p AS x FROM t", [Use("p", true, true)] },
+            { "SELECT DISTINCT (@p) FROM t", [Use("p", true, true)] },
+            { "SELECT @p x FROM t", [Use("p", true, true)] },
+            { "SELECT @p `x` FROM t", [Use("p", true, true)] },
+            { "SELECT @p 'x' FROM t", [Use("p", true, true)] },
+            { "SELECT @p \"x\" FROM t", [Use("p", true, true)] },
+            { "SELECT a, @p x FROM t", [Use("p", true, true)] },
+            { "SELECT @p x, 1 AS a FROM t", [Use("p", true, true)] },
+            { "SELECT DISTINCT @p x FROM t", [Use("p", true, true)] },
+            { "INSERT INTO t (a) SELECT v FROM (SELECT @v v) d", [Use("v", true, true)] },
+            { "UPDATE t SET a = 1 WHERE id IN (SELECT v FROM (SELECT @v v) d)", [Use("v", true, true)] },
+            { "SELECT @p UNION SELECT 1", [Use("p", true, true)] },
+            { "SELECT @p LIMIT 1", [Use("p", true, true)] },
+            { "SELECT (SELECT MAX(b) FROM u) AS m, @p AS x FROM t", [Use("p", true, true)] },
+            // Near misses: an operator after the use, or a modifier inside a call.
+            { "SELECT @p AND 1 AS x FROM t", [Use("p", false, true)] },
+            { "SELECT @p OR 1 AS x FROM t", [Use("p", false, true)] },
+            { "SELECT @p XOR 1 AS x FROM t", [Use("p", false, true)] },
+            { "SELECT @p IS TRUE AS x FROM t", [Use("p", false, true)] },
+            { "SELECT @p NOT LIKE 'a' AS x FROM t", [Use("p", false, true)] },
+            { "SELECT @p LIKE 'a' AS x FROM t", [Use("p", false, true)] },
+            { "SELECT @p IN (1) AS x FROM t", [Use("p", false, true)] },
+            { "SELECT @p BETWEEN 1 AND 2 AS x FROM t", [Use("p", false, true)] },
+            { "SELECT @p DIV 2 AS x FROM t", [Use("p", false, true)] },
+            { "SELECT @p MOD 2 AS x FROM t", [Use("p", false, true)] },
+            { "SELECT @p REGEXP 'a' AS x FROM t", [Use("p", false, true)] },
+            { "SELECT @p RLIKE 'a' AS x FROM t", [Use("p", false, true)] },
+            { "SELECT @p SOUNDS LIKE 'a' AS x FROM t", [Use("p", false, true)] },
+            { "SELECT @p COLLATE utf8mb4_bin AS x FROM t", [Use("p", false, true)] },
+            { "SELECT @p MEMBER OF ('[1]') AS x FROM t", [Use("p", false, true)] },
+            { "SELECT DISTINCT @p + 1 AS x FROM t", [Use("p", false, true)] },
+            { "SELECT COUNT(DISTINCT @p) FROM t", [Use("p", false, true)] },
         };
 
     // Each text gives its uses in order, whole, whichever MySQL's rules or MariaDB's lex it.

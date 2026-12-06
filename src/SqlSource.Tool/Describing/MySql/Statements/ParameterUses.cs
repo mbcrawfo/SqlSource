@@ -7,7 +7,10 @@ namespace SqlSource.Tool.Describing.MySql.Statements;
 
 /// <summary>One use of a parameter in a statement's text.</summary>
 /// <param name="Name">The parameter's name without its prefix, as written.</param>
-/// <param name="HasNoContext">Whether the server types the use with a filler, so that its type says nothing.</param>
+/// <param name="HasNoContext">
+/// Whether the server types the use with a filler, so that its type says nothing: a null test of the use, a comparison
+/// of it with <c>NULL</c>, or a whole item of a select list.
+/// </param>
 /// <param name="InSelectList">Whether the innermost <c>SELECT</c> around the use is still in its select list.</param>
 internal readonly record struct ParameterUse(string Name, bool HasNoContext, bool InSelectList);
 
@@ -16,7 +19,14 @@ internal readonly record struct ParameterUse(string Name, bool HasNoContext, boo
 /// <para>
 /// <c>HasNoContext</c> exists because the server types a use that has no expression around it with a filler:
 /// <c>(? IS NULL OR id = ?)</c> gives the first marker a type that is not the column's, so such a use says nothing of
-/// the parameter.  The uses it holds are <c>IS NULL</c> and <c>IS NOT NULL</c>, and a whole item of a select list.
+/// the parameter.  The uses it holds, each measured on MySQL 8.4 and 9.7: a null test, <c>IS [NOT] NULL</c>,
+/// <c>IS [NOT] UNKNOWN</c> or <c>ISNULL(?)</c>; a comparison with the word <c>NULL</c> on either side, by <c>=</c>,
+/// <c>&lt;=&gt;</c>, <c>&lt;&gt;</c>, <c>!=</c>, <c>&lt;</c>, <c>&gt;</c>, <c>&lt;=</c> or <c>&gt;=</c>; and a whole
+/// item of a select list, after <c>SELECT</c> and its modifiers or after a comma, and before a comma, a <c>)</c>, a
+/// <c>;</c>, the end, or a word or a quoted name that is not an operator, so <c>AS</c>, <c>FROM</c> and an alias
+/// without <c>AS</c> among them.  <c>IS [NOT] TRUE</c> and <c>IS [NOT] FALSE</c> are not among them: the server types
+/// their use as a number.  A whole item of the outermost select of an <c>INSERT</c> is typed by its column, but is
+/// held all the same, since the reader does not tell it from a derived table's.
 /// </para>
 /// <para>
 /// <c>InSelectList</c> exists because a column computed from a parameter is typed from the marker, which the value
@@ -50,6 +60,47 @@ internal static class ParameterUses
     }
 
     private sealed record Frame(int Depth, bool InList);
+
+    // The comparisons of SQL, each spelled as its punctuation tokens in order, the longest first.
+    private static readonly string[][] Comparisons =
+    [
+        ["<", "=", ">"],
+        ["<", ">"],
+        ["!", "="],
+        ["<", "="],
+        [">", "="],
+        ["="],
+        ["<"],
+        [">"],
+    ];
+
+    // The words that may follow an operand and continue its expression, which an alias without AS is not.
+    private static readonly HashSet<string> Operators = new(
+        [
+            "AND",
+            "OR",
+            "XOR",
+            "NOT",
+            "IS",
+            "LIKE",
+            "IN",
+            "BETWEEN",
+            "DIV",
+            "MOD",
+            "REGEXP",
+            "RLIKE",
+            "SOUNDS",
+            "COLLATE",
+            "MEMBER",
+        ],
+        StringComparer.OrdinalIgnoreCase
+    );
+
+    // The modifiers that may stand between SELECT and its first item, beside every word that starts with SQL_.
+    private static readonly HashSet<string> SelectModifiers = new(
+        ["ALL", "DISTINCT", "DISTINCTROW", "HIGH_PRIORITY", "STRAIGHT_JOIN"],
+        StringComparer.OrdinalIgnoreCase
+    );
 
     /// <summary>Every use of a parameter in the SQL, in order.</summary>
     /// <exception cref="InvalidOperationException">
@@ -117,28 +168,81 @@ internal static class ParameterUses
             unitDepth--;
         }
 
-        return IsNullTest(tokens, last + 1) || IsWholeItem(tokens, first, last, unitDepth, top);
+        return IsNullTest(tokens, first, last + 1)
+            || IsNullComparison(tokens, first, last + 1)
+            || IsWholeItem(tokens, first, last, unitDepth, top);
     }
 
-    // The two words after the use are IS NULL, or the three are IS NOT NULL.
-    private static bool IsNullTest(List<Token> tokens, int next) =>
-        next + 1 < tokens.Count
-        && tokens[next].IsWord("IS")
-        && (
-            tokens[next + 1].IsWord("NULL")
-            || (next + 2 < tokens.Count && tokens[next + 1].IsWord("NOT") && tokens[next + 2].IsWord("NULL"))
-        );
-
-    // The use is, at the depth of the innermost select, a whole item of that select's list.
-    private static bool IsWholeItem(List<Token> tokens, int first, int last, int unitDepth, Frame? top)
+    // The words after the use are IS NULL, IS UNKNOWN, IS NOT NULL or IS NOT UNKNOWN, or the use is the one argument
+    // of ISNULL.
+    private static bool IsNullTest(List<Token> tokens, int first, int next)
     {
-        if (top is not { InList: true } || top.Depth != unitDepth || first == 0)
+        if (first > 0 && tokens[first - 1].IsWord("ISNULL"))
+        {
+            return true;
+        }
+
+        if (next >= tokens.Count || !tokens[next].IsWord("IS"))
         {
             return false;
         }
 
-        var before = tokens[first - 1];
-        if (!before.IsWord("SELECT") && !before.IsPunctuation(","))
+        var tested = next + 1 < tokens.Count && tokens[next + 1].IsWord("NOT") ? next + 2 : next + 1;
+        return tested < tokens.Count && (tokens[tested].IsWord("NULL") || tokens[tested].IsWord("UNKNOWN"));
+    }
+
+    // The use is compared with the word NULL, on either side, by one of the comparisons: each is its punctuation
+    // tokens in order.
+    private static bool IsNullComparison(List<Token> tokens, int first, int next)
+    {
+        foreach (var comparison in Comparisons)
+        {
+            var after = next + comparison.Length;
+            if (after < tokens.Count && Spells(tokens, next, comparison) && tokens[after].IsWord("NULL"))
+            {
+                return true;
+            }
+
+            var before = first - comparison.Length;
+            if (before > 0 && Spells(tokens, before, comparison) && tokens[before - 1].IsWord("NULL"))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool Spells(List<Token> tokens, int start, string[] comparison)
+    {
+        for (var offset = 0; offset < comparison.Length; offset++)
+        {
+            if (!tokens[start + offset].IsPunctuation(comparison[offset]))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // The use is, at the depth of the innermost select, a whole item of that select's list: after SELECT and its
+    // modifiers, or after a comma; and before a comma, a closing parenthesis, a semicolon, the end, or a word or a
+    // quoted name that is not an operator, such as AS, FROM or an alias written without AS.
+    private static bool IsWholeItem(List<Token> tokens, int first, int last, int unitDepth, Frame? top)
+    {
+        if (top is not { InList: true } || top.Depth != unitDepth)
+        {
+            return false;
+        }
+
+        var previous = first - 1;
+        while (previous >= 0 && IsSelectModifier(tokens[previous]))
+        {
+            previous--;
+        }
+
+        if (previous < 0 || !(tokens[previous].IsWord("SELECT") || tokens[previous].IsPunctuation(",")))
         {
             return false;
         }
@@ -152,9 +256,13 @@ internal static class ParameterUses
         return after.IsPunctuation(",")
             || after.IsPunctuation(")")
             || after.IsPunctuation(";")
-            || after.IsWord("AS")
-            || after.IsWord("FROM");
+            || after.Kind == TokenKind.Opaque
+            || (after.Kind == TokenKind.Word && !Operators.Contains(after.Text));
     }
+
+    private static bool IsSelectModifier(Token token) =>
+        token.Kind == TokenKind.Word
+        && (SelectModifiers.Contains(token.Text) || token.Text.StartsWith("SQL_", StringComparison.OrdinalIgnoreCase));
 
     private static List<Token> Tokenize(string sql, SqlDialectRules rules)
     {
