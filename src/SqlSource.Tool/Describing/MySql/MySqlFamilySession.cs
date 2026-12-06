@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using SqlSource.Parsing;
 using SqlSource.Tool.Describing.Describers;
+using SqlSource.Tool.Logging;
 
 namespace SqlSource.Tool.Describing.MySql;
 
@@ -44,21 +45,28 @@ namespace SqlSource.Tool.Describing.MySql;
 /// </item>
 /// </list>
 /// </remarks>
-internal sealed class MySqlFamilySession : DescriberSession
+internal sealed partial class MySqlFamilySession : DescriberSession
 {
     public const string DriverName = "MySqlConnector";
 
     // The mode under which the server reads a backslash in a string as itself, and which NoBackslashEscapes assumes.
     private const string NoBackslashEscapesMode = "NO_BACKSLASH_ESCAPES";
 
+    private readonly IRunLog _log;
+    private readonly MySqlFamilyLive _live;
+
     private MySqlFamilySession(
         OpenRequest request,
+        IRunLog log,
         MySqlFamilyConnection connection,
+        MySqlFamilyLive live,
         ServerInfo server,
         string? database
     )
         : base(request.Exchange, request.Time, server)
     {
+        _log = log;
+        _live = live;
         Connection = connection;
         Database = database;
     }
@@ -75,10 +83,12 @@ internal sealed class MySqlFamilySession : DescriberSession
     /// <summary>Asks <c>open</c>, and gives the session of the server that answered.</summary>
     /// <param name="flavour">The engine of the describer, which the dialect of the database's files chose.</param>
     /// <param name="request">The database, its connection, the exchange and the clock.</param>
+    /// <param name="log">Where the session writes the event of each call after <c>open</c>.</param>
     /// <param name="cancellationToken">Ends the call.</param>
     public static Task<Outcome<IDescribeSession, DescribeFailure>> OpenAsync(
         MySqlFlavour flavour,
         OpenRequest request,
+        IRunLog log,
         CancellationToken cancellationToken
     )
     {
@@ -95,7 +105,7 @@ internal sealed class MySqlFamilySession : DescriberSession
                 ServerOf,
                 (_, server) => flavour.Floor.Excludes(server.Version),
                 server => MySqlFamilyErrors.VersionNotSupported(request.Database, flavour, server.Version),
-                (answer, server) => new MySqlFamilySession(request, connection, server, answer.Database)
+                (answer, server) => new MySqlFamilySession(request, log, connection, live, server, answer.Database)
             ),
             cancellationToken
         );

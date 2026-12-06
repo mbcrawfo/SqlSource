@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
@@ -18,6 +19,12 @@ namespace SqlSource.Tool.Describing.MySql;
 /// <see cref="Read" /> gives it.
 /// </para>
 /// <para>
+/// A text of the user's reaches the server only through <see cref="PrepareAsync" />, which prepares it and returns what
+/// the server answered, never the command, so nothing else can execute it.  After each prepare, and when a prepared
+/// command of the describer's own is disposed, <see cref="ResetAsync" /> closes every statement of the session: the
+/// driver has no public call that closes one.
+/// </para>
+/// <para>
 /// A command's text is not a constant here, which is what <c>CA2100</c> flags: <c>.editorconfig</c> turns the rule off
 /// for this file and says why.  Each caller passes a constant, and a name is passed as a value, never written into
 /// the text.
@@ -26,6 +33,14 @@ namespace SqlSource.Tool.Describing.MySql;
 /// <param name="connectionString">The connection's value.  It goes to the driver and to nothing else.</param>
 internal sealed class MySqlFamilyConnection(string connectionString) : IAsyncDisposable
 {
+    /// <summary>
+    /// The bound of a statement that waits on a metadata lock, in seconds, set at open and after every reset.  Nothing
+    /// of MySqlConnector bounds one, neither a command's timeout nor a cancelled token, and the server's own bound is a
+    /// year on MySQL and a day on MariaDB; with it the wait ends in error <c>1205</c> and the session stays usable.  30
+    /// seconds is the other drivers' default command timeout, which the owner of the project chose for this one.
+    /// </summary>
+    internal const string LockWaitSql = "SET SESSION lock_wait_timeout = 30";
+
     private MySqlConnection? _connection;
 
     /// <summary>
@@ -110,10 +125,79 @@ internal sealed class MySqlFamilyConnection(string connectionString) : IAsyncDis
         }
     }
 
+    /// <summary>Whether the session's connection has been opened and is open still.</summary>
+    public bool IsOpen => _connection?.State == ConnectionState.Open;
+
+    /// <summary>
+    /// Prepares <paramref name="sql" /> on the server and gives what it answered, then resets the session, whatever
+    /// the prepare's outcome, so that no statement stays open.  The one place that sends a text of the user's.
+    /// </summary>
+    /// <remarks>
+    /// The command is made of the text with <see cref="CommandType.Text" /> and one parameter of no value for each
+    /// name, so that it states what the describer means: the driver makes every <c>@name</c> a <c>?</c> whether the
+    /// command holds it or not.  It never leaves this method, so nothing executes it.
+    /// </remarks>
+    /// <param name="sql">The text.</param>
+    /// <param name="parameters">The names of its parameters, without their prefix.</param>
+    /// <param name="cancellationToken">Ends the run.</param>
+    /// <exception cref="MySqlException">The server refused the text, or the connection failed.</exception>
+    /// <exception cref="UnusableException">The connection string is one MySqlConnector cannot read.</exception>
+    /// <exception cref="InvalidOperationException">The metadata could not be read: a bug of the pin.</exception>
+    public async Task<PreparedRead> PrepareAsync(
+        string sql,
+        IReadOnlyList<string> parameters,
+        CancellationToken cancellationToken
+    )
+    {
+        var connection = await OpenAsync(cancellationToken);
+        try
+        {
+            await using var command = new MySqlCommand(sql, connection) { CommandType = CommandType.Text };
+            foreach (var name in parameters)
+            {
+                _ = command.Parameters.Add(new MySqlParameter { ParameterName = name });
+            }
+
+            await command.PrepareAsync(cancellationToken);
+            return PreparedMetadata.Read(connection, sql);
+        }
+        finally
+        {
+            if (IsOpen)
+            {
+                await ResetAsync(cancellationToken);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Resets the session, which closes every statement it prepared, empties the driver's map of prepared texts, and
+    /// bounds the wait on a metadata lock again.
+    /// </summary>
+    /// <remarks>
+    /// <c>ResetConnectionAsync</c> sends <c>COM_RESET_CONNECTION</c>, which closes the session's statements, clears its
+    /// user variables and puts back the global <c>sql_mode</c> and every other session variable; it keeps
+    /// <c>DATABASE()</c> and does not run <c>init_connect</c> again.  It leaves the driver's map of the texts it
+    /// prepared, so a text prepared again would send nothing and executing it would fail with <c>1243</c>:
+    /// <see cref="PreparedMetadata.ClearPreparedStatements" /> empties it (the findings of the epic,
+    /// <c>docs/superpowers/specs/2026-12-03-mysql-mariadb/verified-findings.md</c>, "Reflection").
+    /// </remarks>
+    /// <param name="cancellationToken">Ends the run.</param>
+    /// <exception cref="MySqlException">The connection failed.</exception>
+    public async Task ResetAsync(CancellationToken cancellationToken)
+    {
+        var connection = await OpenAsync(cancellationToken);
+        await connection.ResetConnectionAsync(cancellationToken);
+        PreparedMetadata.ClearPreparedStatements(connection);
+        await using var bound = new MySqlCommand(LockWaitSql, connection);
+        _ = await bound.ExecuteNonQueryAsync(cancellationToken);
+    }
+
     /// <summary>
     /// A command of the describer's own on the session's connection, with <paramref name="values" /> added.  One that
     /// carries a value is prepared before it is handed out, so that the value travels in the binary protocol and is
-    /// never written into a text the driver sends.  Its caller disposes it.
+    /// never written into a text the driver sends.  Its caller disposes it, which resets the session when the command
+    /// was prepared, so that its statement is closed too.
     /// </summary>
     /// <param name="text">The command's text, a constant of the caller's.</param>
     /// <param name="values">The command's parameters, none for a command that carries no value.</param>
@@ -145,7 +229,7 @@ internal sealed class MySqlFamilyConnection(string connectionString) : IAsyncDis
             throw;
         }
 
-        return new MySqlFamilyOwnCommand(command);
+        return new MySqlFamilyOwnCommand(command, values.Count > 0 ? ResetAsync : null);
     }
 
     // The session's connection, opened by the first call.  The value is read here, so that a value MySqlConnector
@@ -225,10 +309,17 @@ internal sealed class MySqlFamilyConnection(string connectionString) : IAsyncDis
 internal sealed class MySqlFamilyOwnCommand : IAsyncDisposable
 {
     private readonly MySqlCommand _command;
+    private readonly Func<CancellationToken, Task>? _reset;
 
-    internal MySqlFamilyOwnCommand(MySqlCommand command)
+    /// <summary>A command of the describer's own, with what closes its statement.</summary>
+    /// <param name="command">The command, prepared when it carries a value.</param>
+    /// <param name="reset">
+    /// What closes the statement once the command is disposed, or null when it is not prepared.
+    /// </param>
+    internal MySqlFamilyOwnCommand(MySqlCommand command, Func<CancellationToken, Task>? reset)
     {
         _command = command;
+        _reset = reset;
     }
 
     /// <summary>
@@ -243,7 +334,7 @@ internal sealed class MySqlFamilyOwnCommand : IAsyncDisposable
             _ = command.Parameters.Add(value);
         }
 
-        return new MySqlFamilyOwnCommand(command);
+        return new MySqlFamilyOwnCommand(command, null);
     }
 
     /// <summary>Executes the command and reads its rows.  Its caller disposes the reader.</summary>
@@ -265,5 +356,16 @@ internal sealed class MySqlFamilyOwnCommand : IAsyncDisposable
         return await _command.ExecuteReaderAsync(cancellationToken);
     }
 
-    public ValueTask DisposeAsync() => _command.DisposeAsync();
+    /// <summary>
+    /// Disposes the command and, when it was prepared, resets the session, which closes its statement on the server.
+    /// The reader is disposed first, by its caller.
+    /// </summary>
+    public async ValueTask DisposeAsync()
+    {
+        await _command.DisposeAsync();
+        if (_reset is not null && _command.Connection?.State == ConnectionState.Open)
+        {
+            await _reset(CancellationToken.None);
+        }
+    }
 }

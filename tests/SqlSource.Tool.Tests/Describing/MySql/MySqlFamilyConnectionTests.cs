@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using MySqlConnector;
 using Shouldly;
@@ -113,14 +114,17 @@ public sealed class MySqlFamilyConnectionTests
         exception.InnerException.ShouldBeNull();
     }
 
-    // Unprepared, the driver would write the value into the text it sends; the command has no connection, so the
-    // refusal comes before anything could be sent.
-    [Fact]
-    public async Task ExecuteReaderAsync_CommandWithAValueNotPrepared_Throws()
+    // Unprepared, the driver would write each value into the text it sends; the command has no connection, so the
+    // refusal comes before anything could be sent, whatever the values.
+    public static TheoryData<string[]> Values { get; } = new(["x"], ["\\'; DROP TABLE victim; -- "], ["a", "b"]);
+
+    [Theory]
+    [MemberData(nameof(Values))]
+    public async Task ExecuteReaderAsync_CommandWithValuesNotPrepared_Throws(string[] values)
     {
         await using var command = MySqlFamilyOwnCommand.Unprepared(
-            "SELECT @value",
-            [new MySqlParameter("@value", "x")]
+            string.Join(", ", values.Select(static (_, index) => "@value" + index).Prepend("SELECT 1")),
+            [.. values.Select(static (value, index) => new MySqlParameter("@value" + index, value))]
         );
 
         var exception = await Should.ThrowAsync<InvalidOperationException>(

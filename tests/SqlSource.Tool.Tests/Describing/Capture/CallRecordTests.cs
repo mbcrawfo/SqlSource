@@ -86,6 +86,21 @@ public sealed class CallRecordTests
                 "SqlServerTableRequest",
             ]);
 
+    // The records of the calls of MySQL's family, each held to the rule below; a definition is held as a member of its
+    // answer.
+    [Fact]
+    public void Records_OfMySqlFamily_AreFound() =>
+        Found
+            .Values.Where(static type => type.Namespace == "SqlSource.Tool.Describing.MySql")
+            .Select(static type => type.Name)
+            .Order(StringComparer.Ordinal)
+            .ShouldBe([
+                "MySqlFamilyOpenAnswer",
+                "MySqlFamilyOpenRequest",
+                "MySqlFamilyPrepareAnswer",
+                "MySqlFamilyPrepareRequest",
+            ]);
+
     [Theory]
     [MemberData(nameof(Records))]
     public void Record_EveryMember_IsOfAKindACaptureMayHold(string name) => ShouldBePlain(Found[name], []);

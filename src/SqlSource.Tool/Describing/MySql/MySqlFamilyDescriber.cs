@@ -33,12 +33,12 @@ internal sealed class MySqlFamilyDescriber(SqlDialect dialect) : IQueryDescriber
     public string? RewriteOf(string connection) => MySqlFamilyConnection.RewriteOf(connection);
 
     /// <summary>
-    /// Opens a session with one database.  <c>open</c> writes no event of its own, so the log is not handed on:
-    /// <c>database.open</c> holds its answer.
+    /// Opens a session with one database.  <c>open</c> writes no event of its own, since <c>database.open</c> holds
+    /// its answer; the session writes one for each later call.
     /// </summary>
     public Task<Outcome<IDescribeSession, DescribeFailure>> OpenAsync(
         OpenRequest request,
         IRunLog log,
         CancellationToken cancellationToken
-    ) => MySqlFamilySession.OpenAsync(_flavour, request, cancellationToken);
+    ) => MySqlFamilySession.OpenAsync(_flavour, request, log, cancellationToken);
 }

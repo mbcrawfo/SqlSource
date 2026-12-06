@@ -70,8 +70,9 @@ internal static class MySqlFamilyScript
             new MySqlFamilySetting("collation_connection", collation),
         ];
 
-    // A capture of the one call "open", answered as the test gives, for a test of what the session makes of it.
-    public static ReplayingExchange Answering(MySqlFamilyOpenAnswer answer)
+    // A capture of "open", answered as the test gives, then of each later call given, for a test of what the session
+    // makes of them.
+    public static ReplayingExchange Answering(MySqlFamilyOpenAnswer answer, params CaptureCall[] calls)
     {
         var capture = new DescribeCapture(SidecarValues.Engine.MySql);
         capture.Add(
@@ -81,6 +82,15 @@ internal static class MySqlFamilyScript
                 CaptureJson.ToElement(answer)
             )
         );
+        foreach (var call in calls)
+        {
+            capture.Add(call);
+        }
+
         return new ReplayingExchange(capture);
     }
+
+    // A recorded "prepare" of the request, answered as the test gives.
+    public static CaptureCall Prepared(MySqlFamilyPrepareRequest request, MySqlFamilyPrepareAnswer answer) =>
+        new(MySqlFamilyCallNames.Prepare, CaptureJson.ToElement(request), CaptureJson.ToElement(answer));
 }

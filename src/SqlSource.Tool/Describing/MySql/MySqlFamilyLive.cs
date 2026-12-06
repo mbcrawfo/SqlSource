@@ -28,12 +28,6 @@ internal sealed class MySqlFamilyLive(MySqlFamilyConnection connection)
     /// <summary>The name of the session's <c>collation_connection</c> among the settings of <c>open</c>.</summary>
     public const string Collation = "collation_connection";
 
-    // The bound of a statement that waits on a metadata lock, in seconds.  Nothing of MySqlConnector bounds one,
-    // neither a command's timeout nor a cancelled token, and the server's own bound is a year on MySQL and a day on
-    // MariaDB; with it the wait ends in error 1205 and the session stays usable.  30 seconds is the other drivers'
-    // default command timeout, which the owner of the project chose for this one.
-    private const string LockWaitSql = "SET SESSION lock_wait_timeout = 30";
-
     // The server's version, the session's and the global sql_mode, the session's collation and its database, in the
     // order of the answer of "open".  VERSION() and not the handshake's version, which starts with 5.5.5- on MariaDB
     // before 11.0; the global mode because a connection that a pool hands out again has been reset to it.
@@ -42,42 +36,77 @@ internal sealed class MySqlFamilyLive(MySqlFamilyConnection connection)
 
     /// <summary>
     /// Opens the connection, bounds the wait on a metadata lock, and reads the server, the settings and the
-    /// database.  Neither command carries a value, so neither is prepared.
+    /// database; then resets the session, which bounds the wait again.  Neither command carries a value, so neither is
+    /// prepared.
     /// </summary>
+    /// <remarks>
+    /// The answer is read first, as the session was set up at connect, since the refusal of <c>NoBackslashEscapes</c>
+    /// needs the mode <c>init_connect</c> left.  The reset then puts the session on the global state the answer also
+    /// holds, so every prepare, the first included, runs under that state: without it the first prepare of a run would
+    /// read the session as <c>init_connect</c> left it, and each later one, after a reset, the global mode.
+    /// </remarks>
     /// <param name="token">Ends the call.</param>
     public Task<MySqlFamilyOpenAnswer> OpenAsync(CancellationToken token) =>
         AnswerAsync(
             async () =>
             {
-                await using (var setting = await connection.OwnCommandAsync(LockWaitSql, [], token))
+                await using (
+                    var setting = await connection.OwnCommandAsync(MySqlFamilyConnection.LockWaitSql, [], token)
+                )
                 {
                     await using var settingRows = await setting.ExecuteReaderAsync(token);
                 }
 
-                await using var command = await connection.OwnCommandAsync(OpenSql, [], token);
-                await using var reader = await command.ExecuteReaderAsync(token);
-                if (!await reader.ReadAsync(token))
-                {
-                    throw new InvalidOperationException("The server answered 'open' with no row.");
-                }
-
-                return new MySqlFamilyOpenAnswer(
-                    reader.GetString(0),
-                    MySqlFamilyConnection.DriverVersion,
-                    [
-                        new MySqlFamilySetting(SessionMode, reader.GetString(1)),
-                        new MySqlFamilySetting(GlobalMode, reader.GetString(2)),
-                        new MySqlFamilySetting(Collation, reader.GetString(3)),
-                    ],
-                    await reader.IsDBNullAsync(4, token) ? null : reader.GetString(4),
-                    connection.NoBackslashEscapes,
-                    null
-                );
+                var answer = await ReadOpenAsync(token);
+                await connection.ResetAsync(token);
+                return answer;
             },
             ConnectionErrors.AtOpen,
             static error => new MySqlFamilyOpenAnswer(null, null, null, null, null, error),
             token
         );
+
+    /// <summary>
+    /// Prepares the request's text and gives the definitions the server answered, or why it refused.  The session is
+    /// reset after it, whatever its outcome (<see cref="MySqlFamilyConnection.PrepareAsync" />).
+    /// </summary>
+    /// <param name="request">The text and the names of its parameters.</param>
+    /// <param name="token">Ends the call.</param>
+    public Task<MySqlFamilyPrepareAnswer> PrepareAsync(MySqlFamilyPrepareRequest request, CancellationToken token) =>
+        AnswerAsync(
+            async () =>
+            {
+                var read = await connection.PrepareAsync(request.Sql, request.Parameters, token);
+                return new MySqlFamilyPrepareAnswer(read.Statements, read.Columns, read.Parameters, null);
+            },
+            exception => ConnectionErrors.Of(exception, connection.IsOpen),
+            static error => new MySqlFamilyPrepareAnswer(null, null, null, error),
+            token
+        );
+
+    // The answer of "open", read before the session is reset.
+    private async Task<MySqlFamilyOpenAnswer> ReadOpenAsync(CancellationToken token)
+    {
+        await using var command = await connection.OwnCommandAsync(OpenSql, [], token);
+        await using var reader = await command.ExecuteReaderAsync(token);
+        if (!await reader.ReadAsync(token))
+        {
+            throw new InvalidOperationException("The server answered 'open' with no row.");
+        }
+
+        return new MySqlFamilyOpenAnswer(
+            reader.GetString(0),
+            MySqlFamilyConnection.DriverVersion,
+            [
+                new MySqlFamilySetting(SessionMode, reader.GetString(1)),
+                new MySqlFamilySetting(GlobalMode, reader.GetString(2)),
+                new MySqlFamilySetting(Collation, reader.GetString(3)),
+            ],
+            await reader.IsDBNullAsync(4, token) ? null : reader.GetString(4),
+            connection.NoBackslashEscapes,
+            null
+        );
+    }
 
     /// <summary>
     /// Runs a call and gives its answer, or the answer of the error the server, MySqlConnector or the connection gave.
@@ -87,7 +116,7 @@ internal sealed class MySqlFamilyLive(MySqlFamilyConnection connection)
     /// <param name="call">What the call runs.</param>
     /// <param name="errorOf">
     /// What the call's answer keeps of a <see cref="MySqlException" />: <see cref="ConnectionErrors.AtOpen" /> for
-    /// <c>open</c>.
+    /// <c>open</c>, <see cref="ConnectionErrors.Of" /> for a later call.
     /// </param>
     /// <param name="failed">The call's answer that holds an error.</param>
     /// <param name="token">The token the call runs under.</param>

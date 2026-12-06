@@ -8,4 +8,6 @@ namespace SqlSource.Tool.Describing.MySql;
 internal static class MySqlFamilyCallNames
 {
     public const string Open = "open";
+
+    public const string Prepare = "prepare";
 }
