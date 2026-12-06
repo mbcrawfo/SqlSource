@@ -22,17 +22,22 @@
 #   the net48 build of tests/DatabaseTests/SqlServer.ClrType and the schema.sql and seed.sql of EndToEnd/user_clr/.
 #   It then writes the sidecars of examples/SqlServerExamples the same way, against a database "examples" made from its
 #   schema.sql, and runs after a change to a query or to the schema of those examples too.
+# - MySQL and MariaDB: the .sql.json files of the end-to-end queries under tests/DatabaseTests/MySql/EndToEnd/Queries
+#   and tests/DatabaseTests/MariaDb/EndToEnd/Queries, each against the database "app" of its own engine's container,
+#   made from the schema.sql and seed.sql of the project's EndToEnd/app/.  Both parts are one helper, describe_family,
+#   given what differs between the two engines.
 # Given engines, by the names of ENGINES, it runs the parts of those alone, in the list's order and once each; given
 # none, every part.  A part deletes and writes only its own engine's sidecars, so a run for one engine leaves the
 # others' alone.
 # It runs the tool as a project, where the other recording scripts run a test: a test project does not build until its
 # sidecars are current.  Each image is the default image of its engine's tests, which the sidecars are recorded on, so
-# SQLSOURCE_TESTS_POSTGRES_IMAGE and SQLSOURCE_TESTS_SQLSERVER_IMAGE are ignored.  It needs Docker.
+# SQLSOURCE_TESTS_POSTGRES_IMAGE, SQLSOURCE_TESTS_SQLSERVER_IMAGE, SQLSOURCE_TESTS_MYSQL_IMAGE and
+# SQLSOURCE_TESTS_MARIADB_IMAGE are ignored.  It needs Docker.
 # Usage: describe-end-to-end.sh [engine ...]
 set -euo pipefail
 
 # The engines that have a part, describe_<engine>, by the names that record-fixtures.sh takes.
-ENGINES=(postgres mssql)
+ENGINES=(postgres mssql mysql mariadb)
 
 POSTGRES_PROJECT='tests/DatabaseTests/Postgres'
 POSTGRES_END_TO_END="$POSTGRES_PROJECT/EndToEnd"
@@ -62,6 +67,10 @@ SQLSERVER_PASSWORD='Describe-End-To-End-1'
 # a default image whose sqlcmd is at another path changes this path.
 SQLCMD=(/opt/mssql-tools18/bin/sqlcmd -C -I -b -S localhost -U sa -P "$SQLSERVER_PASSWORD")
 
+# The password of root on the containers of MySQL and MariaDB, and their one database.
+FAMILY_PASSWORD='describe-end-to-end'
+FAMILY_DATABASE='app'
+
 usage() {
     local IFS='|'
     echo "Usage: describe-end-to-end.sh [${ENGINES[*]} ...]" >&2
@@ -89,9 +98,10 @@ source tools/pinned-images.sh
 postgres_container=''
 postgis_container=''
 sqlserver_container=''
+family_container=''
 remove_containers() {
     local container
-    for container in "$postgres_container" "$postgis_container" "$sqlserver_container"; do
+    for container in "$postgres_container" "$postgis_container" "$sqlserver_container" "$family_container"; do
         if [[ -n $container ]]; then
             run_docker rm -f "$container" >/dev/null
         fi
@@ -299,6 +309,69 @@ SQL
 
     run_docker rm -f "$sqlserver_container" >/dev/null
     sqlserver_container=''
+}
+
+# Writes the sidecars of the end-to-end queries of a project of MySQL or MariaDB against its database "app", on a
+# container of the engine's default image.  Its arguments are what differs between the two engines: the engine's word
+# in the registry, the project's folder, the variable of the image that sets root's password, the client and admin
+# programs of the image, and the server's options, which are those that the harness's container gives the server
+# (tests/DatabaseTests/TestHarness/MySqlContainer.cs and MariaDbContainer.cs), so that both describe on one setting.
+describe_family() {
+    local engine="$1" project="$2" password_variable="$3" client="$4" admin="$5"
+    shift 5
+    local options=("$@") image port deadline connection
+    image="$(pinned_images "$engine" default)"
+
+    printf 'Starting %s ... ' "$image"
+    family_container="$(run_docker run -d -e "$password_variable=$FAMILY_PASSWORD" -p 127.0.0.1::3306 "$image" \
+        "${options[@]}")"
+
+    # The entrypoint's first server listens on its socket alone, so the check asks over TCP, as the tool will.  The
+    # admin program's ping answers with success whether or not the password is right, once a server listens.
+    deadline=$((SECONDS + 120))
+    until run_docker exec -e "MYSQL_PWD=$FAMILY_PASSWORD" "$family_container" "$admin" ping -h 127.0.0.1 -u root \
+        >/dev/null 2>&1; do
+        if ((SECONDS >= deadline)); then
+            echo 'failed: the server was not ready in 120 seconds' >&2
+            exit 1
+        fi
+        sleep 1
+    done
+    echo 'done'
+    port="$(run_docker port "$family_container" 3306/tcp | head -n 1 | sed 's/.*://')"
+
+    # The schema and the seed are the files that the project's fixture applies, in the same order, through the client,
+    # which stops at the first error.  The client is told the files' character set, utf8mb4, as the driver sends them,
+    # and reads the password from MYSQL_PWD, which both images' clients read, so that it warns of none on the command
+    # line.
+    printf 'Creating the database %s ... ' "$FAMILY_DATABASE"
+    run_docker exec -e "MYSQL_PWD=$FAMILY_PASSWORD" "$family_container" "$client" -h 127.0.0.1 -u root \
+        -e "CREATE DATABASE $FAMILY_DATABASE"
+    cat "$project/EndToEnd/$FAMILY_DATABASE/schema.sql" "$project/EndToEnd/$FAMILY_DATABASE/seed.sql" |
+        run_docker exec -i -e "MYSQL_PWD=$FAMILY_PASSWORD" "$family_container" "$client" -h 127.0.0.1 -u root \
+            --default-character-set=utf8mb4 "$FAMILY_DATABASE"
+    echo 'done'
+
+    find "$project/EndToEnd/Queries" -name '*.sql.json' -type f -delete
+
+    connection="Server=127.0.0.1;Port=$port;User ID=root;Password=$FAMILY_PASSWORD;Database=$FAMILY_DATABASE"
+    dotnet run --project src/SqlSource.Tool -- \
+        describe --force "$project/$(basename "$project").csproj" --connection "$FAMILY_DATABASE=$connection"
+
+    run_docker rm -f "$family_container" >/dev/null
+    family_container=''
+}
+
+describe_mysql() {
+    describe_family mysql tests/DatabaseTests/MySql MYSQL_ROOT_PASSWORD mysql mysqladmin \
+        --log-bin-trust-function-creators=1
+}
+
+# MariaDB's images keep the server's settings in /etc/mysql/mariadb.cnf, which the harness names, since its module
+# writes over /etc/mysql/my.cnf.
+describe_mariadb() {
+    describe_family mariadb tests/DatabaseTests/MariaDb MARIADB_ROOT_PASSWORD mariadb mariadb-admin \
+        --defaults-file=/etc/mysql/mariadb.cnf
 }
 
 # The parts of the engines named, or of every engine, in the order of ENGINES and once each.

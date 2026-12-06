@@ -3,6 +3,7 @@
 How the tool works: [`tool.md`](../../docs/architecture/tool.md).
 How the PostgreSQL describer works: [`postgres-describer.md`](../../docs/architecture/postgres-describer.md) and [`postgres-nullability.md`](../../docs/architecture/postgres-nullability.md).
 How the SQL Server describer works: [`sqlserver-describer.md`](../../docs/architecture/sqlserver-describer.md).
+How the MySQL and MariaDB describer works: [`mysql-describer.md`](../../docs/architecture/mysql-describer.md).
 
 Where each of the tool's tests goes: [`tests/README.md`](../../tests/README.md).
 

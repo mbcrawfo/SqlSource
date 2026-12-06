@@ -1,10 +1,10 @@
 # tests/DatabaseTests/MySql
 
-This project runs the tests of MySQL against a real server, which Testcontainers starts in Docker.  It proves the container itself: that the image the run names is pinned to its patch and runs the version that is recorded for it; and the describer's session and its describe against it ([the fixtures](#the-fixtures)).  It compiles the tests of both MySQL and MariaDB from [`../MySqlFamily/`](../MySqlFamily/AGENTS.md), which `MariaDb` compiles too, and holds the tests of MySQL alone.  It builds with the generator and the package's MSBuild files, with the switch on for the engines that are not yet released, and lists no `.sql` file yet.
+This project runs the tests of MySQL against a real server, which Testcontainers starts in Docker.  It proves the container itself: that the image the run names is pinned to its patch and runs the version that is recorded for it; and the describer's session and its describe against it ([the fixtures](#the-fixtures)).  It compiles the tests of both MySQL and MariaDB from [`../MySqlFamily/`](../MySqlFamily/AGENTS.md), which `MariaDb` compiles too, and holds the tests of MySQL alone.  It builds with the generator and the package's MSBuild files, with the switch on for the engines that are not yet released, and is the end-to-end project of MySQL: in `EndToEnd/`, [the end-to-end project](#the-end-to-end-project), the generator writes query methods for the project's own queries from their committed sidecars, the tests call them against the server, and the tool's `--check` finds those sidecars current.
 
 ## Running
 
-The project needs Docker running, and its first run pulls the image.  It starts one container for the run, for the tests of the collection `UsesMySql`, with one database, `fixtures`, built from the describer's fixture schema.
+The project needs Docker running, and its first run pulls the image.  It starts one container for the run, for the tests of the collection `UsesMySql`, with two databases: `fixtures`, built from the describer's fixture schema, and `app`, the end-to-end database, built from the `schema.sql` and then the `seed.sql` of `EndToEnd/app/`.
 
 ```bash
 dotnet test --project tests/DatabaseTests/MySql
@@ -44,4 +44,30 @@ Every MySQL image the tests run names its patch, and its hotfix part where the b
 
 `VERSION()` and the handshake leave the hotfix part out, `9.7.4` on `mysql:9.7.4.1`, as on the next hotfix of that patch; `@@version_with_update` gives it.  So the check reads that one and holds the server to its hotfix, and moving to a new hotfix records the new image's `@@version_with_update` in the registry.
 
-Moving a tag is a change of its own: change its line of the registry, with the version that the new image reports, and its tag in each place above, in the same pull request.  `PinnedImagesTests` of `tests/SqlSource.Repository.Tests` fails on a tag of those places that the registry does not hold, and on a workflow that does not name exactly the registry's floor; [adding an engine](../README.md#the-images) says what a new engine's images take.  Moving the default image also records again, on the new image, everything that was recorded on it.  Nothing is recorded on the floor: moving it changes its line of the registry and its tag in the places above and runs the tests on it.
+Moving a tag is a change of its own: change its line of the registry, with the version that the new image reports, and its tag in each place above, in the same pull request.  `PinnedImagesTests` of `tests/SqlSource.Repository.Tests` fails on a tag of those places that the registry does not hold, and on a workflow that does not name exactly the registry's floor; [adding an engine](../README.md#the-images) says what a new engine's images take.  Moving the default image also records again, on the new image, everything that was recorded on it: [the describer's fixtures](#the-describers-fixtures), with `tools/record-fixtures.sh mysql`, and the sidecars of the end-to-end project, with `tools/describe-end-to-end.sh mysql`, as in [writing the sidecars](#writing-the-sidecars).  Nothing is recorded on the floor: moving it changes its line of the registry and its tag in the places above and runs the tests on it.
+
+## The end-to-end project
+
+`EndToEnd/` holds the project's own queries, which the generator turns into query methods when the project builds, as a user's build does, with the switch of unreleased engines on through `tests/DatabaseTests/Directory.Build.props` and no setting of its own.  The project's `sqlsource.json`, at its root, gives every query the dialect `mysql`, the logical database `app` and the output `Methods`, and leaves every other setting at its default, so the input models are named `<Query>Params`.
+
+### The database
+
+`app` is built from `EndToEnd/app/schema.sql` and `seed.sql`, whose text `../MariaDb/EndToEnd/app/` holds too: `accounts`, with an `AUTO_INCREMENT` key, a `VARCHAR` not null and one nullable, a `CHAR` and a nullable `TEXT`, and three rows, the third with no email and no notes; and `integer_values`, with a nullable column of each of the five integer types, signed and unsigned, whose row 1 holds each type's largest value and row 2 `NULL` in every column but `id`.  The fixture runs each file whole, as one command of MySqlConnector, and the script below pipes it into the image's client, so neither holds a `DELIMITER`, which is the client's alone.
+
+### The queries
+
+`EndToEnd/Queries/Accounts.sql`, claimed by `EndToEnd/AccountQueries.cs`, and `EndToEnd/Queries/Integers.sql`, claimed by `EndToEnd/IntegerQueries.cs`, each with its sidecar beside it.  `ListAccounts` reads many rows with no parameter and the seed's `NULL`s; `GetAccount`, of the shape `one`, a declared `int`; `FindAccountsByName` a declared `varchar(100)`, bound by value; `TouchAccount`, of the shape `none`, an `UPDATE` that writes each name as it was, so the seed stays as it is; and `ListIntegerValues` each integer type at its C# type.  A parameter is written in camelCase, and every parameter of the queries both projects share declares its type, since MariaDB's server types none.  `GetAccountInferred` declares nothing: MySQL's server types its parameter `bigint` from its context, so the method takes a `long`, which `EndToEnd/InferredParameterTests.cs`, this project's own, runs.  No query reads `SELECT *`.
+
+### The tests
+
+The tests are in `../MySqlFamily/EndToEnd/`, which both projects compile: `AccountQueryTests` and `IntegerQueryTests` call the generated methods and compare the rows they read with the seed, and `CheckTests` runs `describe --check` on the project, through `CliRun.Real` with the describers of the released tool and a connection to `app`, and expects `app (mysql): <n> same, 0 differ, 0 failed`, where `<n>` is the count of the committed entries.  A linked test names a method and a model as the project's own, `connection.ListAccounts(...)` and `GetAccountParams`, through the `global using` of the project's `EndToEnd` namespace in `FamilyAliases.cs`, so the two projects' queries keep the same names, or a linked test does not compile.  CI runs the tests on the floor image too, so no entry may differ between the engine's images: a parameter that two images type differently declares its type with `-- param:`.
+
+### Writing the sidecars
+
+The project does not build while a claimed query has no sidecar, or a stale one, so its sidecars are written by a script that runs the tool from its source, never by hand:
+
+```bash
+tools/describe-end-to-end.sh mysql
+```
+
+It starts a container of the default image, waits for the server over TCP, creates `app` and pipes `EndToEnd/app/schema.sql` and `seed.sql` into the image's client, deletes the sidecars under `EndToEnd/Queries/` and runs `describe --force` on the project with a connection to `app`.  Run it after a change to a query or to the schema or seed of `app`, after a change to what the describer asks or answers, and after a move of the default image, and read the diff before it is committed.  Format the queries first, with `./format.sh sql`, since formatting changes a query's hash, so a sidecar described before it is stale ([sqlfluff](../../../tools/README.md#sqlfluff)).  The folder's `.sqlfluff` sets sqlfluff's dialect `mysql`.
