@@ -38,6 +38,10 @@ public sealed class MariaDbDatabases() : MariaDbContainer(MySqlConnectorFactory.
     // MySqlFamilyDescribeTests of the tool's unit tests answers "prepare" for the engine.
     internal static int ScaledWireType => 5;
 
+    // The ids of accounts and a table value constructor of one row that holds the parameter p, as the engine writes
+    // it: MariaDB writes a row in parentheses alone, and refuses ROW(...).
+    internal static string UnionWithAConstructor => "SELECT id FROM accounts UNION VALUES (@p)";
+
     protected override IReadOnlyList<(string Name, IReadOnlyList<string> Scripts)> DatabasesOf(int major, int minor) =>
         [(Database, [Fixtures.Schema])];
 }

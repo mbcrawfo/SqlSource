@@ -334,6 +334,23 @@ public sealed class MySqlFamilyDescribeTests
         described.Value.ShouldBe(Rows(Parameters(Inferred("id", BigInt)), ServerColumn(0, "id", Int, false)));
     }
 
+    // The uses spell the parameter in two cases, and each is the parameter's: the one with a context votes.
+    [Theory]
+    [MemberData(nameof(MySqlFamilyScript.Engines), MemberType = typeof(MySqlFamilyScript))]
+    public async Task DescribeAsync_OptionalFilterSpelledInTwoCases_IsTypedByTheUseThatHasAContext(string engine)
+    {
+        var flavour = MySqlFamilyScript.FlavourOf(engine);
+
+        var described = await DescribeAsync(
+            flavour,
+            Request(flavour, "SELECT id FROM accounts WHERE (@Id IS NULL OR id = @id)", Undeclared("Id")),
+            Answer([Column("accounts", "id", 63, 11, 3, 16899)], MySqlBesideVarchar, MySqlBesideInt)
+        );
+
+        described.Failure.ShouldBeNull();
+        described.Value.ShouldBe(Rows(Parameters(Inferred("Id", BigInt)), ServerColumn(0, "id", Int, false)));
+    }
+
     [Theory]
     [MemberData(nameof(MySqlFamilyScript.Engines), MemberType = typeof(MySqlFamilyScript))]
     public async Task DescribeAsync_OptionalFilterOfAnIsNullCall_IsTypedByTheUseThatHasAContext(string engine)
@@ -539,6 +556,23 @@ public sealed class MySqlFamilyDescribeTests
             flavour,
             Request(flavour, "SELECT COALESCE(@p, id) AS v FROM accounts", Undeclared("p")),
             Answer([Scaled(flavour, "v")], BesideInt(flavour))
+        );
+
+        ShouldBeFailure(described, "SQLSRC226", ["@p", Query], DescribeStep.DescribeColumns, [], SelectListHelp);
+    }
+
+    // MySQL types the column of a table value constructor from the marker, VAR_STRING of 65532 bytes, while the value
+    // sent gives a BIGINT, so a parameter in its row is refused as in a select list, the declaration notwithstanding.
+    [Theory]
+    [MemberData(nameof(MySqlFamilyScript.Engines), MemberType = typeof(MySqlFamilyScript))]
+    public async Task DescribeAsync_ParameterInARowOfAConstructor_IsSqlsrc226AtDescribeColumns(string engine)
+    {
+        var flavour = MySqlFamilyScript.FlavourOf(engine);
+
+        var described = await DescribeAsync(
+            flavour,
+            Request(flavour, "VALUES ROW(@p)", Declared("p", "int")),
+            Answer([new("", "", "", "column_0", "", 255, 65532, 253, 0, 31)], MySqlBesideVarchar)
         );
 
         ShouldBeFailure(described, "SQLSRC226", ["@p", Query], DescribeStep.DescribeColumns, [], SelectListHelp);

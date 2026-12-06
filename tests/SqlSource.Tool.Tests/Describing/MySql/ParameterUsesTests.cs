@@ -233,6 +233,47 @@ public sealed class ParameterUsesTests
             { "SELECT @p MEMBER OF ('[1]') AS x FROM t", [Use("p", false, true)] },
             { "SELECT DISTINCT @p + 1 AS x FROM t", [Use("p", false, true)] },
             { "SELECT COUNT(DISTINCT @p) FROM t", [Use("p", false, true)] },
+            // A table value constructor that starts a query, whose rows are its select list, never with a whole item:
+            // first, after a parenthesis, after a common table expression or after a set operation.
+            { "VALUES ROW(@p)", [Use("p", false, true)] },
+            { "VALUES ROW(1), ROW(@p)", [Use("p", false, true)] },
+            { "VALUES ROW((SELECT MAX(b) FROM u), @p)", [Use("p", false, true)] },
+            { "(VALUES ROW(@p))", [Use("p", false, true)] },
+            { "SELECT * FROM (VALUES ROW(@p)) AS v", [Use("p", false, true)] },
+            { "SELECT a FROM t WHERE a IN (VALUES ROW(@p))", [Use("p", false, true)] },
+            { "WITH c AS (SELECT 1) VALUES ROW(@p)", [Use("p", false, true)] },
+            { "WITH c AS (SELECT (1)) VALUES ROW(@p)", [Use("p", false, true)] },
+            { "WITH c (a) AS (SELECT 1) VALUES ROW(@p)", [Use("p", false, true)] },
+            { "WITH c AS (SELECT 1) (VALUES ROW(@p))", [Use("p", false, true)] },
+            { "SELECT a FROM t UNION VALUES ROW(@p)", [Use("p", false, true)] },
+            { "SELECT a FROM t UNION ALL VALUES ROW(@p)", [Use("p", false, true)] },
+            { "SELECT a FROM t UNION DISTINCT VALUES ROW(@p)", [Use("p", false, true)] },
+            { "SELECT a FROM t INTERSECT VALUES ROW(@p)", [Use("p", false, true)] },
+            { "SELECT a FROM t INTERSECT ALL VALUES ROW(@p)", [Use("p", false, true)] },
+            { "SELECT a FROM t INTERSECT DISTINCT VALUES ROW(@p)", [Use("p", false, true)] },
+            { "SELECT a FROM t EXCEPT VALUES ROW(@p)", [Use("p", false, true)] },
+            { "SELECT a FROM t EXCEPT ALL VALUES ROW(@p)", [Use("p", false, true)] },
+            { "SELECT a FROM t EXCEPT DISTINCT VALUES ROW(@p)", [Use("p", false, true)] },
+            { "VALUES ROW(1) UNION SELECT @p", [Use("p", true, true)] },
+            { "INSERT INTO t (a) WITH c AS (SELECT 1) VALUES ROW(@a)", [Use("a", false, true)] },
+            // MariaDB's constructor, whose rows are in parentheses alone: a row of one use is no whole item either.
+            { "VALUES (@p)", [Use("p", false, true)] },
+            { "VALUES (1), (@p)", [Use("p", false, true)] },
+            { "SELECT a FROM t UNION VALUES (@p)", [Use("p", false, true)] },
+            { "SELECT * FROM (VALUES (1), (@p)) AS v", [Use("p", false, true)] },
+            // The VALUES of an INSERT or a REPLACE, after a table's name or a list of columns, and the function VALUES.
+            { "INSERT INTO t (a, b) VALUES (@a, @b)", [Use("a", false, false), Use("b", false, false)] },
+            { "INSERT INTO t VALUES (@a), (@b)", [Use("a", false, false), Use("b", false, false)] },
+            { "INSERT INTO t VALUES ROW(@a)", [Use("a", false, false)] },
+            { "INSERT INTO t (a) VALUES ROW(@a)", [Use("a", false, false)] },
+            { "INSERT INTO t PARTITION (p0) (a) VALUES (@a)", [Use("a", false, false)] },
+            { "REPLACE INTO t VALUES (@a)", [Use("a", false, false)] },
+            { "REPLACE INTO t (a) VALUES (@a)", [Use("a", false, false)] },
+            { "INSERT INTO t (a) VALUES (1) ON DUPLICATE KEY UPDATE a = VALUES(a) + @p", [Use("p", false, false)] },
+            // Texts no server prepares, which the reader reads all the same.
+            { "ALL VALUES ROW(@p)", [Use("p", false, false)] },
+            { "(SELECT 1) VALUES ROW(@p)", [Use("p", false, false)] },
+            { ") VALUES ROW(@p)", [Use("p", false, false)] },
         };
 
     // Each text gives its uses in order, whole, whichever MySQL's rules or MariaDB's lex it.

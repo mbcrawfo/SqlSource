@@ -11,7 +11,10 @@ namespace SqlSource.Tool.Describing.MySql.Statements;
 /// Whether the server types the use with a filler, so that its type says nothing: a null test of the use, a comparison
 /// of it with <c>NULL</c>, or a whole item of a select list.
 /// </param>
-/// <param name="InSelectList">Whether the innermost <c>SELECT</c> around the use is still in its select list.</param>
+/// <param name="InSelectList">
+/// Whether the innermost <c>SELECT</c> around the use is still in its select list, or the innermost query around it is
+/// a table value constructor, <c>VALUES</c>, whose rows are its select list.
+/// </param>
 internal readonly record struct ParameterUse(string Name, bool HasNoContext, bool InSelectList);
 
 /// <summary>Reads each use of each parameter of a statement, from the lexer's lexemes alone.</summary>
@@ -31,14 +34,21 @@ internal readonly record struct ParameterUse(string Name, bool HasNoContext, boo
 /// <para>
 /// <c>InSelectList</c> exists because a column computed from a parameter is typed from the marker, which the value
 /// sent may not match, so the describer refuses it.  A reader of tokens cannot tell the select list of a subquery of
-/// a <c>WHERE</c> from that of a derived table, and so refuses a use in the former too.
+/// a <c>WHERE</c> from that of a derived table, and so refuses a use in the former too.  MySQL's table value
+/// constructor, <c>VALUES ROW(?)</c>, types its column from the marker the same way, measured on MySQL 8.4 and 9.7,
+/// so a use in its rows is in a select list as well, and so is one in MariaDB's, <c>VALUES (?)</c>.
 /// </para>
 /// <para>
 /// The words of a text lexeme are runs of letters, digits, <c>_</c> and <c>$</c>; every other character that is not
 /// white space is a token of its own.  A quoted lexeme is one token that is neither, and comments and hints are
 /// skipped.  A <c>SELECT</c> at a depth of parentheses opens a select list there and replaces one already open at
 /// that depth, a <c>FROM</c> at the depth of the innermost select ends its list, and a <c>)</c> that leaves the depth
-/// of a select ends the select.  Parentheses that wrap a use alone, <c>(@p)</c>, are looked through.
+/// of a select ends the select.  A <c>VALUES</c> that starts a query opens a list in the same way, which only that
+/// <c>)</c> ends, since a constructor has no <c>FROM</c>: one that is the first token, or follows a <c>(</c>, the
+/// <c>)</c> of a common table expression's <c>AS (...)</c>, or <c>UNION</c>, <c>INTERSECT</c> or <c>EXCEPT</c> with
+/// an optional <c>ALL</c> or <c>DISTINCT</c>.  The <c>VALUES</c> of an <c>INSERT</c> or a <c>REPLACE</c> follows a
+/// table's name or a list of columns, and opens nothing.  A whole item is looked for in a select's list alone, never
+/// in a constructor's rows.  Parentheses that wrap a use alone, <c>(@p)</c>, are looked through.
 /// </para>
 /// </remarks>
 internal static class ParameterUses
@@ -59,7 +69,8 @@ internal static class ParameterUses
         public bool IsPunctuation(string text) => Kind == TokenKind.Punctuation && Text == text;
     }
 
-    private sealed record Frame(int Depth, bool InList);
+    // A select or a table value constructor open at a depth of parentheses, and whether it is still in its list.
+    private sealed record Frame(int Depth, bool InList, bool IsConstructor);
 
     // The comparisons of SQL, each spelled as its punctuation tokens in order, the longest first.
     private static readonly string[][] Comparisons =
@@ -135,12 +146,11 @@ internal static class ParameterUses
             }
             else if (token.IsWord("SELECT"))
             {
-                if (frames.Count > 0 && frames[^1].Depth == depth)
-                {
-                    frames.RemoveAt(frames.Count - 1);
-                }
-
-                frames.Add(new Frame(depth, InList: true));
+                Open(frames, new Frame(depth, InList: true, IsConstructor: false));
+            }
+            else if (token.IsWord("VALUES") && StartsQuery(tokens, index))
+            {
+                Open(frames, new Frame(depth, InList: true, IsConstructor: true));
             }
             else if (token.IsWord("FROM") && frames.Count > 0 && frames[^1].Depth == depth)
             {
@@ -149,6 +159,62 @@ internal static class ParameterUses
         }
 
         return uses;
+    }
+
+    // Opens the frame, in place of one open at its depth.
+    private static void Open(List<Frame> frames, Frame frame)
+    {
+        if (frames.Count > 0 && frames[^1].Depth == frame.Depth)
+        {
+            frames.RemoveAt(frames.Count - 1);
+        }
+
+        frames.Add(frame);
+    }
+
+    // The VALUES at the index starts a query, as a table value constructor does: it is the first token, or follows a
+    // (, the ) that ends a common table expression's AS (...), or UNION, INTERSECT or EXCEPT with an optional ALL or
+    // DISTINCT.  The VALUES of an INSERT or a REPLACE follows a table's name or a list of columns.
+    private static bool StartsQuery(List<Token> tokens, int index)
+    {
+        var previous = index - 1;
+        if (previous < 0 || tokens[previous].IsPunctuation("("))
+        {
+            return true;
+        }
+
+        if (tokens[previous].IsPunctuation(")"))
+        {
+            return ClosesAsGroup(tokens, previous);
+        }
+
+        if (previous > 0 && (tokens[previous].IsWord("ALL") || tokens[previous].IsWord("DISTINCT")))
+        {
+            previous--;
+        }
+
+        return tokens[previous].IsWord("UNION")
+            || tokens[previous].IsWord("INTERSECT")
+            || tokens[previous].IsWord("EXCEPT");
+    }
+
+    // The ) at the index closes a parenthesis that follows AS, as the body of a common table expression does.
+    private static bool ClosesAsGroup(List<Token> tokens, int index)
+    {
+        var open = 0;
+        for (var at = index; at >= 0; at--)
+        {
+            if (tokens[at].IsPunctuation(")"))
+            {
+                open++;
+            }
+            else if (tokens[at].IsPunctuation("(") && --open == 0)
+            {
+                return at > 0 && tokens[at - 1].IsWord("AS");
+            }
+        }
+
+        return false;
     }
 
     private static bool HasNoContext(List<Token> tokens, int index, int depth, Frame? top)
@@ -228,10 +294,11 @@ internal static class ParameterUses
 
     // The use is, at the depth of the innermost select, a whole item of that select's list: after SELECT and its
     // modifiers, or after a comma; and before a comma, a closing parenthesis, a semicolon, the end, or a word or a
-    // quoted name that is not an operator, such as AS, FROM or an alias written without AS.
+    // quoted name that is not an operator, such as AS, FROM or an alias written without AS.  A constructor's rows are
+    // never looked in.
     private static bool IsWholeItem(List<Token> tokens, int first, int last, int unitDepth, Frame? top)
     {
-        if (top is not { InList: true } || top.Depth != unitDepth)
+        if (top is not { InList: true, IsConstructor: false } || top.Depth != unitDepth)
         {
             return false;
         }

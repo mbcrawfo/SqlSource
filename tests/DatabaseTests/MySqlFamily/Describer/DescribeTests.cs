@@ -13,8 +13,9 @@ using Xunit;
 namespace SqlSource.DatabaseTests.MySqlFamily.Describer;
 
 // The describe against a real server of either engine: the columns of each type the describer reads, a parameter with
-// no declaration, which one engine types and the other does not, a column computed from a parameter, which neither
-// types from the value sent, and a text of two statements, which runs nothing.
+// no declaration, which one engine types and the other does not, a column computed from a parameter and a row of a
+// table value constructor that holds one, which neither types from the value sent, and a text of two statements,
+// which runs nothing.
 [Collection(UsesFamily.Name)]
 public sealed class DescribeTests(FamilyDatabases server)
 {
@@ -111,6 +112,16 @@ public sealed class DescribeTests(FamilyDatabases server)
         );
         answer.Error.ShouldBeNull();
         answer.Columns.ShouldNotBeNull().ShouldHaveSingleItem().Type.ShouldBe(FamilyDatabases.ScaledWireType);
+    }
+
+    // A table value constructor's row is a select list: the server types its column from the marker too, a VARCHAR on
+    // MySQL where the value sent gives a BIGINT, so the parameter is refused there as well.
+    [Fact]
+    public async Task DescribeAsync_ParameterInARowOfAConstructor_IsRefused()
+    {
+        var described = await DescribeAsync(FamilyDatabases.UnionWithAConstructor, Declared("p", "int"));
+
+        ShouldBeRefused(described, "SQLSRC226", DescribeStep.DescribeColumns);
     }
 
     // The same parameter outside the select list types no column, and is described.

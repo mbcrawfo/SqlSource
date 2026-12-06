@@ -38,6 +38,10 @@ public sealed class MySqlDatabases() : MySqlContainer(MySqlConnectorFactory.Inst
     // MySqlFamilyDescribeTests of the tool's unit tests answers "prepare" for the engine.
     internal static int ScaledWireType => 8;
 
+    // The ids of accounts and a table value constructor of one row that holds the parameter p, as the engine writes
+    // it: MySQL writes a row ROW(...), and refuses one in parentheses alone.
+    internal static string UnionWithAConstructor => "SELECT id FROM accounts UNION VALUES ROW(@p)";
+
     protected override IReadOnlyList<(string Name, IReadOnlyList<string> Scripts)> DatabasesOf(int major, int minor) =>
         [(Database, [Fixtures.Schema])];
 }
