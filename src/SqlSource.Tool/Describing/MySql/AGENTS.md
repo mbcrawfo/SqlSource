@@ -12,4 +12,10 @@
 - **`PreparedMetadata` is the only reflection on MySqlConnector, and moves with `PreparedMetadata.WrittenFor`**: a new version of the package means reading its members again, running both database projects, then moving the constant.  A member it cannot find is a bug, never "no columns".
 - **The records of `MySqlFamilyCalls.cs` are a contract with the captures**: a member is added, nullable, and none is renamed.
 
+## The describe
+
+- **A declared type is never sent to the server, so `Statements/DeclaredType` is all that checks it**: a form it reads that the map cannot hold reaches the sidecar unchecked ([the host](../../../../docs/architecture/tool.md#the-host)).
+- **The nullability that `Columns/MySqlFamilyColumns` reads of the `NOT_NULL` flag is unsafe until the gates of unit 2-7 stand in front of it**: the flag is wrong for a computed column through an outer join and under MariaDB's `ROLLUP`.
+- **A change to what the describer asks or answers records the fixtures of both engines again**, with `tools/record-fixtures.sh mysql` and `mariadb`, and raises no revision while the engines are dark ([the describer revision](../../../../docs/architecture/sidecar-format.md#describer-revision)).
+
 > Maintenance: this file names specific files, types and members.  If you rename, move, or remove them, update this file in the same commit.

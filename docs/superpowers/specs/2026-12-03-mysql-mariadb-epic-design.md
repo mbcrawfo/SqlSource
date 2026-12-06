@@ -260,7 +260,7 @@ Phases 0 and 1 are ready to run.  Each of phases 2 to 6 is ready once the owner 
 | [1-3b](2026-12-03-mysql-mariadb-1-3b-projects-and-ci-design.md) | The two database-test projects and their CI legs | 1-3a, 1-1a, 0-5, 0-6 | | done; `SupportedVersionsTests.ListedEngines` already had 1-1c's `DarkEngines` filter, so it is unchanged; each fixture gives its engine's `EngineImage` row as `Images` beside `Dialect`, since the harness keeps its own `private protected`; by the owner's rulings on its review, MySQL's `VersionSql` is `@@version_with_update`, so the registry holds `9.7.4.1` and `8.4.13.1` and the check holds a server to its hotfix, and the test review slices `tests/DatabaseTests/MySqlFamily/` and credits it the times of a project whose `Compile` glob includes it |
 | [1-4](2026-12-03-mysql-mariadb-1-4-describer-connection-and-open-design.md) | Describer: connection and open | 1-1b, 1-1c, 1-3b, 0-4b, 0-1a | | done; its diagnostics are `SQLSRC300` and `SQLSRC301`, since `SQLSRC200` to `SQLSRC299` were taken; the session's version is `VERSION()`, so its database test compares it with that and not with the registry, which holds MySQL's `@@version_with_update` |
 | [1-5a](2026-12-03-mysql-mariadb-1-5a-prepare-and-its-metadata-design.md) | Describer: prepare, and its metadata | 1-4 | | done; the session now takes the run's log, which 1-4's did not, to write the `prepare` event; the driver's map of prepared texts is emptied by the private `ServerSession.ClearPreparedStatements` after each reset (owner, Q1), which also sets `SET NAMES utf8mb4` again, since MySQL's reset puts back the server's global character set, and `open` reads `collation_connection` after its reset (owner, R1-F1); a `1045` at prepare has a fixed text too (owner, R1-F11) |
-| [1-5b](2026-12-03-mysql-mariadb-1-5b-describe-a-plain-select-design.md) | Describer: a plain `SELECT` | 1-5a, 1-2, 0-1c | | |
+| [1-5b](2026-12-03-mysql-mariadb-1-5b-describe-a-plain-select-design.md) | Describer: a plain `SELECT` | 1-5a, 1-2, 0-1c | | done; the fixtures' version test reads the registry through each fixture's `SessionVersionOf`, since a session records `VERSION()` and the registry MySQL's `@@version_with_update`, and the fixture's engine member is `EngineName`, since the harness has an `Engine` of its own |
 | [1-6](2026-12-03-mysql-mariadb-1-6-end-to-end-slice-design.md) | End to end: describe, build, run | 1-5b | | |
 | **Phase 2** | **[The describer](2026-12-03-mysql-mariadb/phase-2-describer.md)** | | | |
 | 2-1 | Origins and the catalog | 1-6, 0-1c | 0-7b | |
@@ -337,7 +337,6 @@ Each arm is `MySql` and `MariaDb` together.  *Inert* answers "this engine has no
 | `DatabaseEngineExtensions.RefusesIsolation` | throws | 3-3 |
 | `ExecutionCapabilityWriter.SessionIsolationOf` | throws | 3-3 |
 | `EngineRenamings.For` | throws | 4-2 |
-| `MySqlFamilySession.DescribeAsync` | throws | 1-5b |
 
 Two data arms are provisional: `ListWriter.LimitOf`'s 65,535 parameters and `ListNames`' longest prefix, 64 less five digits.  0-1b found 65,535 to be a prepared statement's limit only, and 64 safe rather than required for a parameter's name; 3-2 sets both from the end-to-end tests.  `RowReaderWriter.NullValuesOf` gives the family `DbNull`, which 1-2 measured: `GetFieldValue<object>` of a `NULL` gives `DBNull.Value` on every pinned image and with both drivers.
 

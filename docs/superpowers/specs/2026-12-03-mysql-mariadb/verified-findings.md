@@ -640,6 +640,10 @@ where the neighbouring column is not the type
 
 **Held with a difference.**  The research's table holds on all six, with its 8.4 against 9.7 difference for `DATETIME`, which `DATE`, `TIME` and `TIMESTAMP` share.  In each case where the neighbouring column is not the parameter's type the server is right, as the review measured: a product is a decimal, `LIKE` a string, and `HAVING` reads the alias.  What the research did not say: **the server types each `?` alone**, so a name used twice has two server types.  A use with no context still gets one, `VARCHAR(65532)`, the same as a use beside a string column, so on MySQL the optional filter `(@p IS NULL OR id = @p)` has the types `VARCHAR` and `BIGINT`.
 
+**Measured on 2026-12-05** by 1-5b, through the session's prepare, on `mysql:9.7.4.1`, `mysql:8.4.13.1`, `mariadb:12.3.4` and `mariadb:10.11.20`.  A MySQL parameter typed as a string is `VAR_STRING(65532)` with character set 255 (utf8mb4) and flags 0, so `varchar(16383)`; one typed as a number is `LONGLONG(21)` with character set 63 and flags 128 (binary), and `LIMIT ?` has flags 160 (binary, unsigned).  Every MariaDB parameter is `NULL(0)` with character set 63 and flags 128.  `SELECT id * ? AS scaled FROM integer_values` gives the column `LONGLONG(31)` on MySQL and `DOUBLE(17)` on MariaDB, flags 128 on both.
+
+**Held.**  The table above and MariaDB's `NULL` for every parameter, on the four images.
+
 ### Origins
 
 Each column's `schema`, `table`, `org_table`, `name` and `org_name`.
