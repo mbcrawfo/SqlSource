@@ -224,6 +224,53 @@ public sealed class PrepareTests(FamilyDatabases server)
         }
     }
 
+    // init_connect runs for an account without SUPER at connect, and a reset does not run it again: open reads its
+    // answer under it, then resets, so every prepare, the first included, runs under the global sql_mode, and open
+    // records the collation after the reset, the one the prepares run under.  Under init_connect's ANSI_QUOTES, "x"
+    // would be a column.
+    [Fact]
+    public async Task PrepareAsync_AccountWithAnInitConnect_RunsTheFirstPrepareUnderTheGlobalState()
+    {
+        const string User = "sqlsrc_init_connect";
+        const string Password = "sqlsrc-Init-1";
+        var database = (await ScalarsAsync("SELECT DATABASE()")).ShouldHaveSingleItem();
+        var initConnect = (await ScalarsAsync("SELECT @@GLOBAL.init_connect")).ShouldHaveSingleItem();
+        await server.ExecuteAsync(
+            $"DROP USER IF EXISTS '{User}'@'%'; CREATE USER '{User}'@'%' IDENTIFIED BY '{Password}'; "
+                + $"GRANT ALL ON `{database}`.* TO '{User}'@'%'; "
+                + "SET GLOBAL init_connect = 'SET SESSION sql_mode = ''ANSI_QUOTES'', "
+                + "SESSION collation_connection = ''utf8mb4_bin'''"
+        );
+        try
+        {
+            var connection = new MySqlConnectionStringBuilder(server.ConnectionString)
+            {
+                UserID = User,
+                Password = Password,
+            };
+            await using var session = await Sessions.OpenSessionAsync(connection.ConnectionString);
+
+            var answer = await PrepareAsync(session, "SELECT \"x\" AS c1");
+
+            answer.Error.ShouldBeNull();
+            session.Server.Settings.Single(static setting => setting.Name == "sql_mode").Value.ShouldBe("ANSI_QUOTES");
+            var collation = (
+                await OwnRowAsync(session, "SELECT @@SESSION.collation_connection")
+            ).ShouldHaveSingleItem();
+            collation.ShouldNotBe("utf8mb4_bin");
+            session
+                .Server.Settings.Single(static setting => setting.Name == "collation_connection")
+                .Value.ShouldBe(collation);
+        }
+        finally
+        {
+            await server.ExecuteAsync(
+                $"SET GLOBAL init_connect = '{initConnect.Replace("'", "''", StringComparison.Ordinal)}'; "
+                    + $"DROP USER IF EXISTS '{User}'@'%'"
+            );
+        }
+    }
+
     // A session the server ended is a lost connection, which the driver reports as no MySqlException, and so is every
     // later call on it: neither ends the run as a bug.
     [Fact]

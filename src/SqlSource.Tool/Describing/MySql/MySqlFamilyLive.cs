@@ -32,13 +32,15 @@ internal sealed class MySqlFamilyLive(MySqlFamilyConnection connection)
     /// <summary>The name of the session's <c>collation_connection</c> among the settings of <c>open</c>.</summary>
     public const string Collation = "collation_connection";
 
-    // The server's version, the session's and the global sql_mode, the session's collation and its database, in the
-    // order of the answer of "open".  VERSION() and not the handshake's version, which starts with 5.5.5- on MariaDB
-    // before 11.0; the global mode because a connection that a pool hands out again has been reset to it.
-    private const string CollationSql = "SELECT @@SESSION.collation_connection";
-
+    // The server's version, the session's and the global sql_mode, the session's collation, which the one after the
+    // reset replaces, and its database, in the order of the answer of "open".  VERSION() and not the handshake's
+    // version, which starts with 5.5.5- on MariaDB before 11.0; the global mode because a connection that a pool hands
+    // out again has been reset to it.
     private const string OpenSql =
         "SELECT VERSION(), @@SESSION.sql_mode, @@GLOBAL.sql_mode, @@SESSION.collation_connection, DATABASE()";
+
+    // The session's collation after open's reset, which sets utf8mb4 again: the one every prepare runs under.
+    private const string CollationSql = "SELECT @@SESSION.collation_connection";
 
     /// <summary>
     /// Opens the connection, bounds the wait on a metadata lock, and reads the server, the settings and the

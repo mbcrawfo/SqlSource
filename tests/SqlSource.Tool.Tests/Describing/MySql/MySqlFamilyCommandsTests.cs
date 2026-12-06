@@ -22,7 +22,7 @@ public sealed partial class MySqlFamilyCommandsTests
     [Fact]
     public void Files_OfTheDescriber_MakeACommandOnlyInTheConnection()
     {
-        var folder = Path.Combine(RepositoryRoot.Path(), "src", "SqlSource.Tool", "Describing", "MySql");
+        var folder = RepositoryRoot.Path("src", "SqlSource.Tool", "Describing", "MySql");
         var files = Directory.GetFiles(folder, "*.cs", SearchOption.AllDirectories);
         files.ShouldContain(file => Path.GetFileName(file) == "MySqlFamilyConnection.cs");
 
