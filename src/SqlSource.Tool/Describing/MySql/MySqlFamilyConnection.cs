@@ -42,6 +42,11 @@ internal sealed class MySqlFamilyConnection(string connectionString) : IAsyncDis
     /// </summary>
     internal const string LockWaitSql = "SET SESSION lock_wait_timeout = 30";
 
+    // The character set MySqlConnector encodes and decodes with, which it chose at connect and never changes.  MySQL's
+    // reset puts the session's back to the server's global one, which may be latin1, so it is set again after every
+    // reset; its collation is then utf8mb4's default, which a reset on MariaDB keeps from the connect.
+    private const string NamesSql = "SET NAMES utf8mb4";
+
     private MySqlConnection? _connection;
 
     /// <summary>
@@ -175,14 +180,16 @@ internal sealed class MySqlFamilyConnection(string connectionString) : IAsyncDis
     }
 
     /// <summary>
-    /// Resets the session, which closes every statement it prepared, empties the driver's map of prepared texts, and
-    /// bounds the wait on a metadata lock again.
+    /// Resets the session, which closes every statement it prepared, empties the driver's map of prepared texts, sets
+    /// the session's character set to utf8mb4 again, and bounds the wait on a metadata lock again.
     /// </summary>
     /// <remarks>
     /// <c>ResetConnectionAsync</c> sends <c>COM_RESET_CONNECTION</c>, which closes the session's statements, clears its
     /// user variables and puts back the global <c>sql_mode</c> and every other session variable; it keeps
-    /// <c>DATABASE()</c> and does not run <c>init_connect</c> again.  It leaves the driver's map of the texts it
-    /// prepared, so a text prepared again would send nothing and executing it would fail with <c>1243</c>:
+    /// <c>DATABASE()</c> and does not run <c>init_connect</c> again.  On MySQL it also puts the character set back to
+    /// the server's global one, which MySqlConnector does not follow: it encodes and decodes utf8mb4 whatever the
+    /// session says, so the session is set to utf8mb4 again.  It leaves the driver's map of the texts it prepared, so a
+    /// text prepared again would send nothing and executing it would fail with <c>1243</c>:
     /// <see cref="PreparedMetadata.ClearPreparedStatements" /> empties it (the findings of the epic,
     /// <c>docs/superpowers/specs/2026-12-03-mysql-mariadb/verified-findings.md</c>, "Reflection").
     /// </remarks>
@@ -193,6 +200,11 @@ internal sealed class MySqlFamilyConnection(string connectionString) : IAsyncDis
         var connection = await OpenAsync(cancellationToken);
         await connection.ResetConnectionAsync(cancellationToken);
         PreparedMetadata.ClearPreparedStatements(connection);
+        await using (var names = new MySqlCommand(NamesSql, connection))
+        {
+            _ = await names.ExecuteNonQueryAsync(cancellationToken);
+        }
+
         await using var bound = new MySqlCommand(LockWaitSql, connection);
         _ = await bound.ExecuteNonQueryAsync(cancellationToken);
     }

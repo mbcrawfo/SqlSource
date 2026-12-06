@@ -35,6 +35,8 @@ internal sealed class MySqlFamilyLive(MySqlFamilyConnection connection)
     // The server's version, the session's and the global sql_mode, the session's collation and its database, in the
     // order of the answer of "open".  VERSION() and not the handshake's version, which starts with 5.5.5- on MariaDB
     // before 11.0; the global mode because a connection that a pool hands out again has been reset to it.
+    private const string CollationSql = "SELECT @@SESSION.collation_connection";
+
     private const string OpenSql =
         "SELECT VERSION(), @@SESSION.sql_mode, @@GLOBAL.sql_mode, @@SESSION.collation_connection, DATABASE()";
 
@@ -45,9 +47,10 @@ internal sealed class MySqlFamilyLive(MySqlFamilyConnection connection)
     /// </summary>
     /// <remarks>
     /// The answer is read first, as the session was set up at connect, since the refusal of <c>NoBackslashEscapes</c>
-    /// needs the mode <c>init_connect</c> left.  The reset then puts the session on the global state the answer also
-    /// holds, so every prepare, the first included, runs under that state: without it the first prepare of a run would
-    /// read the session as <c>init_connect</c> left it, and each later one, after a reset, the global mode.
+    /// needs the mode <c>init_connect</c> left.  The reset then puts the session on the global <c>sql_mode</c> the
+    /// answer also holds, so every prepare, the first included, runs under that mode: without it the first prepare of a
+    /// run would read the session as <c>init_connect</c> left it, and each later one, after a reset, the global mode.
+    /// The collation is read after the reset, which sets utf8mb4 again, so it is the one the prepares run under.
     /// </remarks>
     /// <param name="token">Ends the call.</param>
     public Task<MySqlFamilyOpenAnswer> OpenAsync(CancellationToken token) =>
@@ -63,7 +66,15 @@ internal sealed class MySqlFamilyLive(MySqlFamilyConnection connection)
 
                 var answer = await ReadOpenAsync(token);
                 await connection.ResetAsync(token);
-                return answer;
+                return answer with
+                {
+                    Settings =
+                    [
+                        answer.Settings![0],
+                        answer.Settings[1],
+                        new MySqlFamilySetting(Collation, await ReadCollationAsync(token)),
+                    ],
+                };
             },
             ConnectionErrors.AtOpen,
             static error => new MySqlFamilyOpenAnswer(null, null, null, null, null, error),
@@ -88,7 +99,17 @@ internal sealed class MySqlFamilyLive(MySqlFamilyConnection connection)
             token
         );
 
-    // The answer of "open", read before the session is reset.
+    // The collation of the session after its reset, under which every prepare runs.
+    private async Task<string> ReadCollationAsync(CancellationToken token)
+    {
+        await using var command = await connection.OwnCommandAsync(CollationSql, [], token);
+        await using var reader = await command.ExecuteReaderAsync(token);
+        return await reader.ReadAsync(token)
+            ? reader.GetString(0)
+            : throw new InvalidOperationException("The server answered the collation of 'open' with no row.");
+    }
+
+    // The answer of "open", read before the session is reset; its collation is replaced by the one after.
     private async Task<MySqlFamilyOpenAnswer> ReadOpenAsync(CancellationToken token)
     {
         await using var command = await connection.OwnCommandAsync(OpenSql, [], token);

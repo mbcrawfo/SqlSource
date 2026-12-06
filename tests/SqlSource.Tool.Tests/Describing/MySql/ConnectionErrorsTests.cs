@@ -22,13 +22,15 @@ public sealed class ConnectionErrorsTests
         ConnectionErrors.TextAtOpen(number).ShouldBe(text);
 
     // After open: 1205 is the session's lock_wait_timeout ending a wait on a lock, and each privilege the server
-    // checks at prepare has a fixed text, since its message names the account and the client's address.
+    // checks at prepare, and 1045, which a view whose definer is gone gives, has a fixed text, since its message names
+    // the account and the client's address.
     [Theory]
     [InlineData(1205, "the server did not answer in time")]
     [InlineData(1142, "the account lacks a privilege on a table the query names")]
     [InlineData(1143, "the account lacks a privilege on a column the query names")]
     [InlineData(1044, "the account lacks a privilege on a database the query names")]
     [InlineData(1370, "the account lacks a privilege on a routine the query names")]
+    [InlineData(1045, "the account is refused an object the query names")]
     public void TextOf_NumberOnAnOpenConnection_IsItsFixedText(int number, string text) =>
         ConnectionErrors.TextOf(number, "denied to user 'u'@'192.168.1.1'", open: true).ShouldBe(text);
 

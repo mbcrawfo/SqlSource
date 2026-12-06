@@ -15,11 +15,11 @@ namespace SqlSource.Tool.Describing.MySql;
 /// client's address, the database or a keyword of the value, and they would reach the output, the log and a capture.
 /// </para>
 /// <para>
-/// A later call keeps the server's message but for a lost connection, a lock waited on too long and a privilege the
-/// account lacks.  The server checks privileges at prepare, and their messages read "denied to user 'u'@'host'", which
-/// would put the account and the client's address into a capture and a bundle.  A fixed text replaces the message, and
-/// it is not cut out of it: the message's words differ by engine and by the server's language.  The number still says
-/// which kind of object, and the query says which.
+/// A later call keeps the server's message but for a lost connection, a lock waited on too long, a privilege the
+/// account lacks and an object refused to the account.  The server checks privileges at prepare, and their messages
+/// read "denied to user 'u'@'host'", which would put the account and the client's address into a capture and a bundle.
+/// A fixed text replaces the message, and it is not cut out of it: the message's words differ by engine and by the
+/// server's language.  The number still says which kind of object, and the query says which.
 /// </para>
 /// </remarks>
 internal static class ConnectionErrors
@@ -59,6 +59,12 @@ internal static class ConnectionErrors
     /// differs.
     /// </summary>
     public const string DatabaseDenied = "the account lacks a privilege on a database the query names";
+
+    /// <summary>
+    /// The error <c>1045</c> at a later call: the server refused the account an object the query names, as a
+    /// <c>SQL SECURITY DEFINER</c> view whose definer no longer exists.  Its message names the account and its host.
+    /// </summary>
+    public const string ObjectRefused = "the account is refused an object the query names";
 
     /// <summary>The error <c>1370</c> at a later call: the account lacks a privilege on a routine.</summary>
     public const string RoutineDenied = "the account lacks a privilege on a routine the query names";
@@ -118,7 +124,7 @@ internal static class ConnectionErrors
     /// <summary>
     /// The text of an error at a call after <c>open</c>: <see cref="ConnectionTexts.LostConnection" /> on a connection
     /// that is no longer open, whatever the number; <see cref="ConnectionTexts.NoAnswerInTime" /> for <c>1205</c>; the
-    /// text of each privilege; and the server's message for any other.
+    /// text of each privilege and of <c>1045</c>; and the server's message for any other.
     /// </summary>
     /// <param name="number">The error's number.</param>
     /// <param name="message">The message of the server or of MySqlConnector.</param>
@@ -133,6 +139,7 @@ internal static class ConnectionErrors
                 ColumnAccessDenied => ColumnDenied,
                 DatabaseAccessDenied => DatabaseDenied,
                 RoutineAccessDenied => RoutineDenied,
+                AccessDenied => ObjectRefused,
                 _ => message,
             };
 

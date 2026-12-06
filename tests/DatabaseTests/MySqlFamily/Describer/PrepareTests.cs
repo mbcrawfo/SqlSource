@@ -22,6 +22,9 @@ public sealed class PrepareTests(FamilyDatabases server)
 
     private const string Query = "Canary";
 
+    // The number of latin1's default collation, which a column read under a latin1 connection carries.
+    private const int Latin1 = 8;
+
     // The protocol's types of an INT and a VARCHAR.
     private const int LongType = 3;
     private const int VarStringType = 253;
@@ -180,6 +183,47 @@ public sealed class PrepareTests(FamilyDatabases server)
         row.ShouldBe(["1", "30"]);
     }
 
+    // MySQL's reset puts the connection's character set back to the server's global one, which MySqlConnector does not
+    // follow: on a server whose global is latin1, a prepare after it would read a utf8mb4 column as latin1 and refuse a
+    // name that is not ASCII.  The session sets utf8mb4 again after every reset, and open records the collation the
+    // prepares run under.
+    [Fact]
+    public async Task PrepareAsync_ServerWhoseGlobalCharacterSetIsLatin1_ReadsUtf8mb4()
+    {
+        var globals = await ScalarsAsync(
+            "SELECT @@GLOBAL.character_set_client, @@GLOBAL.character_set_results, @@GLOBAL.collation_connection"
+        );
+        await server.ExecuteAsync(
+            "SET GLOBAL character_set_client = 'latin1', GLOBAL character_set_results = 'latin1', "
+                + "GLOBAL collation_connection = 'latin1_swedish_ci'"
+        );
+        try
+        {
+            await using var session = await Sessions.OpenSessionAsync(server.ConnectionString);
+
+            var answer = await PrepareAsync(session, "SELECT name AS `naïve` FROM accounts");
+
+            var column = answer.Columns.ShouldNotBeNull().ShouldHaveSingleItem();
+            column.Name.ShouldBe("naïve");
+            column.ColumnLength.ShouldBe(400);
+            column.CharacterSet.ShouldNotBe(Latin1);
+            var collation = (
+                await OwnRowAsync(session, "SELECT @@SESSION.collation_connection")
+            ).ShouldHaveSingleItem();
+            collation.ShouldStartWith("utf8mb4");
+            session
+                .Server.Settings.Single(static setting => setting.Name == "collation_connection")
+                .Value.ShouldBe(collation);
+        }
+        finally
+        {
+            await server.ExecuteAsync(
+                $"SET GLOBAL character_set_client = '{globals[0]}', GLOBAL character_set_results = '{globals[1]}', "
+                    + $"GLOBAL collation_connection = '{globals[2]}'"
+            );
+        }
+    }
+
     // A session the server ended is a lost connection, which the driver reports as no MySqlException, and so is every
     // later call on it: neither ends the run as a bug.
     [Fact]
@@ -245,6 +289,23 @@ public sealed class PrepareTests(FamilyDatabases server)
             return [];
         }
 
+        return
+        [
+            .. Enumerable
+                .Range(0, reader.FieldCount)
+                .Select(column => Convert.ToString(reader.GetValue(column), CultureInfo.InvariantCulture) ?? ""),
+        ];
+    }
+
+    // The first row of a statement of the test's own, on a plain connection of the container's database, as text.
+    private async Task<IReadOnlyList<string>> ScalarsAsync(string sql)
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var connection = new MySqlConnection(server.ConnectionString);
+        await connection.OpenAsync(token);
+        await using var command = new MySqlCommand(sql, connection);
+        await using var reader = await command.ExecuteReaderAsync(token);
+        (await reader.ReadAsync(token)).ShouldBeTrue();
         return
         [
             .. Enumerable
