@@ -1,0 +1,3 @@
+# The sqlfluff dialect of the MySQL queries of this folder.
+[sqlfluff]
+dialect = mysql

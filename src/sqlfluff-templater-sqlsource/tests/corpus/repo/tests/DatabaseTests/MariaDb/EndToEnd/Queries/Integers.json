@@ -1,0 +1,30 @@
+{
+  "fileName": "Integers.sql",
+  "settings": [
+    "{\n  // The dialect of every query of the project.\n  \"dialect\": \"mariadb\",\n  // The logical database that a query is described against, unless its file names another.\n  \"database\": \"app\",\n  // What a query generates: its method and its models, which need an entry in the sidecar beside its file.\n  \"output\": \"Methods\",\n}\n",
+    "{\n  // The end of every search for settings files in this repository.  A settings file above the checkout, such as the\n  // main checkout's when this is a worktree under .claude/worktrees/, would otherwise reach every project here that\n  // has no root file of its own.\n  \"root\": true,\n}\n"
+  ],
+  "input": "-- The queries of the integer types, claimed by IntegerQueries.\n-- tests/DatabaseTests/MySql/EndToEnd/Queries/Integers.sql holds the same text.\n\n-- name: ListIntegerValues\n-- summary: Each integer type, signed and unsigned, at its largest value, and a row of nulls.\nSELECT\n    id,\n    tinyint_value,\n    tinyint_unsigned,\n    smallint_value,\n    smallint_unsigned,\n    mediumint_value,\n    mediumint_unsigned,\n    int_value,\n    int_unsigned,\n    bigint_value,\n    bigint_unsigned\nFROM integer_values\nORDER BY id;\n",
+  "expected": {
+    "startDialect": "mariadb",
+    "startOptions": [],
+    "dialect": "mariadb",
+    "options": [],
+    "lexemes": [
+      ["LineComment", 0, 63],
+      ["Text", 63, 64],
+      ["LineComment", 64, 143],
+      ["Text", 143, 145],
+      ["LineComment", 145, 171],
+      ["Text", 171, 172],
+      ["LineComment", 172, 265],
+      ["Text", 265, 514]
+    ],
+    "spans": [
+      { "kind": "markerComment", "start": 145, "end": 171, "name": null, "default": null },
+      { "kind": "markerComment", "start": 172, "end": 265, "name": null, "default": null }
+    ],
+    "error": null,
+    "hasOtherErrors": false
+  }
+}

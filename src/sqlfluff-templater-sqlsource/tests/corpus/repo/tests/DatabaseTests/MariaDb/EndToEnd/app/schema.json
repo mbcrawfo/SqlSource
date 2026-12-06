@@ -1,0 +1,31 @@
+{
+  "fileName": "schema.sql",
+  "settings": [
+    "{\n  // The dialect of every query of the project.\n  \"dialect\": \"mariadb\",\n  // The logical database that a query is described against, unless its file names another.\n  \"database\": \"app\",\n  // What a query generates: its method and its models, which need an entry in the sidecar beside its file.\n  \"output\": \"Methods\",\n}\n",
+    "{\n  // The end of every search for settings files in this repository.  A settings file above the checkout, such as the\n  // main checkout's when this is a worktree under .claude/worktrees/, would otherwise reach every project here that\n  // has no root file of its own.\n  \"root\": true,\n}\n"
+  ],
+  "input": "-- The schema of the end-to-end database \"app\" of MariaDB, which MariaDbDatabases builds and\n-- tools/describe-end-to-end.sh builds through the image's client before it describes EndToEnd/Queries.  The harness\n-- runs this file whole, as one command of MySqlConnector, and the script pipes it into the client, so it uses no\n-- DELIMITER, which is the client's alone.  tests/DatabaseTests/MySql/EndToEnd/app/schema.sql holds the same text.\n\n-- An AUTO_INCREMENT key, a VARCHAR not null and one nullable, a CHAR and a nullable TEXT.\nCREATE TABLE accounts (\n    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,\n    name VARCHAR(100) NOT NULL,\n    email VARCHAR(320) NULL,\n    code CHAR(8) NOT NULL,\n    notes TEXT NULL\n);\n\n-- A nullable column of each of the five integer types, signed and unsigned.\nCREATE TABLE integer_values (\n    id INT NOT NULL PRIMARY KEY,\n    tinyint_value TINYINT NULL,\n    tinyint_unsigned TINYINT UNSIGNED NULL,\n    smallint_value SMALLINT NULL,\n    smallint_unsigned SMALLINT UNSIGNED NULL,\n    mediumint_value MEDIUMINT NULL,\n    mediumint_unsigned MEDIUMINT UNSIGNED NULL,\n    int_value INT NULL,\n    int_unsigned INT UNSIGNED NULL,\n    bigint_value BIGINT NULL,\n    bigint_unsigned BIGINT UNSIGNED NULL\n);\n",
+  "expected": {
+    "startDialect": "mariadb",
+    "startOptions": [],
+    "dialect": "mariadb",
+    "options": [],
+    "lexemes": [
+      ["LineComment", 0, 92],
+      ["Text", 92, 93],
+      ["LineComment", 93, 209],
+      ["Text", 209, 210],
+      ["LineComment", 210, 323],
+      ["Text", 323, 324],
+      ["LineComment", 324, 438],
+      ["Text", 438, 440],
+      ["LineComment", 440, 530],
+      ["Text", 530, 715],
+      ["LineComment", 715, 791],
+      ["Text", 791, 1229]
+    ],
+    "spans": [],
+    "error": null,
+    "hasOtherErrors": false
+  }
+}

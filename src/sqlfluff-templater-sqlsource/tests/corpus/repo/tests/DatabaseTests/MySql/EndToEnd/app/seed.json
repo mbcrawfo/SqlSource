@@ -1,0 +1,47 @@
+{
+  "fileName": "seed.sql",
+  "settings": [
+    "{\n  // The dialect of every query of the project.\n  \"dialect\": \"mysql\",\n  // The logical database that a query is described against, unless its file names another.\n  \"database\": \"app\",\n  // What a query generates: its method and its models, which need an entry in the sidecar beside its file.\n  \"output\": \"Methods\",\n}\n",
+    "{\n  // The end of every search for settings files in this repository.  A settings file above the checkout, such as the\n  // main checkout's when this is a worktree under .claude/worktrees/, would otherwise reach every project here that\n  // has no root file of its own.\n  \"root\": true,\n}\n"
+  ],
+  "input": "-- The rows of the end-to-end database \"app\" of MySQL, run after schema.sql, as one command, with no DELIMITER.\n-- tests/DatabaseTests/MariaDb/EndToEnd/app/seed.sql holds the same text.\n\n-- Three accounts; the third has no email and no notes.\nINSERT INTO accounts (id, name, email, code, notes) VALUES\n(1, 'alice', 'alice@example.com', 'ALICE001', 'The first account.'),\n(2, 'bob', 'bob@example.com', 'BOB00002', 'The second account.'),\n(3, 'carol', NULL, 'CAROL003', NULL);\n\n-- Row 1 holds the largest value of each type, row 2 NULL in every column but id.\nINSERT INTO integer_values (\n    id,\n    tinyint_value,\n    tinyint_unsigned,\n    smallint_value,\n    smallint_unsigned,\n    mediumint_value,\n    mediumint_unsigned,\n    int_value,\n    int_unsigned,\n    bigint_value,\n    bigint_unsigned\n) VALUES\n(\n    1,\n    127,\n    255,\n    32767,\n    65535,\n    8388607,\n    16777215,\n    2147483647,\n    4294967295,\n    9223372036854775807,\n    18446744073709551615\n),\n(2, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);\n",
+  "expected": {
+    "startDialect": "mysql",
+    "startOptions": [],
+    "dialect": "mysql",
+    "options": [],
+    "lexemes": [
+      ["LineComment", 0, 111],
+      ["Text", 111, 112],
+      ["LineComment", 112, 185],
+      ["Text", 185, 187],
+      ["LineComment", 187, 242],
+      ["Text", 242, 306],
+      ["Quoted", 306, 313],
+      ["Text", 313, 315],
+      ["Quoted", 315, 334],
+      ["Text", 334, 336],
+      ["Quoted", 336, 346],
+      ["Text", 346, 348],
+      ["Quoted", 348, 368],
+      ["Text", 368, 375],
+      ["Quoted", 375, 380],
+      ["Text", 380, 382],
+      ["Quoted", 382, 399],
+      ["Text", 399, 401],
+      ["Quoted", 401, 411],
+      ["Text", 411, 413],
+      ["Quoted", 413, 434],
+      ["Text", 434, 441],
+      ["Quoted", 441, 448],
+      ["Text", 448, 456],
+      ["Quoted", 456, 466],
+      ["Text", 466, 476],
+      ["LineComment", 476, 557],
+      ["Text", 557, 1030]
+    ],
+    "spans": [],
+    "error": null,
+    "hasOtherErrors": false
+  }
+}
