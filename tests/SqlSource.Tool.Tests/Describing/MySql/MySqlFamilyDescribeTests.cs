@@ -5,7 +5,6 @@ using SqlSource.Parsing;
 using SqlSource.Snapshot;
 using SqlSource.Tool.Describing.Describers;
 using SqlSource.Tool.Describing.MySql;
-using SqlSource.Tool.Describing.MySql.Statements;
 using SqlSource.Tool.Describing.MySql.Types;
 using SqlSource.Tool.Testing;
 using SqlSource.Tool.Testing.Fixtures;
@@ -676,7 +675,7 @@ public sealed class MySqlFamilyDescribeTests
         ShouldBeFailure(
             described,
             "SQLSRC228",
-            ["decimal(10,2)", "@price", Query, DeclaredType.NotRead],
+            ["decimal(10,2)", "@price", Query, "it is not a type the describer reads"],
             DescribeStep.ResolveType,
             [],
             "declare tinyint, smallint, mediumint, int or bigint, each with unsigned or not, "

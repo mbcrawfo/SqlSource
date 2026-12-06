@@ -71,8 +71,4 @@ public sealed class DeclaredTypeTests
     [InlineData("varchar(１００)")]
     [InlineData("int; drop table victim")]
     public void Read_NearMiss_GivesNothing(string text) => DeclaredType.Read(text).ShouldBeNull();
-
-    // The message that says why a declaration was not read is a constant of the reader.
-    [Fact]
-    public void NotRead_IsTheReason() => DeclaredType.NotRead.ShouldBe("it is not a type the describer reads");
 }
