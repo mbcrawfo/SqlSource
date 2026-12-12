@@ -4,6 +4,25 @@ Part of the [MySQL and MariaDB epic](../2026-12-03-mysql-mariadb-epic-design.md)
 
 This phase takes the describer of phase 1 from one plain `SELECT` to everything the research found a describer of the family can answer.  All of it is in `src/SqlSource.Tool/Describing/MySql/`, one describer for both engines, with each difference a member of `MySqlFlavour`.
 
+**Each unit has a spec** (2026-12-12), linked from the outline's units table, which is the design a session plans from.  The briefs below are what each unit must make true; where a brief and its spec differ, the spec wins, and says why.  The owner's rulings of 2026-12-12 are the outline's decisions 17 to 25.
+
+## Shared changes
+
+The units share files.  Each shared piece has one owner, the unit that creates it; a later unit adds to it and does not reshape it.  Two units in flight that touch the same file keep both changes when the second syncs.
+
+| Piece | Created by | Added to by |
+|----|----|----|
+| `Statements/FamilyTokens`, `Statements/TableReferences` | 2-1 | 2-3 (moves its shape check onto the tokens after 2-1 merges), 2-6 (the target tables of `INSERT`, `REPLACE`, `UPDATE` and `DELETE`), 2-7 |
+| The `catalog` call and its records | 2-1 | 2-2 (`JsonColumns`), 2-6 (asked before the parameters are typed, and for a statement without rows when an undeclared parameter needs a column) |
+| `MySqlFamilyPrepareAnswer`'s `ParameterNames` and `Warnings`; `DescribeRequest.Variables` | 2-3 | |
+| `Statements/ParameterCasts`, the merge of one name's uses, `typeSource` `context` | 2-5 | 2-6 (the column as a context) |
+| `Nullability/OuterJoinGate`, the `gate` event, `NullabilityProbeTests` | 2-7 | 2-10a, 2-10b, 2-11, 2-12 move the probe test's expectations |
+| `Proofs/QueryBlocks`, `Proofs/AGENTS.md`, the `proof` event | 2-10a | 2-10b, 2-11, 2-12 |
+| `MySqlFlavour` | 1-4 | 2-2 `MarksJsonByCheck`, 2-5 `DataTypes`, 2-7 `GatesRollup`, 2-10a the syntax switches, and any unit whose spec names one |
+| The fixtures' `schema.sql`, both folders | 1-5b | 2-1 (the probe schema's relations, a second database), 2-2 (a table of every type, which makes the two folders differ), 2-7 (the rest of the probe schema and its seed) |
+| `schemas/sidecar-v1.schema.json` descriptions | 1-2 | 2-2, 2-5, 2-7, 2-10a; live at merge |
+| Diagnostics | | 2-3 `SQLSRC302` to `304`; `SQLSRC305` is 2-8's if it needs one; a later id is the next free one, taken when the pull request opens |
+
 **Rules of every sub-phase here.**
 
 - A difference between the engines is a member of `MySqlFlavour` with a recorded fixture on each engine.  No code outside the flavour asks which engine it is.
@@ -143,7 +162,7 @@ This phase takes the describer of phase 1 from one plain `SELECT` to everything 
 
 **Done when.**  The canaries pass on default, floor and, by a manual run recorded in the pull request, the in-between MariaDB images.
 
-**Needs.**  2-3.
+**Needs.**  2-3, and 2-1, whose catalog lookups the canary of the describer's own SQL goes through.
 
 ## 2-10a Proofs: which side of which join, in the statement's own text
 
