@@ -12,7 +12,9 @@ The units share files.  Each shared piece has one owner, the unit that creates i
 
 | Piece | Created by | Added to by |
 |----|----|----|
-| `Statements/FamilyTokens`, `Statements/TableReferences` | 2-1 | 2-3 (moves its shape check onto the tokens after 2-1 merges), 2-6 (the target tables of `INSERT`, `REPLACE`, `UPDATE` and `DELETE`), 2-7 |
+| `Statements/FamilyTokens`, `Statements/TableReferences` | 2-1 | 2-3 (moves its shape check onto the tokens after 2-1 merges), 2-6 (the target tables of `INSERT`, `REPLACE`, `UPDATE` and `DELETE`), 2-7, 2-11 (a whitespace member) |
+| `Statements/ParameterUses` | 1-5b | 2-1 (onto `FamilyTokens`), 2-3 (variables), 2-5 (casts), 2-8 (the `RETURNING` list) |
+| `MySqlFamilyEvents.Decisions`, the list of decision events | 2-4 | 2-1, 2-6, 2-7, 2-8, 2-10a |
 | The `catalog` call and its records | 2-1 | 2-2 (`JsonColumns`), 2-6 (asked before the parameters are typed, and for a statement without rows when an undeclared parameter needs a column) |
 | `MySqlFamilyPrepareAnswer`'s `ParameterNames` and `Warnings`; `DescribeRequest.Variables` | 2-3 | |
 | `Statements/ParameterCasts`, the merge of one name's uses, `typeSource` `context` | 2-5 | 2-6 (the column as a context) |
@@ -20,7 +22,7 @@ The units share files.  Each shared piece has one owner, the unit that creates i
 | `Proofs/QueryBlocks`, `Proofs/AGENTS.md`, the `proof` event | 2-10a | 2-10b, 2-11, 2-12 |
 | `MySqlFlavour` | 1-4 | 2-2 `MarksJsonByCheck`, 2-5 `DataTypes`, 2-7 `GatesRollup`, 2-10a the syntax switches, and any unit whose spec names one |
 | The fixtures' `schema.sql`, both folders | 1-5b | 2-1 (the probe schema's relations, a second database), 2-2 (a table of every type, which makes the two folders differ), 2-7 (the rest of the probe schema and its seed) |
-| `schemas/sidecar-v1.schema.json` descriptions | 1-2 | 2-2, 2-5, 2-7, 2-10a; live at merge |
+| `schemas/sidecar-v1.schema.json` descriptions | 1-2 | 2-2, 2-5, 2-6, 2-7, 2-10a, 2-11; live at merge |
 | Diagnostics | | 2-3 `SQLSRC302` to `304`; `SQLSRC305` is 2-8's if it needs one; a later id is the next free one, taken when the pull request opens |
 
 **Rules of every sub-phase here.**

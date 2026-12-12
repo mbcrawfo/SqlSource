@@ -16,7 +16,7 @@ After 1-6:
 - `MySqlFamilyConnection.OpenAsync` makes `new MySqlConnection(builder.ConnectionString)`, in the driver's process-wide pool, with no logger.  `SecretsOf` gives `Password` and `Certificate Password` as the builder reads them, so under every alias; `RewriteOf` the builder's string.
 - `SessionTests`' TLS test expects `UnreachablePrefix` on every image.  No test meets a privilege error or the log; the family has no `DescribeCommandTests`.
 - SQL Server's `ConnectionErrors.CertificateRefused` is chosen by `ExceptionChain.Find<AuthenticationException>`.  `NpgsqlRunLogger` has a `Forwarded` map of category to ids and `For(IRunLog)`, null when `!log.Writes`, which `PostgresConnection.BuildSource` hands `builder.UseLoggerFactory`.
-- The foundation units add, in any order: `catalog`, whose error 2-1 sends through `Rejected` at `describe columns`, and the events `origin` and `table-match` (2-1); `MySqlFamilyErrors.NotDescribable` (2-3); `gate` (2-7); `proof` (2-10a).  This unit needs none of them ([Order](#order)).
+- The foundation units add, in any order: `catalog`, whose error 2-1 sends through `Rejected` at the step `catalog`, and the events `origin` and `table-match` (2-1); `MySqlFamilyErrors.NotDescribable` (2-3); `gate` (2-7); `proof` (2-10a).  This unit needs none of them ([Order](#order)).
 
 ## Design
 
@@ -45,7 +45,7 @@ After 1-6:
 - **`1048` is not a row**: it arrives at execution, never at a prepare (the findings, "Errors"), which a fixture case shows.
 - **Every number whose message names an account with its host has a fixed text**, whether or not a describe was seen to meet it (my call: a later server that sends one at prepare would otherwise put the account into every capture).  The plan reads both engines' error references (MySQL 8.4 and 9.7, MariaDB 10.11 and 12.3) for every format with a user and a host that a prepare or a catalog call could give.  Beyond 1-5a's five, `1449`, `ER_NO_SUCH_USER`, names the definer's account.
 - **`1295`**, `ER_UNSUPPORTED_PS`, is a statement the server cannot prepare, mended by `-- output: sql` as 2-3's refusals are; its kind is the first word as `StatementShape` reads it.
-- **`catalog`'s step** is `catalog`, as PostgreSQL's (my call: the call that failed is the describer's own, not the user's text; 2-1 wrote `describe columns`).
+- **`catalog`'s step** is `catalog`, as PostgreSQL's and as 2-1 writes it: the call that failed is the describer's own, not the user's text.
 - **`DatabaseRefused` at `open`** (my call): a grant the account lacks is mended otherwise than a refused session, as SQL Server's `DatabaseRefused` says.
 
 ### Numbers one engine alone gives
@@ -117,7 +117,7 @@ A refusal has no recorded case (1-5b).  No entry changes, so nothing else is rec
 
 - **Unit, the map by replay**, over `MySqlFamilyScript` on each engine (`MySqlFamilyScript.Engines`): each row above answered at its call, with the failure's id, step, arguments, `server:` line and help; each engine-only row on its engine and on the other.  `TextAtOpen` and `TextOf` by number and flavour, the handshake's choice taking whether the chain holds an `AuthenticationException`, since `MySqlException` has no public constructor.
 - **Unit, the logger**, as `NpgsqlRunLoggerTests`: a listed id written, members in order; an unlisted id dropped unformatted, and a listed one under another category; **a category the list does not name is never enabled and writes nothing**; `Trace` dropped; an exception as its type; `For`; the loaded `MySqlConnector` is 3.0.0.
-- **Unit, decisions**: `DecisionEvents` equals `MySqlFamilyEvents.Decisions`; `ReplayLines` without `--verbose` over every recorded case of both engines prints only names of `Decisions`, and each name of `Decisions` is printed by at least one case of each engine.  With 2-1 to 2-10a not yet in, the list is empty and the test holds that nothing is printed.
+- **Unit, decisions**: `DecisionEvents` equals `MySqlFamilyEvents.Decisions`; `ReplayLines` without `--verbose` over every recorded case of both engines prints only names of `Decisions`, and each name of `Decisions` is printed by at least one case of each engine whose flavour can write it (2-8's `returning` by MariaDB's alone).  With 2-1 to 2-10a not yet in, the list is empty and the test holds that nothing is printed.
 - **Replay** of the new case.
 - **Database**, linked into both projects, on default and floor:
   - `1064`, `1054`, `1146` and `1052` live, each number and SQLSTATE asserted, so the script's rows stay true.
@@ -153,4 +153,4 @@ A refusal has no recorded case (1-5b).  No entry changes, so nothing else is rec
 - **The templates**: read each listed id's in 3.0.0 first; `2104` stays listed only while it holds numbers, a version and booleans.
 - **The candidates** are measured first; a time limit that stops the describer's own commands too unevenly for a database test is held by the script alone.
 - **`CertificatePassword` without a certificate file** may make the driver refuse to open; the alias test then searches a refused open, which is still a test of the net.
-- **Merge order**: read what 2-1 and 2-3 merged; follow the rule of "Order" for `catalog`'s step, `Decisions` and `1295`.
+- **Merge order**: read what 2-1 and 2-3 merged; follow the rule of "Order" for `Decisions` and `1295`; `catalog`'s step is 2-1's already.

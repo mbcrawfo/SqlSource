@@ -81,7 +81,7 @@ A column the outer-join gate widened, which the server flagged not null, takes t
 
 ### Where it applies
 
-Every statement with columns, 2-8's `RETURNING` rewrite included.  The `proof` event gains rules (`concat 404`, `scalar-count`, `recursive`, `intersect`, `absorbs`) and, where a rule was reached and failed, a first reason (`unlisted <name>`, `bound <bytes>`, `parameter`).
+Every statement with columns, 2-8's `RETURNING` rewrite included.  The `proof` event gains rules (`concat 404`, `scalar-count`, `recursive`, `intersect`, `absorbs`) and, where a rule was reached and failed, a first reason (`unlisted <name>`, `bound <bytes>`, `parameter`); inside a view's definition the reason is `unlisted in view <schema.name>`, as 2-10b's are, since no token of a definition reaches an event (2-10b, 2-9), and the event's tests hold that no reason carries text of a definition.
 
 ### The parity table
 

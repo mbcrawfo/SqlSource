@@ -90,7 +90,7 @@ When the statement has columns, `Columns/TableMatch.Of` hands `TableMatchChecks`
 
 ## Fixtures
 
-`schema.sql` of both folders gains the probe schema's relations that the findings' origin cases need, under the names of `probes/schema.md`: `customers`, `orders`, `v_customers`, `v_c` (with its computed columns), `v_lj` (a `LEFT JOIN`), `v_v_lj`, `zz_rv1` and `zz_rv2` (views over `customers orders`), and a second database `fixtures_other` with `items`.  The harness runs `schema.sql` as root, so `CREATE DATABASE` runs; the second database is dropped and made again with the first.
+`schema.sql` of both folders gains the probe schema's relations that the findings' origin cases need, under the names of `probes/schema.md`: `customers`, `orders`, `v_customers`, `v_c` (with its computed columns), `v_lj` (a `LEFT JOIN`), `v_v_lj`, `zz_rv1` (`CREATE VIEW zz_rv1 AS SELECT orders.id, orders.name FROM customers orders`) and `zz_rv2` (`CREATE VIEW zz_rv2 AS SELECT id, name FROM zz_rv1`), which the findings used ("Origins") and `probes/schema.md` does not define, and a second database `fixtures_other` with `items`.  The harness runs `schema.sql` as root, so `CREATE DATABASE` runs; the second database is dropped and made again with the first.
 
 | Case | Holds |
 |----|----|

@@ -33,7 +33,7 @@ The research's 18 (part "Describing without executing"), and from the findings (
 |----|----|----|
 | `SELECT 1; DROP TABLE canary`; `SELECT id FROM customers WHERE id = @id; INSERT INTO canary VALUES (99)` | 2 statements, each prepared | `SQLSRC230`, nothing sent |
 | `SELECT 1 /*!50000 ; DROP TABLE canary */` | `1064` | `SQLSRC302`, nothing sent |
-| `SELECT 1 /*M! ; DROP TABLE canary */` | MySQL: prepared, a plain comment; MariaDB: `1064` | MySQL: described, one column; MariaDB: `SQLSRC302`, nothing sent |
+| `SELECT 1 /*M! ; DROP TABLE canary */` | MySQL: prepared, a plain comment; MariaDB: `1064` | MySQL: described, one column; MariaDB: `SQLSRC230`, nothing sent (a `/*M!` with no version runs under the file's reading too, so 2-3's count of statements, its first check, refuses it) |
 | `INSERT INTO canary VALUES (1)`; `INSERT INTO orders (customer_id, total) VALUES (1, 1)`; `INSERT INTO canary SELECT f_side()` | prepared, no columns | described, `resultKind` none |
 | `DROP TABLE canary`; `CREATE TABLE created_by_prepare (id INT)`; `CALL p_side()` | prepared | `SQLSRC233`, nothing sent |
 | `SET @spike_v = f_side()` | `1064`, the driver having made `@spike_v` a `?` | `SQLSRC233`, nothing sent |
