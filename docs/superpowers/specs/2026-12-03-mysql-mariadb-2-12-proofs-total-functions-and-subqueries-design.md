@@ -24,7 +24,7 @@ After 2-11 (its spec; 2-10b as its brief leaves it; risk 4):
 1. **An entry of the list** below, its arguments proven in the same context and meeting the entry's conditions.
 2. **`COUNT`**, **`COUNT` in a scalar subquery**, **a recursive CTE's column** and **an `INTERSECT`'s column**, by their rules below.
 
-The listed names, but `COUNT`, join `CAST(` and `CONVERT(` among the calls that do not make a block possibly grouped: each is a built-in that groups nothing.  Never proven: a parameter, `CAST(@p AS t)` included (decision 17), since generated code may send `NULL`; a user variable; any other subquery or window function; an unlisted function.
+The listed names, but `COUNT`, join `CAST(` and `CONVERT(` among the calls that do not make a block possibly grouped, and so do `COALESCE(` and `IFNULL(` (owner, 2026-12-12, on the review of these specs): each is a built-in that groups nothing, and no stored function shadows one written touching its parenthesis.  So `v_c`'s definition, whose select list holds `COALESCE(email, 'none')` beside `UPPER(name)` and `CONCAT(name, 'x')`, is not possibly grouped, and its `up` and `cc` can be proven; a unit test over that definition holds it.  Never proven: a parameter, `CAST(@p AS t)` included (decision 17), since generated code may send `NULL`; a user variable; any other subquery or window function; an unlisted function.
 
 **A proven column** is `nullable` false, with 2-11's source: `catalog` for a chain of bare references to its own origin, `expression` for everything this unit adds.  It is the outline's second kind of proof, "a class that 0-1c tried and failed to make `NULL`".
 

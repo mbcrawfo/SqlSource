@@ -54,7 +54,7 @@ When it holds, the column takes the server's flag back: `nullable` false, `nulla
 
 ## Fixtures
 
-The case `proof-cte-scope` holds the review's trigger: `WITH a AS (SELECT h.lit FROM v_lj h), v_lj AS (SELECT 'k' AS lit) SELECT a.lit FROM a`, nothing narrowed; a unit test holds each scoping rule.
+A unit test holds each scoping rule of a CTE's name; the review's trigger, which reads a view, is 2-10b's case `proof-cte-scope`.
 
 
 Recorded on both engines:

@@ -4,7 +4,7 @@ Part of the [MySQL and MariaDB epic](../2026-12-03-mysql-mariadb-epic-design.md)
 
 This phase takes the describer of phase 1 from one plain `SELECT` to everything the research found a describer of the family can answer.  All of it is in `src/SqlSource.Tool/Describing/MySql/`, one describer for both engines, with each difference a member of `MySqlFlavour`.
 
-**Each unit has a spec** (2026-12-12), linked from the outline's units table, which is the design a session plans from.  The briefs below are what each unit must make true; where a brief and its spec differ, the spec wins, and says why.  The owner's rulings of 2026-12-12 are the outline's decisions 17 to 25.
+**Each unit has a spec** (2026-12-12), linked from the outline's units table, which is the design a session plans from.  The briefs below are what each unit must make true; where a brief and its spec differ, the spec wins, and says why.  The owner's rulings of 2026-12-12 are the outline's decisions 17 to 27.
 
 ## Shared changes
 

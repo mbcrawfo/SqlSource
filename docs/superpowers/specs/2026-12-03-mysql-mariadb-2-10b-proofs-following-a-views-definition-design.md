@@ -81,6 +81,7 @@ Unchanged.  2-1's rounds already hold every readable definition followed down.  
 
 | Case | Holds |
 |----|----|
+| `proof-cte-scope` | The review's trigger of 2-10a's scoping rule: `WITH a AS (SELECT h.lit FROM v_lj h), v_lj AS (SELECT 'k' AS lit) SELECT a.lit FROM a`, where `a`'s body reads the view, not the later CTE: `lit` stays nullable, `heuristic` |
 | `proof-view-preserved` | Probe set 2's `view-preserved`: six columns narrowed, `up` and `cc` as the server answered |
 | `proof-view-nullable` | `view-left`: `v_c` on the nullable side, nothing narrowed |
 | `proof-view-definition` | `SELECT id, lit, ar, ce FROM v_lj`: `id` narrowed through the definition's preserved side, the rest kept |
