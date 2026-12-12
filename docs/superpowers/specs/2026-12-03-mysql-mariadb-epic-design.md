@@ -92,7 +92,7 @@ Within A, the engines are built as **a thin slice first, then widened** (the des
 23. On MariaDB a `JSON` column declared with a check of its own is `longtext`, a limit the manual states, with an override as the way out (2026-12-12; 2-2).
 24. A versioned comment whose body the server runs is read as SQL by the describer's token reader, so every reader of phase 2 sees what the server runs, and a parameter inside such a body is refused (2026-12-12; 2-1, 2-3).  The shared lexer is unchanged.
 25. The row count of `LIMIT` and `OFFSET` is `bigint`, a `long` in generated code, on both engines (2026-12-12; 2-6).
-26. `COALESCE(` and `IFNULL(` do not make a block without `GROUP BY` possibly grouped, as `CAST(` and `CONVERT(` do not (2026-12-12, on the review of the specs; 2-11, 2-12).
+26. `COALESCE(` and `IFNULL(` do not make a block without `GROUP BY` possibly grouped, as `CAST(` and `CONVERT(` do not, each only as a bare, unqualified word: a qualified call may reach a stored aggregate of that name (2026-12-12, on the review of the specs; 2-11, 2-12).
 27. No identifier of a view's definition reaches an event or a log: a later round of `catalog` writes how many names it asked, and the `origin` event writes `in view <schema.name>` for an alias of a definition (2026-12-12, on the review of the specs; 2-1, 2-9, 2-10b).
 
 ## The design
