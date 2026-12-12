@@ -32,7 +32,7 @@ From the findings ("Nullability", "`ROLLUP`", "The gate", "Other spellings of an
 `Nullability/OuterJoinGate.Fires(statement, relations)` is true when either holds:
 
 - the statement's tokens, or the tokens of a readable definition of any view 2-1's rounds found, hold an outer join; or
-- any view those rounds found has an unreadable definition (owner, 2026-12-12: a view the user cannot read counts as holding an outer join), or a relation named in the text or a readable definition was not answered by the catalog, which 2-1 treats as such a view.
+- any view those rounds found has an unreadable definition (owner, 2026-12-12: a view the user cannot read counts as holding an outer join), or a relation named in the text or a readable definition was not answered by the catalog, or 2-1's reader marks a stretch of the text or a readable definition unknown, each of which 2-1 treats as such a view.
 
 **An outer join is a sequence of tokens, not a word**: `LEFT` or `RIGHT`, an optional `OUTER`, then `JOIN`, wherever it stands (after `NATURAL` too); and `{` followed by the word `OJ`, in any case.  `LEFT(` and `RIGHT(` are functions and match nothing, since `JOIN` does not follow.  `FULL JOIN` is refused by both servers (`1064`) and needs no rule; MariaDB's `(+)` needs Oracle mode, which 2-3 refuses at `open`.  A word in a string, a comment or a backticked name is not a token of the sequence.
 
@@ -87,6 +87,7 @@ The unreadable view needs a second account, so it is a database test, not a case
 - **Unit**: `OuterJoinGate` over every spelling, `LEFT(`, a `LEFT JOIN` in a string, a comment and a backticked name, a definition that holds one, an unreadable one; the `ROLLUP` gate under each flavour, `ROLLUP` in a string; widening only the columns without a base-table origin and only those flagged not null; the event.
 - **Replay** of the cases; the 1-5b to 2-5 cases are recorded again and change only where a gate fires.
 - **Database, the probe sets.**  A linked `Describer/NullabilityProbeTests.cs` holds the statements of `probes/nullability-2.md` and set 1's `ROLLUP` rows, as theory data in C# (the folder may hold no `.sql` file, TD-0033), with the truth of each column.  For each it runs the statement, which is the test's own work and not the describer's, records which columns held a `NULL`, then describes it, and asserts that **no column is described not null where a `NULL` was seen**.  It also asserts each column's described nullability against an expected column in the data, so that 2-10a to 2-12 change expectations, not the test: today 21 of set 2's columns widened on MySQL and 23 on MariaDB beyond the truth (the findings, "The gate").  The objects of `probes/schema.md` the statements need are in `schema.sql` by then.
+- **Database, an unknown stretch**: the review's trigger, an account granted `SELECT` and `SHOW VIEW` on `outer_v` alone, whose definition joins a `JSON_TABLE` to a hidden view of `v_lj`'s shape: the gate fires and `lit` is nullable.
 - **Database, the unreadable view**: a second account with `SELECT` and no `SHOW VIEW` describes a statement over `v_by_def`, a view another account defined with a `LEFT JOIN`, on the preserved side: the gate fires and the event names the view.
 - These run on default and floor in CI, and on MariaDB 11.4 and 11.8 locally before the push, as "done when" asks for every pinned image.
 

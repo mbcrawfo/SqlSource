@@ -45,7 +45,7 @@ Oracle mode is refused at `open` (below).
 `Statements/StatementShape.RefusedKind(tokens)` reads the first word at depth 0, past `(`:
 
 - **An allow-list** (my call; the outline left the list to this unit): `SELECT`, `WITH`, `INSERT`, `UPDATE`, `DELETE`, `REPLACE`, `TABLE`, `VALUES`.  Anything else is refused with its first word as the kind: `SHOW`, `SET`, `USE`, `EXPLAIN`, `DESCRIBE`, `CALL`, `DO`, `HANDLER`, `LOAD`, DDL, transaction control and the rest.  The server's grammar grows; an allow-list refuses a new utility statement by default and the refusal names it.  `TABLE` is MySQL's, and `VALUES ROW(...)` MySQL's form of `VALUES`; MariaDB rejects them at prepare with `1064`, which needs no check, and takes its own `VALUES (...)`.
-- **`SELECT ... INTO`**: an `INTO` at the depth of the statement's outermost `SELECT` that does not follow `INSERT` or `REPLACE` is refused as `SELECT INTO`, which covers `INTO @var`, `INTO OUTFILE`, `INTO DUMPFILE` and a list of variables.
+- **`SELECT ... INTO`**: an `INTO` at the depth of the statement's outermost `SELECT` that is not the `INTO` of an `INSERT` or `REPLACE` head, read with its modifiers as 2-8 reads it (`INSERT [LOW_PRIORITY | DELAYED | HIGH_PRIORITY] [IGNORE] [INTO]`, `REPLACE [LOW_PRIORITY | DELAYED] [INTO]`), is refused as `SELECT INTO`, which covers `INTO @var`, `INTO OUTFILE`, `INTO DUMPFILE` and a list of variables.
 - `WITH` reads on to the statement it heads; a `WITH` heading anything but the allow-list's statements is refused by that statement's word.
 - The refusal is `SQLSRC233` at `describe parameters`, through `MySqlFamilyErrors.NotDescribable`.  D-0002 gains a paragraph: `CALL` is refused on MySQL and MariaDB by the same rule, for the same way out (`-- output: sql`).
 
@@ -101,7 +101,7 @@ The refusals are held by unit tests over `MySqlFamilyScript` and by database tes
 
 ## Tests
 
-- **Unit**: `StatementCount` (a trailing `;`, `;` in a string, a comment, a running body); `StatementShape` for every allowed word, a sample of refused ones, `WITH` heading each, every form of `INTO` and its near misses (`INSERT INTO`, `REPLACE INTO`, `INTO` in a subquery's `INSERT`); `VersionedComments` for every row of the findings' table on each engine, both directions of disagreement, the help's version; `RunsVersionedComment` for the corrected MySQL rule (`/*!050000*/`, `/*!050000+1 */`, `/*!050000\n+ 1 */`); `SqlModes` for each option in each direction and `ANSI`; Oracle mode at `open`; the names comparison with a variable, a reordered name, a name the driver alone reads (`--@p`), and a versioned comment's parameter.
+- **Unit**: `StatementCount` (a trailing `;`, `;` in a string, a comment, a running body); `StatementShape` for every allowed word, a sample of refused ones, `WITH` heading each, every form of `INTO` and its near misses (`INSERT INTO`, `REPLACE INTO`, `INSERT IGNORE INTO ... SELECT`, `REPLACE LOW_PRIORITY INTO`, `INTO` in a subquery's `INSERT`); `VersionedComments` for every row of the findings' table on each engine, both directions of disagreement, the help's version; `RunsVersionedComment` for the corrected MySQL rule (`/*!050000*/`, `/*!050000+1 */`, `/*!050000\n+ 1 */`); `SqlModes` for each option in each direction and `ANSI`; Oracle mode at `open`; the names comparison with a variable, a reordered name, a name the driver alone reads (`--@p`), and a versioned comment's parameter.
 - **Replay** of the cases.
 - **Database**, linked, on default and floor: each refusal live, the server's state unchanged after it (`victim` holds no row); a MariaDB session with `SET GLOBAL sql_mode` holding `ORACLE` refused at open, then the mode put back; the server's mode set to `ANSI_QUOTES` globally, a file without the option refused, then put back.  The global changes run in a test collection of their own, so no other test sees the mode.
 - The templater's tests for the corrected rule.
@@ -111,6 +111,7 @@ The refusals are held by unit tests over `MySqlFamilyScript` and by database tes
 - `docs/architecture/mysql-describer.md`: "Statement checks", with the order above and why each check stands where it does.
 - `src/SqlSource.Tool/Describing/MySql/AGENTS.md`: every reader of a text trusts the lexer because of these checks; a new reader that reads a versioned comment's body must go through the lexer.
 - `docs/deferred/D-0002-describing-call-and-data-definition.md`: `CALL` on the family.
+- `docs/tech-debt/TD-0004-lexer-misreads-dialect-specific-sql.md` and its README row: its Impact says the MySQL and MariaDB describer refuses a parameter inside a versioned comment's body the server runs with `SQLSRC231`, and its proposed fix 3 notes decision 24, which reads such a body in the describer and leaves the lexer as it is.
 - The outline: the limits of versioned comments and Oracle mode as a user meets them; decision of Oracle mode at `open`.
 - `src/sqlfluff-templater-sqlsource/`, its corpus and `site/guides/sqlfluff.md` for the corrected rule; the templater's corpus for the new `query.sql` files.
 

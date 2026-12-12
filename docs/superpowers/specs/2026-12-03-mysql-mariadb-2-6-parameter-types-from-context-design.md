@@ -33,7 +33,7 @@ After 2-1, 2-2 and 2-5:
 | `<col> [NOT] IN (@a, @b, ...)` | `<col>`, for each item that is a use alone; a list parameter is one such item |
 | `<col> [NOT] BETWEEN @lo AND @hi` | `<col>`, for each bound that is a use alone |
 | `<col> [NOT] LIKE @p [ESCAPE ...]` | `<col>`, only when it is a string column (below) |
-| `INSERT` or `REPLACE [INTO] t [PARTITION (...)] (c1, c2, ...) VALUE[S] [ROW](...), ...` | item *i* of each row that is a use alone takes `ci`, when the row has as many items as the list |
+| `INSERT [LOW_PRIORITY \| DELAYED \| HIGH_PRIORITY] [IGNORE] [INTO] t` or `REPLACE [LOW_PRIORITY \| DELAYED] [INTO] t`, then `[PARTITION (...)] (c1, c2, ...) VALUE[S] [ROW](...), ...` | item *i* of each row that is a use alone takes `ci`, when the row has as many items as the list |
 | `INSERT` or `REPLACE ... SET c = @p, ...`; `UPDATE ... SET c = @p, ...`; `ON DUPLICATE KEY UPDATE c = @p, ...` | `c`, an assignment |
 | `LIMIT @n`, `LIMIT @m, @n`, `LIMIT @n OFFSET @m` | the row count |
 
@@ -56,7 +56,7 @@ A reference resolves to **exactly one column of a relation the catalog answered,
 - **The blocks searched** are the use's own block, then each enclosing block, innermost first, as the server scopes a correlated reference.  An assignment's column is searched in the statement's target alone (below).
 - **`t.c`** and **`s.t.c`**: the item of the block whose alias is `t`, or whose name is `t` when it has no alias, compared by 2-1's comparison of relation names; `s.t` names the relation itself.  The item must be a named relation the catalog answered, and its columns must hold `c`.
 - **A bare `c`** resolves to the one item of the first block, searched in order, whose columns hold `c`.  Two items holding `c`, a `USING` or `NATURAL` pair among them, give nothing.  So does a block with any item whose columns the reader does not know (a derived table, a CTE, an unknown stretch, a named relation the catalog did not answer) before a match: `c` could be that item's.
-- **A CTE's or a derived table's name shadows a table of that name** (the brief): a named relation that matches a `WITH` name of its block or an enclosing one is the CTE, and gives nothing.
+- **A CTE's or a derived table's name shadows a table of that name** (the brief), in the scope 2-10a's reader gives a CTE's name (after it in its `WITH`, and in the block the `WITH` heads; never in its own or an earlier body, where the name is the table's; under `WITH RECURSIVE` an earlier body naming a later CTE gives nothing): a named relation that is a CTE in scope gives nothing.
 - **A column of a derived table or a CTE gives nothing** (my call): following it to its own column is 2-10a's reader's work, which 2-6 does not need.  The tech-debt item records it.
 - **A view's column counts** (my call): 2-2 types a column whose origin is a view from the same catalog row.
 - Column names are compared ignoring case, as the server compares them.
@@ -67,7 +67,7 @@ A reference resolves to **exactly one column of a relation the catalog answered,
 
 - `UPDATE [LOW_PRIORITY] [IGNORE] <table references> SET`, multi-table included.
 - `DELETE ... FROM <table references>`, and `DELETE FROM t1 USING <table references>`; the names before `FROM` or `USING` are targets, not items.
-- `INSERT` and `REPLACE`'s one table, with its optional `PARTITION (...)`, its column list, and MySQL's row alias `AS new [(...)]` after the rows, which is stepped over.
+- `INSERT` and `REPLACE`'s one table, after the head's modifiers (`LOW_PRIORITY`, `DELAYED`, `HIGH_PRIORITY`, `IGNORE`) and optional `INTO`, as 2-8 reads it, with its optional `PARTITION (...)`, its column list, and MySQL's row alias `AS new [(...)]` after the rows, which is stepped over.
 
 `WHERE`, `ORDER BY` and `LIMIT` of an `UPDATE` or a `DELETE` are clauses of this block.  An `INSERT`'s column list, its `SET` and its `ON DUPLICATE KEY UPDATE` resolve against the target table alone; an `INSERT ... SELECT`'s select is a block of its own.
 

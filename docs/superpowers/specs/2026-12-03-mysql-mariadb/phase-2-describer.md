@@ -21,7 +21,7 @@ The units share files.  Each shared piece has one owner, the unit that creates i
 | `Nullability/OuterJoinGate`, the `gate` event, `NullabilityProbeTests` | 2-7 | 2-10a, 2-10b, 2-11, 2-12 move the probe test's expectations |
 | `Proofs/QueryBlocks`, `Proofs/AGENTS.md`, the `proof` event | 2-10a | 2-10b, 2-11, 2-12 |
 | `MySqlFlavour` | 1-4 | 2-2 `MarksJsonByCheck`, 2-5 `DataTypes`, 2-7 `GatesRollup`, 2-10a the syntax switches, and any unit whose spec names one |
-| The fixtures' `schema.sql`, both folders | 1-5b | 2-1 (the probe schema's relations, a second database), 2-2 (a table of every type, which makes the two folders differ), 2-7 (the rest of the probe schema and its seed) |
+| The fixtures' `schema.sql`, both folders | 1-5b | 2-1 (the probe schema's relations, a second database), 2-2 (a table of every type, which makes the two folders differ), 2-7 (the rest of the probe schema and its seed), 2-10b (its views), 2-11 (a column), 2-12 (a table and the stored function `upper`) |
 | `schemas/sidecar-v1.schema.json` descriptions | 1-2 | 2-2, 2-5, 2-6, 2-7, 2-10a, 2-11; live at merge |
 | Diagnostics | | 2-3 `SQLSRC302` to `304`; `SQLSRC305` is 2-8's if it needs one; a later id is the next free one, taken when the pull request opens |
 
