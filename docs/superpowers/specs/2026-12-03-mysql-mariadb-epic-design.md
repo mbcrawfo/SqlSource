@@ -2,7 +2,7 @@
 
 **2026-12-03.  Open.**  This outline is kept current until the epic closes.  A sub-phase that changes the plan updates it, and its phase's document, in the same pull request.
 
-This is the outline of an epic that adds MySQL and MariaDB as the third and fourth databases SqlSource describes and generates code for.  It records what the owner decided, the design, and the sub-phases that deliver it.  Each phase has a document under [`2026-12-03-mysql-mariadb/`](2026-12-03-mysql-mariadb/) with a brief for each of its sub-phases: what must be true when it is done.  **Each sub-phase of phases 0 and 1 also has a spec of its own**, linked from [The units](#the-units), written from the code and ready for an implementation plan.  **The sub-phases of phases 2 to 6 have briefs only.**  The owner writes each of those phases' specs before the phase starts, from the findings and from what the earlier phases built; a brief alone is not taken to a plan.  The [audit](2026-12-03-mysql-mariadb/audit.md) lists every place in the repository that assumes two engines.
+This is the outline of an epic that adds MySQL and MariaDB as the third and fourth databases SqlSource describes and generates code for.  It records what the owner decided, the design, and the sub-phases that deliver it.  Each phase has a document under [`2026-12-03-mysql-mariadb/`](2026-12-03-mysql-mariadb/) with a brief for each of its sub-phases: what must be true when it is done.  **Each sub-phase of phases 0, 1 and 2 also has a spec of its own**, linked from [The units](#the-units), written from the code and ready for an implementation plan; phase 2's were written on 2026-12-12, from the code as phase 1 left it and, for a unit that builds on another of the phase, as that unit's spec leaves it.  **The sub-phases of phases 3 to 6 have briefs only.**  The owner writes each of those phases' specs before the phase starts, from the findings and from what the earlier phases built; a brief alone is not taken to a plan.  The [audit](2026-12-03-mysql-mariadb/audit.md) lists every place in the repository that assumes two engines.
 
 **Words used here.**  *The family* is MySQL and MariaDB together.  *The research* is `docs/research/additional-databases/mysql-and-mariadb.md`, a snapshot of 2026-11-29.  *The findings* is `2026-12-03-mysql-mariadb/verified-findings.md`, which sub-phases 0-1a, 0-1b and 0-1c write and which wins where it differs from the research.  *Dark* means present in the code and off for every user.  *The flavour* is `MySqlFlavour`, the one record that holds what differs between the two engines.
 
@@ -83,6 +83,17 @@ Within A, the engines are built as **a thin slice first, then widened** (the des
 14. `SQLSRC243` is kept when 0-2 makes it unreachable (2026-12-04).  Retiring it is not part of this epic.
 15. A describe waits at most 30 seconds on a lock (2026-12-04).  Nothing of the driver bounds a prepare that waits on a metadata lock, so `open` sets the session's `lock_wait_timeout` to 30, and 1205 is `NoAnswerInTime` (1-4, 1-5a; measured by 0-1a).
 16. The driver's escaping is the `NoBackslashEscapes` option's alone (2026-12-04, measured by 0-1a).  The describer refuses the option when the session's mode at connect or the global mode lacks `NO_BACKSLASH_ESCAPES` (1-4), and nothing more: that a server with the mode needs the option, or every backslash of a string parameter is doubled, is a limit the manual states.
+17. A result column computed from a parameter needs a cast (2026-12-12; closes open decision 1).  A use of a parameter in a select list is accepted only as the whole operand of `CAST(@p AS <type>)` or `CONVERT(@p, <type>)`; anything else there is refused, with the help to cast it (2-5).
+18. A column whose select item casts a parameter to `SIGNED` or `UNSIGNED`, and that the prepare types as an integer, is `bigint` or `bigint unsigned` on both engines (2026-12-12): MariaDB's run gives `LONG` or `LONGLONG` by the value (2-5).  MariaDB's `INT`, `INTEGER` and `SIGNED INT` cast targets are `SIGNED` there and take the same rule (the review of the specs).
+19. MySQL's string type for a parameter never votes (2026-12-12).  The server gives a use with no context and a use beside a string column the same longest `VARCHAR`, so a parameter compared with a string column takes its type from that column (2-6) or a declaration (2-5).
+20. `lower_case_table_names` is a limit the manual states (2026-12-12): origins are recorded as the server reports them, and `describe --check` compares no name without case (2-1).
+21. A view whose definition the describing user cannot read gives its columns no base origin, and counts as holding an outer join (2026-12-12; 2-1, 2-7).
+22. On MariaDB a column with the column-level check `` json_valid(`<column>`) `` is `json`, whether declared `JSON` or `LONGTEXT` with that check (2026-12-12; 2-2).
+23. On MariaDB a `JSON` column declared with a check of its own is `longtext`, a limit the manual states, with an override as the way out (2026-12-12; 2-2).
+24. A versioned comment whose body the server runs is read as SQL by the describer's token reader, so every reader of phase 2 sees what the server runs, and a parameter inside such a body is refused (2026-12-12; 2-1, 2-3).  The shared lexer is unchanged.
+25. The row count of `LIMIT` and `OFFSET` is `bigint`, a `long` in generated code, on both engines (2026-12-12; 2-6).
+26. `COALESCE(` and `IFNULL(` do not make a block without `GROUP BY` possibly grouped, as `CAST(` and `CONVERT(` do not, each only as a bare, unqualified word: a qualified call may reach a stored aggregate of that name (2026-12-12, on the review of the specs; 2-11, 2-12).
+27. No identifier of a view's definition reaches an event or a log: a later round of `catalog` writes how many names it asked, and the `origin` event writes `in view <schema.name>` for an alias of a definition (2026-12-12, on the review of the specs; 2-1, 2-9, 2-10b).
 
 ## The design
 
@@ -98,8 +109,8 @@ As the research recommends, and for its reasons:
 
 The user's text reaches the server only through a server-side prepare (`MySqlCommand.Prepare()`), which executes nothing; the research's 18 canaries hold that, and 2-9 makes them tests.  Never `CommandBehavior.SchemaOnly`, which runs the statement, and never `EXPLAIN`.  The prepare gives each column's wire type, flags and origin, and on MySQL a coarse type for each parameter.  The catalog gives a base column's exact type.  Around that:
 
-- **Parameter types**, in order: a `-- param:` declaration; the column the parameter stands beside, where the column is the whole operand (2-6); the server's inference (MySQL), whose category the context may narrow and not override; a failure that asks for a declaration (MariaDB).
-- **A result column computed from a parameter is unsolved.**  The describer prepares with `?` and generated code runs with the driver's literal, and the server types the two differently (measured by the review of 2026-12-04).  1-5b refuses such a column; 0-1b measured it (the findings' part 3); 2-5's spec settles it with the owner ([Open decisions](#open-decisions)).
+- **Parameter types**, in order: a `-- param:` declaration; the parameter's context, the type it is cast to (2-5) or the column it stands beside, where the column is the whole operand (2-6); the server's inference (MySQL), whose category the context may narrow and not override, and whose string type never votes (decision 19); a failure that asks for a declaration.
+- **A result column computed from a parameter needs a cast** (decisions 17 and 18).  The describer prepares with `?` and generated code runs with the driver's literal, and the server types the two differently (measured by the review of 2026-12-04 and by 0-1b); a cast gives one C# type at the prepare and at every run.  1-5b refuses every such column; 2-5 accepts a cast parameter.
 - **The describer's own SQL never carries the user's text as text.**  A name it looks up may come from the user's SQL, so every command of its own that carries a value is prepared, no SQL is built from a name, and the one pairing in which the driver cannot be trusted to quote a value, `NoBackslashEscapes=true` in the connection string against a session or a global mode without that mode, is refused at open (1-4, 1-5a, 2-9).  The driver's escaping is the option's alone, for the connection's life: it never follows the session's mode (the findings).  With the option absent no value can end its string, and on a session that has the mode a backslash of an unprepared value arrives doubled.
 - **Nullability**: the server's flag, widened by the outer-join gate on both engines and the `ROLLUP` gate on MariaDB, then narrowed by proofs from the text that can only undo a widening or prove a class that 0-1c tried and failed to make `NULL`.  The gate reads every spelling of an outer join, finds the views a statement reads from its text and not from origins, and trusts an origin only by the rules of 2-1: the review showed that an alias named like a table, a view inside a derived table and `LEFT OUTER JOIN` each got past the gate as first written.
 - **Checks**: one statement; no utility statement; the driver's parameter names equal the lexer's; the file's dialect options equal the server's SQL mode; the server runs exactly the versioned comments the lexer read as SQL; the server is the file's engine and at or above its floor.
@@ -161,7 +172,9 @@ Decided in phases 2 and 3, written for users in phase 6:
 
 - `@x` is a parameter; a user variable needs a `-- variable:` marker, and `SELECT ... INTO @var` cannot be written.
 - `CALL`, utility statements and more than one statement are not described.
-- A parameter inside a versioned comment is refused, and a file with a versioned comment that the server would run needs a `version=` option that says so.
+- A parameter inside a versioned comment is refused, and a file with a versioned comment that the server would run needs a `version=` option that says so (2-3).
+- A parameter in a select list must be cast: `CAST(@p AS <type>)` (decision 17).
+- On MySQL, a parameter compared with a string column takes its type from the column, or needs a `-- param:` declaration where no column stands beside it (decision 19).
 - A table of another database is named with its database in the SQL, in a `columnTypes` key and in a model's default name.
 - On MariaDB, a parameter that stands beside no column needs a `-- param:` declaration.
 - A column of a view, derived table or CTE in a statement with an outer join may be reported nullable when it is not; a view whose definition the describing user cannot read counts as holding an outer join.
@@ -169,6 +182,7 @@ Decided in phases 2 and 3, written for users in phase 6:
 - `TINYINT(1)` is `bool`, `BIT(n)` is `ulong`, `TIME` is `TimeSpan`.  A `CHAR(36)` column reads as `Guid`; one that holds other text needs `GuidFormat=None` in the connection string and an override to `string`; `BINARY(16)` depends on the connection string's `GuidFormat`, and so, before `MySqlConnector` 3.0.0, does `VARBINARY(16)`.  A `Guid` parameter is refused by a `BINARY(16)` column unless the connection string sets `GuidFormat` to `Binary16`, `TimeSwapBinary16` or `LittleEndianBinary16`, or `OldGuids=true`; each of those stores it in its own byte order, and refuses a `Guid` into a `CHAR(36)` column or stores it as text that no longer reads as a `Guid`.  Under `TimeSwapBinary16`, `LittleEndianBinary16` or `OldGuids=true`, a `Guid` parameter into a MariaDB `UUID` column is stored as a different UUID, with no error.  A `TINYINT(1)` overridden to `sbyte` reads any non-zero value as 1 unless the connection string sets `TreatTinyAsBoolean=false`.
 - A zero date throws at read unless the connection string sets `ConvertZeroDateTime=true`, which reads it as `0001-01-01`; under `AllowZeroDateTime=true` it reads only as `MySqlDateTime`.  MariaDB stores one under its default mode, MySQL only under a looser one.
 - On MariaDB, an expression of type `INET4` or `INET6` is a string, and `UUID()` reads as `Guid`.  A column of those types has its own type when read from its table, and loses it when read through a CTE or an aliased view, as an `ENUM` loses its labels there.
+- On MariaDB, a `JSON` column declared with a `CHECK` of its own reads as `longtext`; override it to the JSON type (decision 23).
 - A column read through a CTE or a derived table whose inner `FROM` aliases its table, on MySQL, has no origin, so an `ENUM` or `SET` column read so loses its labels, as an expression does.
 - **`NoBackslashEscapes=true` in a connection string is unsafe unless the server's mode has it, for every session and for good.**  Generated code sends values unprepared, and on any session without the mode a string parameter can end its own literal: one whose mode is dropped later by `SET SESSION`, by `init_connect`, or by a pool's reset to a global mode without it.  The manual says never to set the option to match a describe refusal: remove it.
 - **A server whose `sql_mode` holds `NO_BACKSLASH_ESCAPES` for every session needs `NoBackslashEscapes=true` in the connection string**, or every backslash of a string parameter is doubled (0-1a; decision 16).
@@ -208,7 +222,7 @@ A sub-phase that finds it is more than one session's work stops and brings the o
 
 ### Running it
 
-Phases 0 and 1 are ready to run.  Each of phases 2 to 6 is ready once the owner has written its specs.  Phases 0 to 5 merge to `main` and are one or more runs of the implementation manager.  Phase 6 is a run of its own in integration-branch mode on `integration/mysql-mariadb-launch`, whose final pull request the owner merges by squash.
+Phases 0 and 1 are done.  Phase 2's specs are written, and it is ready once the owner has ruled on the CI ceiling ([Open decisions](#open-decisions), 5).  Each of phases 3 to 6 is ready once the owner has written its specs.  Phases 0 to 5 merge to `main` and are one or more runs of the implementation manager.  Phase 6 is a run of its own in integration-branch mode on `integration/mysql-mariadb-launch`, whose final pull request the owner merges by squash.
 
 **Build side by side, land one at a time.**  `main`'s ruleset requires a branch to be up to date, so each merge makes every other open pull request stale: it syncs, validates, is reviewed again and runs its nine jobs again.  Three open pull requests and a merge start 36 jobs against the account's 20, and recorded files (golden files, fixtures, sidecars) are recorded again at each sync.  So the manager lands pull requests in turn, and the number in flight is two in phases 2 and 3, where the units share the session, the call records and the big generator files, and at most four elsewhere.  It is also bounded by Docker's memory: several sessions validating a shared change each start every engine's containers in one VM.
 
@@ -263,19 +277,19 @@ Phases 0 and 1 are ready to run.  Each of phases 2 to 6 is ready once the owner 
 | [1-5b](2026-12-03-mysql-mariadb-1-5b-describe-a-plain-select-design.md) | Describer: a plain `SELECT` | 1-5a, 1-2, 0-1c | | done; the fixtures' version test reads the registry through each fixture's `SessionVersionOf`, since a session records `VERSION()` and the registry MySQL's `@@version_with_update`, and the fixture's engine member is `EngineName`, since the harness has an `Engine` of its own |
 | [1-6](2026-12-03-mysql-mariadb-1-6-end-to-end-slice-design.md) | End to end: describe, build, run | 1-5b | | done; the projects' settings files leave the input models' suffix at its default, so the tests name `GetAccountParams` where the spec says `GetAccountArgs`, and each fixture gives `CheckTests` its project file as `Project` |
 | **Phase 2** | **[The describer](2026-12-03-mysql-mariadb/phase-2-describer.md)** | | | |
-| 2-1 | Origins and the catalog | 1-6, 0-1c | 0-7b | |
-| 2-2 | Types | 2-1 | | |
-| 2-3 | Statement checks | 1-6 | 0-7b | |
-| 2-4 | Errors, events and driver logging | 1-6 | 0-7b | |
-| 2-5 | Parameter types from declarations and the server | 2-2 | | |
-| 2-6 | Parameter types from context | 2-5 | | |
-| 2-7 | Nullability: the two gates | 2-1 | | |
-| 2-8 | MariaDB's `RETURNING` | 2-2, 2-3 | | |
-| 2-9 | Safety: nothing a `.sql` file holds runs | 2-3 | | |
-| 2-10a | Proofs: which side of which join, in the statement's own text | 2-7 | | |
-| 2-10b | Proofs: following a view's definition | 2-10a | | |
-| 2-11 | Proofs: null-rejecting predicates and aggregates | 2-10b | | |
-| 2-12 | Proofs: total functions and subqueries | 2-11 | | |
+| [2-1](2026-12-03-mysql-mariadb-2-1-origins-and-the-catalog-design.md) | Origins and the catalog | 1-6, 0-1c | 0-7b | |
+| [2-2](2026-12-03-mysql-mariadb-2-2-types-design.md) | Types | 2-1 | | |
+| [2-3](2026-12-03-mysql-mariadb-2-3-statement-checks-design.md) | Statement checks | 1-6 | 0-7b | |
+| [2-4](2026-12-03-mysql-mariadb-2-4-errors-events-and-driver-logging-design.md) | Errors, events and driver logging | 1-6 | 0-7b | |
+| [2-5](2026-12-03-mysql-mariadb-2-5-parameter-types-from-declarations-and-the-server-design.md) | Parameter types from declarations, casts and the server | 2-2 | | |
+| [2-6](2026-12-03-mysql-mariadb-2-6-parameter-types-from-context-design.md) | Parameter types from context | 2-5 | | |
+| [2-7](2026-12-03-mysql-mariadb-2-7-nullability-the-two-gates-design.md) | Nullability: the two gates | 2-1 | | |
+| [2-8](2026-12-03-mysql-mariadb-2-8-mariadb-returning-design.md) | MariaDB's `RETURNING` | 2-2, 2-3 | | |
+| [2-9](2026-12-03-mysql-mariadb-2-9-safety-design.md) | Safety: nothing a `.sql` file holds runs | 2-3, 2-1 | | |
+| [2-10a](2026-12-03-mysql-mariadb-2-10a-proofs-join-sides-design.md) | Proofs: which side of which join, in the statement's own text | 2-7 | | |
+| [2-10b](2026-12-03-mysql-mariadb-2-10b-proofs-following-a-views-definition-design.md) | Proofs: following a view's definition | 2-10a | | |
+| [2-11](2026-12-03-mysql-mariadb-2-11-proofs-null-rejecting-predicates-and-aggregates-design.md) | Proofs: null-rejecting predicates and aggregates | 2-10b | | |
+| [2-12](2026-12-03-mysql-mariadb-2-12-proofs-total-functions-and-subqueries-design.md) | Proofs: total functions and subqueries | 2-11 | | |
 | **Phase 3** | **[The generator](2026-12-03-mysql-mariadb/phase-3-generator.md)** | | | |
 | 3-1a | The type map | 2-2, 0-1b | | |
 | 3-1b | The type keys | 3-1a | | |
@@ -344,7 +358,7 @@ Two data arms are provisional: `ListWriter.LimitOf`'s 65,535 parameters and `Lis
 
 Found by the adversarial review of 2026-12-04.  Each is the owner's; the plan says what it does until the owner rules.
 
-1. **A result column computed from a parameter.**  *Decided 2026-12-04: refused until 2-5's spec settles it (decision 12 above); the choice among the following is still open.*  Described from `?` and run with a literal, such a column has one type in the sidecar and another at run time.  Until 2-5's spec settles it from 0-1b's measurements, it is refused.  The choices: describe from a prepare with literals of the parameters' types; run such queries prepared; require a cast around the parameter; keep the refusal.  0-1b's table leaves each open, with what it measured of each.  Running prepared has a cost the second review found and 0-1b measured: a batch of the same text on that session then sends its items one by one, and goes on after a failure.
+1. **A result column computed from a parameter.**  *Decided 2026-12-04: refused until 2-5's spec settles it (decision 12 above).  Settled 2026-12-12: a cast is required (decisions 17 and 18).*  Described from `?` and run with a literal, such a column has one type in the sidecar and another at run time.  Until 2-5's spec settles it from 0-1b's measurements, it is refused.  The choices: describe from a prepare with literals of the parameters' types; run such queries prepared; require a cast around the parameter; keep the refusal.  0-1b's table leaves each open, with what it measured of each.  Running prepared has a cost the second review found and 0-1b measured: a batch of the same text on that session then sends its items one by one, and goes on after a failure.
 2. **An inserted row's generated key on MySQL.**  MySQL has no `RETURNING`, and a query is one statement, so the recipe that both examples and the manual lead with has no MySQL form, and a collection method cannot return keys.  The choices: state it as a limit and show the same-connection `LAST_INSERT_ID()` recipe; or add a unit that exposes the driver's last inserted id.  Until ruled, it is a limit.
 3. **Three rules of the family that reach every project while dark**  *(decided 2026-12-04: each is gated, decision 13 above)*: the parser's list-parameter rules (3-2), a settings file's type keys (3-1b), and the driver's namespace on any repository (3-5).  Filling them changes what a user of today sees with the switch off.  The choices: a gate for each; or accept the differences and list them among what a mid-epic release carries.  Until ruled, each is gated.
 4. **Local runs for shared code.**  *Decided 2026-12-04: shared code starts every engine (decision 9 above).*  0-5 narrows every path that is one engine's; its grammar can narrow further if 1-3b's measurement of the new legs' local cost calls for it.
@@ -387,4 +401,5 @@ Decisions the designer made and the owner did not make in conversation.  The own
 - **The image lists leave root `AGENTS.md`** for a registry and the tests' READMEs.
 - **MySQL's Innovation releases and MariaDB's rolling releases get no job**, not even a nightly one: their pins would move every quarter.
 - **Limits of the engines and the driver are notes in the manual**, not tech-debt items.
+- **Phase 2's specs (2026-12-12)**, each marked "(my call)" where it chose: Oracle mode refused at `open` (2-3); an allow-list of statements' first words (2-3); a declaration never sent to the server (2-5); a cast accepted only in the outermost select list (2-5); a relation the catalog does not answer read as an unreadable view, and no base-table origin while one is read (2-1); a proof writes `expression`, or `catalog` for a chain of bare references to the column's origin (2-10a, 2-11); `CONCAT` proven only under 1,024 bytes, the smallest `max_allowed_packet` (2-12); a function joins the list of total functions only with a measurement of its own unit (2-12).
 - **Decision 7's twenty minutes are a run's own time**, from its first job's start to its last job's end, not time spent queued behind other runs; the manager keeps runs from queueing by landing one pull request at a time.
