@@ -31,18 +31,36 @@ internal sealed record MySqlFlavour(
 {
     private const string MariaDbMark = "MariaDB";
 
-    // MySQL's numbers that name the account with its host in their message, on every image the findings measured.
+    // MySQL's numbers whose message names an account, a user or a host, on every image the findings measured.
     private static readonly int[] MySqlAccountNumbers =
     [
         3118,
+        3162,
+        3163,
         3211,
         3212,
+        3232,
+        3523,
+        3530,
+        3531,
+        3628,
+        3638,
         3639,
         3878,
+        3879,
+        3880,
         3894,
         3895,
+        3897,
         3914,
+        3925,
+        3926,
+        3928,
+        3946,
         3955,
+        4005,
+        4006,
+        4027,
         4060,
         4064,
         4102,
@@ -51,7 +69,7 @@ internal sealed record MySqlFlavour(
     ];
 
     // MariaDB's.
-    private static readonly int[] MariaDbAccountNumbers = [1275, 1973, 1974];
+    private static readonly int[] MariaDbAccountNumbers = [1275, 1700, 1959, 1961, 1962, 1973, 1974, 4227];
 
     /// <summary>MySQL, from 8.4.</summary>
     public static MySqlFlavour MySql { get; } =

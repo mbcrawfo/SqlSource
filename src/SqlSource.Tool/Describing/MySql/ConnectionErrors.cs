@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Security.Authentication;
 using MySqlConnector;
 using SqlSource.Tool.Describing.Describers;
@@ -92,26 +93,53 @@ internal static class ConnectionErrors
         "the definer of a view or routine the query names does not exist, or is not valid";
 
     /// <summary>
-    /// An error at a later call whose message names an account with its host, and of which no other text is known: the
-    /// numbers of <see cref="MySqlFlavour.ServerErrors" /> that name one, and <c>1211</c>, <c>1448</c>, <c>1698</c> and
-    /// <c>1873</c> on both engines.
+    /// An error at a later call whose message names an account, a user or a host, and of which no other text is known:
+    /// the numbers of <see cref="MySqlFlavour.ServerErrors" /> that name one, and those of <c>SharedAccountNumbers</c>
+    /// on both engines.
     /// </summary>
+    /// <remarks>
+    /// The numbers are every one whose message, on a pinned image of either engine, writes a user and a host
+    /// (<c>'%s'@'%s'</c>, <c>`%s`@`%s`</c>, or <c>for user '%s' on host '%s'</c>), a user or a host alone, or an
+    /// account through one argument (<c>failed for %s</c>, <c>to: %s</c>), read from both engines' message files
+    /// (the findings of the epic, <c>docs/superpowers/specs/2026-12-03-mysql-mariadb/verified-findings.md</c>, "Errors
+    /// a describe meets").
+    /// </remarks>
     public const string AccountNamed = "the server gave an error whose message names the account";
 
     // The numbers of the errors that a later call reads, the same on every image of both engines: ER_LOCK_WAIT_TIMEOUT,
     // which the session's lock_wait_timeout gives a statement that waits on a lock, then ER_TABLEACCESS_DENIED_ERROR,
     // ER_COLUMNACCESS_DENIED_ERROR, ER_DBACCESS_DENIED_ERROR and ER_PROCACCESS_DENIED_ERROR, then the error of a view
-    // or a routine whose definer is gone, and the four whose messages name an account.
+    // or a routine whose definer is gone.
     private const int LockWaitTimeout = 1205;
     private const int TableAccessDenied = 1142;
     private const int ColumnAccessDenied = 1143;
     private const int DatabaseAccessDenied = 1044;
     private const int RoutineAccessDenied = 1370;
     private const int DefinerDoesNotExist = 1449;
-    private const int NoPermissionForUser = 1211;
-    private const int NoSuchUser = 1448;
-    private const int AccessDeniedNoPassword = 1698;
-    private const int AccountNeedsPrivilege = 1873;
+
+    // The numbers that both engines give the same ER_ name and whose messages name an account, a user or a host:
+    // ER_FORCING_CLOSE, ER_HOST_IS_BLOCKED, ER_HOST_NOT_PRIVILEGED, ER_NONEXISTING_GRANT, ER_NONEXISTING_TABLE_GRANT,
+    // ER_ABORTING_CONNECTION, ER_NEW_ABORTING_CONNECTION, ER_TOO_MANY_USER_CONNECTIONS,
+    // ER_NO_PERMISSION_TO_CREATE_USER, ER_USER_LIMIT_REACHED, ER_CANNOT_USER, ER_NONEXISTING_PROC_GRANT,
+    // ER_VIEW_OTHER_USER, ER_ACCESS_DENIED_NO_PASSWORD_ERROR and ER_ACCESS_DENIED_CHANGE_USER_ERROR.
+    private static readonly int[] SharedAccountNumbers =
+    [
+        1080,
+        1129,
+        1130,
+        1141,
+        1147,
+        1152,
+        1184,
+        1203,
+        1211,
+        1226,
+        1396,
+        1403,
+        1448,
+        1698,
+        1873,
+    ];
 
     // The numbers of the errors that open reads, the same on every image of both engines: ER_ACCESS_DENIED_ERROR,
     // ER_BAD_DB_ERROR, and MySqlConnector's UnableToConnectToHost, which has no SQLSTATE.
@@ -187,7 +215,7 @@ internal static class ConnectionErrors
                 RoutineAccessDenied => RoutineDenied,
                 AccessDenied => ObjectRefused,
                 DefinerDoesNotExist => DefinerMissing,
-                NoPermissionForUser or NoSuchUser or AccessDeniedNoPassword or AccountNeedsPrivilege => AccountNamed,
+                _ when SharedAccountNumbers.Contains(number) => AccountNamed,
                 _ => flavour.ServerErrorOf(number)?.Text ?? message,
             };
 

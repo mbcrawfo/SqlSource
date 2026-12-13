@@ -1,13 +1,8 @@
 using System;
-using System.Linq;
 using System.Threading.Tasks;
 using Shouldly;
-using SqlSource.Parsing;
-using SqlSource.Tool;
-using SqlSource.Tool.Describing.Capture;
 using SqlSource.Tool.Describing.Describers;
 using SqlSource.Tool.Describing.MySql;
-using SqlSource.Tool.Testing;
 using Xunit;
 
 namespace SqlSource.DatabaseTests.MySqlFamily.Describer;
@@ -20,8 +15,6 @@ namespace SqlSource.DatabaseTests.MySqlFamily.Describer;
 [Collection(UsesFamily.Name)]
 public sealed class ErrorTests(FamilyDatabases server)
 {
-    private const string Query = "Refused";
-
     private const string GrantHelp =
         "grant the account of the connection string what the query reads, or describe with an account that has it";
 
@@ -56,9 +49,12 @@ public sealed class ErrorTests(FamilyDatabases server)
     {
         await using var session = await Sessions.OpenSessionAsync(server.ConnectionString);
 
-        var described = await session.DescribeAsync(Request(sql), TestContext.Current.CancellationToken);
+        var described = await session.DescribeAsync(
+            RefusedDescribes.Request(sql),
+            TestContext.Current.CancellationToken
+        );
 
-        var failure = ShouldBeRejected(described);
+        var failure = RefusedDescribes.ShouldBeRejected(described);
         var line = failure.ServerLines.ShouldHaveSingleItem();
         line.ShouldStartWith($"Error {number} ({state}): ");
         failure.Help.ShouldBe(help);
@@ -85,13 +81,21 @@ public sealed class ErrorTests(FamilyDatabases server)
             try
             {
                 var connection = ConnectionOf(user);
-                var table = await DescribeNamingNothingAsync(connection, "SELECT id FROM victim", user);
-                var column = await DescribeNamingNothingAsync(
+                var table = await RefusedDescribes.DescribeNamingNothingAsync(
+                    connection,
+                    "SELECT id FROM victim",
+                    user
+                );
+                var column = await RefusedDescribes.DescribeNamingNothingAsync(
                     connection,
                     "SELECT tinyint_value FROM integer_values",
                     user
                 );
-                var routine = await DescribeNamingNothingAsync(connection, $"SELECT {function}() AS one", user);
+                var routine = await RefusedDescribes.DescribeNamingNothingAsync(
+                    connection,
+                    $"SELECT {function}() AS one",
+                    user
+                );
 
                 table.ServerLines.ShouldBe([$"Error 1142 ({Denied}): {ConnectionErrors.TableDenied}"]);
                 column.ServerLines.ShouldBe([$"Error 1143 ({Denied}): {ConnectionErrors.ColumnDenied}"]);
@@ -135,8 +139,8 @@ public sealed class ErrorTests(FamilyDatabases server)
             await server.ExecuteAsync($"DROP USER '{definer}'@'%'");
 
             var sql = $"SELECT id FROM {view}";
-            var gone = await DescribeNamingNothingAsync(server.ConnectionString, sql, definer, reader);
-            var refused = await DescribeNamingNothingAsync(ConnectionOf(reader), sql, definer, reader);
+            var gone = await RefusedDescribes.DescribeNamingNothingAsync(server.ConnectionString, sql, definer, reader);
+            var refused = await RefusedDescribes.DescribeNamingNothingAsync(ConnectionOf(reader), sql, definer, reader);
 
             var (number, text) = FamilyDatabases.DefinerGoneOf(server.Major);
             gone.ServerLines.ShouldBe([$"Error {number} (HY000): {text}"]);
@@ -155,51 +159,6 @@ public sealed class ErrorTests(FamilyDatabases server)
             await server.ExecuteAsync($"DROP USER IF EXISTS '{reader}'@'%'");
         }
     }
-
-    // The describe of the text through a session of the account, with the run's log and a capture of every call: the
-    // text is refused, and neither the failure, nor the log, nor the capture holds any of the names, or an "@".
-    private static async Task<DescribeFailure> DescribeNamingNothingAsync(
-        string connection,
-        string sql,
-        params string[] names
-    )
-    {
-        var log = new RecordingLog();
-        var (opened, capture) = await Sessions.OpenCapturedAsync(connection, log);
-        await using var session = opened.Value.ShouldNotBeNull(opened.Failure?.Descriptor.Id);
-
-        var described = await session.DescribeAsync(Request(sql), TestContext.Current.CancellationToken);
-
-        var failure = ShouldBeRejected(described);
-        var held = new[]
-        {
-            string.Join('\n', failure.Arguments.Concat(failure.ServerLines).Append(failure.Help)),
-            string.Join('\n', log.Events.Select(static logged => $"{logged.Name} {string.Join(' ', logged.Members)}")),
-            CaptureJson.Write(capture),
-        };
-        foreach (var text in held)
-        {
-            text.ShouldNotContain("@");
-            foreach (var name in names)
-            {
-                text.ShouldNotContain(name);
-            }
-        }
-
-        return failure;
-    }
-
-    private static DescribeFailure ShouldBeRejected(Outcome<QueryDescription, DescribeFailure> described)
-    {
-        described.Value.ShouldBeNull();
-        var failure = described.Failure.ShouldNotBeNull();
-        failure.Descriptor.Id.ShouldBe("SQLSRC225");
-        failure.Step.ShouldBe(DescribeStep.DescribeColumns);
-        return failure;
-    }
-
-    private static DescribeRequest Request(string sql) =>
-        new(Query, sql, EquatableArray<SqlQueryParameter>.Empty, FamilyDatabases.Dialect);
 
     // A name of the test's own: the prefix and a GUID, within the 32 characters that MySQL gives a user.
     private static string NewName(string prefix) => $"{prefix}_{Guid.NewGuid():N}"[..32];

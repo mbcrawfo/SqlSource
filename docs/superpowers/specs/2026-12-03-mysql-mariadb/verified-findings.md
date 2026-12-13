@@ -930,7 +930,7 @@ Each finding of part 2 that did not hold, held with a difference or is new, with
 
 ### Errors a describe meets
 
-**Measured on 2026-12-13** by 2-4: each image's message formats, from `perror` on MariaDB's images (1000 to 4300) and from MySQL's `errmsg.sys` read in the order of `performance_schema.events_errors_summary_global_by_error`; a `SQL SECURITY DEFINER` view whose definer was dropped, prepared with `PREPARE` as `root` and as an account with `SELECT` on the view alone; a statement time limit on a slow `SELECT` and on a prepare; and the message templates of `MySqlConnector` 3.0.0, read by reflection of its `LoggerMessageAttribute`s and its strings.
+**Measured on 2026-12-13** by 2-4: each image's message formats, from `perror` on MariaDB's images (1000 to 4300) and from MySQL's `errmsg.sys` read in the order of `performance_schema.events_errors_summary_global_by_error`, each format searched for a user, a host, a role, a definer, an account, an authorization id, a proxy or an `@`, and read; a `SQL SECURITY DEFINER` view whose definer was dropped, prepared with `PREPARE` as `root` and as an account with `SELECT` on the view alone; a statement time limit on a slow `SELECT` and on a prepare; and the message templates of `MySqlConnector` 3.0.0, read by reflection of its `LoggerMessageAttribute`s and its strings.
 
 ```text
 formats that name an account with its host ('%s'@'%s')
@@ -939,6 +939,16 @@ formats that name an account with its host ('%s'@'%s')
                             1449 ER_NO_SUCH_USER: the definer's text, but "The user '%s'@'%s' does not exist" on Ma12.3
   MySQL alone (8.4, 9.7)    3118 3211 3212 3639 3878 3894 3895 3914 3955 4060 4064 4102 6126 6127
   MariaDB alone (10.11-12.3) 1275 (MySQL keeps an obsolete text with no name)  1446 (12.3 alone)  1973 1974
+formats that name a user, a host or an account another way (`%s`@`%s`, for user '%s' on host '%s', a user or a host
+alone, an account through one %s)
+  both, the same ER_ name   1080 1129 1130 1141 1147 1152 1184 1203 1226 1396 1403
+  MySQL alone               3162 3163 3232 3523 3530 3531 3628 3638 3879 3880 3897 3925 3926 3928 3946 4005 4006 4027
+  MariaDB alone             1700 1959 1961 1962 4227 (12.3 alone)
+  My9.7's section from 6000 holds texts past 6141 whose numbers this reading could not tie to their names, among
+  them five that name a user or an account (offline mode set by a user, trimmed spaces of an account, an audit
+  filter of a user, default roles and users of CREATE and ALTER USER IF [NOT] EXISTS); none is a prepare's
+SET DEFAULT ROLE of a role never granted, prepared by an account that may read mysql.*
+  Ma12.3, Ma10.11           1959/OP000 "User `u`@`%` has not been granted role `r`"
   1446 ER_MALFORMED_DEFINER: Ma12.3 "The user specified as a definer ('%s'@'%s') does not exist";
                              Ma10.11-11.8 "Invalid definer"; MySQL "Definer is not fully qualified"
 a view whose definer was dropped, prepared
@@ -962,7 +972,7 @@ MySqlConnector 3.0.0 templates
   2204, 2205 ... for: {CommandText}
 ```
 
-**New.**  Every shared number keeps one SQLSTATE on every image, so the number alone chooses a text.  Past the shared numbers the engines gave numbers to different errors, and a dropped definer is `1446` on MariaDB 12.3 where it is `1449` elsewhere, so the numbers of one engine alone are its flavour's.  A statement time limit stops an executing statement and not a prepare, and did not stop `open`'s quick `SELECT`: too uneven for a test against a server.  The ids that the describer's allowlist forwards hold numbers, a version, booleans or a fixed text; `3001`, `2122`, `2126`, `2006`, `2204` and `2205` hold the connection string, the host, the server's message or the SQL text.
+**New.**  Every shared number keeps one SQLSTATE on every image, so the number alone chooses a text.  A reading for `'%s'@'%s'` alone missed the formats that write an account another way; `1959` is one a prepare gives, and the others were raised only at execution.  Past the shared numbers the engines gave numbers to different errors, and a dropped definer is `1446` on MariaDB 12.3 where it is `1449` elsewhere, so the numbers of one engine alone are its flavour's.  A statement time limit stops an executing statement and not a prepare, and did not stop `open`'s quick `SELECT`: too uneven for a test against a server.  The ids that the describer's allowlist forwards hold numbers, a version, booleans or a fixed text; `3001`, `2122`, `2126`, `2006`, `2204` and `2205` hold the connection string, the host, the server's message or the SQL text.
 
 ## Part 3: Generated code
 

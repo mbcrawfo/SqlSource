@@ -15,7 +15,7 @@
 ## Errors and the driver's log
 
 - **An error's text, id and help are chosen by its number, never by its message** ([errors](../../../../docs/architecture/mysql-describer.md#errors)): the message's words differ by engine, version and the server's language.
-- **A number whose message names an account with its host has a fixed text in `ConnectionErrors`, whether or not a describe was seen to meet it**, or the account reaches every capture and bundle ([errors](../../../../docs/architecture/mysql-describer.md#errors)).
+- **A number whose message names an account, a user or a host, in any form, has a fixed text in `ConnectionErrors` or the flavour, whether or not a describe was seen to meet it**, or the account reaches every capture and bundle ([errors](../../../../docs/architecture/mysql-describer.md#errors)).
 - **A number one engine alone gives is a row of its flavour's `ServerErrors`, never an arm of `ConnectionErrors`**: the engines gave numbers past the shared ones to different errors ([errors](../../../../docs/architecture/mysql-describer.md#errors)).
 - **MySqlConnector logs only through the session's data source and `MySqlConnectorRunLogger`'s allowlist, never through `MySqlConnectorLogManager.Provider`**, which is the process's and would mix parallel describes' logs ([events](../../../../docs/architecture/mysql-describer.md#events-and-the-drivers-log)).
 - **A new MySqlConnector reads the allowlist's templates again beside `PreparedMetadata.WrittenFor`, then moves `MySqlConnectorRunLogger.WrittenFor`**: a template that gains the host, the account or the SQL text leaves the list ([events](../../../../docs/architecture/mysql-describer.md#events-and-the-drivers-log)).
