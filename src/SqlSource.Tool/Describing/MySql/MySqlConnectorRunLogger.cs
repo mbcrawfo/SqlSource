@@ -19,11 +19,11 @@ namespace SqlSource.Tool.Describing.MySql;
 /// beside each, since that type is internal.
 /// </para>
 /// <para>
-/// Left out: <c>3001</c>, which is the connection string, with the user, the host, the port and the database; <c>2122</c>
-/// and <c>2126</c>, which name the address and the host; <c>2006</c>, which holds the server's error, whose text names
-/// the account and the client's address; <c>2204</c> and <c>2205</c>, which are the SQL text; and every other id, so
-/// the whole category of MySqlConnector's commands, and every message at Trace.  Trace is never forwarded, a category with no
-/// listed id is never enabled, and a scope is not kept.
+/// Left out: <c>3001</c>, which is the connection string, with the user, the host, the port and the database;
+/// <c>2122</c> and <c>2126</c>, which name the address and the host; <c>2006</c>, which holds the server's error, whose
+/// text names the account and the client's address; <c>2204</c> and <c>2205</c>, which are the SQL text; and every
+/// other id, so the whole category of MySqlConnector's commands, and every message at Trace.  Trace is never
+/// forwarded, a category with no listed id is never enabled, and a scope is not kept.
 /// </para>
 /// <para>
 /// An exception is written as its type alone: its message is the server's or the socket's text, which can name the
@@ -45,14 +45,15 @@ internal sealed class MySqlConnectorRunLogger(IRunLog log) : ILoggerFactory
     public const string WrittenFor = "3.0.0";
 
     // The ids forwarded, by the category that writes them, each with the name MySqlConnector's EventIds gives it.
-    private static readonly Dictionary<string, HashSet<int>> Forwarded = new(StringComparer.Ordinal)
+    // Internal for the driver's log test, which holds every other id the driver raises against it.
+    internal static readonly Dictionary<string, HashSet<int>> Forwarded = new(StringComparer.Ordinal)
     {
         // The data source's making, with its id and its pool's.
         ["MySqlConnector.MySqlDataSource"] = [1002, 1003],
         // A pool's clearing, its disposing, a session it cleans up and a new one.
         ["MySqlConnector.ConnectionPool"] = [3013, 3014, 3017, 3018],
-        // A connection's resetting, its reset, the closing of its socket, and its connecting, with the server's version,
-        // the connection's id and its capabilities.
+        // A connection's resetting, its reset, the closing of its socket, and its connecting, with the server's
+        // version, the connection's id and its capabilities.
         ["MySqlConnector.MySqlConnection"] = [2002, 2005, 2018, 2104],
     };
 

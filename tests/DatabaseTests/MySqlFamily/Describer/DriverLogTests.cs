@@ -183,16 +183,9 @@ public sealed partial class DriverLogTests(FamilyDatabases server)
                 .Distinct(StringComparer.Ordinal),
         ];
 
-    // The ids the allowlist forwards for a category, found by asking it: a logger of the allowlist writes what it
-    // forwards and nothing else.
-    private static HashSet<int> Forwarded(string category) => ForwardedIds.GetValueOrDefault(category) ?? [];
-
-    private static readonly Dictionary<string, HashSet<int>> ForwardedIds = new(StringComparer.Ordinal)
-    {
-        ["MySqlConnector.MySqlDataSource"] = [1002, 1003],
-        ["MySqlConnector.ConnectionPool"] = [3013, 3014, 3017, 3018],
-        ["MySqlConnector.MySqlConnection"] = [2002, 2005, 2018, 2104],
-    };
+    // The ids the allowlist forwards for a category.
+    private static HashSet<int> Forwarded(string category) =>
+        MySqlConnectorRunLogger.Forwarded.GetValueOrDefault(category) ?? [];
 
     private sealed record DriverRecord(string Category, int Id, LogLevel Level, string Message);
 

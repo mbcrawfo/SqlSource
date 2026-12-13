@@ -7,6 +7,7 @@ using SqlSource.Tool;
 using SqlSource.Tool.Describing.Capture;
 using SqlSource.Tool.Describing.Describers;
 using SqlSource.Tool.Describing.MySql;
+using SqlSource.Tool.Logging;
 using SqlSource.Tool.Testing;
 
 namespace SqlSource.DatabaseTests.MySqlFamily.Describer;
@@ -26,12 +27,14 @@ internal static class Sessions
         string connection,
         IDescribeExchange? exchange = null,
         SqlDialect? dialect = null,
-        CancellationToken? cancellationToken = null
+        CancellationToken? cancellationToken = null,
+        IRunLog? log = null
     ) =>
         new MySqlFamilyDescriber(dialect ?? FamilyDatabases.Dialect).OpenAsync(
             FamilyDatabases.Database,
             connection,
             exchange,
+            log,
             cancellationToken: cancellationToken
         );
 
@@ -47,10 +50,10 @@ internal static class Sessions
     public static async Task<(
         Outcome<IDescribeSession, DescribeFailure> Opened,
         DescribeCapture Capture
-    )> OpenCapturedAsync(string connection)
+    )> OpenCapturedAsync(string connection, IRunLog? log = null)
     {
         var capture = new DescribeCapture(SqlDialectName.Canonical(FamilyDatabases.Dialect));
-        var opened = await OpenAsync(connection, new CapturingExchange(LiveExchange.Instance, capture));
+        var opened = await OpenAsync(connection, new CapturingExchange(LiveExchange.Instance, capture), log: log);
         return (opened, capture);
     }
 }

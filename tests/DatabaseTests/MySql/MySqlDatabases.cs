@@ -4,6 +4,7 @@ using SqlSource.DatabaseTests.TestHarness;
 using SqlSource.Parsing;
 using SqlSource.Repository;
 using SqlSource.Snapshot;
+using SqlSource.Tool.Describing.MySql;
 
 namespace SqlSource.DatabaseTests.MySql;
 
@@ -58,6 +59,10 @@ public sealed class MySqlDatabases() : MySqlContainer(MySqlConnectorFactory.Inst
     // the engine writes it: ROW(...), which types the marker with its filler, VARCHAR, though int_value takes it.
     internal static string InsertFromAConstructor =>
         "INSERT INTO integer_values (int_value, bigint_value) SELECT * FROM (VALUES ROW(@p, 1)) AS d";
+
+    // What an account that may set the definer prepares a view whose definer was dropped as, on a server of this major:
+    // the shared error of a definer that does not exist, which every pinned image of MySQL gives.
+    internal static (int Number, string Text) DefinerGoneOf(int _) => (1449, ConnectionErrors.DefinerMissing);
 
     protected override IReadOnlyList<(string Name, IReadOnlyList<string> Scripts)> DatabasesOf(int major, int minor) =>
         [(Database, [Fixtures.Schema]), (AppDatabase, EndToEndFiles.SchemaAndSeed(EndToEndEngine.MySql, AppDatabase))];

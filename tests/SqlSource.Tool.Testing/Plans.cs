@@ -29,10 +29,19 @@ internal static class Plans
 
     // A project whose settings file says the dialect is postgres, with that type at its root: a .sql file added at the
     // root is claimed.
-    public static TestProject Postgres(TempFolder folder, string name = "App", string? directory = null)
+    public static TestProject Postgres(TempFolder folder, string name = "App", string? directory = null) =>
+        OfDialect(folder, "postgres", name, directory);
+
+    // The same for the dialect given, as its settings file spells it.
+    public static TestProject OfDialect(
+        TempFolder folder,
+        string dialect,
+        string name = "App",
+        string? directory = null
+    )
     {
         var project = new TestProject(folder, name, directory);
-        project.Settings["dialect"] = "postgres";
+        project.Settings["dialect"] = dialect;
         _ = project.AddSource("Queries.cs", Type);
         return project;
     }

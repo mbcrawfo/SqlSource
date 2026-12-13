@@ -223,7 +223,8 @@ public sealed class MySqlConnectorRunLoggerTests
     public void MySqlConnector_Loaded_IsTheVersionTheListWasReadFrom() =>
         MySqlFamilyConnection.DriverVersion.ShouldBe(
             MySqlConnectorRunLogger.WrittenFor,
-            "Read the new MySqlConnector's EventIds.cs and its log messages and update the list of MySqlConnectorRunLogger."
+            "Read the new MySqlConnector's EventIds.cs and its log messages and update the list of "
+                + "MySqlConnectorRunLogger."
         );
 
     [Fact]
