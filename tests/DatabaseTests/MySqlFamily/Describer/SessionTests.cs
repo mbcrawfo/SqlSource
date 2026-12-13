@@ -182,10 +182,10 @@ public sealed class SessionTests(FamilyDatabases server)
     }
 
     // SslMode=VerifyFull against the image's own certificate, which no authority signed: MySqlConnector's 1042, with an
-    // AuthenticationException inside, or with none on MariaDB 10.11, whose image offers no TLS, and either takes the
-    // text of its number.  MySqlConnector checks the certificate once the login has passed, and from MariaDB 11.4
-    // trusts the server's own certificate by the password, so the user has no password, and the value names no
-    // database, on which the user has no grant.
+    // AuthenticationException inside, which takes the certificate's text, or with none on MariaDB 10.11, whose image
+    // offers no TLS, which takes the text of its number.  MySqlConnector checks the certificate once the login has
+    // passed, and from MariaDB 11.4 trusts the server's own certificate by the password, so the user has no password,
+    // and the value names no database, on which the user has no grant.
     [Fact]
     public async Task OpenAsync_CertificateThatVerifyFullRefuses_IsSqlsrc224WithNoPartOfTheValue()
     {
@@ -203,7 +203,12 @@ public sealed class SessionTests(FamilyDatabases server)
 
             var failure = await ShouldNotOpenAsync(connection);
 
-            failure.ServerLines.ShouldBe(["Error 1042: MySqlConnector could not reach the server"]);
+            failure
+                .ServerLines.ShouldHaveSingleItem()
+                .ShouldBeOneOf(
+                    "Error 1042: " + ConnectionTexts.CertificateRefused,
+                    "Error 1042: " + ConnectionErrors.UnreachablePrefix
+                );
         }
         finally
         {

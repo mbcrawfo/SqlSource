@@ -1,4 +1,5 @@
 using Shouldly;
+using SqlSource.Tool.Describing.Describers;
 using SqlSource.Tool.Describing.MySql;
 using Xunit;
 
@@ -16,10 +17,31 @@ public sealed class ConnectionErrorsTests
     [InlineData(1045, "the server refused the login")]
     [InlineData(1049, "the server has no such database")]
     [InlineData(1042, "MySqlConnector could not reach the server")]
-    [InlineData(1044, "the server refused to open a session")]
+    [InlineData(1044, "the server refused the account the database")]
     [InlineData(0, "the server refused to open a session")]
     public void TextAtOpen_Number_IsItsFixedText(int number, string text) =>
-        ConnectionErrors.TextAtOpen(number).ShouldBe(text);
+        ConnectionErrors.TextAtOpen(number, handshakeFailed: false).ShouldBe(text);
+
+    // A handshake that failed with an AuthenticationException is the error 1042 of a connection MySqlConnector could
+    // not make, and it names the certificate; no other number reads it.
+    [Fact]
+    public void TextAtOpen_UnreachableAfterAFailedHandshake_IsTheCertificateRefused() =>
+        ConnectionErrors.TextAtOpen(1042, handshakeFailed: true).ShouldBe(ConnectionTexts.CertificateRefused);
+
+    [Fact]
+    public void TextAtOpen_UnreachableWithoutAFailedHandshake_IsTheUnreachableText() =>
+        ConnectionErrors.TextAtOpen(1042, handshakeFailed: false).ShouldBe(ConnectionErrors.UnreachablePrefix);
+
+    [Theory]
+    [InlineData(1045, "the server refused the login", true)]
+    [InlineData(1045, "the server refused the login", false)]
+    [InlineData(1049, "the server has no such database", true)]
+    [InlineData(1049, "the server has no such database", false)]
+    [InlineData(1044, "the server refused the account the database", true)]
+    [InlineData(0, "the server refused to open a session", true)]
+    [InlineData(0, "the server refused to open a session", false)]
+    public void TextAtOpen_OtherNumber_IgnoresTheHandshake(int number, string text, bool handshakeFailed) =>
+        ConnectionErrors.TextAtOpen(number, handshakeFailed).ShouldBe(text);
 
     // After open: 1205 is the session's lock_wait_timeout ending a wait on a lock, and each privilege the server
     // checks at prepare, and 1045, which a view whose definer is gone gives, has a fixed text, since its message names

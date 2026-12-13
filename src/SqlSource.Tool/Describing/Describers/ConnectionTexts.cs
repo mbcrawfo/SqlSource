@@ -1,4 +1,5 @@
 using System.Net.Sockets;
+using System.Security.Authentication;
 
 namespace SqlSource.Tool.Describing.Describers;
 
@@ -22,6 +23,12 @@ internal static class ConnectionTexts
     /// opened again.
     /// </summary>
     public const string LostConnection = "the connection to the server was lost";
+
+    /// <summary>
+    /// An error at <c>open</c> with an <see cref="AuthenticationException" /> in its chain, which both describers give:
+    /// the TLS handshake failed, most often because the server's certificate is not trusted.
+    /// </summary>
+    public const string CertificateRefused = "the server's certificate is not trusted, or the TLS handshake failed";
 
     /// <summary>
     /// The text of a server that could not be reached: <paramref name="prefix" />, then <c>: </c> and the name of the

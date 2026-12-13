@@ -1,3 +1,4 @@
+using System.Security.Authentication;
 using MySqlConnector;
 using SqlSource.Tool.Describing.Describers;
 
@@ -37,12 +38,18 @@ internal static class ConnectionErrors
     /// make.  The text is this alone, with no reason after it.
     /// </summary>
     /// <remarks>
-    /// A refused port and an unknown host give a <c>1042</c> with no inner exception.  A certificate that the
-    /// connection string's <c>SslMode</c> refuses gives one with an <c>AuthenticationException</c> inside, and a
-    /// server that offers no TLS to a mode that requires it, as MariaDB 10.11's image does, one with none.  Each takes
-    /// this text by its number.
+    /// A refused port and an unknown host give a <c>1042</c> with no inner exception, and so does a server that offers
+    /// no TLS to a mode that requires it, as MariaDB 10.11's image does; each takes this text.  A certificate that the
+    /// connection string's <c>SslMode</c> refuses, or a handshake that fails otherwise, gives one with an
+    /// <c>AuthenticationException</c> inside, and takes <see cref="ConnectionTexts.CertificateRefused" /> instead.
     /// </remarks>
     public const string UnreachablePrefix = "MySqlConnector could not reach the server";
+
+    /// <summary>
+    /// The error <c>1044</c> at <c>open</c>: the account may not use the database the connection string names.  The
+    /// server's message names the account and its host.
+    /// </summary>
+    public const string DatabaseRefused = "the server refused the account the database";
 
     /// <summary>A connection string that <c>MySqlConnectionStringBuilder</c> cannot read.</summary>
     public const string UnreadableConnectionString = "MySqlConnector cannot read the connection string";
@@ -91,21 +98,28 @@ internal static class ConnectionErrors
     public static MySqlFamilyServerError AtOpen(MySqlException exception)
     {
         var number = (int)exception.ErrorCode;
-        return new MySqlFamilyServerError(number, exception.SqlState, TextAtOpen(number));
+        return new MySqlFamilyServerError(
+            number,
+            exception.SqlState,
+            TextAtOpen(number, ExceptionChain.Find<AuthenticationException>(exception) is not null)
+        );
     }
 
     /// <summary>
     /// The fixed text of an error at <c>open</c>, by its number: <see cref="LoginRefused" />,
-    /// <see cref="UnknownDatabase" /> or <see cref="UnreachablePrefix" />, and
+    /// <see cref="DatabaseRefused" />, <see cref="UnknownDatabase" /> or <see cref="UnreachablePrefix" />, which a
+    /// failed TLS handshake replaces with <see cref="ConnectionTexts.CertificateRefused" />, and
     /// <see cref="ConnectionTexts.SessionRefused" /> for any other.
     /// </summary>
     /// <param name="number">The error's number.</param>
-    internal static string TextAtOpen(int number) =>
+    /// <param name="handshakeFailed">Whether an <see cref="AuthenticationException" /> is in the error's chain.</param>
+    internal static string TextAtOpen(int number, bool handshakeFailed) =>
         number switch
         {
             AccessDenied => LoginRefused,
+            DatabaseAccessDenied => DatabaseRefused,
             BadDatabase => UnknownDatabase,
-            UnableToConnectToHost => UnreachablePrefix,
+            UnableToConnectToHost => handshakeFailed ? ConnectionTexts.CertificateRefused : UnreachablePrefix,
             _ => ConnectionTexts.SessionRefused,
         };
 
