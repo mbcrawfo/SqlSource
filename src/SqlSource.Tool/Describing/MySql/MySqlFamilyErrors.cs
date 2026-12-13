@@ -22,6 +22,28 @@ internal static class MySqlFamilyErrors
     private const string NoBackslashEscapesHelp =
         "remove NoBackslashEscapes from the connection string: without it no string parameter can end its literal";
 
+    // The numbers that HelpOf reads on both engines: ER_NON_UNIQ_ERROR, ER_NO_SUCH_TABLE, the four privileges the
+    // server checks at prepare and ER_LOCK_WAIT_TIMEOUT.
+    private const int AmbiguousColumn = 1052;
+    private const int NoSuchTable = 1146;
+    private const int TableAccessDenied = 1142;
+    private const int ColumnAccessDenied = 1143;
+    private const int RoutineAccessDenied = 1370;
+    private const int DatabaseAccessDenied = 1044;
+    private const int LockWaitTimeout = 1205;
+
+    private const string AmbiguousColumnHelp = "name the column with its table or its alias";
+
+    private const string NoSuchTableHelp =
+        "a table is looked up in the connection's database: name a table of another database with its database, "
+        + "db.table";
+
+    private const string GrantHelp =
+        "grant the account of the connection string what the query reads, or describe with an account that has it";
+
+    private const string LockHelp =
+        "another session holds a lock on a table the query names, as an ALTER TABLE does; describe again once it ends";
+
     // The help of SQLSRC226 at "describe parameters" and of SQLSRC262.
     private const string DeclareHelp = "declare the parameter's type with -- param:";
 
@@ -130,18 +152,40 @@ internal static class MySqlFamilyErrors
         );
 
     /// <summary>
-    /// <c>SQLSRC225</c>: the server or MySqlConnector refused the prepare, with the message's text and its line.
+    /// <c>SQLSRC225</c>: the server or MySqlConnector refused the prepare, with the message's text and its line.  The
+    /// text is the one <see cref="ConnectionErrors.TextOf" /> chose by the error's number, and the help is the one
+    /// <see cref="HelpOf" /> chose by the same number and the engine's rows: the map of an error to its failure.
     /// </summary>
     /// <param name="query">The query.</param>
     /// <param name="error">The error of <c>prepare</c>.</param>
-    public static DescribeFailure Rejected(DescribeRequest query, MySqlFamilyServerError error) =>
+    /// <param name="flavour">The engine of the describer, whose rows hold the help of a number it alone gives.</param>
+    public static DescribeFailure Rejected(DescribeRequest query, MySqlFamilyServerError error, MySqlFlavour flavour) =>
         new(
             ToolDiagnostics.ServerRejectedQuery,
             new EquatableArray<string>([query.Name, error.Message]),
             DescribeStep.DescribeColumns,
             ServerLines(error),
-            null
+            HelpOf(error, flavour)
         );
+
+    /// <summary>
+    /// The help that mends an error of <c>prepare</c>, chosen by its number: none for a lost connection, whose text is
+    /// the describer's own whatever the number, then the help of the numbers both engines give, then the flavour's own
+    /// row, and none for any other number.
+    /// </summary>
+    /// <param name="error">The error of <c>prepare</c>.</param>
+    /// <param name="flavour">The engine of the describer.</param>
+    internal static string? HelpOf(MySqlFamilyServerError error, MySqlFlavour flavour) =>
+        error.Message == ConnectionTexts.LostConnection
+            ? null
+            : error.Number switch
+            {
+                AmbiguousColumn => AmbiguousColumnHelp,
+                NoSuchTable => NoSuchTableHelp,
+                TableAccessDenied or ColumnAccessDenied or RoutineAccessDenied or DatabaseAccessDenied => GrantHelp,
+                LockWaitTimeout => LockHelp,
+                _ => flavour.ServerErrorOf(error.Number)?.Help,
+            };
 
     /// <summary>
     /// <c>SQLSRC230</c>: the driver made more than one statement of the text.  It prepared each and ran none, and the

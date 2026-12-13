@@ -90,12 +90,14 @@ internal sealed partial class MySqlFamilySession : DescriberSession
 
     private readonly IRunLog _log;
     private readonly MySqlFamilyLive _live;
+    private readonly MySqlFlavour _flavour;
 
     private MySqlFamilySession(
         OpenRequest request,
         IRunLog log,
         MySqlFamilyConnection connection,
         MySqlFamilyLive live,
+        MySqlFlavour flavour,
         ServerInfo server,
         string? database
     )
@@ -103,6 +105,7 @@ internal sealed partial class MySqlFamilySession : DescriberSession
     {
         _log = log;
         _live = live;
+        _flavour = flavour;
         Connection = connection;
         Database = database;
     }
@@ -141,7 +144,8 @@ internal sealed partial class MySqlFamilySession : DescriberSession
                 ServerOf,
                 (_, server) => flavour.Floor.Excludes(server.Version),
                 server => MySqlFamilyErrors.VersionNotSupported(request.Database, flavour, server.Version),
-                (answer, server) => new MySqlFamilySession(request, log, connection, live, server, answer.Database)
+                (answer, server) =>
+                    new MySqlFamilySession(request, log, connection, live, flavour, server, answer.Database)
             ),
             cancellationToken
         );
@@ -188,7 +192,7 @@ internal sealed partial class MySqlFamilySession : DescriberSession
         );
         if (answer.Error is { } error)
         {
-            return Failed(MySqlFamilyErrors.Rejected(request, error));
+            return Failed(MySqlFamilyErrors.Rejected(request, error, _flavour));
         }
 
         var statements =
