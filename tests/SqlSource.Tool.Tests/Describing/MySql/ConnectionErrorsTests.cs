@@ -114,6 +114,17 @@ public sealed class ConnectionErrorsTests
             .TextOf(1064, "You have an error", open: true, MySqlFamilyScript.FlavourOf(engine))
             .ShouldBe("You have an error");
 
+    // A connection that is no longer open has no rows to read: the number is the server's, and it names the session.
+    [Theory]
+    [MemberData(nameof(MySqlFamilyScript.Engines), MemberType = typeof(MySqlFamilyScript))]
+    public void TextOf_ConnectionNoLongerOpen_IsTheLostConnectionWhateverTheNumber(string engine)
+    {
+        var flavour = MySqlFamilyScript.FlavourOf(engine);
+
+        ConnectionErrors.TextOf(1205, "m", open: false, flavour).ShouldBe(ConnectionTexts.LostConnection);
+        ConnectionErrors.TextOf(1064, "m", open: false, flavour).ShouldBe(ConnectionTexts.LostConnection);
+    }
+
     [Fact]
     public void Own_Text_IsAnErrorOfNumberZeroWithNoSqlState() =>
         ConnectionErrors

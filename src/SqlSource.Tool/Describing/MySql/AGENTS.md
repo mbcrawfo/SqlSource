@@ -17,5 +17,6 @@
 - **A declared type is never sent to the server, so `Statements/DeclaredType` is all that checks it**: a form it reads that the map cannot hold reaches the sidecar unchecked ([parameters](../../../../docs/architecture/mysql-describer.md#parameters)).
 - **The nullability that `Columns/MySqlFamilyColumns` reads of the `NOT_NULL` flag is unsafe until the gates of unit 2-7 stand in front of it**: the flag is wrong for a computed column through an outer join and under MariaDB's `ROLLUP` ([columns](../../../../docs/architecture/mysql-describer.md#columns)).
 - **A change to what the describer asks or answers records the fixtures of both engines again**, with `tools/record-fixtures.sh mysql` and `mariadb`, and raises no revision while the engines are dark ([fixtures](../../../../docs/architecture/mysql-describer.md#fixtures), [the describer revision](../../../../docs/architecture/sidecar-format.md#describer-revision)).
+- **A decision event's name is added to `MySqlFamilyEvents.Decisions`, from the constant its writer uses, and nowhere else**: `DecisionEvents` is that list, and `replay` prints only its names.  `driver` is never one ([events](../../../../docs/architecture/mysql-describer.md#events-and-the-drivers-log)).
 
 > Maintenance: this file names specific files, types and members.  If you rename, move, or remove them, update this file in the same commit.

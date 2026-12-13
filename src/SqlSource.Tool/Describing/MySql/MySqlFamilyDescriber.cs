@@ -20,8 +20,8 @@ internal sealed class MySqlFamilyDescriber(SqlDialect dialect) : IQueryDescriber
 
     public SqlDialect Dialect => _flavour.Dialect;
 
-    /// <summary>None: the describer walks no plan and matches no table.</summary>
-    public IReadOnlyList<string> DecisionEvents { get; } = [];
+    /// <summary>The family's decisions, <see cref="MySqlFamilyEvents.Decisions" />.</summary>
+    public IReadOnlyList<string> DecisionEvents => MySqlFamilyEvents.Decisions;
 
     /// <summary>
     /// The passwords of the value, as <see cref="MySqlFamilyConnection.SecretsOf" /> reads them.  The environment is

@@ -220,6 +220,10 @@ The server checks privileges at prepare, and their messages read "denied to user
 
 The help of `SQLSRC301` never says to add `NoBackslashEscapes`, on any path: a value with it, used by generated code on a session without the mode, lets every string parameter end its literal.
 
+## Events and the driver's log
+
+[`MySqlFamilyEvents.Decisions`](../../src/SqlSource.Tool/Describing/MySql/MySqlFamilyEvents.cs) holds the names of the describer's decision events, each from the constant its writer uses, and `MySqlFamilyDescriber.DecisionEvents` is that list, so that `replay` prints those events without `--verbose`; it is empty, since no decision is written yet, and `driver` is never one.  [`MySqlConnectorRunLogger`](../../src/SqlSource.Tool/Describing/MySql/MySqlConnectorRunLogger.cs) is an allowlist of MySqlConnector's own log ids, written as `driver` events, shaped as `NpgsqlRunLogger`.
+
 ## What reaches the server
 
 Nothing a `.sql` file holds can make the describer run a statement.  The describer's [`AGENTS.md`](../../src/SqlSource.Tool/Describing/MySql/AGENTS.md) holds the rules, and this section is the map of what it sends.
