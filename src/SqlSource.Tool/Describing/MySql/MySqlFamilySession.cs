@@ -129,7 +129,7 @@ internal sealed partial class MySqlFamilySession : DescriberSession
     )
     {
         var connection = new MySqlFamilyConnection(request.Connection);
-        var live = new MySqlFamilyLive(connection);
+        var live = new MySqlFamilyLive(connection, flavour);
         return OpenAsync(
             request,
             connection,

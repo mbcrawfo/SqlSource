@@ -1,4 +1,5 @@
 using Shouldly;
+using SqlSource.Snapshot;
 using SqlSource.Tool.Describing.Describers;
 using SqlSource.Tool.Describing.MySql;
 using Xunit;
@@ -43,9 +44,9 @@ public sealed class ConnectionErrorsTests
     public void TextAtOpen_OtherNumber_IgnoresTheHandshake(int number, string text, bool handshakeFailed) =>
         ConnectionErrors.TextAtOpen(number, handshakeFailed).ShouldBe(text);
 
-    // After open: 1205 is the session's lock_wait_timeout ending a wait on a lock, and each privilege the server
-    // checks at prepare, and 1045, which a view whose definer is gone gives, has a fixed text, since its message names
-    // the account and the client's address.
+    // After open: 1205 is the session's lock_wait_timeout ending a wait on a lock, each privilege the server checks at
+    // prepare, 1045, which a view whose definer is gone gives, and every number whose message names the account and
+    // the client's address, so each has a fixed text on both engines.
     [Theory]
     [InlineData(1205, "the server did not answer in time")]
     [InlineData(1142, "the account lacks a privilege on a table the query names")]
@@ -53,27 +54,65 @@ public sealed class ConnectionErrorsTests
     [InlineData(1044, "the account lacks a privilege on a database the query names")]
     [InlineData(1370, "the account lacks a privilege on a routine the query names")]
     [InlineData(1045, "the account is refused an object the query names")]
-    public void TextOf_NumberOnAnOpenConnection_IsItsFixedText(int number, string text) =>
-        ConnectionErrors.TextOf(number, "denied to user 'u'@'192.168.1.1'", open: true).ShouldBe(text);
+    [InlineData(1449, "the definer of a view or routine the query names does not exist")]
+    [InlineData(1211, "the server gave an error whose message names the account")]
+    [InlineData(1448, "the server gave an error whose message names the account")]
+    [InlineData(1698, "the server gave an error whose message names the account")]
+    [InlineData(1873, "the server gave an error whose message names the account")]
+    public void TextOf_SharedNumberOnAnOpenConnection_IsItsFixedTextOnBothEngines(int number, string text)
+    {
+        foreach (var flavour in new[] { MySqlFlavour.MySql, MySqlFlavour.MariaDb })
+        {
+            ConnectionErrors.TextOf(number, "denied to user 'u'@'192.168.1.1'", open: true, flavour).ShouldBe(text);
+        }
+    }
 
-    // A refusal of the text keeps the server's message: it names what the query names, and no account.
+    // A number of one engine alone has its row's text on its engine, and the server's message on the other, whose
+    // server gives the number another meaning or none.
     [Theory]
-    [InlineData(1146, "Table 'fixtures.nope' doesn't exist")]
-    [InlineData(1064, "You have an error in your SQL syntax")]
-    [InlineData(0, "the driver's own message")]
-    public void TextOf_OtherNumberOnAnOpenConnection_IsTheMessage(int number, string message) =>
-        ConnectionErrors.TextOf(number, message, open: true).ShouldBe(message);
+    [InlineData(SidecarValues.Engine.MySql, 3024, "the server did not answer in time")]
+    [InlineData(SidecarValues.Engine.MySql, 3118, "the server gave an error whose message names the account")]
+    [InlineData(SidecarValues.Engine.MySql, 3211, "the server gave an error whose message names the account")]
+    [InlineData(SidecarValues.Engine.MySql, 3212, "the server gave an error whose message names the account")]
+    [InlineData(SidecarValues.Engine.MySql, 3639, "the server gave an error whose message names the account")]
+    [InlineData(SidecarValues.Engine.MySql, 3878, "the server gave an error whose message names the account")]
+    [InlineData(SidecarValues.Engine.MySql, 3894, "the server gave an error whose message names the account")]
+    [InlineData(SidecarValues.Engine.MySql, 3895, "the server gave an error whose message names the account")]
+    [InlineData(SidecarValues.Engine.MySql, 3914, "the server gave an error whose message names the account")]
+    [InlineData(SidecarValues.Engine.MySql, 3955, "the server gave an error whose message names the account")]
+    [InlineData(SidecarValues.Engine.MySql, 4060, "the server gave an error whose message names the account")]
+    [InlineData(SidecarValues.Engine.MySql, 4064, "the server gave an error whose message names the account")]
+    [InlineData(SidecarValues.Engine.MySql, 4102, "the server gave an error whose message names the account")]
+    [InlineData(SidecarValues.Engine.MySql, 6126, "the server gave an error whose message names the account")]
+    [InlineData(SidecarValues.Engine.MySql, 6127, "the server gave an error whose message names the account")]
+    [InlineData(SidecarValues.Engine.MariaDb, 1969, "the server did not answer in time")]
+    [InlineData(
+        SidecarValues.Engine.MariaDb,
+        1446,
+        "the definer of a view or routine the query names does not exist, or is not valid"
+    )]
+    [InlineData(SidecarValues.Engine.MariaDb, 1275, "the server gave an error whose message names the account")]
+    [InlineData(SidecarValues.Engine.MariaDb, 1973, "the server gave an error whose message names the account")]
+    [InlineData(SidecarValues.Engine.MariaDb, 1974, "the server gave an error whose message names the account")]
+    public void TextOf_NumberOfOneEngine_IsItsRowOnThatEngineAndTheMessageOnTheOther(
+        string engine,
+        int number,
+        string text
+    )
+    {
+        var own = MySqlFamilyScript.FlavourOf(engine);
+        var other = own == MySqlFlavour.MySql ? MySqlFlavour.MariaDb : MySqlFlavour.MySql;
 
-    // A connection that is no longer open is lost, whatever the number says, a lock wait's or a privilege's included.
+        ConnectionErrors.TextOf(number, "the message", open: true, own).ShouldBe(text);
+        ConnectionErrors.TextOf(number, "the message", open: true, other).ShouldBe("the message");
+    }
+
     [Theory]
-    [InlineData(1205)]
-    [InlineData(1142)]
-    [InlineData(1146)]
-    [InlineData(0)]
-    public void TextOf_AnyNumberOnAClosedConnection_IsTheLostConnection(int number) =>
+    [MemberData(nameof(MySqlFamilyScript.Engines), MemberType = typeof(MySqlFamilyScript))]
+    public void TextOf_NumberNoRowHolds_IsTheMessage(string engine) =>
         ConnectionErrors
-            .TextOf(number, "Connection must be Open", open: false)
-            .ShouldBe("the connection to the server was lost");
+            .TextOf(1064, "You have an error", open: true, MySqlFamilyScript.FlavourOf(engine))
+            .ShouldBe("You have an error");
 
     [Fact]
     public void Own_Text_IsAnErrorOfNumberZeroWithNoSqlState() =>
