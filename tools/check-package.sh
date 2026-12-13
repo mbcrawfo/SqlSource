@@ -60,7 +60,20 @@ else
     dotnet pack src/SqlSource.Tool/SqlSource.Tool.csproj --output "$directory" --nologo --verbosity quiet
 fi
 
+# shellcheck source=tools/platform.sh
+source tools/platform.sh
+
 status=0
+
+# Prints the path of each entry of a package, one to a line.  Git for Windows has no unzip since 2.56.1(2), so on
+# Windows it is the system's own tar.exe, a bsdtar that reads a zip and ends its lines with CR LF.
+list_entries() {
+    if on_windows; then
+        "$(cygpath -S)/tar.exe" -tf "$1" | tr -d '\r'
+    else
+        unzip -Z1 "$1"
+    fi
+}
 
 # Prints the path of the one package of an id.  A version starts with a digit, and that is what keeps the pattern of
 # SqlSource from matching SqlSource.Tool.<version>.nupkg as well.
@@ -86,7 +99,7 @@ check_entries() {
     local package="$1"
     shift
     local entries
-    entries="$(unzip -Z1 "$package")"
+    entries="$(list_entries "$package")"
     local required
     for required in "$@"; do
         if ! grep --quiet --line-regexp --fixed-strings "$required" <<<"$entries"; then
@@ -103,9 +116,9 @@ check_entries "$generator" "${GENERATOR_REQUIRED[@]}"
 check_entries "$tool" "${TOOL_REQUIRED[@]}"
 
 # The generator is loaded by the compiler from analyzers/.  A file under lib/ would become a reference of the consumer.
-# The listing is read from a variable: in a pipe, grep stops at its first match, unzip dies of the closed pipe, and
-# pipefail makes that a failure, which reads here as "no file under lib/".
-generator_entries="$(unzip -Z1 "$generator")"
+# The listing is read from a variable: in a pipe, grep stops at its first match, list_entries dies of the closed pipe,
+# and pipefail makes that a failure, which reads here as "no file under lib/".
+generator_entries="$(list_entries "$generator")"
 if grep --quiet '^lib/' <<<"$generator_entries"; then
     echo "check-package: $generator holds files under lib/" >&2
     status=1
@@ -113,7 +126,7 @@ fi
 
 # The documentation files of the tool's assemblies describe internals, and nothing reads them where a tool is run.
 # No pipe here either, for the reason given above: the settings file is taken out of the listing first.
-tool_entries="$(unzip -Z1 "$tool")"
+tool_entries="$(list_entries "$tool")"
 if grep --quiet '^tools/.*\.xml$' <<<"${tool_entries//DotnetToolSettings.xml/}"; then
     echo "check-package: $tool holds documentation files under tools/" >&2
     status=1

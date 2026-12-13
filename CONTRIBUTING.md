@@ -9,9 +9,9 @@ This repository holds SqlSource, a C# source generator that turns the `.sql` fil
 | [.NET SDK](https://dotnet.microsoft.com/download) | 10.0.401 or a later 10.x release | Pinned in `global.json` |
 | [Docker](https://docs.docker.com/get-started/get-docker/) | Any current release | Runs the pinned lint images used by the scripts in `tools/`, the PostgreSQL that `tests/DatabaseTests/Postgres` and `tests/DatabaseTests/Postgres.Npgsql8` run against, the SQL Server that `tests/DatabaseTests/SqlServer` and `tests/DatabaseTests/SqlServer.SqlClient61` run against, and the MySQL and MariaDB that `tests/DatabaseTests/MySql` and `tests/DatabaseTests/MariaDb` run against |
 | [uv](https://docs.astral.sh/uv/) | Any current release | Runs the checks of `src/sqlfluff-templater-sqlsource`, and installs the Python 3.14.7 of its `.python-version` and its virtual environment on the first run |
-| `unzip` | Any | `tools/check-package.sh` lists the contents of the packages with it.  Present on macOS and most Linux distributions. |
+| `unzip` | Any, on Linux and macOS | `tools/check-package.sh` lists the contents of the packages with it.  Present on macOS and most Linux distributions.  On Windows the script uses Windows' own `tar.exe` instead. |
 
-On Windows, run the scripts and the commands below in Git Bash, which Git for Windows installs with `unzip`, and use Docker Desktop with Linux containers.  [`tools/README.md`](tools/README.md#windows) says what the scripts do there.
+On Windows, run the scripts and the commands below in Git Bash, which Git for Windows installs, and use Docker Desktop with Linux containers.  [`tools/README.md`](tools/README.md#windows) says what the scripts do there.
 
 CSharpier, ReportGenerator, docfx and Stryker.NET are local .NET tools pinned in `dotnet-tools.json`.  Restore them once after cloning:
 
