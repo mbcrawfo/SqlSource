@@ -4,6 +4,7 @@ using System.Data;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
 using MySqlConnector;
 using SqlSource.Tool.Describing.Describers;
 
@@ -26,13 +27,26 @@ namespace SqlSource.Tool.Describing.MySql;
 /// driver has no public call that closes one.
 /// </para>
 /// <para>
+/// The connection is opened from a <see cref="MySqlDataSource" /> of the session's own, built with the session's
+/// <c>driverLog</c> as its logger factory, and disposed with the session.  The data source takes the log and
+/// <c>MySqlConnectorLogManager.Provider</c> does not: the provider is the process's and is set once, before the
+/// driver's first use, so two describes in parallel, as the tool's tests run them, would write each other's events
+/// into one log, and generated code run in the process would log through it too.  A data source's factory is its
+/// session's alone.  The cost is that the session's connection leaves the process-wide pool for the data source's,
+/// which dies with the session.
+/// </para>
+/// <para>
 /// A command's text is not a constant here, which is what <c>CA2100</c> flags: <c>.editorconfig</c> turns the rule off
 /// for this file and says why.  Each caller passes a constant, and a name is passed as a value, never written into
 /// the text.
 /// </para>
 /// </remarks>
 /// <param name="connectionString">The connection's value.  It goes to the driver and to nothing else.</param>
-internal sealed class MySqlFamilyConnection(string connectionString) : IAsyncDisposable
+/// <param name="driverLog">
+/// Where MySqlConnector logs the session's connection, or null for a driver that logs nowhere.  It is the session's
+/// alone.
+/// </param>
+internal sealed class MySqlFamilyConnection(string connectionString, ILoggerFactory? driverLog) : IAsyncDisposable
 {
     /// <summary>
     /// The bound of a statement that waits on a metadata lock, in seconds, set at open and after every reset.  Nothing
@@ -48,6 +62,7 @@ internal sealed class MySqlFamilyConnection(string connectionString) : IAsyncDis
     private const string NamesSql = "SET NAMES utf8mb4";
 
     private MySqlConnection? _connection;
+    private MySqlDataSource? _dataSource;
 
     /// <summary>
     /// The passwords of a connection string as MySqlConnector reads it, its <c>Password</c> and its
@@ -263,17 +278,31 @@ internal sealed class MySqlFamilyConnection(string connectionString) : IAsyncDis
 
         var builder =
             Read(connectionString) ?? throw new UnusableException(ConnectionErrors.UnreadableConnectionString);
-        var connection = new MySqlConnection(builder.ConnectionString);
+        var source = new MySqlDataSourceBuilder(builder.ConnectionString);
+        if (driverLog is not null)
+        {
+            _ = source.UseLoggerFactory(driverLog);
+        }
+
+        var dataSource = source.Build();
+        MySqlConnection? connection = null;
         try
         {
+            connection = dataSource.CreateConnection();
             await connection.OpenAsync(cancellationToken);
         }
         catch
         {
-            await connection.DisposeAsync();
+            if (connection is not null)
+            {
+                await connection.DisposeAsync();
+            }
+
+            await dataSource.DisposeAsync();
             throw;
         }
 
+        _dataSource = dataSource;
         _connection = connection;
         return connection;
     }
@@ -283,6 +312,11 @@ internal sealed class MySqlFamilyConnection(string connectionString) : IAsyncDis
         if (_connection is not null)
         {
             await _connection.DisposeAsync();
+        }
+
+        if (_dataSource is not null)
+        {
+            await _dataSource.DisposeAsync();
         }
     }
 

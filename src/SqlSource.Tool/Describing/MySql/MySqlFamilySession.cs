@@ -131,7 +131,10 @@ internal sealed partial class MySqlFamilySession : DescriberSession
         CancellationToken cancellationToken
     )
     {
-        var connection = new MySqlFamilyConnection(request.Connection);
+        // The driver's factory is the run's log, which the run closes, so disposing it does nothing.
+#pragma warning disable CA2000
+        var connection = new MySqlFamilyConnection(request.Connection, MySqlConnectorRunLogger.For(log));
+#pragma warning restore CA2000
         var live = new MySqlFamilyLive(connection, flavour);
         return OpenAsync(
             request,
