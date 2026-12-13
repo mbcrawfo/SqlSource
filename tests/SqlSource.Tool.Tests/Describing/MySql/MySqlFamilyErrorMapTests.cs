@@ -15,7 +15,7 @@ namespace SqlSource.Tool.Tests.Describing.MySql;
 public sealed class MySqlFamilyErrorMapTests
 {
     private const string Query = "GetAccounts";
-    private const string Account = "'lim'@'10.0.0.1'";
+    private const string Account = "'sqlsrc_quokka'@'10.0.0.1'";
 
     private const string GrantHelp =
         "grant the account of the connection string what the query reads, or describe with an account that has it";
@@ -151,7 +151,7 @@ public sealed class MySqlFamilyErrorMapTests
         {
             var failure = await FailureOfAsync(flavour, row.Number, row.State, row.Message);
 
-            ShouldBeRejected(failure, row.Number, row.State, row.Text ?? row.Message, row.Help, "lim");
+            ShouldBeRejected(failure, row.Number, row.State, row.Text ?? row.Message, row.Help, "sqlsrc_quokka");
         }
     }
 
@@ -183,7 +183,7 @@ public sealed class MySqlFamilyErrorMapTests
         foreach (var row in own.ServerErrors)
         {
             var failure = await FailureOfAsync(own, row.Number, "HY000", $"a message naming {Account}");
-            ShouldBeRejected(failure, row.Number, "HY000", row.Text, row.Help, "lim");
+            ShouldBeRejected(failure, row.Number, "HY000", row.Text, row.Help, "sqlsrc_quokka");
         }
 
         foreach (var row in own.ServerErrors)

@@ -41,6 +41,7 @@ internal sealed record MySqlFlavour(
         3212,
         3232,
         3523,
+        3524,
         3530,
         3531,
         3628,
@@ -82,8 +83,8 @@ internal sealed record MySqlFlavour(
                 new MySqlServerErrorRow(
                     3024,
                     ConnectionTexts.NoAnswerInTime,
-                    "the server's max_execution_time stopped a query of the describer's own: describe again on a "
-                        + "session whose max_execution_time is 0 or larger"
+                    "the server's max_execution_time stopped a query of the describer's own: raise it, or set it to 0, "
+                        + "which sets no limit, and describe again"
                 ),
                 .. MySqlAccountNumbers.Select(static number => new MySqlServerErrorRow(
                     number,
@@ -104,8 +105,8 @@ internal sealed record MySqlFlavour(
                 new MySqlServerErrorRow(
                     1969,
                     ConnectionTexts.NoAnswerInTime,
-                    "the server's max_statement_time stopped a query of the describer's own: describe again on a "
-                        + "session whose max_statement_time is 0 or larger"
+                    "the server's max_statement_time stopped a query of the describer's own: raise it, or set it to 0, "
+                        + "which sets no limit, and describe again"
                 ),
                 new MySqlServerErrorRow(1446, ConnectionErrors.DefinerRefused, null),
                 .. MariaDbAccountNumbers.Select(static number => new MySqlServerErrorRow(

@@ -17,8 +17,10 @@ namespace SqlSource.Tool.Describing.MySql;
 /// client's address, the database or a keyword of the value, and they would reach the output, the log and a capture.
 /// </para>
 /// <para>
-/// A later call keeps the server's message but for a lost connection, a lock waited on too long, a privilege the
-/// account lacks, an object refused to the account and every number whose message names an account with its host.
+/// A later call keeps the server's message but on a lost connection and for the numbers <see cref="TextOf" /> and the
+/// flavour's <see cref="MySqlFlavour.ServerErrors" /> give a fixed text: a lock waited on too long, a statement time
+/// limit, a privilege the account lacks, an object refused to the account, a definer that is gone, and every number
+/// whose message names an account, a user or a host.
 /// The server checks privileges at prepare, and their messages read "denied to user 'u'@'host'", which would put the
 /// account and the client's address into a capture and a bundle.  A fixed text replaces the message, and it is not
 /// cut out of it: the message's words differ by engine and by the server's language.  The number still says which kind

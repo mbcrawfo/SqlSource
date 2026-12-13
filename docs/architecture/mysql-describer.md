@@ -213,7 +213,7 @@ The rows of `ServerErrors`:
 | Engine | Number | Text | Help |
 |----|----|----|----|
 | MySQL | `3024`, `max_execution_time` stopped a statement | `ConnectionTexts.NoAnswerInTime` | Names `max_execution_time` |
-| MySQL | `3118`, `3162`, `3163`, `3211`, `3212`, `3232`, `3523`, `3530`, `3531`, `3628`, `3638`, `3639`, `3878`, `3879`, `3880`, `3894`, `3895`, `3897`, `3914`, `3925`, `3926`, `3928`, `3946`, `3955`, `4005`, `4006`, `4027`, `4060`, `4064`, `4102`, `6126`, `6127` | `AccountNamed` | None |
+| MySQL | `3118`, `3162`, `3163`, `3211`, `3212`, `3232`, `3523`, `3524`, `3530`, `3531`, `3628`, `3638`, `3639`, `3878`, `3879`, `3880`, `3894`, `3895`, `3897`, `3914`, `3925`, `3926`, `3928`, `3946`, `3955`, `4005`, `4006`, `4027`, `4060`, `4064`, `4102`, `6126`, `6127` | `AccountNamed` | None |
 | MariaDB | `1969`, `max_statement_time` stopped a statement | `ConnectionTexts.NoAnswerInTime` | Names `max_statement_time` |
 | MariaDB | `1446`, a view's definer that does not exist on 12.3, a malformed one before | `DefinerRefused` | None |
 | MariaDB | `1275`, `1700`, `1959`, `1961`, `1962`, `1973`, `1974`, `4227` | `AccountNamed` | None |

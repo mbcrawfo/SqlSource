@@ -99,6 +99,7 @@ public sealed class MySqlFlavourTests
                 3212,
                 3232,
                 3523,
+                3524,
                 3530,
                 3531,
                 3628,
@@ -131,14 +132,14 @@ public sealed class MySqlFlavourTests
         MySqlFlavour
             .MySql.ServerErrorOf(3024)!
             .Help.ShouldBe(
-                "the server's max_execution_time stopped a query of the describer's own: describe again on a session "
-                    + "whose max_execution_time is 0 or larger"
+                "the server's max_execution_time stopped a query of the describer's own: raise it, or set it to 0, "
+                    + "which sets no limit, and describe again"
             );
         MySqlFlavour
             .MariaDb.ServerErrorOf(1969)!
             .Help.ShouldBe(
-                "the server's max_statement_time stopped a query of the describer's own: describe again on a session "
-                    + "whose max_statement_time is 0 or larger"
+                "the server's max_statement_time stopped a query of the describer's own: raise it, or set it to 0, "
+                    + "which sets no limit, and describe again"
             );
     }
 

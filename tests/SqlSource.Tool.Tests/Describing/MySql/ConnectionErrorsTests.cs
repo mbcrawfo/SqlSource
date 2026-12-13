@@ -100,6 +100,7 @@ public sealed class ConnectionErrorsTests
     [InlineData(SidecarValues.Engine.MySql, 3163, "the server gave an error whose message names the account")]
     [InlineData(SidecarValues.Engine.MySql, 3232, "the server gave an error whose message names the account")]
     [InlineData(SidecarValues.Engine.MySql, 3523, "the server gave an error whose message names the account")]
+    [InlineData(SidecarValues.Engine.MySql, 3524, "the server gave an error whose message names the account")]
     [InlineData(SidecarValues.Engine.MySql, 3530, "the server gave an error whose message names the account")]
     [InlineData(SidecarValues.Engine.MySql, 3531, "the server gave an error whose message names the account")]
     [InlineData(SidecarValues.Engine.MySql, 3628, "the server gave an error whose message names the account")]

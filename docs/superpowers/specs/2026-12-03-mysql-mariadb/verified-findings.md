@@ -942,7 +942,7 @@ formats that name an account with its host ('%s'@'%s')
 formats that name a user, a host or an account another way (`%s`@`%s`, for user '%s' on host '%s', a user or a host
 alone, an account through one %s)
   both, the same ER_ name   1080 1129 1130 1141 1147 1152 1184 1203 1226 1396 1403
-  MySQL alone               3162 3163 3232 3523 3530 3531 3628 3638 3879 3880 3897 3925 3926 3928 3946 4005 4006 4027
+  MySQL alone               3162 3163 3232 3523 3524 3530 3531 3628 3638 3879 3880 3897 3925 3926 3928 3946 4005 4006 4027
   MariaDB alone             1700 1959 1961 1962 4227 (12.3 alone)
   My9.7's section from 6000 holds texts past 6141 whose numbers this reading could not tie to their names, among
   them five that name a user or an account (offline mode set by a user, trimmed spaces of an account, an audit
