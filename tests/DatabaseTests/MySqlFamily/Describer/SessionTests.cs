@@ -182,13 +182,15 @@ public sealed class SessionTests(FamilyDatabases server)
     }
 
     // SslMode=VerifyFull against the image's own certificate, which no authority signed: MySqlConnector's 1042, with an
-    // AuthenticationException inside, or with none on MariaDB 10.11, whose image offers no TLS, and either takes the
-    // text of its number.  MySqlConnector checks the certificate once the login has passed, and from MariaDB 11.4
-    // trusts the server's own certificate by the password, so the user has no password, and the value names no
+    // AuthenticationException inside where the server offers TLS, which takes the certificate's text, and with none
+    // where it offers none, as MariaDB 10.11's image, which takes the text of its number.  Whether the server offers
+    // TLS is read from the server.  MySqlConnector checks the certificate once the login has passed, and from MariaDB
+    // 11.4 trusts the server's own certificate by the password, so the user has no password, and the value names no
     // database, on which the user has no grant.
     [Fact]
     public async Task OpenAsync_CertificateThatVerifyFullRefuses_IsSqlsrc224WithNoPartOfTheValue()
     {
+        var offered = await OffersTlsAsync();
         var user = $"sqlsrc_tls_{Guid.NewGuid():N}"[..32];
         await server.ExecuteAsync($"CREATE USER '{user}'@'%'");
         try
@@ -203,12 +205,28 @@ public sealed class SessionTests(FamilyDatabases server)
 
             var failure = await ShouldNotOpenAsync(connection);
 
-            failure.ServerLines.ShouldBe(["Error 1042: MySqlConnector could not reach the server"]);
+            failure
+                .ServerLines.ShouldHaveSingleItem()
+                .ShouldBe(
+                    "Error 1042: " + (offered ? ConnectionTexts.CertificateRefused : ConnectionErrors.UnreachablePrefix)
+                );
         }
         finally
         {
             await server.ExecuteAsync($"DROP USER '{user}'@'%'");
         }
+    }
+
+    // Whether the server offers TLS, as the cipher of a connection that asks for TLS where it is offered, which is
+    // MySqlConnector's default, says: the cipher is empty on a server with none.  MySQL 8.4 has no have_ssl variable,
+    // so the status that both engines have is read.
+    private async Task<bool> OffersTlsAsync()
+    {
+        await using var connection = new MySqlConnection(server.ConnectionString);
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await using var command = new MySqlCommand("SHOW SESSION STATUS LIKE 'Ssl_cipher'", connection);
+        await using var reader = await command.ExecuteReaderAsync(TestContext.Current.CancellationToken);
+        return await reader.ReadAsync(TestContext.Current.CancellationToken) && reader.GetString(1).Length > 0;
     }
 
     // A server's error once the call's token is cancelled is the cancellation, never the call's answer: the call

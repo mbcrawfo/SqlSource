@@ -5,6 +5,10 @@
       "fingerprint": "7aeaea0d8379875a241400d7de05f9190ed7527d6fea2d618853fea3eab9eb6d",
       "reason": "recorded while dark"
     },
+    "insert-null-into-not-null": {
+      "fingerprint": "85376d605efa04bf42ac189a8a12a79fbd852196adf9354a408a3992157c8493",
+      "reason": "recorded while dark"
+    },
     "insert-values": {
       "fingerprint": "19481938a163f5b70d13ccaadf7451ee60d5892fcf05b6b2d37f814c1941f2c0",
       "reason": "recorded while dark"

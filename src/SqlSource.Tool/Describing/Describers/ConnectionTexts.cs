@@ -1,9 +1,10 @@
 using System.Net.Sockets;
+using System.Security.Authentication;
 
 namespace SqlSource.Tool.Describing.Describers;
 
 /// <summary>
-/// The fixed texts of a connection that both describers give in the driver's or the server's place, and the text of
+/// The fixed texts of a connection that the describers give in the driver's or the server's place, and the text of
 /// a server that could not be reached.  Each engine's <c>ConnectionErrors</c> says when it gives each.
 /// </summary>
 internal static class ConnectionTexts
@@ -22,6 +23,13 @@ internal static class ConnectionTexts
     /// opened again.
     /// </summary>
     public const string LostConnection = "the connection to the server was lost";
+
+    /// <summary>
+    /// An error at <c>open</c> with an <see cref="AuthenticationException" /> in its chain, which the SQL Server
+    /// describer and the MySQL and MariaDB describer give: the TLS handshake failed, most often because the server's
+    /// certificate is not trusted.
+    /// </summary>
+    public const string CertificateRefused = "the server's certificate is not trusted, or the TLS handshake failed";
 
     /// <summary>
     /// The text of a server that could not be reached: <paramref name="prefix" />, then <c>: </c> and the name of the

@@ -89,12 +89,6 @@ internal static class ConnectionErrors
     /// </summary>
     public const string UnsupportedOnThisPlatform = "SqlClient does not support this server on this platform";
 
-    /// <summary>
-    /// An error at <c>open</c> with an <see cref="AuthenticationException" /> in its chain: the TLS handshake failed,
-    /// most often because the server's certificate is not trusted.
-    /// </summary>
-    public const string CertificateRefused = "the server's certificate is not trusted, or the TLS handshake failed";
-
     /// <summary>SqlClient's number of a connect or a command that timed out.</summary>
     public const int Timeout = -2;
 
@@ -170,7 +164,7 @@ internal static class ConnectionErrors
 
         if (ExceptionChain.Find<AuthenticationException>(exception) is not null)
         {
-            return CertificateRefused;
+            return ConnectionTexts.CertificateRefused;
         }
 
         return ExceptionChain.Find<SocketException>(exception) is { } socket
@@ -203,7 +197,7 @@ internal static class ConnectionErrors
             || (win32Code is { } handshake && HandshakeFailures.Contains(handshake))
         )
         {
-            return CertificateRefused;
+            return ConnectionTexts.CertificateRefused;
         }
 
         return SocketErrorOf(win32Code) is { } reason ? UnreachablePrefix + ": " + reason : null;

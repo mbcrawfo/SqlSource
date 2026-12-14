@@ -210,6 +210,7 @@ public sealed class DescriberFixtureTests : IDisposable
             .ShouldBe(
                 [
                     "mysql/delete-where",
+                    "mysql/insert-null-into-not-null",
                     "mysql/insert-values",
                     "mysql/select-columns",
                     "mysql/select-declared-parameters",
@@ -234,6 +235,7 @@ public sealed class DescriberFixtureTests : IDisposable
             .ShouldBe(
                 [
                     "mariadb/delete-where",
+                    "mariadb/insert-null-into-not-null",
                     "mariadb/insert-values",
                     "mariadb/select-columns",
                     "mariadb/select-declared-parameters",

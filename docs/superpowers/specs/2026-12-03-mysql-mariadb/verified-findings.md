@@ -928,6 +928,52 @@ Each finding of part 2 that did not hold, held with a difference or is new, with
 - **`(+)` exists on MariaDB 12.3 under Oracle mode, and there the server's flag is wrong for base columns too** ([Other spellings of an outer join](#other-spellings-of-an-outer-join)).  Recorded for **2-3**, which refuses Oracle mode.
 - **`VIEW_COLUMN_USAGE` does not exist on MySQL 8.4 or 9.7** ([The catalog](#the-catalog)); `VIEW_TABLE_USAGE` does.  No brief names it; recorded for **2-10b**.
 
+### Errors a describe meets
+
+**Measured on 2026-12-13** by 2-4: each image's message formats, from `perror` on MariaDB's images (1000 to 4300) and from MySQL's `errmsg.sys` read in the order of `performance_schema.events_errors_summary_global_by_error`, each format searched for a user, a host, a role, a definer, an account, an authorization id, a proxy or an `@`, and read; a `SQL SECURITY DEFINER` view whose definer was dropped, prepared with `PREPARE` as `root` and as an account with `SELECT` on the view alone; a statement time limit on a slow `SELECT` and on a prepare; and the message templates of `MySqlConnector` 3.0.0, read by reflection of its `LoggerMessageAttribute`s and its strings.
+
+```text
+formats that name an account with its host ('%s'@'%s')
+  both, the same ER_ name   1044 1045 1142 1143 1211 1370 1448 1449 1698 1873
+                            1448 on My8.4, My9.7 and Ma10.11 only; from Ma11.4 its text names no account
+                            1449 ER_NO_SUCH_USER: the definer's text, but "The user '%s'@'%s' does not exist" on Ma12.3
+  MySQL alone (8.4, 9.7)    3118 3211 3212 3639 3878 3894 3895 3914 3955 4060 4064 4102 6126 6127
+  MariaDB alone (10.11-12.3) 1275 (MySQL keeps an obsolete text with no name)  1446 (12.3 alone)  1973 1974
+formats that name a user, a host or an account another way (`%s`@`%s`, for user '%s' on host '%s', a user or a host
+alone, an account through one %s)
+  both, the same ER_ name   1080 1129 1130 1141 1147 1152 1184 1203 1226 1396 1403
+  MySQL alone               3162 3163 3232 3523 3524 3530 3531 3628 3638 3879 3880 3897 3925 3926 3928 3946 4005 4006 4027
+  MariaDB alone             1700 1959 1961 1962 4227 (12.3 alone)
+  My9.7's section from 6000 holds texts past 6141 whose numbers this reading could not tie to their names, among
+  them five that name a user or an account (offline mode set by a user, trimmed spaces of an account, an audit
+  filter of a user, default roles and users of CREATE and ALTER USER IF [NOT] EXISTS); none is a prepare's
+SET DEFAULT ROLE of a role never granted, prepared by an account that may read mysql.*
+  Ma12.3, Ma10.11           1959/OP000 "User `u`@`%` has not been granted role `r`"
+  1446 ER_MALFORMED_DEFINER: Ma12.3 "The user specified as a definer ('%s'@'%s') does not exist";
+                             Ma10.11-11.8 "Invalid definer"; MySQL "Definer is not fully qualified"
+a view whose definer was dropped, prepared
+  as root                   My8.4, My9.7, Ma10.11  1449/HY000   Ma12.3  1446/HY000   "... ('gone'@'%') does not exist"
+  as an account with SELECT on the view alone   all four  1045/28000 "Access denied for user 'lim'@'%' (using password: YES)"
+a statement time limit
+  My  SET SESSION max_execution_time=1, a slow SELECT     3024/HY000 "Query execution was interrupted, maximum statement execution time exceeded"
+      PREPARE of the same text                             prepared
+  Ma  SET SESSION max_statement_time=0.001, a slow SELECT  1969/70100 ("execution time limit 0.001 sec exceeded" on 12.3)
+      SELECT VERSION(), DATABASE()                          answered
+  3024 on MariaDB is ER_UNUSED_1; 1969 on MySQL has no message
+MySqlConnector 3.0.0 templates
+  1002 Data source {DataSourceId} created with pool {PoolId} and no name        1003 ... with no pool and no name
+  2002 Session {SessionId} resetting connection    2018 ... reset connection    2005 ... closing stream/socket
+  2104 Session {SessionId} made connection; server version {ServerVersion}; connection ID {ConnectionId}; supports: ... (booleans)
+  3013 Pool {PoolId} clearing connection pool      3014 ... disposing connection pool
+  3017 Pool {PoolId} found session {SessionId} to clean up
+  3018 Pool {PoolId} has no pooled session available; created new session {SessionId}
+  3001 Creating new connection pool {PoolId} for {ConnectionString}
+  2122, 2126 ... IP address {IpAddress} ... host name {HostName} ...           2006 got error payload: {ErrorCode}, {State}, {Message}
+  2204, 2205 ... for: {CommandText}
+```
+
+**New.**  Every shared number keeps one SQLSTATE on every image, so the number alone chooses a text.  A reading for `'%s'@'%s'` alone missed the formats that write an account another way; `1959` is one a prepare gives, and the others were raised only at execution.  Past the shared numbers the engines gave numbers to different errors, and a dropped definer is `1446` on MariaDB 12.3 where it is `1449` elsewhere, so the numbers of one engine alone are its flavour's.  A statement time limit stops an executing statement and not a prepare, and did not stop `open`'s quick `SELECT`: too uneven for a test against a server.  The ids that the describer's allowlist forwards hold numbers, a version, booleans or a fixed text; `3001`, `2122`, `2126`, `2006`, `2204` and `2205` hold the connection string, the host, the server's message or the SQL text.
+
 ## Part 3: Generated code
 
 **Measured on 2026-12-04** by 0-1b, on the same machine and Docker as the head (macOS 27.2.1, Apple M3 Max arm64, Docker 29.8.2, .NET SDK 10.0.401), through a throwaway console program targeting `net8.0` and run on .NET 8.0.16, which was not kept.  It was built once per driver version from one source: over `MySqlConnector` 2.5.0, the proposed floor, and 3.0.0, the tool's pin, for every section, over 2.2.7, 2.3.0 and 2.4.0 as well for [the floor](#the-floor), and with NetTopologySuite 2.6.0.  It ran on the four default and floor images, and on Ma11.4 and Ma11.8 where a section's answer differed between Ma10.11 and Ma12.3 or the spec asked for them.  Its schema is [`probes/schema.md`](probes/schema.md); a table a section made for itself is given in that section.  Every parameter came from `CreateParameter()`, on a command or on a batch command, with `ParameterName` and `Value` set and nothing else, and every command ran unprepared under the driver's default connection string, as generated code runs, unless a section says otherwise.

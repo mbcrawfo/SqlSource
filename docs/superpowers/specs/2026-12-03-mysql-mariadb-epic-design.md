@@ -280,7 +280,7 @@ Phases 0 and 1 are done.  Phase 2's specs are written, and it is ready once the 
 | [2-1](2026-12-03-mysql-mariadb-2-1-origins-and-the-catalog-design.md) | Origins and the catalog | 1-6, 0-1c | 0-7b | |
 | [2-2](2026-12-03-mysql-mariadb-2-2-types-design.md) | Types | 2-1 | | |
 | [2-3](2026-12-03-mysql-mariadb-2-3-statement-checks-design.md) | Statement checks | 1-6 | 0-7b | |
-| [2-4](2026-12-03-mysql-mariadb-2-4-errors-events-and-driver-logging-design.md) | Errors, events and driver logging | 1-6 | 0-7b | |
+| [2-4](2026-12-03-mysql-mariadb-2-4-errors-events-and-driver-logging-design.md) | Errors, events and driver logging | 1-6 | 0-7b | done; 2-1 and 2-3 had not merged, so `Decisions` is empty, `1295` keeps the server's message at `SQLSRC225` and no `catalog` step is mapped: whichever of 2-1 and 2-3 merges after it adds them; MariaDB 12.3's dropped definer is `1446`, a row of its flavour; a `SocketException` under a call is the lost connection |
 | [2-5](2026-12-03-mysql-mariadb-2-5-parameter-types-from-declarations-and-the-server-design.md) | Parameter types from declarations, casts and the server | 2-2 | | |
 | [2-6](2026-12-03-mysql-mariadb-2-6-parameter-types-from-context-design.md) | Parameter types from context | 2-5 | | |
 | [2-7](2026-12-03-mysql-mariadb-2-7-nullability-the-two-gates-design.md) | Nullability: the two gates | 2-1 | | |

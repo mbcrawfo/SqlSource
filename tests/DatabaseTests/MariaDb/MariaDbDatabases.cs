@@ -4,6 +4,7 @@ using SqlSource.DatabaseTests.TestHarness;
 using SqlSource.Parsing;
 using SqlSource.Repository;
 using SqlSource.Snapshot;
+using SqlSource.Tool.Describing.MySql;
 
 namespace SqlSource.DatabaseTests.MariaDb;
 
@@ -59,6 +60,12 @@ public sealed class MariaDbDatabases() : MariaDbContainer(MySqlConnectorFactory.
     // the engine writes it: in parentheses alone.
     internal static string InsertFromAConstructor =>
         "INSERT INTO integer_values (int_value, bigint_value) SELECT * FROM (VALUES (@p, 1)) AS d";
+
+    // What an account that may set the definer prepares a view whose definer was dropped as, on a server of this major:
+    // the shared error of a definer that does not exist from 10.11 to 11.8, and MariaDB's own error of a definer that
+    // is not valid on 12.3.
+    internal static (int Number, string Text) DefinerGoneOf(int major) =>
+        major >= 12 ? (1446, ConnectionErrors.DefinerRefused) : (1449, ConnectionErrors.DefinerMissing);
 
     protected override IReadOnlyList<(string Name, IReadOnlyList<string> Scripts)> DatabasesOf(int major, int minor) =>
         [

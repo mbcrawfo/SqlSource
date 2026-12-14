@@ -34,11 +34,13 @@ public sealed class MySqlFamilyDescriberTests
         }
     }
 
-    // The describer walks no plan and matches no table yet, so replay prints none of its events without --verbose.
+    // The describer's decisions are the one list of the family's events, so that replay prints what the list names.
     [Theory]
     [MemberData(nameof(MySqlFamilyScript.Engines), MemberType = typeof(MySqlFamilyScript))]
-    public void DecisionEvents_OfTheDescriber_AreNone(string engine) =>
-        new MySqlFamilyDescriber(MySqlFamilyScript.FlavourOf(engine).Dialect).DecisionEvents.ShouldBeEmpty();
+    public void DecisionEvents_OfTheDescriber_IsTheEventsList(string engine) =>
+        new MySqlFamilyDescriber(MySqlFamilyScript.FlavourOf(engine).Dialect).DecisionEvents.ShouldBeSameAs(
+            MySqlFamilyEvents.Decisions
+        );
 
     // MySqlConnector reads no password from the environment, so no variable is a secret of the value.
     [Theory]

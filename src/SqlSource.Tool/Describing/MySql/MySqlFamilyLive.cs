@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
 using MySqlConnector;
@@ -14,11 +15,12 @@ namespace SqlSource.Tool.Describing.MySql;
 /// <remarks>
 /// In each function, what the server or MySqlConnector can cause is the answer's error, through
 /// <see cref="ConnectionErrors" />.  A session the server ended reaches a function as an <see cref="IOException" />,
-/// MySqlConnector's <c>MySqlEndOfStreamException</c>, and not as a <see cref="MySqlException" />: it is the lost
-/// connection.  Either thrown once the token is cancelled is the cancellation, and passes through as one.  Anything
-/// else is a bug.
+/// MySqlConnector's <c>MySqlEndOfStreamException</c>, or, when the socket's read is aborted, as the socket's own
+/// <see cref="SocketException" />, which MySqlConnector passes on as it is: on Windows a session that MariaDB 10.11
+/// killed gives one.  Neither is a <see cref="MySqlException" />, and each is the lost connection.  Any of them thrown
+/// once the token is cancelled is the cancellation, and passes through as one.  Anything else is a bug.
 /// </remarks>
-internal sealed class MySqlFamilyLive(MySqlFamilyConnection connection)
+internal sealed class MySqlFamilyLive(MySqlFamilyConnection connection, MySqlFlavour flavour)
 {
     /// <summary>The name of the session's <c>sql_mode</c> among the settings of <c>open</c>.</summary>
     public const string SessionMode = "sql_mode";
@@ -96,7 +98,7 @@ internal sealed class MySqlFamilyLive(MySqlFamilyConnection connection)
                 var read = await connection.PrepareAsync(request.Sql, request.Parameters, token);
                 return new MySqlFamilyPrepareAnswer(read.Statements, read.Columns, read.Parameters, null);
             },
-            exception => ConnectionErrors.Of(exception, connection.IsOpen),
+            exception => ConnectionErrors.Of(exception, connection.IsOpen, flavour),
             static error => new MySqlFamilyPrepareAnswer(null, null, null, error),
             token
         );
@@ -170,11 +172,12 @@ internal sealed class MySqlFamilyLive(MySqlFamilyConnection connection)
         {
             return failed(ConnectionErrors.Own(exception.Message));
         }
-        catch (IOException) when (token.IsCancellationRequested)
+        catch (Exception exception)
+            when ((exception is IOException or SocketException) && token.IsCancellationRequested)
         {
             throw new OperationCanceledException(token);
         }
-        catch (IOException)
+        catch (Exception exception) when (exception is IOException or SocketException)
         {
             return failed(ConnectionErrors.Own(ConnectionTexts.LostConnection));
         }

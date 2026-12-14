@@ -706,7 +706,8 @@ public sealed class MySqlFamilyDescribeTests
             [Query, "Table 'app.accounts' doesn't exist"],
             DescribeStep.DescribeColumns,
             ["Error 1146 (42S02): Table 'app.accounts' doesn't exist"],
-            null
+            "a table is looked up in the connection's database: name a table of another database with its database, "
+                + "db.table"
         );
     }
 

@@ -19,6 +19,12 @@ internal static class MySqlFamilyEvents
     private const string Duration = "durationMs";
 
     /// <summary>
+    /// The names of the family's decision events, each from the constant its writer uses.  A replay prints the events
+    /// of these names and no other.  <c>driver</c> is never one.  No unit has added a name yet.
+    /// </summary>
+    public static IReadOnlyList<string> Decisions { get; } = [];
+
+    /// <summary>
     /// <c>prepare</c>: the SQL as it was sent and the names of its parameters, then the number of statements and the
     /// definitions of the columns and the parameters, or the error.
     /// </summary>

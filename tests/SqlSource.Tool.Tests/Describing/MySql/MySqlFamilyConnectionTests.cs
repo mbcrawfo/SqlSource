@@ -94,7 +94,7 @@ public sealed class MySqlFamilyConnectionTests
     [Fact]
     public async Task ToString_OfAConnection_LeavesTheValueOut()
     {
-        await using var connection = new MySqlFamilyConnection(Secrets.ConnectionWithMarker);
+        await using var connection = new MySqlFamilyConnection(Secrets.ConnectionWithMarker, null);
 
         connection.ToString().ShouldBe("MySqlFamilyConnection");
     }
@@ -104,7 +104,10 @@ public sealed class MySqlFamilyConnectionTests
     [Fact]
     public async Task OwnCommandAsync_ValueTheBuilderCannotRead_ThrowsTheFixedText()
     {
-        await using var connection = new MySqlFamilyConnection("Server=127.0.0.1;Port=1;" + Secrets.Marker + "=1");
+        await using var connection = new MySqlFamilyConnection(
+            "Server=127.0.0.1;Port=1;" + Secrets.Marker + "=1",
+            null
+        );
 
         var exception = await Should.ThrowAsync<MySqlFamilyConnection.UnusableException>(
             connection.OwnCommandAsync("SELECT 1", [], TestContext.Current.CancellationToken)

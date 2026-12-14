@@ -46,9 +46,9 @@ internal sealed record MySqlFamilySetting(string Name, string Value);
 /// <summary>
 /// What the server or MySqlConnector said of a call it refused: one error, as a <c>MySqlException</c> holds one.  An
 /// error of <c>open</c> keeps the number and the SQLSTATE and has a fixed text of the describer's own in place of the
-/// message (<see cref="ConnectionErrors" />); one of a later call does so for a lost connection, a lock it waited on
-/// too long, a privilege the account lacks and an object refused to the account, and keeps the server's message
-/// otherwise.
+/// message (<see cref="ConnectionErrors" />); one of a later call does so for the numbers
+/// <see cref="ConnectionErrors.TextOf" /> and the flavour's <see cref="MySqlFlavour.ServerErrors" /> give a fixed text,
+/// and on a lost connection, and keeps the server's message otherwise.
 /// </summary>
 /// <param name="Number">The error's number, <c>1045</c>; 0 for an error of the describer's own.</param>
 /// <param name="SqlState">Its SQLSTATE, <c>28000</c>, or null where it has none, as the driver's <c>1042</c>.</param>
